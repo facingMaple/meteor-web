@@ -1,0 +1,102 @@
+[
+  {
+    "file": "brick.webp",
+    "kind": "suchou4",
+    "source": "sn13.pak::sn23/hs15.tga",
+    "sourceSha256": "fbbeaeff1f7b098dda57ec9499376d86875cad87e57af875c2bd0e3bf61fcea7",
+    "sha256": "2bfab7548cb0ccaa089b676cb3b0f68040535545c69f9f1103f7aa0a3f55d408"
+  },
+  {
+    "file": "paving.webp",
+    "kind": "suchou4",
+    "source": "sn13.pak::sn23/hs17.tga",
+    "sourceSha256": "6f1c07ec8774648467814d8a3dd31b0ff8c88dc96e05816be7e2519d16241260",
+    "sha256": "c6e6c258992329282e31fb26c4cb5ea84711c77039946f137fad1339ceb8f465"
+  },
+  {
+    "file": "roof.webp",
+    "kind": "suchou4",
+    "source": "sn13.pak::sn23/hs138.tga",
+    "sourceSha256": "a337e6f95b9598c270d4cf5c584f79c27b125e1f0f4ec857ae25d037c480d148",
+    "sha256": "e719404279df72e97f7cc8d7d580e16e2e6d8390e000d4b44d23971d676c19a8"
+  },
+  {
+    "file": "timber.webp",
+    "kind": "suchou4",
+    "source": "sn13.pak::sn23/hs12.tga",
+    "sourceSha256": "8f6aca8d713fbbb7719cf372481fd9f7504fac36715b6c93c9a235e7bd302d56",
+    "sha256": "d9ff3140923597bcddc143745ad991676d406ca0e0d86275b4f3fb5558fc8140"
+  },
+  {
+    "file": "beam.webp",
+    "kind": "suchou4",
+    "source": "sn13.pak::sn23/hs176.tga",
+    "sourceSha256": "b2dc9e809c7b356f85b54d1a591e296b8d476e14625080da9c2f7890235dad31",
+    "sha256": "598dc3af338f2b0ae4b9b02e5e8e9725a88773001d5b621cc8108b244795f87c"
+  },
+  {
+    "file": "door.webp",
+    "kind": "suchou4",
+    "source": "sn13.pak::sn23/hs118.tga",
+    "sourceSha256": "ee3edf2ef7280c4f8c429a94ac4e62be9a42092a95221c5b4f46dfa3e5dc05b0",
+    "sha256": "167695eff19a8dea06c3d239a2ee0bffb01b3bb86e3e27af0725a51891bb1561"
+  },
+  {
+    "file": "relief.webp",
+    "kind": "suchou4",
+    "source": "sn13.pak::sn23/hs179.tga",
+    "sourceSha256": "5431691494a47332f0db74d4a29175468e1f2c913af86865a70b80a790dddd97",
+    "sha256": "e03f413070aaac28a4f3020838d1f568f43b0625768d31b707a9b981940af2b8"
+  },
+  {
+    "file": "garden.webp",
+    "kind": "suchou4",
+    "source": "sn13.pak::sn23/hs18.tga",
+    "sourceSha256": "eaf4fe874b4f96c9ffc6d081c9796f5a08630e715cd1e273bb366c94d7136163",
+    "sha256": "6ff84e5a52e1a5eaf60cb614787ed8f69bb75712ead1430f7949b6e6413ac410"
+  },
+  {
+    "file": "water.webp",
+    "kind": "suchou4",
+    "source": "sn13.pak::sn23/water.tga",
+    "sourceSha256": "f071c44fb3a1d4eb8baaa135d652f8b7635f22e339676f0b99e4fdbb1baa65fd",
+    "sha256": "a9908c875f1d43f8366dacd64f31446bb7499a606553c250b501a041b8843757"
+  },
+  {
+    "file": "rock.webp",
+    "kind": "suchou4",
+    "source": "assets/original/maps/suchou-sn15/textures/m_11.tga.webp",
+    "sourceSha256": "50c3d3dd82e1b585da8d8498e97a3d891c48511e2d9e39ad69d60e69b5c62b6f",
+    "sha256": "50c3d3dd82e1b585da8d8498e97a3d891c48511e2d9e39ad69d60e69b5c62b6f"
+  },
+  {
+    "file": "leaves.webp",
+    "kind": "suchou4",
+    "source": "assets/original/maps/suchou-sn15/textures/m_05.tga.webp",
+    "sourceSha256": "68f65a5ba4a55ada5aa92ead540a4adf68fd982911dbecf94d3bff2f06aecece",
+    "sha256": "68f65a5ba4a55ada5aa92ead540a4adf68fd982911dbecf94d3bff2f06aecece"
+  },
+  {
+    "file": "bark.webp",
+    "kind": "suchou4",
+    "source": "assets/original/maps/suchou-sn04/textures/hyshugan.jpg.webp",
+    "sourceSha256": "b38e428b34786b9e535d6c0de48cb1259a080aeeaab3593436b8d5383ef80df2",
+    "sha256": "b38e428b34786b9e535d6c0de48cb1259a080aeeaab3593436b8d5383ef80df2"
+  },
+  {
+    "file": "moss.webp",
+    "kind": "suchou4",
+    "source": "assets/original/maps/suchou-sn15/textures/m_41.tga.webp",
+    "sourceSha256": "609487430ebcfd15c649fb66159fcd6dc7db461aa08ab81b5f33ae129b1950de",
+    "sha256": "609487430ebcfd15c649fb66159fcd6dc7db461aa08ab81b5f33ae129b1950de"
+  },
+  {
+    "file": "lotus.webp",
+    "kind": "original-ai-assisted",
+    "generator": "built-in imagegen",
+    "source": "assets/source/zhaoxuan-temple/lotus-medallion-generated.png",
+    "sourceSha256": "891850a3f3b444d5eb179610aea684b4bd18f5ad061b9b2c80a5f9889ad43aef",
+    "prompt": "Flat orthographic weathered gray sandstone lotus mandala, eight petals, concentric carved rings, faint aged gold inlay; early-2000s wuxia hand-painted diffuse texture; no text, no perspective, no cast shadow.",
+    "sha256": "6205c2a4efda9fd997738dafe0396bf0f3e74d0a4c28824a5933c611d4cdb396"
+  }
+]

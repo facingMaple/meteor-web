@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "doubao",
+  "label": "豆包",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "faceGeometry": true,
+    "eyes": true,
+    "wardrobe": true
+  },
+  "stats": {
+    "vertices": 136041,
+    "triangles": 190441,
+    "sourceVertices": 995460,
+    "sourceTriangles": 1991065,
+    "bones": 42,
+    "nativeBones": 30,
+    "secondaryBones": 0,
+    "materials": 5,
+    "textures": 3,
+    "parts": {
+      "豆包 · 人物与上衣": 164577,
+      "豆包 · 独立褶裙": 25864
+    }
+  },
+  "retarget": {
+    "method": "Use the original game actions with the FBX character’s own joint spacing.",
+    "provisional": true,
+    "hairPhysics": false,
+    "clothPhysics": false,
+    "clothCollision": true
+  },
+  "provenance": {
+    "sourceArchive": "assets/source/doubao/豆包.blend",
+    "sourceBlendSha256": "417986591ad324849dc5dbb9660c1258b01bcf1c074cb22a2f378cf685102531",
+    "ownership": "项目自制角色",
+    "sourceModel": "豆姐",
+    "sourceFormat": "fbx",
+    "originalFbxSha256": "65f68efdfee7ed446dc22090ce9e66cfc8d48c28a912ed72b67b6eae251f030d",
+    "status": "Repaired FBX character: heat skinning, independent skirt and completed thigh transitions.",
+    "repair": "Local material correction on the ear-back rim and inner hair, preserving shared atlas colors elsewhere.",
+    "repairStats": {
+      "triangles": 19326,
+      "materialFaces": 19326,
+      "brown": [
+        0.25882354378700256,
+        0.125490203499794,
+        0.09019608050584793
+      ]
+    }
+  },
+  "sourceFiles": [
+    {
+      "file": "assets/source/doubao/豆包.blend",
+      "bytes": 8724866,
+      "sha256": "35b2b8120904902a8ac7e8da6b3e9103b5b8e475662ad7c804b346f3a372fc88"
+    }
+  ]
+}

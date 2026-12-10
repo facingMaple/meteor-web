@@ -1,0 +1,11 @@
+# 《天龙八部》 敦煌箱子道具_v0.1
+SceneObjects 1 DummeyObjects 0
+Object zabrokenA01
+{
+	Position: 0.000000 0.000000 9.537363
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}

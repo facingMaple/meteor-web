@@ -1,0 +1,7688 @@
+SceneObjects 692 DummeyObjects 200
+Object tr
+{
+	Position: -228.606567 -121.776611 561.161011
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		visible=0
+		ObjectType = camerabox
+	}
+}
+Object sky
+{
+	Position: 0.000000 0.000000 4836.752441
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object safebox
+{
+	Position: -166.811279 -94.492188 444.196960
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		visible=0
+	}
+}
+Object dimain_A09
+{
+	Position: -221.966660 -81.807220 -51.522629
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_A01
+{
+	Position: -762.231079 -149.340271 -43.019615
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_A02
+{
+	Position: 2263.249512 2876.140137 -82.366882
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_A03
+{
+	Position: -2923.289063 -3174.820801 50.577240
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_A04
+{
+	Position: -3355.500244 -149.340332 8.728363
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_A05
+{
+	Position: 1831.037964 -3174.820801 -317.110901
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_A06
+{
+	Position: -330.019501 -3174.820801 32.070877
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_A07
+{
+	Position: 2222.729736 -108.820503 -273.839294
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_A08
+{
+	Position: -3355.500244 2876.140137 8.602280
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_A09
+{
+	Position: -856.777283 2876.140381 24.292252
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix73
+{
+	Position: 1844.544678 1147.294189 -123.279137
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix72
+{
+	Position: -762.231262 -2310.397705 -86.693451
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix38
+{
+	Position: 3195.205811 282.871246 -127.518532
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix71
+{
+	Position: -1626.654419 -3174.820801 37.824509
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix37
+{
+	Position: 1817.531616 -3147.807617 -124.714737
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix70
+{
+	Position: 102.192245 -1391.948364 -45.070580
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix36
+{
+	Position: -3179.914551 458.457214 -60.343651
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix35
+{
+	Position: -343.526428 -2215.851807 -89.218208
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix34
+{
+	Position: 1952.597900 1147.294189 -121.077103
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix69
+{
+	Position: -762.231262 -581.551758 -45.063980
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix33
+{
+	Position: 899.082214 2646.527832 -45.207253
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix68
+{
+	Position: -1869.773315 1160.800781 -57.476814
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix67
+{
+	Position: -3247.447510 215.338196 -113.536346
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix66
+{
+	Position: -2045.359253 3362.378174 24.509186
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix65
+{
+	Position: 75.179001 2227.822998 -2.645439
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix64
+{
+	Position: 3235.725586 2916.660156 -90.976730
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix63
+{
+	Position: 102.192245 242.351440 -105.689262
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix62
+{
+	Position: -2491.077393 242.351440 -32.789398
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_fix_C07
+{
+	Position: 1412.333374 -487.005493 -242.777435
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix61
+{
+	Position: 2506.368652 -1472.988037 -111.755577
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix32
+{
+	Position: 507.390564 1606.518921 -21.817123
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix60
+{
+	Position: -2450.557617 1079.761230 -78.875946
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix31
+{
+	Position: -1829.253540 1160.800781 -50.439377
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix59
+{
+	Position: 926.095398 2673.541016 -32.394722
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix30
+{
+	Position: -2720.689697 1066.254517 -94.099030
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix29
+{
+	Position: 2479.355469 -1148.829468 -179.558624
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix58
+{
+	Position: 2357.796143 3375.884766 -88.097107
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix57
+{
+	Position: 1952.597900 -3053.261475 -114.316742
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix28
+{
+	Position: -2855.755859 701.576172 -106.402176
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix56
+{
+	Position: -1707.694092 -3620.539063 53.284683
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix55
+{
+	Position: 1614.932495 -2269.877930 -5.073692
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix27
+{
+	Position: 2695.461182 -730.124451 -121.454208
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix54
+{
+	Position: 1925.584473 -500.512115 -130.278015
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix26
+{
+	Position: -613.658569 -3377.420166 81.021973
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix53
+{
+	Position: -2423.544434 2768.087402 -49.654617
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_fix_C06
+{
+	Position: -2761.209717 1039.241333 -93.088303
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix52
+{
+	Position: 1993.117432 3470.431152 -25.052216
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix51
+{
+	Position: -2410.037598 -1283.895508 -44.829803
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix50
+{
+	Position: -1667.174194 2862.633789 7.008652
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix49
+{
+	Position: 966.615295 -1445.974854 -41.544952
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimain_Ffix31
+{
+	Position: -73.393967 26.245659 -107.858109
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix48
+{
+	Position: 966.615295 174.818390 -102.737968
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix25
+{
+	Position: 7.645966 201.831604 -102.412506
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix24
+{
+	Position: -1572.627930 2835.620361 8.895264
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix23
+{
+	Position: 3276.245605 3132.765869 -102.256592
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix22
+{
+	Position: 1939.091064 3470.431152 -38.453041
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix21
+{
+	Position: -113.913513 -554.538574 -21.859825
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix20
+{
+	Position: 818.042542 1214.827271 -37.671173
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix47
+{
+	Position: -424.566071 -1472.988037 -37.498032
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix46
+{
+	Position: -3206.927734 -919.217041 -9.082893
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix45
+{
+	Position: 88.685623 -581.551758 -25.644913
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix44
+{
+	Position: 2479.355469 -2310.397705 -105.069603
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix19
+{
+	Position: 1979.610840 2930.166748 -41.751854
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix18
+{
+	Position: 2506.368652 2025.223877 -190.127228
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix43
+{
+	Position: -775.737915 -3620.539063 87.137909
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix42
+{
+	Position: 3249.232178 3348.871582 -89.795258
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix41
+{
+	Position: -654.178467 2038.730469 -61.145599
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_fix_C05
+{
+	Position: 1777.011841 -3107.287842 -99.688614
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix40
+{
+	Position: 872.069031 1214.827271 -30.284004
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix39
+{
+	Position: 2371.302734 -419.472443 -124.271729
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix38
+{
+	Position: 2735.981201 2173.796631 -127.628273
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix37
+{
+	Position: 1344.800293 -3039.754883 -127.517632
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix36
+{
+	Position: -2207.438477 2241.329590 13.402344
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix17
+{
+	Position: 2871.047119 296.377869 -121.930428
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_fix_C04
+{
+	Position: 1966.104248 1174.307495 -132.623047
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix16
+{
+	Position: 872.069031 1957.690674 -63.383381
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix15
+{
+	Position: -316.513184 -2242.864746 -76.182480
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix14
+{
+	Position: 804.535950 -2512.997070 -99.491760
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix13
+{
+	Position: -3125.888184 809.629028 -42.396797
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix35
+{
+	Position: -586.645386 1147.294189 -87.626389
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix34
+{
+	Position: 129.205460 -2431.957275 -85.638908
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix33
+{
+	Position: 1007.135071 1998.210693 -43.598465
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix32
+{
+	Position: -3949.791260 -3390.926758 -110.259697
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix31
+{
+	Position: -3085.368164 1160.800781 -16.746735
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix30
+{
+	Position: -640.671814 -3174.820801 26.534348
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix29
+{
+	Position: -3179.914551 -2026.759033 21.795395
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix28
+{
+	Position: -5.860641 2808.607178 -38.670700
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix27
+{
+	Position: 966.615295 -2418.450684 -62.832253
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix12
+{
+	Position: 1682.465576 -608.565002 -220.673096
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix11
+{
+	Position: -1964.319702 242.351440 -27.446060
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_fix_C03
+{
+	Position: 1304.280518 -541.031982 -191.532776
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix26
+{
+	Position: 2465.848877 -2904.688721 -104.766815
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix25
+{
+	Position: -735.218079 282.871246 -75.599327
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix24
+{
+	Position: -2477.570801 -3134.301025 -36.554352
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix23
+{
+	Position: 2708.967773 2849.126953 -94.697693
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix10
+{
+	Position: -2099.385742 2295.355957 -3.626663
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix22
+{
+	Position: -3179.914551 2646.527832 -118.585678
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix21
+{
+	Position: -1532.108154 -2310.397705 -66.798874
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix20
+{
+	Position: -1626.654419 -392.459229 -87.530167
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix19
+{
+	Position: -1626.654419 282.871246 -37.423836
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_fix_C02
+{
+	Position: 1628.439087 -1162.336060 -182.480820
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix18
+{
+	Position: 1898.571289 2903.153564 -55.596481
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix17
+{
+	Position: -3274.460693 -1445.974854 41.138489
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix09
+{
+	Position: 1263.760620 -392.459229 -182.024231
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_fix_C01
+{
+	Position: -2963.808838 755.602600 -68.444366
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix16
+{
+	Position: 75.179001 1538.985962 -63.035515
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix08
+{
+	Position: -1505.094849 1917.171021 -91.059959
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix07
+{
+	Position: 2654.941406 2781.593994 -114.895493
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix06
+{
+	Position: 750.509521 3375.884766 -37.788116
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix05
+{
+	Position: 2384.809326 1255.347046 -127.929535
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix15
+{
+	Position: 1871.558105 1917.171021 -101.759544
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix04
+{
+	Position: 2074.157227 1782.104858 -148.562546
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix14
+{
+	Position: 2384.809326 1376.906616 -125.445114
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix13
+{
+	Position: 156.218674 -3174.820801 -91.330673
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix12
+{
+	Position: 777.522766 3389.391357 -43.542938
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix11
+{
+	Position: -1694.187500 -1513.507935 -41.274132
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix10
+{
+	Position: 1452.853149 296.377869 -108.294815
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix09
+{
+	Position: 1831.038208 -1662.080566 -31.092255
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix08
+{
+	Position: -2450.557617 -541.031982 -87.537720
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix07
+{
+	Position: -2072.372559 3321.858398 21.641373
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix06
+{
+	Position: -2612.636963 -2107.798828 -116.170044
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix03
+{
+	Position: -721.711487 2876.140381 -37.258560
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix02
+{
+	Position: 1614.932495 525.990234 -121.200890
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix05
+{
+	Position: -3233.940918 -3188.327637 -114.433990
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dimian_Gfix01
+{
+	Position: 1898.571289 -1189.349365 -209.463409
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix04
+{
+	Position: -1545.614746 1755.091675 -95.236679
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix03
+{
+	Position: -519.112305 2660.034424 -49.670372
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix02
+{
+	Position: 804.535950 -459.992279 -43.479141
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dust_Cfix01
+{
+	Position: -140.926758 -3755.605225 -93.113983
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shandong
+{
+	Position: -636.971252 3379.853516 -16.277985
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shandong
+{
+	Position: -591.055908 3288.089844 -41.677711
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillA11
+{
+	Position: 2650.769287 -3210.383545 24.548874
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillA10
+{
+	Position: 2713.651855 -2962.391113 0.360924
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC23
+{
+	Position: 2783.256348 -1593.608032 -14.553528
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE27
+{
+	Position: 2908.318604 -1493.621094 -78.406342
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillA09
+{
+	Position: 2737.916260 -1889.140747 34.046875
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB17
+{
+	Position: 3250.151855 -1147.140015 -97.136002
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB16
+{
+	Position: 3059.113037 -1355.590698 -80.537468
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object boxb03
+{
+	Position: -961.789185 2659.767578 -73.814331
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object zabrokenC06
+{
+	Position: -969.447693 2665.422852 -76.934135
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object boxb02
+{
+	Position: -657.254211 3245.724365 -92.942772
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object zabrokenC05
+{
+	Position: -662.693237 3250.193604 -96.062576
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object zabrokenA02
+{
+	Position: -402.671021 2791.643799 -68.253448
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object zabrokenC04
+{
+	Position: -404.168823 2767.654297 -69.422707
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object bicbroken01
+{
+	Position: -424.735168 2803.869873 -66.970566
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object zabrokenA01
+{
+	Position: -1029.899170 1763.103882 -84.093735
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object zabrokenC03
+{
+	Position: -1011.449219 1742.210327 -85.262993
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object bicbroken02
+{
+	Position: -1053.299927 1756.805786 -82.810837
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object boxb01
+{
+	Position: -647.634705 2352.686279 -88.582458
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object zabrokenC02
+{
+	Position: -653.073730 2357.155762 -91.702271
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object zabroken01
+{
+	Position: -1213.380371 2011.099121 -88.447952
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object zabrokenC01
+{
+	Position: -1209.577271 2005.545410 -92.859161
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC22
+{
+	Position: -3619.141602 1866.289063 108.931534
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC21
+{
+	Position: -1508.751953 3355.831299 210.298111
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC20
+{
+	Position: 394.934204 2907.052979 138.569382
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC19
+{
+	Position: -652.218506 3490.754150 144.252426
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA01
+{
+	Position: -1032.151855 3362.447266 131.300491
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB91
+{
+	Position: -775.165710 3159.241211 131.054428
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB10
+{
+	Position: -535.669067 3507.062988 15.954361
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB15
+{
+	Position: -708.305176 3584.404541 86.525528
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC18
+{
+	Position: 3875.669434 914.797424 -10.750206
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB90
+{
+	Position: 3303.066650 189.991791 8.496246
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB89
+{
+	Position: 3572.954590 610.139038 -2.888809
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB88
+{
+	Position: 3170.132568 739.610474 117.832001
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA39
+{
+	Position: 3960.279785 1116.519165 -27.020714
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA38
+{
+	Position: 3406.218506 1172.933472 -120.692085
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya68
+{
+	Position: 3943.443359 704.011292 -70.189522
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object huodui02
+{
+	Position: -2584.820801 1672.842773 -131.646271
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object huoduiA01
+{
+	Position: -2589.422363 1672.168457 -126.492477
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object huodui01
+{
+	Position: -2483.669922 1815.826538 -112.586380
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object huoduiA02
+{
+	Position: -2488.271729 1815.151733 -107.432602
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object bica01
+{
+	Position: -3632.736084 1421.244019 43.555252
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shuigang
+{
+	Position: -3110.091309 1986.553711 -101.708740
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shuigang01
+{
+	Position: -3075.973877 1666.839111 -103.899879
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object jiuguan02
+{
+	Position: -3040.553223 1877.502686 -102.595100
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object jiuguan01
+{
+	Position: -3036.258301 1860.281738 -104.509583
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB14
+{
+	Position: 2296.903320 621.806519 -35.648819
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillA08
+{
+	Position: 2192.664795 726.670837 13.205002
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillA07
+{
+	Position: 229.726517 3446.192627 22.494888
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA02
+{
+	Position: -3814.145996 -2930.738281 116.866257
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB13
+{
+	Position: -877.494080 218.636841 -15.494698
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB09
+{
+	Position: -791.019165 431.798218 -26.159439
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya67
+{
+	Position: -809.855957 -4.626602 -22.231522
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA37
+{
+	Position: -855.425903 -471.552643 -10.575096
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB87
+{
+	Position: 447.445374 -485.407837 21.794815
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillA06
+{
+	Position: 277.225739 -672.277039 13.105301
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB12
+{
+	Position: 531.833740 -658.674683 -27.300774
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB20
+{
+	Position: 644.323059 -559.706238 -87.113136
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godD01
+{
+	Position: 1947.830566 -2910.251709 -97.468613
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godD02
+{
+	Position: 1997.353760 -3154.677002 -119.747704
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE26
+{
+	Position: 1873.259277 -3052.110107 62.954239
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object bihua_04
+{
+	Position: 1971.732910 -3066.548828 -83.739868
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dwall06
+{
+	Position: 1977.666260 -3072.121582 -62.247002
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillA05
+{
+	Position: 1876.249756 -2722.095215 32.497864
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya66
+{
+	Position: 1824.924072 -3048.210205 1.306664
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan48
+{
+	Position: 3559.741943 3327.999512 -80.474930
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan47
+{
+	Position: 3518.719727 3280.954590 -75.041977
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan46
+{
+	Position: 2422.095459 2363.267822 -179.237885
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan45
+{
+	Position: 2447.258301 2418.513916 -184.670837
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA03
+{
+	Position: 2885.937256 2686.330566 -131.954651
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan44
+{
+	Position: 2208.271484 1410.788452 -128.496689
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan43
+{
+	Position: 1688.873047 400.880188 -118.378807
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE25
+{
+	Position: 2321.969238 -3262.948975 61.411301
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC17
+{
+	Position: -3784.562012 815.730103 165.141220
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB11
+{
+	Position: -3984.623047 -2610.628418 15.871155
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA04
+{
+	Position: -3875.470215 -2698.536133 105.304886
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB10
+{
+	Position: -3955.908203 -2423.484131 61.202240
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillC01
+{
+	Position: 3376.631348 -1091.347290 -42.286766
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya65
+{
+	Position: 2414.453857 3516.812500 -14.306808
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB86
+{
+	Position: -2011.634766 55.490837 29.531784
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB85
+{
+	Position: -910.458557 -144.300552 -8.489952
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object cob_dzhi_01
+{
+	Position: -39.183533 -133.572754 94.374908
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB84
+{
+	Position: -235.812500 -352.717957 37.510635
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB83
+{
+	Position: 226.200699 -1160.110718 7.143372
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB82
+{
+	Position: 159.921921 -425.006805 7.958450
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB08
+{
+	Position: 1690.839600 -1207.192993 -177.457047
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB19
+{
+	Position: 1283.902588 -487.942444 -175.388275
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya64
+{
+	Position: 1386.801392 -913.177551 -159.653244
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object cob_leafA_01
+{
+	Position: -219.580917 -136.501724 85.864822
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA05
+{
+	Position: -1815.481079 120.968178 9.773972
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA06
+{
+	Position: -2476.308838 -199.535889 -6.810791
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB81
+{
+	Position: -2219.450439 3479.936279 140.022263
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB80
+{
+	Position: -2010.315430 3339.906494 147.838028
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object cob_glass_01
+{
+	Position: -76.382690 -162.916504 -31.154045
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object zahuo02
+{
+	Position: -2914.818359 1627.103882 -103.836090
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan42
+{
+	Position: 2183.103271 1355.542480 -123.063812
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA07
+{
+	Position: 2568.730469 2836.571289 -109.643463
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB79
+{
+	Position: -2741.598145 -2956.542725 17.765564
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB78
+{
+	Position: -2083.427979 -3136.264404 143.752029
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA08
+{
+	Position: -2165.786133 -2959.349854 111.606796
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA09
+{
+	Position: -2005.319336 -2851.359863 113.053619
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA10
+{
+	Position: -1519.081421 -3121.491943 157.275314
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA11
+{
+	Position: -1185.078369 -3309.775146 195.073074
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA12
+{
+	Position: -886.740906 -3763.229980 191.399246
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB77
+{
+	Position: 528.218689 -821.653870 9.933228
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB76
+{
+	Position: 126.774948 -2414.967285 35.536285
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object build_qigan01
+{
+	Position: 218.976395 1058.709473 -81.926659
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan41
+{
+	Position: 425.973450 1040.937866 -119.359009
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan40
+{
+	Position: 272.852631 980.078430 -111.056244
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan39
+{
+	Position: 505.668213 997.499573 -120.818115
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan38
+{
+	Position: 1965.468750 1425.054443 -136.987320
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA13
+{
+	Position: 1745.090942 1926.906250 49.573639
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA14
+{
+	Position: 1675.878296 1794.927734 5.493042
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA15
+{
+	Position: 933.233948 2156.239014 -11.824066
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA16
+{
+	Position: 1071.799072 2660.677246 -11.162796
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA17
+{
+	Position: 2557.526123 1634.174805 -13.499809
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB75
+{
+	Position: 1275.820679 1543.905273 167.991531
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB74
+{
+	Position: 2183.717041 2821.029053 167.879776
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan37
+{
+	Position: 1704.154419 939.951599 -114.485146
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB73
+{
+	Position: 979.525696 -267.377502 14.068512
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB72
+{
+	Position: 704.870300 321.789307 12.667694
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB71
+{
+	Position: 623.830627 -83.408997 26.234833
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB70
+{
+	Position: -413.923218 1907.463623 22.863495
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB69
+{
+	Position: -1684.699585 2462.992676 97.875458
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB68
+{
+	Position: -1133.005249 2451.536621 63.972870
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_borken06
+{
+	Position: -682.841064 2045.349365 -94.250694
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE24
+{
+	Position: -1605.108398 2326.557861 -52.263672
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB67
+{
+	Position: -1288.416992 2078.712402 38.883987
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object cob_leafB_02
+{
+	Position: 18.205017 -170.837158 122.398666
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB66
+{
+	Position: -898.000183 2686.753174 41.950272
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB65
+{
+	Position: -1848.311035 549.865540 156.561569
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA18
+{
+	Position: -2192.445313 713.390991 85.932068
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA19
+{
+	Position: -2005.391357 606.233582 135.120987
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_borken09
+{
+	Position: -1459.450806 331.937775 -43.706161
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB64
+{
+	Position: -416.046570 3546.834229 4.176849
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA20
+{
+	Position: -84.066444 3526.417480 -23.467674
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA21
+{
+	Position: -266.050812 3849.790039 -21.918587
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA22
+{
+	Position: -2105.003906 1621.525879 -17.591660
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE23
+{
+	Position: 1452.818970 2435.870605 -100.843185
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA23
+{
+	Position: 1157.218262 3082.235107 -23.351997
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA24
+{
+	Position: 1057.560059 3036.095947 -1.104065
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA25
+{
+	Position: 940.715393 3152.561035 -16.664963
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA26
+{
+	Position: -4070.549805 -3507.875977 -25.771057
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA27
+{
+	Position: -3977.223877 -3256.346436 -4.910088
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dzhiB_02
+{
+	Position: -1943.627563 -2052.205078 -114.297089
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dzhiB_01
+{
+	Position: -926.814880 -1963.922485 -107.760971
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan36
+{
+	Position: -2732.254395 -457.342316 -82.824333
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan35
+{
+	Position: -2751.846680 -528.791199 -87.243073
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan34
+{
+	Position: -2761.187256 -608.248169 -80.344925
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan33
+{
+	Position: -2762.425293 -675.177795 -81.663132
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan32
+{
+	Position: -2734.100342 -743.531616 -84.876282
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan31
+{
+	Position: -2569.321777 -606.751160 -89.639740
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan30
+{
+	Position: -2576.327393 -665.683105 -90.451630
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan29
+{
+	Position: -2562.074951 -724.351929 -97.013031
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC16
+{
+	Position: 1687.367920 1129.114624 -18.690643
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA28
+{
+	Position: 1433.650757 1068.906372 -8.209480
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA29
+{
+	Position: 1576.476807 684.318542 -26.790138
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA30
+{
+	Position: 1317.177002 524.932373 -23.467674
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA31
+{
+	Position: 1614.784912 2606.067139 -23.467674
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA32
+{
+	Position: 1560.758423 3308.410889 -16.199188
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA33
+{
+	Position: 1539.358887 3139.416260 -15.418335
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA34
+{
+	Position: 2152.327881 3290.625488 8.468704
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA35
+{
+	Position: 2017.261719 3011.849121 78.541550
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB63
+{
+	Position: 2361.856201 3126.724854 77.079071
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB62
+{
+	Position: 1734.155518 3105.651367 40.385941
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB61
+{
+	Position: 2037.697510 3612.962891 47.107620
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB60
+{
+	Position: -2273.872559 2251.183105 148.293503
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB59
+{
+	Position: -1333.293945 2839.836670 137.589218
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB58
+{
+	Position: -1867.319458 2932.634766 140.395340
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA36
+{
+	Position: 3319.132568 3396.924072 0.936234
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA37
+{
+	Position: 3126.285156 3336.083984 -10.337364
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA38
+{
+	Position: 2800.645020 2120.412842 -12.615219
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillD04
+{
+	Position: 3425.225342 3059.208740 -17.945618
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC15
+{
+	Position: 2985.330566 2779.022705 -121.327240
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA39
+{
+	Position: 907.847839 -1546.586060 114.199936
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA40
+{
+	Position: 1345.290649 -1306.669067 118.814072
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB57
+{
+	Position: 1110.068604 -1569.136108 161.053452
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB56
+{
+	Position: 474.789429 -1421.325317 11.383484
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB55
+{
+	Position: -306.620087 -1210.938965 170.145554
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB54
+{
+	Position: -105.526268 -785.752747 173.934158
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB53
+{
+	Position: 1572.912476 -2519.038330 139.760727
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB52
+{
+	Position: 1929.644531 -2546.051514 201.356644
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB51
+{
+	Position: 2022.253906 -2256.800781 177.347183
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB50
+{
+	Position: 660.023438 -2005.787231 17.285172
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB49
+{
+	Position: 1066.355225 -2096.272949 58.981308
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB48
+{
+	Position: 69.729385 -1358.398193 13.305573
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB47
+{
+	Position: -2100.085449 -2404.588135 6.591599
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB46
+{
+	Position: -1933.245239 -1978.773926 9.333450
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object cob_leafB_01
+{
+	Position: -1379.905518 -171.116333 4.553055
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object cob_dzhi01
+{
+	Position: 478.102966 1603.815430 -43.772636
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object cob_leafD_01
+{
+	Position: -142.084229 -201.531219 -55.042213
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB45
+{
+	Position: -3257.055176 -2204.318359 137.455826
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA41
+{
+	Position: -3110.567139 -1236.851196 113.981537
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA42
+{
+	Position: -3490.647949 -1743.255127 121.682175
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA43
+{
+	Position: -3553.399902 -1513.265747 112.072235
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA44
+{
+	Position: -3325.620361 -2202.977783 111.598419
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA45
+{
+	Position: -3595.752441 -2202.977783 111.842331
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA46
+{
+	Position: -3568.739258 -2797.268799 117.119110
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA47
+{
+	Position: -3811.858154 -2202.977783 120.313446
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA48
+{
+	Position: -3859.818359 -2600.186768 113.242996
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA49
+{
+	Position: -3811.858154 -2716.229004 116.384888
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object cob_leafC_01
+{
+	Position: 11.721436 -281.782715 19.529022
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object cob_leafE_01
+{
+	Position: -91.887329 -2126.228516 12.685951
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godC03
+{
+	Position: 2089.718262 -3274.878418 -68.180145
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godC02
+{
+	Position: 2473.169922 -3102.940430 -34.010895
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godB01
+{
+	Position: 2247.522461 -3150.024170 -37.373886
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object bihua_03
+{
+	Position: 2259.208252 -3188.792236 -34.630501
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dwall05
+{
+	Position: 2268.321045 -3200.407959 -23.546585
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_borken05
+{
+	Position: -539.615845 1303.807007 -114.531731
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE22
+{
+	Position: -1185.863037 2932.641113 17.285355
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA50
+{
+	Position: -2655.248047 1067.645752 -5.430168
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA51
+{
+	Position: -2755.917236 899.119690 -3.164452
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA52
+{
+	Position: 3006.172363 -982.037415 -23.467674
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA53
+{
+	Position: 2395.446777 1472.095459 -20.098724
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA54
+{
+	Position: 2074.118652 1093.541992 -23.136887
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA55
+{
+	Position: 2379.223877 837.058228 -12.774574
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA56
+{
+	Position: 1747.129639 418.580017 -22.284645
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC14
+{
+	Position: 1970.872559 626.250916 29.148010
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC13
+{
+	Position: 2689.786377 -362.002808 13.877258
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB44
+{
+	Position: 2463.831055 -97.463211 12.435425
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA57
+{
+	Position: 1777.958862 40.930824 -20.662239
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA58
+{
+	Position: 2299.190674 -10.284424 -21.066185
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA59
+{
+	Position: 2503.499756 40.394951 -25.765205
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA60
+{
+	Position: 2346.593994 275.766632 -24.295372
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA61
+{
+	Position: 3618.994629 -369.632904 -18.214264
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA62
+{
+	Position: 3547.139648 -492.774139 0.485435
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB43
+{
+	Position: 691.632019 -1307.871094 27.160019
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA63
+{
+	Position: 37.912521 -1860.153198 -20.080620
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA64
+{
+	Position: -85.766663 -1770.983765 -8.427643
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA65
+{
+	Position: -305.874512 -2066.636719 -15.737930
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA66
+{
+	Position: 558.548035 -2417.808105 11.608444
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA67
+{
+	Position: -304.559784 -2578.420654 27.582184
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA68
+{
+	Position: -390.770935 -2507.021484 6.217697
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB42
+{
+	Position: 197.445114 -2698.332520 35.300705
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB41
+{
+	Position: 32.380493 -2509.481445 34.256851
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB40
+{
+	Position: -1822.190796 -3820.519531 170.072922
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE21
+{
+	Position: -1889.677368 -3600.787842 55.269226
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB39
+{
+	Position: -1204.894775 -3632.910156 253.178513
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB38
+{
+	Position: -718.662964 -3731.276123 165.899338
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB37
+{
+	Position: -3246.590332 -37.234421 60.455887
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB36
+{
+	Position: -3571.376953 247.528137 9.610947
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB35
+{
+	Position: 3047.385010 67.075142 6.673477
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB34
+{
+	Position: 2884.644287 438.847351 10.866470
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB33
+{
+	Position: 2524.260498 679.281372 14.122864
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA69
+{
+	Position: 2660.106689 632.826355 -19.072411
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA70
+{
+	Position: 2778.301758 420.848022 -10.134468
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_borken04
+{
+	Position: 1897.549805 355.319122 -112.335739
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object build_kezhan01
+{
+	Position: -3139.438721 1764.825684 -6.786240
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA71
+{
+	Position: 1590.655029 -2864.110107 -23.899849
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA72
+{
+	Position: 1789.290405 -3251.757324 -15.024384
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA73
+{
+	Position: 1458.539551 -3398.099609 -15.908409
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA74
+{
+	Position: 1803.481079 -4079.431641 -21.177208
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA75
+{
+	Position: 1913.461182 -4121.000977 -21.081879
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA76
+{
+	Position: 1527.404297 -3679.875000 -19.349892
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA77
+{
+	Position: 2288.551270 -2277.667725 17.352539
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA78
+{
+	Position: 2210.606689 -2067.996338 20.925049
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE20
+{
+	Position: 2559.729980 -1809.881226 -77.357071
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godA02
+{
+	Position: 2630.739746 -2626.113281 -54.908508
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godD13
+{
+	Position: 2588.295410 -2919.040283 -67.713379
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godD06
+{
+	Position: 2567.677246 -3017.013184 -72.057091
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godD12
+{
+	Position: 2656.592529 -2224.962158 -44.815758
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godD05
+{
+	Position: 2664.481445 -2261.282471 -51.423477
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godD04
+{
+	Position: 2561.411865 -2960.931152 -69.659302
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godD11
+{
+	Position: 2638.391602 -2331.744385 -60.579376
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godbody02
+{
+	Position: -1344.868530 -2506.070068 -37.957634
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godAl02
+{
+	Position: -1344.475952 -2503.659424 -30.112343
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object zhantai02
+{
+	Position: -1345.050049 -2514.184082 -108.290932
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godbody01
+{
+	Position: -1086.044189 -2512.957520 -39.830353
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godAl01
+{
+	Position: -1085.487915 -2510.596924 -31.985069
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object zhantai01
+{
+	Position: -1086.454834 -2521.333252 -110.163651
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object bihua_02
+{
+	Position: 2677.275146 -2637.218506 -29.423103
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dwall04
+{
+	Position: 2668.519775 -2630.944580 -7.930244
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE19
+{
+	Position: 23.333847 -3649.777100 -73.572037
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE18
+{
+	Position: -1672.678711 -2040.613770 -109.097816
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE17
+{
+	Position: -1024.511475 -3238.858643 124.476822
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA79
+{
+	Position: -159.254456 -2832.843262 5.718094
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE16
+{
+	Position: -291.836304 -3756.245850 -87.288483
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE15
+{
+	Position: -2622.461914 -3653.234131 -89.510399
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object build_borken
+{
+	Position: -231.558502 277.061157 -79.867958
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godD09
+{
+	Position: -261.870941 -3719.604004 -55.972969
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godD03
+{
+	Position: -205.052719 -3732.232910 -44.648949
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godD08
+{
+	Position: -126.950783 -3807.414551 -44.924400
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godD07
+{
+	Position: 99.392349 -3717.657959 -66.620956
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godD10
+{
+	Position: 133.544785 -3517.287354 -102.671326
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan28
+{
+	Position: 1724.772705 -3213.761719 -128.514877
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan27
+{
+	Position: 1488.474243 -3188.635010 -136.747604
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan26
+{
+	Position: 1512.409912 -3234.992920 -133.062195
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan25
+{
+	Position: 1448.522095 -3072.552734 -134.309494
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan24
+{
+	Position: 1522.598267 -3285.786133 -128.078018
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan23
+{
+	Position: 1534.168213 -3390.467041 -123.146049
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan22
+{
+	Position: 1731.207886 -3262.539307 -124.163017
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan21
+{
+	Position: -1198.291016 -717.665527 -98.523170
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan20
+{
+	Position: -1253.786743 -638.340637 -99.473549
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan19
+{
+	Position: -2726.135254 -810.269653 -94.190498
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB32
+{
+	Position: -2501.414795 -1043.908447 15.368835
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB31
+{
+	Position: -2874.016602 -912.020020 24.893311
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB30
+{
+	Position: -2186.583008 -1187.302002 155.176987
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB29
+{
+	Position: -1867.810913 -1537.833740 148.761063
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA80
+{
+	Position: -3075.581543 -3362.503418 -7.508232
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA81
+{
+	Position: -2423.527588 -2829.193848 -9.669258
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA82
+{
+	Position: 252.161209 -3157.946045 -4.373482
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA83
+{
+	Position: -0.781738 -3220.711670 -6.215057
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB28
+{
+	Position: -160.391037 -3312.235352 15.891754
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB27
+{
+	Position: 421.421753 -2986.448242 28.734482
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB26
+{
+	Position: 222.498276 -3537.390137 3.402298
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC12
+{
+	Position: -2964.812500 -2418.469238 21.890778
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB25
+{
+	Position: -3303.490723 -2901.761963 27.871689
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA84
+{
+	Position: -3243.256348 -3544.223877 -13.315674
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA85
+{
+	Position: -3396.581543 -3434.864990 -19.688614
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC11
+{
+	Position: -2791.668701 -3864.136475 181.793472
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA86
+{
+	Position: -2902.271973 -3505.666016 -9.353882
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB24
+{
+	Position: -2299.017090 -3923.115967 128.516006
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB23
+{
+	Position: -2403.528320 -3459.897949 11.070343
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB22
+{
+	Position: -3026.530029 -3541.503418 -6.306076
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB21
+{
+	Position: -2483.302246 -3671.997803 89.647156
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA87
+{
+	Position: -924.010010 -1855.471924 -21.323257
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA88
+{
+	Position: -876.307678 -1973.519287 -19.358368
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA89
+{
+	Position: -538.688477 -1620.750366 9.802887
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA90
+{
+	Position: -606.804626 -1557.386353 7.345215
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA91
+{
+	Position: -937.503174 -1447.367554 -18.498245
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB20
+{
+	Position: -748.820313 -1403.204590 9.701752
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB19
+{
+	Position: -1549.838745 -1680.360962 25.154297
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB18
+{
+	Position: -1364.691528 -1539.177368 9.934280
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan18
+{
+	Position: -1436.668701 -375.653503 -95.751129
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan17
+{
+	Position: -1678.084473 -291.016296 -102.791039
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan16
+{
+	Position: -1648.838379 -434.358368 -105.543663
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB17
+{
+	Position: -1674.597900 -574.107239 10.740036
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB16
+{
+	Position: -1088.187744 -628.860596 42.645859
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB15
+{
+	Position: -1585.194946 -1006.652527 51.461884
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB14
+{
+	Position: -1377.902466 -1042.547119 10.894058
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC10
+{
+	Position: -941.180176 -1130.060059 0.809784
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC09
+{
+	Position: -3850.635986 -846.554138 129.052887
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB13
+{
+	Position: -3610.800781 -281.177032 7.958450
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC08
+{
+	Position: -3545.494873 -516.043823 -2.102287
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB12
+{
+	Position: -3771.583496 58.853966 14.994675
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB11
+{
+	Position: -3779.274902 383.529663 24.986588
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB10
+{
+	Position: -3833.007568 -125.236160 13.975449
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB09
+{
+	Position: -3608.064209 479.429443 27.260956
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA92
+{
+	Position: -3784.092529 736.864624 127.389511
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB08
+{
+	Position: -3526.799561 1202.147461 163.027847
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB07
+{
+	Position: -3857.319824 831.244568 167.184341
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan15
+{
+	Position: -3096.545166 2852.544434 -106.017838
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan14
+{
+	Position: -3070.786133 2807.781006 -103.908798
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan13
+{
+	Position: -3063.572998 2751.431152 -104.692780
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan12
+{
+	Position: -3112.075195 2984.762207 -111.021294
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan11
+{
+	Position: -2872.548828 3061.755859 -102.087257
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan10
+{
+	Position: -2897.682373 3117.288330 -102.016022
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan09
+{
+	Position: -2934.487061 3169.080078 -102.797531
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan08
+{
+	Position: -2788.247314 2741.399170 -101.761810
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan07
+{
+	Position: -2811.843506 2832.581299 -102.125000
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan06
+{
+	Position: -2841.863037 2876.997803 -103.991241
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan05
+{
+	Position: 1257.397217 493.733215 -113.897743
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan04
+{
+	Position: 1199.774658 543.239502 -112.571075
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan03
+{
+	Position: 1176.237305 292.605774 -98.103546
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan02
+{
+	Position: 1289.768677 255.592255 -106.672333
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object weilan01
+{
+	Position: 1345.175781 227.147400 -105.643097
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object miemie02
+{
+	Position: -2589.320068 1671.239868 -98.273285
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object huoduiB02
+{
+	Position: -2560.200439 1678.169556 -106.660110
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object miemie01
+{
+	Position: -2484.612793 1815.829712 -84.207825
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object huoduiB01
+{
+	Position: -2520.467529 1819.493164 -92.594658
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object zahuo01
+{
+	Position: -2950.596680 1845.192627 -105.635170
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE14
+{
+	Position: -2844.828125 3420.086182 -92.889648
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB06
+{
+	Position: -2813.201172 3530.953613 7.958450
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC07
+{
+	Position: -3318.804199 3087.962891 -5.300346
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA93
+{
+	Position: -2547.091309 2516.017334 -6.558861
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB05
+{
+	Position: -3391.364746 2651.130127 6.337662
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC06
+{
+	Position: -3379.660889 2388.224609 -0.736725
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC05
+{
+	Position: -2643.543945 3264.904785 -4.841370
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB04
+{
+	Position: -2859.347656 3230.077393 7.958450
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB03
+{
+	Position: -3114.938477 3459.176270 7.958450
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB02
+{
+	Position: -2545.518555 3116.324707 7.958450
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA94
+{
+	Position: -2961.531006 3477.520996 -23.467674
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA95
+{
+	Position: -3065.726074 2081.537354 -16.646790
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC04
+{
+	Position: 2000.561279 -1831.931519 48.706116
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA96
+{
+	Position: 2574.555908 -1646.370605 -23.467674
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA97
+{
+	Position: 2616.156250 -965.370422 -21.177574
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC03
+{
+	Position: -759.965332 -3913.990479 138.907028
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC02
+{
+	Position: -17.159607 -3766.263672 12.208313
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA98
+{
+	Position: -349.855652 -4093.123535 44.314697
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyC01
+{
+	Position: -2580.874512 2093.318359 4.074417
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyB01
+{
+	Position: -3111.561768 1399.991333 65.835342
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shugan_hyA99
+{
+	Position: -3336.314697 2088.598389 -12.211670
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_borken02
+{
+	Position: -935.276367 460.148071 -91.505287
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_borken08
+{
+	Position: -223.593643 645.551697 -71.251968
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_borken07
+{
+	Position: -601.965698 783.513611 -52.195854
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_borken03
+{
+	Position: -1043.818848 1065.743286 -109.244843
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE13
+{
+	Position: -2639.758545 3116.969727 -92.889648
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB09
+{
+	Position: -2513.814941 4059.370117 -43.980209
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB08
+{
+	Position: -2698.978271 3924.759766 -43.980209
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA36
+{
+	Position: -3018.579834 3880.215820 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya63
+{
+	Position: -3959.275879 3508.609863 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya62
+{
+	Position: -3392.321777 3542.403320 -20.384171
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA35
+{
+	Position: -3464.816895 2976.541992 -20.137627
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA34
+{
+	Position: 867.739319 -3059.812744 7.433365
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE12
+{
+	Position: 2924.512695 3266.213379 -101.235962
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE11
+{
+	Position: 2705.520020 2008.634521 -93.700043
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA33
+{
+	Position: 3310.552246 3682.536133 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya61
+{
+	Position: 2872.041504 3484.570801 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya60
+{
+	Position: 3721.798584 3240.384521 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya59
+{
+	Position: 3864.887207 3758.720703 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya58
+{
+	Position: 3265.734619 2697.235840 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya57
+{
+	Position: 3326.142822 2351.497070 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya56
+{
+	Position: 2035.602295 3359.392334 6.002960
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya55
+{
+	Position: 1481.436523 3410.690918 -15.285744
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya54
+{
+	Position: 916.182312 3355.757568 -16.205650
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA32
+{
+	Position: 737.090088 2382.982666 -4.302139
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE10
+{
+	Position: 2787.278076 -139.296112 -92.889648
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillC02
+{
+	Position: 3247.318115 47.159889 -69.710052
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya53
+{
+	Position: 2956.149414 1889.075439 -17.307610
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya52
+{
+	Position: 2733.074951 1371.867920 -14.394753
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA31
+{
+	Position: 2689.023438 869.021851 -11.310722
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA30
+{
+	Position: 3154.724609 670.975647 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya51
+{
+	Position: 3548.597412 293.867889 -56.511917
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya50
+{
+	Position: 3194.584961 -269.456604 -80.499123
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya49
+{
+	Position: 3351.609131 -786.190613 -86.812637
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya48
+{
+	Position: 2702.659180 -2135.464600 -4.140877
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE09
+{
+	Position: 1243.350464 -2207.688477 -23.930138
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillA04
+{
+	Position: -682.712952 -1761.829346 24.541458
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB07
+{
+	Position: -3374.754883 -472.107056 -43.362923
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya47
+{
+	Position: -3891.148682 278.856018 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya46
+{
+	Position: -3883.993408 -275.097168 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya45
+{
+	Position: -2322.079346 -3683.169678 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA29
+{
+	Position: -3184.486816 -3831.264893 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya44
+{
+	Position: -2892.871094 -3636.886719 -13.723297
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA28
+{
+	Position: -3637.408691 -3657.869629 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya43
+{
+	Position: -4054.924805 -4081.590820 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya42
+{
+	Position: -4218.657715 -3591.419678 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB06
+{
+	Position: -2528.970703 -2932.145020 -42.941719
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE08
+{
+	Position: -186.197845 -1061.776855 66.921906
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya41
+{
+	Position: 2397.194580 -3252.281738 -7.093468
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA27
+{
+	Position: 1937.463379 -3539.109863 -27.494217
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB18
+{
+	Position: 1207.223877 -1981.322266 -25.561386
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB07
+{
+	Position: 1648.366089 -2699.168457 -15.124832
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA26
+{
+	Position: 2057.029297 -2600.476807 2.348198
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya40
+{
+	Position: 2054.114502 -2180.573486 -10.637535
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya39
+{
+	Position: 1715.943726 -1789.662720 -23.177147
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya38
+{
+	Position: 1387.298340 -1320.399780 -19.944931
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA25
+{
+	Position: 906.755920 -1642.768677 1.172043
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya37
+{
+	Position: 774.068909 -1116.813599 -6.087959
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB06
+{
+	Position: 633.485291 -742.273560 -27.607971
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB17
+{
+	Position: 855.706604 -486.602692 -46.655159
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya36
+{
+	Position: 1058.521118 -908.453430 -22.916382
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya35
+{
+	Position: 383.287903 -3857.839111 -7.610039
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya34
+{
+	Position: 185.389450 -3857.912598 -15.734833
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya33
+{
+	Position: 2105.314453 -4238.510742 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya32
+{
+	Position: 1546.365601 -4218.281250 -15.955536
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya31
+{
+	Position: 1448.526855 -3815.407471 -16.069580
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya30
+{
+	Position: 1240.637451 -3290.337158 -16.627907
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA24
+{
+	Position: -912.172058 -4068.486328 135.041611
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya29
+{
+	Position: -1690.474487 -3965.151123 118.903030
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA23
+{
+	Position: -1332.104492 -3868.041016 199.942673
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA22
+{
+	Position: 508.324768 -3360.338867 11.585434
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA21
+{
+	Position: -58.653366 -652.626953 -4.899437
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya28
+{
+	Position: -34.965866 -1125.430054 -5.034966
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA20
+{
+	Position: -442.733459 -1339.888672 -7.041367
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA19
+{
+	Position: -766.250061 -934.320679 -15.181770
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya27
+{
+	Position: -361.724609 -3855.399658 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya26
+{
+	Position: -590.941956 -4016.568115 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillD03
+{
+	Position: 51.871689 3438.056396 -40.463608
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godC01
+{
+	Position: -1080.812744 -2973.407715 -47.184334
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godB02
+{
+	Position: -1319.565308 -2971.200928 -45.721603
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object godA01
+{
+	Position: -1201.135132 -2968.852295 -49.557182
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya25
+{
+	Position: -468.280334 -3508.704346 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya24
+{
+	Position: -294.907684 -2977.517090 -10.549461
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB16
+{
+	Position: -537.785889 -2597.142578 -32.938789
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya23
+{
+	Position: -2051.197266 -3948.992920 -20.485191
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya22
+{
+	Position: -2211.162598 -3387.924072 -15.906860
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB05
+{
+	Position: -1929.241455 -2560.088623 -49.408173
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dwall03
+{
+	Position: -947.372986 -2887.093262 -34.790230
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dwall02
+{
+	Position: -1469.469116 -2886.330811 -35.767151
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object bihua_01
+{
+	Position: -1207.540405 -2998.170898 -35.936264
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dwall01
+{
+	Position: -1200.771240 -2975.208496 -14.443413
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB15
+{
+	Position: -2948.465576 -1155.636230 -33.559204
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB05
+{
+	Position: -3438.848389 -2562.079834 91.085907
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillD02
+{
+	Position: -3923.889648 -2505.932373 91.271164
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya21
+{
+	Position: -3285.844238 -2600.143311 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya20
+{
+	Position: -3015.712158 -2113.905518 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA18
+{
+	Position: -2193.731934 -2902.121826 -22.415260
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya19
+{
+	Position: -4216.130371 -3178.326416 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya18
+{
+	Position: -4015.595459 -2159.719238 118.903030
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya17
+{
+	Position: -3737.024902 -1637.000000 118.903030
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya16
+{
+	Position: -4342.518066 -956.741760 118.903030
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillA03
+{
+	Position: -4022.649902 -2803.776367 157.560989
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya15
+{
+	Position: -4018.358887 -632.583191 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA17
+{
+	Position: -3796.981445 -1141.018677 118.903030
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA16
+{
+	Position: -3473.989746 -775.621338 -13.870300
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya14
+{
+	Position: -3677.648926 -2988.063965 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB04
+{
+	Position: -2218.943359 -909.295593 -36.982094
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya13
+{
+	Position: -2385.252686 -1318.301880 -18.324135
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA15
+{
+	Position: -1558.689453 -1251.991455 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya12
+{
+	Position: -1792.177124 -1657.863281 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA14
+{
+	Position: -2294.934326 -1767.447754 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya11
+{
+	Position: -2858.621094 -1596.510376 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillA02
+{
+	Position: -3206.492920 324.028229 17.102737
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_A07
+{
+	Position: -4409.016113 958.201721 80.603439
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_A06
+{
+	Position: -4138.896973 958.471985 81.960037
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_A10
+{
+	Position: -3834.957764 1059.761719 81.960037
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_A05
+{
+	Position: -3733.685303 1363.705322 81.960037
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA13
+{
+	Position: -3735.997314 686.806152 8.795105
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA12
+{
+	Position: -3193.748779 755.772583 12.629776
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya10
+{
+	Position: -3766.211914 1670.805176 105.486633
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB14
+{
+	Position: -2835.388672 1054.901611 -22.741760
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA11
+{
+	Position: -4068.852539 2411.881104 118.903030
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE07
+{
+	Position: 741.206543 532.880493 -88.922943
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB04
+{
+	Position: 1288.465210 679.506653 -43.980209
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillC03
+{
+	Position: 1077.179688 903.364380 -56.815811
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB13
+{
+	Position: 1194.995605 1718.544312 -37.243050
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB03
+{
+	Position: 555.073547 1337.946655 -25.852570
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA10
+{
+	Position: 1424.590576 1422.282715 -4.364479
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya09
+{
+	Position: 1018.800720 1204.687866 0.831902
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillA01
+{
+	Position: 1537.646729 2887.224365 23.401825
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillD01
+{
+	Position: 1922.364990 3103.307861 -17.971695
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB03
+{
+	Position: 1104.580811 3176.075195 -43.980209
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB02
+{
+	Position: -264.950745 3536.131104 -42.784370
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA09
+{
+	Position: 819.578918 2889.786133 -2.131340
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE06
+{
+	Position: 70.677444 992.293396 -92.889648
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB12
+{
+	Position: 57.177353 2794.064453 -39.353760
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA08
+{
+	Position: 401.892334 2912.394287 -6.884178
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB02
+{
+	Position: -198.524323 2246.184082 34.474625
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA07
+{
+	Position: 232.951004 2051.555908 27.282547
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya08
+{
+	Position: -142.800705 4077.025879 -13.374260
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE05
+{
+	Position: -139.225403 3484.361572 -93.348480
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE04
+{
+	Position: -310.530548 3357.760742 -92.889648
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA06
+{
+	Position: 384.184937 3260.240723 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya07
+{
+	Position: -510.991760 3795.626953 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB01
+{
+	Position: -790.871826 3316.047852 69.677444
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE03
+{
+	Position: -2069.775635 1523.155762 -98.538162
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE02
+{
+	Position: -1652.810425 1951.933350 -94.776161
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillE01
+{
+	Position: -2198.749756 2774.765869 41.051910
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_hillB01
+{
+	Position: -2132.332275 3411.343018 91.085907
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya06
+{
+	Position: -1924.810425 3907.591553 118.903030
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA05
+{
+	Position: -1739.574951 3384.013672 118.903030
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA04
+{
+	Position: -882.908813 3646.904297 118.903030
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya05
+{
+	Position: -2196.301270 3951.158691 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA03
+{
+	Position: -1272.058472 3290.173828 118.903030
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaB11
+{
+	Position: -1819.344238 2141.372314 -40.704414
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya04
+{
+	Position: -2338.555664 3390.715820 -25.520988
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA02
+{
+	Position: -3763.141602 2631.373047 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya03
+{
+	Position: -3533.951416 2158.327393 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya02
+{
+	Position: -2447.691895 2810.570557 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiya01
+{
+	Position: -2447.691895 2243.292725 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object stone_shiyaA01
+{
+	Position: -2119.568115 1834.645020 -16.163078
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_A09
+{
+	Position: -836.466309 -1209.889160 -56.434357
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_A04
+{
+	Position: -1410.572510 -1311.178833 -56.434372
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_A08
+{
+	Position: -1140.416138 -1311.307861 -56.434372
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_borken01
+{
+	Position: -497.443848 251.932220 -99.756470
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_A03
+{
+	Position: -3436.540039 2254.836182 -56.434372
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_A02
+{
+	Position: -3166.407959 2254.836182 -56.434372
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_ymg01
+{
+	Position: -2867.224365 2253.765625 -32.996239
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object build_ymgf
+{
+	Position: -2869.262451 2260.614990 51.002762
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object ymgt
+{
+	Position: -2868.636230 2254.003662 73.084198
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object wall_A01
+{
+	Position: -2572.117188 2254.836182 -56.434372
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object build_kezhan002
+{
+	Position: 2238.150635 419.477539 -5.289734
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object dshugan
+{
+	Position: -55.535172 -39.937866 -215.297394
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object cob_dleaf_fix
+{
+	Position: -64.016907 -35.271263 -196.447433
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object waterA
+{
+	Position: 1898.571289 -784.150940 -201.248703
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 1 0.009000 0.000000
+	Custom:
+	{
+	}
+}
+Object water_blend001
+{
+	Position: 1898.571289 -784.150940 -187.550339
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 1 0.009000 0.000000
+	Custom:
+	{
+    animation=sin
+    deformref = "xzx"
+    deformrange = 10
+    deformsize = 2
+    deformfreq = 0.3
+	}
+}
+Object cob_leafB119
+{
+	Position: 0.000000 0.000000 0.000000
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object shuganfix
+{
+	Position: 0.000000 0.000000 0.000000
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object D_user01
+{
+	Position: -2223.671387 650.826599 0.000000
+	Quaternion: 0.000000 0.000000 0.000000 1.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		name="user01"
+	}
+}
+Object D_BBox01
+{
+	Position: -2223.671387 650.826599 -121.606262
+	Quaternion: 0.000000 0.000000 0.000000 1.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="BBox01"
+		visible=0
+	}
+}
+Object D_handtruck01
+{
+	Position: -2989 2089 -118
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="handtruck"
+	}
+}
+Object D_treasure01
+{
+	Position: 590 3186 -93
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure02
+{
+	Position: -643 3235 -97
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure03
+{
+	Position: -3573 1701 -15
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure04
+{
+	Position: -2673 3520 -78
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure05
+{
+	Position: 2711 2776 -225
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure06
+{
+	Position: 2170 2966 17
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure07
+{
+	Position: 1858 -990 -201
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure08
+{
+	Position: 2099 594 -92
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure09
+{
+	Position: 1999 -3050 -119
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure10
+{
+	Position: 1959 -2473 78
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure11
+{
+	Position: -1214 -2512 -120
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure12
+{
+	Position: -476 -3768 -123
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure13
+{
+	Position: -2484 -3528 -117
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure14
+{
+	Position: -3460 -2219 12
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure15
+{
+	Position: -2071 529 51
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure16
+{
+	Position: -3695 202 -123
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure17
+{
+	Position: -265 206 -118
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure18
+{
+	Position: -584 -689 47
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure19
+{
+	Position: 221 1115 -132
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure20
+{
+	Position: 350 -911 -126
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure21
+{
+	Position: 1443 -1144 -109
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure22
+{
+	Position: -2299 2304 13
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure23
+{
+	Position: -3465 689 -74
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_treasure24
+{
+	Position: -2955 -3457 -118
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="case1"
+	}
+}
+Object D_APdoor
+{
+  Position: -2875 2102 -127
+  Quaternion: 1.000000 0.000000 0.000000 0.000000
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Pdoor02"
+  }
+}
+Object D_AQdoor
+{
+  Position: -2875 2102 -127
+  Quaternion: 1.000000 0.000000 0.000000 0.000000
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Pdoor02"
+  }
+}
+Object D_fmine01
+{
+  Position: -3757 -3329 -128
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fmine02
+{
+  Position: -3160 -3047 -141
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fmine03
+{
+  Position: -2872 -2708 -139
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fmine04
+{
+  Position: 1536 -3060 -159
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fmine05
+{
+  Position: -728 -1552 -96
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fmine06
+{
+  Position: -1138 -1201 -125
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fmine07
+{
+  Position: 3042 239 -134
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fmine08
+{
+  Position: 2828 240 -108
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fmine09
+{
+  Position: 1029 556 -145
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fmine10
+{
+  Position: 3346 3277 -87
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fmine11
+{
+  Position: 1500 2237 -96
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fmine12
+{
+  Position: 777 1777 19
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fbomb01
+{
+  Position: -2655 -2437 -140
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fbomb02
+{
+  Position: -2728 -879 -108
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fbomb03
+{
+  Position: -2320 1275 -151
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fbomb04
+{
+  Position: 52 -1697 -93
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fbomb05
+{
+  Position: -1617 -635 -119
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fbomb06
+{
+  Position: -2001 678 14
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fbomb07
+{
+  Position: -181 1744 -116
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fbomb08
+{
+  Position: 1422 130 -108
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fbomb09
+{
+  Position: -1755 1559 -108
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fbomb10
+{
+  Position: 1361 2005 -112
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fbomb11
+{
+  Position: -46 1525 -97
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_fbomb12
+{
+  Position: -2094 2340 -7
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_troop01
+{
+  Position: -2644 -1682 -119
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_troop02
+{
+  Position: -2565 689 -125
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_troop03
+{
+  Position: -1140 -1433 -121
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_troop04
+{
+  Position: -1166 -1007 -137
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_troop05
+{
+  Position: 2178 168 -142
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_troop06
+{
+  Position: 504 850 -143
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_troop07
+{
+  Position: 949 1873 -90
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_troop08
+{
+  Position: -886 1707 -101
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_gun01
+{
+  Position: -2433 -1795 89
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_gun02
+{
+  Position: -3299 725 119
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_gun03
+{
+  Position: -1476 -1293 92
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_gun04
+{
+  Position: 1147 -1842 56
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_gun05
+{
+  Position: 2131 398 75
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_gun06
+{
+  Position: 1179 1252 91
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_gun07
+{
+  Position: 1284 1598 37
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_gun08
+{
+  Position: 308 2152 80
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_can01
+{
+  Position: -2674 -1384 -119
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_can02
+{
+  Position: -2301 -498 -118
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_can03
+{
+  Position: -1141 -1684 -155
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_can04
+{
+  Position: -2140 -118 -112
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_can05
+{
+  Position: 1768 211 -149
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_can06
+{
+  Position: 221 1111 -132
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_can07
+{
+  Position: 1037 2298 -96
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_can08
+{
+  Position: -939 1936 -97
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn07eye"
+  }
+}
+Object D_mine01
+{
+  Position: -3757 -3329 -143
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_mine02
+{
+  Position: -3160 -3047 -156
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_mine03
+{
+  Position: -2872 -2708 -154
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_mine04
+{
+  Position: 1536 -3060 -174
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_mine05
+{
+  Position: -728 -1552 -111
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_mine06
+{
+  Position: -1138 -1201 -140
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_mine07
+{
+  Position: 3042 239 -149
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_mine08
+{
+  Position: 2828 240 -123
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_mine09
+{
+  Position: 1029 556 -160
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_mine10
+{
+  Position: 3346 3277 -102
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_mine11
+{
+  Position: 1500 2237 -111
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_mine12
+{
+  Position: 777 1777 4
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_bomb01
+{
+  Position: -2655 -2437 -140
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_bomb02
+{
+  Position: -2728 -879 -108
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_bomb03
+{
+  Position: -2320 1275 -151
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_bomb04
+{
+  Position: 52 -1697 -93
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_bomb05
+{
+  Position: -1617 -635 -119
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_bomb06
+{
+  Position: -2001 678 14
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_bomb07
+{
+  Position: -181 1744 -116
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_bomb08
+{
+  Position: 1422 130 -108
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_bomb09
+{
+  Position: -1755 1559 -108
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_bomb10
+{
+  Position: 1361 2005 -112
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_bomb11
+{
+  Position: -46 1525 -97
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_bomb12
+{
+  Position: -2094 2340 -7
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="jar"
+  }
+}
+Object D_huo01
+{
+  Position: -2655 -2437 -90
+  Quaternion: 0 1 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="huo"
+  }
+}
+Object D_huo02
+{
+  Position: -2728 -879 -58
+  Quaternion: 0 1 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="huo"
+  }
+}
+Object D_huo03
+{
+  Position: -2320 1275 -101
+  Quaternion: 0 1 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="huo"
+  }
+}
+Object D_huo04
+{
+  Position: 52 -1697 -43
+  Quaternion: 0 1 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="huo"
+  }
+}
+Object D_huo05
+{
+  Position: -1617 -635 -69
+  Quaternion: 0 1 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="huo"
+  }
+}
+Object D_huo06
+{
+  Position: -2001 678 64
+  Quaternion: 0 1 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="huo"
+  }
+}
+Object D_huo07
+{
+  Position: -181 1744 -66
+  Quaternion: 0 1 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="huo"
+  }
+}
+Object D_huo08
+{
+  Position: 1422 130 -58
+  Quaternion: 0 1 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="huo"
+  }
+}
+Object D_huo09
+{
+  Position: -1755 1559 -58
+  Quaternion: 0 1 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="huo"
+  }
+}
+Object D_huo10
+{
+  Position: 1361 2005 -62
+  Quaternion: 0 1 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="huo"
+  }
+}
+Object D_huo11
+{
+  Position: -46 1525 -47
+  Quaternion: 0 1 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="huo"
+  }
+}
+Object D_huo12
+{
+  Position: -2094 2340 43
+  Quaternion: 0 1 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="huo"
+  }
+}
+Object D_dam01
+{
+  Position: -2655 -2437 -140
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam02
+{
+  Position: -2728 -879 -108
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam03
+{
+  Position: -2320 1275 -151
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam04
+{
+  Position: 52 -1697 -93
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam05
+{
+  Position: -1617 -635 -119
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam06
+{
+  Position: -2001 678 14
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam07
+{
+  Position: -181 1744 -116
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam08
+{
+  Position: 1422 130 -108
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam09
+{
+  Position: -1755 1559 -108
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam10
+{
+  Position: 1361 2005 -112
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam11
+{
+  Position: -46 1525 -97
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam12
+{
+  Position: -2094 2340 -7
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam13
+{
+  Position: -3757 -3329 -143
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam14
+{
+  Position: -3160 -3047 -156
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam15
+{
+  Position: -2872 -2708 -154
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam16
+{
+  Position: 1536 -3060 -174
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam17
+{
+  Position: -728 -1552 -111
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam18
+{
+  Position: -1138 -1201 -140
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam19
+{
+  Position: 3042 239 -149
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam20
+{
+  Position: 2828 240 -123
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam21
+{
+  Position: 1029 556 -160
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam22
+{
+  Position: 3346 3277 -102
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam23
+{
+  Position: 1500 2237 -111
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_dam24
+{
+  Position: 777 1777 4
+  Quaternion: 1 0 0 0
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Stove01"
+  }
+}
+Object D_area01
+{
+	Position: -3195 3247 -146
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="sn07eye"
+	}
+}
+Object D_gap01
+{
+  Position: 2526 468 -109
+  Quaternion: 0.8192 0.000 0.000 0.5736
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn03Door1"
+  }
+}
+Object D_gap02
+{
+  Position: -2868 2131 -50
+  Quaternion: 1.000 0.000 0.000 0.000
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn03Door1"
+  }
+}
+Object D_gap03
+{
+  Position: -3060 2010 -112
+  Quaternion: 0.707 0.000 0.000 0.707
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="sn03Door1"
+  }
+}
+Object D_door01
+{
+  Position: -2644 -1682  -119
+  Quaternion: 1 0.000 0.000 0.000
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Pdoor02"
+  }
+}
+Object D_door02
+{
+  Position: -1140 -1427  -120
+  Quaternion: 1 0.000 0.000 0.000
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Pdoor02"
+  }
+}
+Object D_door03
+{
+  Position: 2480 -2513 -110
+  Quaternion: 1 0.000 0.000 0.000
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+    model="Pdoor02"
+  }
+}
+Object D_con01
+{
+	Position: -3407 3307 -110
+	Quaternion: 1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+		model="Cannon"
+	}
+}

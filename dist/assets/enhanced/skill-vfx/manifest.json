@@ -1,0 +1,246 @@
+{
+  "source": "七夜听雪(光影增强版)/ETexture.pak",
+  "archiveSha256": "2d6827b0d55b656fdfaae6130c07df9730cf8533580f21730729e619b61faee0",
+  "textures": {
+    "allbin00.bmp": {
+      "url": "allbin00_bmp.png",
+      "source": "ETexture/Allbin00.bmp",
+      "sha256": "87650f5b09ab2329dd56d94806e480933abdeaf360fe364e5272d06651af6a48",
+      "originalSha256": "90c9821e2acd6a114ab96562279d165f3c6ef6cb00789af6425dfec2ed51fb09",
+      "width": 141,
+      "height": 141
+    },
+    "allbin01.bmp": {
+      "url": "allbin01_bmp.png",
+      "source": "ETexture/Allbin01.bmp",
+      "sha256": "d28165e13d662df79b2fdd73494337033f1c0084cd7c5b7f8f8ebcac1827d55f",
+      "originalSha256": "99fc7fe844c1938977bb210c9718e2607c86748642ec97ed1df883aa876db49f",
+      "width": 141,
+      "height": 141
+    },
+    "allbin02.bmp": {
+      "url": "allbin02_bmp.png",
+      "source": "ETexture/Allbin02.bmp",
+      "sha256": "ee8d59d05fa1d7e8539832358f5395675f0f947d8940936802b8be1329d3526e",
+      "originalSha256": "bd0feaf7b089da9534f464e3a24b5c65d2e2359411b69a524265f69f9d6c870b",
+      "width": 141,
+      "height": 141
+    },
+    "allbin03.bmp": {
+      "url": "allbin03_bmp.png",
+      "source": "ETexture/Allbin03.bmp",
+      "sha256": "064333c6fe6fa963ab43a40c201bd1880ee69d2c5c96ef62417ae528a3fc38e1",
+      "originalSha256": "b67e5d642f16a793a202f3307184662b655ec5d94069bfec2429ffaf5245066d",
+      "width": 141,
+      "height": 141
+    },
+    "allbin400.bmp": {
+      "url": "allbin400_bmp.png",
+      "source": "ETexture/Allbin400.bmp",
+      "sha256": "080a918adb3b6f5e837bc48612591ee943804c0153e8bad9076300b8f1edac83",
+      "originalSha256": "e32a4b998da61fa69f318eea0b3adf98b110d5cd47aff0c30bb97e1140be0361",
+      "width": 141,
+      "height": 141
+    },
+    "allbin401.bmp": {
+      "url": "allbin401_bmp.png",
+      "source": "ETexture/Allbin401.bmp",
+      "sha256": "b14dab997d8c9c3c5fb8192a57b4d62953063a32a60c995e63e27c08b142e7e1",
+      "originalSha256": "3d368e5de891d4063868698ab19e0f643b7b98dcda8ee5131f40dac43a9b1681",
+      "width": 64,
+      "height": 64
+    },
+    "allbin402.bmp": {
+      "url": "allbin402_bmp.png",
+      "source": "ETexture/Allbin402.bmp",
+      "sha256": "e2b6b537b6202f6522cc6df14c87cdcbe8d287e1d9d44414c9d5ba314840b08c",
+      "originalSha256": "ad34c43a82dba0593087e0b5ab2be6316f785df8c6f9e5d4eeb13cde5565d933",
+      "width": 64,
+      "height": 64
+    },
+    "allbin403.bmp": {
+      "url": "allbin403_bmp.png",
+      "source": "ETexture/Allbin403.bmp",
+      "sha256": "30b33094e6d2d15caa7e508976d0e94cf8178f45c9531d5d68186408e9d09426",
+      "originalSha256": "39658c38b5c57aed37785a4e82c0acd2bcd9be61c8579e5774ec7b392a9c3cca",
+      "width": 64,
+      "height": 64
+    },
+    "ball0b00.bmp": {
+      "url": "ball0b00_bmp.png",
+      "source": "ETexture/Ball0b00.bmp",
+      "sha256": "23a08cf7948cd4689999d659ec59e72b51cf54f1455c930b4a1650b368d166d7",
+      "originalSha256": "48f7422e57ea5ae71e4e6cf8235c867feaf932a9cd2b99ff4b24ee5922c93274",
+      "width": 64,
+      "height": 64
+    },
+    "ball0b001.bmp": {
+      "url": "ball0b001_bmp.png",
+      "source": "ETexture/Ball0b001.bmp",
+      "sha256": "daded44e9df97fa405e64d133c397de2e03b5999df19e7700619492658696950",
+      "originalSha256": "f08a3098361b9081b6b22c133f0ef56e8cce8c0845b56e23d57dc047634e16d8",
+      "width": 64,
+      "height": 64
+    },
+    "ff80100.bmp": {
+      "url": "ff80100_bmp.png",
+      "source": "ETexture/FF80100.BMP",
+      "sha256": "c4012bd1279672d0c53a5000be86672384037f22a2e94b72a665e494e047d45f",
+      "originalSha256": "8923c6deef1c4e25e8ecbf088f0b3613d1535e9d9074a3c6fef19ed8040f174e",
+      "width": 64,
+      "height": 64
+    },
+    "ff80101.bmp": {
+      "url": "ff80101_bmp.png",
+      "source": "ETexture/FF80101.BMP",
+      "sha256": "161732121c2db84bc69ccb23dba0ed8084dbd8a8950f103f2954ce5eaee0a76a",
+      "originalSha256": "894b633e3cd19f0e5b493c52a2adbf0e453d7c46e436aa06d475c6cba251fc36",
+      "width": 64,
+      "height": 64
+    },
+    "ff80600.bmp": {
+      "url": "ff80600_bmp.png",
+      "source": "ETexture/FF80600.BMP",
+      "sha256": "0c8472957341d09531ac50fe397537eeff7f20f1b7b6d51b927b03a26d07684b",
+      "originalSha256": "7ac7a9a674796cd780bcd7eea225afb6db27c5d35567bd98da90adec74eb7983",
+      "width": 64,
+      "height": 64
+    },
+    "ff807001.bmp": {
+      "url": "ff807001_bmp.png",
+      "source": "ETexture/Ff807001.bmp",
+      "sha256": "a4b150d9098d40b091e7e996604eebe03291875f4a125d89cd54d9b2d841f7ad",
+      "originalSha256": "3615fdf43fb201898690adf7d625e741054f1c25329fccae444fba51c2d9f250",
+      "width": 64,
+      "height": 64
+    },
+    "firc6200.bmp": {
+      "url": "firc6200_bmp.png",
+      "source": "ETexture/FIRC6200.BMP",
+      "sha256": "56dbde2e566d5a14056aaa976c5d843eba575a160b01f58f27131195ba207f60",
+      "originalSha256": "d750c84d85256206a06c7cfcf895f232cceee14a93af72341ce200e79991ae9d",
+      "width": 64,
+      "height": 64
+    },
+    "firl3600.bmp": {
+      "url": "firl3600_bmp.png",
+      "source": "ETexture/FIRL3600.BMP",
+      "sha256": "66971c1ec0d9cd339eaa2ca3573c733162bdeb4889cc8d61430a085b21dd7ae6",
+      "originalSha256": "0262b4d5837a34a880b3903a7554e7f72afe7d5b83193959eee3485549273635",
+      "width": 64,
+      "height": 64
+    },
+    "flashred.bmp": {
+      "url": "flashred_bmp.png",
+      "source": "ETexture/FLASHRED.BMP",
+      "sha256": "b6fc1b67a0d28b92114f0634cb2f92b8965653b299cdebfc9bac8c8f4ce59f78",
+      "originalSha256": "1aa0647402628ff7ef03f3ac91169fac704a808be6a4fee4e0fd6341d8e901c5",
+      "width": 64,
+      "height": 64
+    },
+    "fyl5200.bmp": {
+      "url": "fyl5200_bmp.png",
+      "source": "ETexture/FYL5200.BMP",
+      "sha256": "2027b66966318edaf54132d5d5624073efb1f5391228730c457071ffe6894d27",
+      "originalSha256": "aa1e778d90a10643506f21b43815283ac8a14066f3b862bf2480b87d3c0f670a",
+      "width": 64,
+      "height": 64
+    },
+    "kang200.bmp": {
+      "url": "kang200_bmp.png",
+      "source": "ETexture/KANG200.BMP",
+      "sha256": "667d37ccb338e94fd6347b62cc33d7cb1c6a7688be75cc19eca5b2c9c8654132",
+      "originalSha256": "7294151695bd8f254abb027abb99885f23a636bcbb0589f22e1de52ac10e404d",
+      "width": 64,
+      "height": 64
+    },
+    "kangj00.bmp": {
+      "url": "kangj00_bmp.png",
+      "source": "ETexture/KANGJ00.BMP",
+      "sha256": "1fa9965813f2d19701cdf8985edcff42ce2e00ae859432a0f15a7abb09ae91de",
+      "originalSha256": "91b2f00a32410303cdc268788cec92c0415e371d19b0195c90a4b294733453e4",
+      "width": 64,
+      "height": 64
+    },
+    "lighta00.bmp": {
+      "url": "lighta00_bmp.png",
+      "source": "ETexture/LIGHTa00.bmp",
+      "sha256": "66030519f3b7184b9942b913369f89a78290f342dbc17480617ab7eb7fc19f65",
+      "originalSha256": "4853ca566a2e50f4f7089ee004632c4db2bc020009ca431e56edd7bf46567799",
+      "width": 64,
+      "height": 64
+    },
+    "lightd00.bmp": {
+      "url": "lightd00_bmp.png",
+      "source": "ETexture/LIGHTD00.BMP",
+      "sha256": "47669b764cbe04ebc0329119598da52c1858a93269b8a2214894f992145766b2",
+      "originalSha256": "69b7189d7bcd9c0914bb6fcc366f8ea827cbc80d5525e09121c165a50105b78f",
+      "width": 64,
+      "height": 64
+    },
+    "wavea000.bmp": {
+      "url": "wavea000_bmp.png",
+      "source": "ETexture/WaveA000.BMP",
+      "sha256": "fb51e526c844059a78ca09d02d750138cfb50c39f211594e6ef9f056ddd8b816",
+      "originalSha256": "2489a3bb025586a60eae2baa5937994bb3046ef10e15b55be119b309f7d2d08b",
+      "width": 64,
+      "height": 64
+    },
+    "zchf0000.bmp": {
+      "url": "zchf0000_bmp.png",
+      "source": "ETexture/ZCHF0000.BMP",
+      "sha256": "199b597b07668b0fbb58bcb8c9cfe23d757734f7d1493df2d9db829910efd1c3",
+      "originalSha256": "f59648e84642304f89177b0477414ba88601f8489faaf8bae1c659dc47974437",
+      "width": 64,
+      "height": 64
+    },
+    "zchz1000.bmp": {
+      "url": "zchz1000_bmp.png",
+      "source": "ETexture/ZCHZ1000.BMP",
+      "sha256": "0ebfe825a7aa0d6542c095513f7a2d40a4543bae75079a8efa1e1354284088ff",
+      "originalSha256": "4ff2f3806d8f2a1a7cf312d6b30a41afc449c599eebe6422fbd1b1cac939b386",
+      "width": 64,
+      "height": 64
+    },
+    "zchza400a.bmp": {
+      "url": "zchza400a_bmp.png",
+      "source": "ETexture/zchza400a.bmp",
+      "sha256": "95db5abe99dd4a7e417862fda7fa21ad0d12e10a1be296a9cc93d092fe32f63b",
+      "originalSha256": "6cfe60b122ed8c838566365b5fc66dd5a2c129c81175e4b1b750bdaa4a9b76c0",
+      "width": 64,
+      "height": 64
+    },
+    "zchza400b.bmp": {
+      "url": "zchza400b_bmp.png",
+      "source": "ETexture/zchza400b.bmp",
+      "sha256": "2c3d293c539046183355b36ac3e51736727c0ea52e798a7af9c8c685f892ee6d",
+      "originalSha256": "9aebbdfff1e518f9e6b6aba44d48bc5a687035bd60ac9ddadff69f95171f7de5",
+      "width": 64,
+      "height": 64
+    },
+    "zoyl1301.bmp": {
+      "url": "zoyl1301_bmp.png",
+      "source": "ETexture/ZOYL1301.BMP",
+      "sha256": "e7eca2c5d4a6130e0bed143ecac28e3dfa431e8d82f402218fee2ae802cfbb71",
+      "originalSha256": "a90cf2f2f16489944e7475e58b23ac45b72446f5c6e2bb86bc64b79de62fe4b4",
+      "width": 64,
+      "height": 64
+    },
+    "zs07.bmp": {
+      "url": "zs07_bmp.png",
+      "source": "ETexture/ZS07.BMP",
+      "sha256": "6b2acef0dc9fde91028ecd3f00240c0ad17887a17ef8a0d60aa2934f54a2ce3c",
+      "originalSha256": "68d35855980d973d19438eb0108f5880393724e3cb72f18174f2f499c7eaa492",
+      "width": 64,
+      "height": 64
+    },
+    "zsd1.bmp": {
+      "url": "zsd1_bmp.png",
+      "source": "ETexture/ZSD1.BMP",
+      "sha256": "fcca0be0b54257571cf418956d0427b3fec279ae78d9ac60814450654b6f3511",
+      "originalSha256": "2354346b25aab83a197a4cc4b94602da689eb176d9b100cae9762990da4ab092",
+      "width": 64,
+      "height": 64
+    }
+  }
+}

@@ -1,0 +1,48 @@
+# GModel Description File V1.0
+# by yish for 2011-04-05 lx766.com
+SceneObjects 5 DummeyObjects 0
+Object Circle002
+{
+  Position: 13.0671 25.1939 -8.58189
+  Quaternion: 0.707107 0.707107 0.0 0.0
+  TextureAnimation: 0 0 0
+  Custom:
+  {
+  }
+}
+Object Circle001
+{
+  Position: -13.1497 25.1939 -8.58189
+  Quaternion: 0.707107 0.707107 0.0 0.0
+  TextureAnimation: 0 0 0
+  Custom:
+  {
+  }
+}
+Object Cylinder00
+{
+  Position: 0.0 25.0839 -8.61084
+  Quaternion: 0.707107 0.707107 0.0 0.0
+  TextureAnimation: 0 0 0
+  Custom:
+  {
+  }
+}
+Object hand
+{
+  Position: -0.280635 3.53174 -11.8634
+  Quaternion: 0.707107 0.707107 0.0 0.0
+  TextureAnimation: 0 0 0
+  Custom:
+  {
+  }
+}
+Object pao
+{
+  Position: -0.13386 16.152 -4.13491
+  Quaternion: 0.707107 0.707107 0.0 0.0
+  TextureAnimation: 0 0 0
+  Custom:
+  {
+  }
+}

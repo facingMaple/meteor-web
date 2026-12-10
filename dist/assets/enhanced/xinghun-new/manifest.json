@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "xinghun-new",
+  "label": "孟星魂-新",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false
+  },
+  "stats": {
+    "sourceVertices": 992839,
+    "sourceTriangles": 1986051,
+    "vertices": 28893,
+    "triangles": 23271,
+    "sourceBones": 0,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 0,
+    "materials": 1,
+    "textures": 3,
+    "omittedTriangles": 0
+  },
+  "retarget": {
+    "method": "Scan decimated to the game budget, unwrapped and baked from the full-resolution surface; a fitted 30-slot display rig follows the original AMB/POS rotations.",
+    "provisional": true,
+    "sourceSkeletonMissing": true,
+    "hairPhysics": false,
+    "hairPhysicsProfile": "none (single scanned mesh, hair fused to the body)",
+    "originalMmdPhysics": false,
+    "clothPhysics": false,
+    "fingerArticulation": "Fitted thumb and index chains move the fingertips; the scan has no separate finger topology."
+  },
+  "provenance": {
+    "sourceArchive": "local",
+    "sourceModel": "星魂.fbx",
+    "upstreamSha256": "1329f1259c91340e5ea7c2570d4911fee1b3827e0d186d5d354bd7e8118b7dc4",
+    "modelAuthor": "未知（静态扫描件）",
+    "rigAuthor": "本地拟合原生 30 骨骨架",
+    "credit": "孟星魂模型由本地 星魂.fbx（静态扫描件）适配《流星蝴蝶剑》动作骨架；扫描件版权归原权利人，本包为本地私有适配，未公开分发。",
+    "license": "No readme, credit or licence file accompanies the file. Private local conversion; not redistributed or published.",
+    "limits": [
+      "The source is a static scan with no skeleton; joint placement was measured from the silhouette, so limb pivots are approximate.",
+      "Decimated from 1.98 M to the game budget: fine relief survives only in the baked normal map.",
+      "Hair, sleeves and the baggy trousers are fused into one mesh, so they follow the surrounding bones instead of a cloth or spring solver.",
+      "No expression morphs and no separate eye geometry; the face is texture only."
+    ]
+  },
+  "sourceFiles": [
+    {
+      "file": "星魂.fbx",
+      "bytes": 126691180,
+      "sha256": "1329f1259c91340e5ea7c2570d4911fee1b3827e0d186d5d354bd7e8118b7dc4"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "version": 2,
+  "id": "spear-pillar",
+  "poseId": 690,
+  "revision": "20261206-pillar-563-f36",
+  "frames": 64,
+  "stride": 698,
+  "bones": 30,
+  "dummies": 6,
+  "fps": 30,
+  "timeline": {
+    "frames": 64,
+    "sections": [
+      [
+        "windup",
+        0,
+        9
+      ],
+      [
+        "vault",
+        10,
+        24
+      ],
+      [
+        "perch",
+        25,
+        27
+      ],
+      [
+        "transition",
+        28,
+        31
+      ],
+      [
+        "chop",
+        32,
+        44
+      ],
+      [
+        "follow-through",
+        45,
+        54
+      ],
+      [
+        "return",
+        55,
+        63
+      ]
+    ],
+    "plant": 10,
+    "perch": 25,
+    "release": 28,
+    "impact": 45,
+    "chopSource": {
+      "poseId": 563,
+      "start": 16587,
+      "contact": 16600,
+      "end": 16618,
+      "splice": 32
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "liuxi-one",
+  "label": "琉汐-一",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "scalpGeometry": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false
+  },
+  "stats": {
+    "vertices": 135629,
+    "triangles": 165452,
+    "sourceBones": 52,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 0,
+    "materials": 11,
+    "textures": 9
+  },
+  "retarget": {
+    "method": "Liuxi rig proportions mapped to the 30 native animation joints.",
+    "provisional": true,
+    "hairPhysics": false,
+    "clothPhysics": false
+  },
+  "provenance": {
+    "sourceArchive": "assets/source/liuxi/琉汐-一.blend",
+    "sourceBlendSha256": "d4218d792622363640671cf45196c7d9072a921ba1f4eba02418f770d847acec",
+    "limits": [
+      "Head, body, clothes and hair use the original proportions and UV textures.",
+      "The web renderer uses skeletal cloth deformation."
+    ]
+  },
+  "sourceFiles": [
+    {
+      "file": "assets/source/liuxi/琉汐-一.blend",
+      "bytes": 11904828,
+      "sha256": "d4218d792622363640671cf45196c7d9072a921ba1f4eba02418f770d847acec"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+SceneObjects 2 DummeyObjects 2
+Object Llnatbox
+{
+	Position: -0.770132 0.000000 0.188286
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object meixiao
+{
+	Position: 1.154881 -0.995095 0.002348
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object D_wpnRS
+{
+  Position:  0.006 -0.969 -0.000
+  Quaternion: -1.000 0.000 0.000 -0.000
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+  }
+}
+Object D_wpnRE
+{
+  Position:  0.010 -15.434  0.000
+  Quaternion: -1.000 0.000 0.000 -0.000
+  TextureAnimation: 0 0.000 0.000
+  Custom:
+  {
+  }
+}

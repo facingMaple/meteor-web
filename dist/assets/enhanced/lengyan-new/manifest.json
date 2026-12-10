@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "lengyan-new",
+  "label": "冷燕-新",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "neckAccessory": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false
+  },
+  "stats": {
+    "vertices": 215846,
+    "triangles": 314008,
+    "materials": 4,
+    "sourceBones": 0,
+    "bones": 30,
+    "dummies": 6,
+    "textures": 10,
+    "parts": {
+      "body": {
+        "vertices": 67512,
+        "triangles": 64009,
+        "sourceVertices": 774807,
+        "sourceTriangles": 1539257
+      },
+      "face": {
+        "vertices": 113816,
+        "triangles": 204000,
+        "sourceVertices": 1037390,
+        "sourceTriangles": 1979386,
+        "textureSize": [
+          8192,
+          8192
+        ],
+        "textureEncoding": "source-jpeg",
+        "textureSha256": "9aeed845c5dc64a12058039f7155158f6804d046c5422bba1179be6c7e1cd893"
+      },
+      "hair": {
+        "vertices": 21870,
+        "triangles": 35999,
+        "sourceVertices": 573165,
+        "sourceTriangles": 1118260
+      },
+      "bow": {
+        "vertices": 12648,
+        "triangles": 10000,
+        "sourceVertices": 95002,
+        "sourceTriangles": 189999
+      }
+    }
+  },
+  "retarget": {
+    "method": "Transferred the source-proportion 30-bone rig and body weights from the previous cold-swallow scan. The head, collar and bow share blended neck weights, and the rear locks blend into the upper spine.",
+    "provisional": true,
+    "sourceSkeletonMissing": true,
+    "hairPhysics": false,
+    "clothPhysics": false
+  },
+  "provenance": {
+    "sourceArchive": "local",
+    "sourceModel": "冷燕-拼接-最终版（小号蝴蝶领带）.blend",
+    "upstreamSha256": "bfa2aaaaac183217422d56125d36643dfd9b7a3130c421d5e54bd4929462c157",
+    "credit": "本地 Blender 拼接成品及其内嵌贴图，沿用冷燕-新的原生动作适配。",
+    "license": "No readme, credit or licence file accompanies the files. Private local conversion; not redistributed or published."
+  },
+  "sourceFiles": [
+    {
+      "file": "冷燕-拼接-最终版（小号蝴蝶领带）.blend",
+      "bytes": 164427598,
+      "sha256": "bfa2aaaaac183217422d56125d36643dfd9b7a3130c421d5e54bd4929462c157"
+    }
+  ]
+}

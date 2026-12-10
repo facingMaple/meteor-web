@@ -1,0 +1,3369 @@
+ZMJAI_OnEvent(int zmjEvt)
+{
+	//Say(1, "Recv event : ", zmjEvt);
+	return zmjEvt-0;
+}
+#include "..\PScriptLib\zmjeve.pst"
+#include "..\PScriptLib\zmjcfg.pst"
+#include "hw.pst"
+int Rule = 3;
+int RoundTime = 90;
+int PlayerSpawn = 0;
+int PlayerSpawnDir = 315;
+int PlayerWeapon = GetWpNm();
+int PlayerWeapon2 = GetWpNms();
+int PlayerHP = GetHpNm();
+
+int jese = 0;
+int spa = 0;
+int trg0 = 0;
+int trg1 = 0;
+int trg2 = 0;
+int trg3 = 0;
+int trg4 = 0;
+int trg5 = 0;
+int trg6 = 0;
+int trg7 = 0;
+int trg8 = 0;
+int talk1 = 0;
+int talk2 = 0;
+int talk3 = 0;
+int talk4 = 0;
+int talk5 = 0;
+int talk6 = 0;
+int talk7 = 0;
+int talk8 = 0;
+int talk9 = 0;
+int talk10 = 0;
+int talk11 = 0;
+int timer0 = 0;
+int timer1 = 0;
+int timer2 = 0;
+int timer3 = 0;
+int timer4 = 0;
+int timer5 = 0;
+int timer6 = 0;
+int timer7 = 0;
+int timer8 = 0;
+int timer9 = 0;
+int wpck1 = 0;
+int wpck2 = 0;
+int lost = 0;
+int u1 = Rand(9);
+int u2;
+int u3 = 0;
+int r1 = 0;
+int r2 = 0;
+int r3 = 0;
+int ju;
+int test = 0;
+int hpz;
+int chat1 = 0;
+int chat2 = 0;
+int chat3 = 0;
+int chat4 = 0;
+int chat5 = 0;
+int chat6 = 0;
+int chat7 = 0;
+int chat8 = 0;
+int chat9 = 0;
+int chat10 = 0;
+int fhp1 = 0;
+int gameover = 0;
+int trgm1 = 0;
+int trgm2 = 0;
+int trgm3 = 0;
+int trgm4 = 0;
+int trgm5 = 0;
+int timergm = 0;
+int timergm1 = 0;
+int timergm2 = 0;
+int timergm3 = 0;
+int timergm4 = 0;
+int timergm5 = 0;
+int reborngm = -1;
+string rebornNamegm;
+int reborna = -1;
+string rebornNamea;
+int rebornb = -1;
+string rebornNameb;
+int music;
+int timerm;
+#include "cdt.pst"
+#include "ldgd.pst"
+
+
+Save()
+{
+	int s = OpenFile("level\sa6.sav", "w");
+	WriteFile(s, sa);
+	CloseFile(s);
+	pot = 9;
+}
+
+Load()
+{
+	int s = OpenFile("level\sa6.sav", "r");
+	sa = ReadFile(s);
+	CloseFile(s);
+}
+
+Savenext()
+{
+	int z = OpenFile("level\sa7.sav", "w");
+	WriteFile(z, san);
+	CloseFile(z);
+}
+SaveSpgmj()
+{
+	int sspj = OpenFile("level\spgmj.sav", "w");
+	WriteFile(sspj, spa);
+	CloseFile(sspj);
+}
+LoadSpgmj()
+{
+	int sspj = OpenFile("level\spgmj.sav", "r");
+	spa = ReadFile(sspj);
+	CloseFile(sspj);
+}
+acmL()
+{
+	int ac = OpenFile("成就\a6pw.txt", "r");
+	acmn = ReadFile(ac);
+	CloseFile(ac);
+}
+acmS()
+{
+	int ac = OpenFile("成就\a6pw.txt", "w");
+	WriteFile(ac, acmn);
+	CloseFile(ac);
+}
+
+OnUpdate()
+{
+	int evt = ZMJAI_OnHandler();
+	
+	int player = GetAnyChar("player");
+	if (player < 0)
+	{
+		return 0;
+	}
+	
+	int c = GetAnyChar("天机子");
+	int c2;
+	int c3 = GetAnyChar("中原人");
+	int c4 = GetAnyChar("神机营兵甲");
+	int c5 = GetAnyChar("神机营兵乙");
+	int c6 = GetAnyChar("神机营兵丙");
+	int c7 = GetAnyChar("神机营兵丁");
+	int c8 = GetAnyChar("神机营兵戊");
+	int c9;
+	int c10 = GetAnyChar("右护法阿克敦");
+	int c11 = GetAnyChar("鞑靼兵甲");
+	int c12 = GetAnyChar("鞑靼兵乙");
+	int c13 = GetAnyChar("鞑靼兵丙");
+	int c14 = GetAnyChar("鞑靼兵丁");
+	int c15 = GetAnyChar("鞑靼兵戊");
+	int c16 = GetAnyChar("鞑靼兵己");
+	int c17 = GetAnyChar("鞑靼兵庚");
+	int c18 = GetAnyChar("鞑靼兵辛");
+	int c19 = GetAnyChar("诛天灭地教喽啰");
+	int c20 = GetAnyChar("神机营兵己");
+	int c21 = GetAnyChar("神机营兵庚");
+	int c22 = GetAnyChar("神机营兵辛");
+	int g1 = GetAnyChar("杀手甲");
+	int g2 = GetAnyChar("杀手乙");
+	int g3 = GetAnyChar("杀手丙");
+	int g4 = GetAnyChar("杀手丁");
+	int g5 = GetAnyChar("杀手戊");
+	int cp = GetAnyChar("上泉武雄");
+	int now = GetGameTime();
+	int e1;
+	int e2;
+	int e3;
+	int e4;
+	int e5;
+	int e6;
+	int e7;
+	int e8;
+	int e9;
+	
+	if (trg0 == 0)
+	{
+		Load();
+		Loadaba();
+		Loadabb();
+		Loadabc();
+		Loadabd();
+		Loadgmmb();
+		Loadmny();
+		Loadpot();
+		LoadSpgmj();
+		if (sa == 65)
+		{
+			AddNPC("g6-01");
+			AddNPC("g6-11");
+			AddNPC("g6-12");
+			AddNPC("g6-13");
+			AddNPC("g6-14");
+			AddNPC("g6-15");
+			AddNPC("g6-16");
+			AddNPC("g6-17");
+			AddNPC("g6-18");
+			trg1 = 1;
+			trg0 = 9;
+			atc6 = 1;
+			music = 1;
+		}
+		if (sa == 56)
+		{
+			AddNPC("g6-01");
+			trg2 = 1;
+			trg0 = 9;
+			atc6 = 1;
+			heal = 1;
+			music = 1;
+		}
+		if (sa == 38)
+		{
+			AddNPC("g6-04-2");
+			AddNPC("g6-05-2");
+			AddNPC("g6-06-2");
+			AddNPC("g6-07-2");
+			AddNPC("g6-08-2");
+			AddNPC("g6-20");
+			AddNPC("g6-21");
+			AddNPC("g6-22");
+			AddNPC("g6-01-2");
+			AddNPC("g6-gm1");
+			AddNPC("g6-gm2");
+			trg4 = 1;
+			trg0 = 9;
+			atc6 = 1;
+			heal = 1;
+			music = 1;
+		}
+		if (sa == 39)
+		{
+			AddNPC("g6-01-3");
+			trg0 = 1;
+			atc6 = 1;
+			heal = 1;
+			music = 1;
+			timer0 = now + 1;
+		}
+		if (sa == 22)
+		{
+			trg0 = 8;
+		}
+		if (sa == 98)
+		{
+			trg0 = 98;
+		}
+		pot = abd;
+		if (spa==10)
+		{
+			jese = 1;
+		}
+	}
+	if (trg0 == 1)
+	{
+		if (now>=timer0 && player>0)
+		{
+			ZMJAI_MoveLocate(-651, -703, 807);
+			ZMJAI_SendEvent(0, 12, 0, 1);
+			trg0 = 9;
+			trg4 = 8;
+		}
+	}
+/*
+	if (test==1)
+	{
+		if(evt==9001)
+		{
+			ZMJAI_NotifyEventDone();
+			ZMJAI_SendEvent(0, 21, 0, 1);
+		}
+		if(evt==9002)
+		{
+			ZMJAI_NotifyEventDone();
+			ZMJAI_SendEvent(0, 22, 0, 1);
+		}
+		if(evt==9003)
+		{
+			ZMJAI_NotifyEventDone();
+			ZMJAI_SendEvent(0, 23, 0, 1);
+		}
+		if(evt==9004)
+		{
+			ZMJAI_NotifyEventDone();
+			ZMJAI_SendEvent(0, 24, 0, 1);
+		}
+		if(evt==9005)
+		{
+			ZMJAI_NotifyEventDone();
+			ZMJAI_SendEvent(0, 25, 0, 1);
+		}
+		if(evt==9006)
+		{
+			ZMJAI_NotifyEventDone();
+			ZMJAI_SendEvent(0, 26, 0, 1);
+		}
+	}
+*/
+	if (trg0 == 98)
+	{
+		PlayerPerform("block", 1);
+		PlayerPerform("say", "【此关尚未开始，请选择上一关。】");
+		PlayerPerform("block", 1);
+		trg0 = 9;
+		gameover = -1;
+		timer0 = now + 5;
+	}
+	if (trg0 == 8)
+	{
+		PlayerPerform("block", 1);
+		PlayerPerform("say", "【此关已结束，请选择下一关。】");
+		PlayerPerform("block", 1);
+		trg0 = 9;
+		gameover = 1;
+		timer0 = now + 5;
+	}
+	if (trg0 == 9)
+	{
+		anticttimer = now + 15;
+		trg0 = 60;
+	}
+	if (trg0 == 60)
+	{
+		if (now>anticttimer)
+		{
+			if (at==0)
+			{
+				PlayerPerform("block", 1);
+				Say(player, "数据已损坏，请重装游戏。错误代号#160");
+				Say(player, "数据已损坏，请重装游戏。错误代号#160");
+				Say(player, "数据已损坏，请重装游戏。错误代号#160");
+				Say(player, "游戏出错，请不要修改数据，不能使用第三方补丁/软件，不能使用作弊指令。");
+				gameover = -1;
+				timer0 = now + 3;
+				trg0 = 62;
+			}else
+			{
+				trg0 = 61;
+			}
+		}
+	}
+
+	if (trg1 == 1)
+	{
+		if (c>0 && c11>0 && c12>0 && c13>0 && c14>0 && c15>0 && c16>0 && c17>0 && c18>0)
+		{
+			ChangeBehavior(c, "follow", player);
+			Perform(c, "use", 64);
+			Perform(c, "pause", 2);
+			Perform(c, "say", "走吧，看还能否找到所谓的神机营精兵，找不到就继续赶路。");
+			Perform(c, "pause", 5);
+			Perform(c, "say", "这里便是地图上皇帝所说的山谷，那些朝廷精兵藏身之地。");
+			Perform(c, "faceto", c11);
+			
+			PlayerPerform("block", 0);
+			PlayerPerform("pause", 6);
+			PlayerPerform("block", 1);
+			fhp1 = 1;
+			tips = 1;
+			trg1 = 2;
+			drain = 1;
+		}
+	}
+	if (trg1==2)
+	{
+		SetTarget(9, "waypoint",74);
+		if (GetHP(c15)<=0 && GetHP(c11)<=0 && GetHP(c12)<=0 && GetHP(c13)<=0 && GetHP(c14)<=0 && GetHP(c16)<=0 && GetHP(c17)<=0 && GetHP(c18)<=0)
+		{
+			ChangeBehavior(c, "idle");
+			trg1 = 3;
+			timer1 = now + 1;
+		}
+	}
+	if (trg1==3)
+	{
+		SetTarget(9, "waypoint",74);
+		if (now>timer1)
+		{
+			ChangeBehavior(c, "attacktarget", 9);
+			trg1 = 4;
+		}
+	}
+	if (trg1==4)
+	{
+		SetTarget(0, "char", player);
+		SetTarget(1, "char", c);
+		SetTarget(9, "waypoint", 74);
+		if (Distance(0, 9) < 100 && Distance(1, 9) < 100)
+		{
+			ZMJAI_EnableESCkey(0);
+			ChangeBehavior(g1, "idle");
+			ChangeBehavior(g2, "idle");
+			ChangeBehavior(c, "idle");
+			Perform(c, "say", "那皇帝老儿还说有什么神机营官兵，哼，只怕早已成枯骨了。我们继续前进吧。");
+			Perform(c, "pause", 4);
+			Perform(c, "say", "全是鞑靼兵，这里看来早就被鞑靼占领。");
+			
+			PlayerPerform("block", 1);
+			trg1 = 5;
+			timer1 = now + 7;
+		}
+	}
+	if (trg1==5)
+	{
+		if (now>=timer1)
+		{
+			AddNPC("g6-03");
+			trg1 = 6;
+		}
+	}
+	if (trg1==6)
+	{
+		if (c3>0)
+		{
+			Perform(c3, "say", "如今有你们来接应，我们便可将火器运回中原了！");
+			Perform(c3, "pause", 7);
+			Perform(c3, "say", "这些火器绝不能落入鞑靼之手。因此我们将火器都分散放置于山谷各地，扮成平民商人在此地居住，等待朝廷援兵。");
+			Perform(c3, "pause", 7);
+			Perform(c3, "say", "我们的精锐火铳正是鞑靼兵的克星，正因如此，鞑靼兵也在找寻我们下落，想夺走火铳火药用于研究。");
+			Perform(c3, "pause", 7);
+			Perform(c3, "say", "不错，我们这些火铳乃神机营利器，使用特制的火药，如同轻型火炮般发射弹丸，火力强猛。");
+			Perform(c3, "pause", 14);
+			Perform(c3, "say", "我们奉命去袭击鞑靼大营，两月前突然遭遇鞑靼凶神阿克敦，因此我们逃往此谷藏身。");
+			Perform(c3, "pause", 5);
+			Perform(c3, "say", "我便是你们口中所说的神机营精兵，皇上可终于派人来接应我们了！");
+			Perform(c3, "pause", 6);
+			Perform(c3, "say", "原来你们是皇上派来的人啊！难怪武功这般了得！");
+			Perform(c3, "faceto", c);
+			
+			ChangeBehavior(c, "idle");
+			Perform(c, "say", "我们要前往大营，刺杀鞑靼国师。皇上叫我们来此地顺便找寻你们，听说你们有精锐火器能对付鞑靼兵。");
+			Perform(c, "pause", 14);
+			Perform(c, "say", "你是何人？");
+			Perform(c, "pause", 4);
+			Perform(c, "faceto", c3);
+			
+			PlayerPerform("block", 1);
+			PlayerPerform("pause", 1);
+			PlayerPerform("block", 0);
+			timer1 = now + 47;
+			trg1 = 7;
+		}
+	}
+	if (trg1==7)
+	{
+		if (now>=timer1)
+		{
+			AddNPC("g6-04");
+			trg1 = 8;
+		}
+	}
+	if (trg1==8)
+	{
+		if (c4>0)
+		{
+			ChangeBehavior(c4, "follow", c3);
+			trg1 = 9;
+		}
+	}
+	if (trg1==9)
+	{
+		SetTarget(0, "char", c4);
+		SetTarget(1, "char", c3);
+		if (Distance(0, 1) < 100)
+		{
+			Perform(c3, "say", "敌人来此地的目的便是要取得火药火器，我们还将它们搬出，岂不会被敌人夺走？！");
+			Perform(c3, "pause", 13);
+			Perform(c3, "say", "将他打败？！这凶神抡起千斤铁锤，万军中横扫直撞，且刀枪不入，我们如何打？");
+			Perform(c3, "pause", 20);
+			Perform(c3, "say", "你们会帮我们对付敌人吧？如果真正不敌，我们只能将火器火药一同销毁了！");
+			Perform(c3, "pause", 6);
+			Perform(c3, "say", "目前我们的火药都深埋各处山洞之中，搬出来颇费时间，已来不及取出对付敌人！");
+			Perform(c3, "pause", 5);
+			Perform(c3, "say", "正是！这人是鞑靼第一神将，力大无比，刀枪不入，当真可怕至极！");
+			Perform(c3, "faceto", c);
+			Perform(c3, "pause", 11);
+			Perform(c3, "say", "什么？凶神阿克敦他亲自来？！快通知大伙准备战斗，为保住火器我们也得拼死抵抗！");
+			Perform(c3, "pause", 5);
+			Perform(c3, "faceto", c3);
+			
+			ChangeBehavior(c4, "idle");
+			Perform(c4, "faceto", c);
+			Perform(c4, "pause", 11);
+			Perform(c4, "say", "不好！凶神带领一大队人往这里赶来！我们这可完了！");
+			Perform(c4, "faceto", c3);
+			
+			Perform(c, "say", "只要我们将大部分火药都收回，我们便可用火铳守住后方阵地，鞑靼兵再多也无惧。");
+			Perform(c, "pause", 5);
+			Perform(c, "say", "从这丈十高山崖摔下涧水，武功再高也摔个半死。");
+			Perform(c, "pause", 6);
+			Perform(c, "say", "紫衣，你负责对付凶神，斗智不斗勇，想办法将这蛮夫打下山崖。");
+			Perform(c, "faceto", player);
+			Perform(c, "pause", 7);
+			Perform(c, "say", "你们搬出火药后，交由我们将其运回后方。即便被敌人抢走，我们也会夺回来。");
+			Perform(c, "pause", 14);
+			Perform(c, "say", "大力蛮夫必然有勇无谋，我有计策可将他打败。你们迅速去将所有埋藏的火药取出。");
+			Perform(c, "pause", 12);
+			Perform(c, "say", "不必惊慌，既然凶神已找上我们，那我们就在此地将他打败。");
+			Perform(c, "pause", 7);
+			Perform(c, "say", "之前你们秘密前往大营，却在此地遇袭，今日同样情况又一次遇到他，这证明皇上的袭击计划已被泄露。");
+			Perform(c, "pause", 24);
+			Perform(c, "say", "你们所说的凶神，便是诛灭教的右护法巴尔达阿克敦？");
+			Perform(c, "pause", 11);
+			Perform(c, "faceto", c4);
+			timer1 = now + 74;
+			trg1 = 10;
+		}
+	}
+	if (trg1==10)
+	{
+		if (now>=timer1)
+		{
+			Perform(c3, "pause", 3);
+			Perform(c3, "say", "事不宜迟，我们去告之其他兄弟，立即行动！");
+			Perform(c3, "faceto", c4);
+			Perform(c3, "pause", 6);
+			Perform(c3, "say", "但是，火药乃危险之物，与任何铁器碰撞则容易引起火焰！你们搬运需格外小心！");
+			Perform(c3, "pause", 6);
+			Perform(c3, "say", "我们的火药都分散藏于山谷各处之中，用红色瓦盅装着，你们须留意！");
+			Perform(c3, "pause", 7);
+			Perform(c3, "say", "这法子可行！我们马上各分人手将火药搬出来。但为了谨慎，我们每次只搬出一桶，避免被敌人夺走！");
+			Perform(c3, "faceto", player);
+			
+			Perform(c, "faceto", c4);
+			timer1 = now + 18;
+			trg1 = 11;
+			fhp1 = 0;
+		}
+	}
+	if (trg1==11)
+	{
+		SetTarget(9, "waypoint", 2);
+		if (now>=timer1)
+		{
+			ZMJAI_EnableESCkey(1);
+			RemoveNPC(c3);
+			RemoveNPC(c4);
+			RemoveNPC(c11);
+			RemoveNPC(c12);
+			RemoveNPC(c13);
+			RemoveNPC(c14);
+			RemoveNPC(c15);
+			RemoveNPC(c16);
+			RemoveNPC(c17);
+			RemoveNPC(c18);
+			ChangeBehavior(c, "attacktarget", 9);
+			Perform(c, "pause", 4);
+			Perform(c, "say", "我们退往后方接应其他杀手，给他们下达行动指令。");
+			Perform(c, "faceto", player);
+			
+			PlayerPerform("use", 15);
+			PlayerPerform("block", 0);
+			PlayerPerform("pause", 4);
+			trg1 = 12;
+			trgm1 = 0;
+		}
+	}
+	if (trg1==12)
+	{
+		SetTarget(0, "char", player);
+		SetTarget(1, "char", c);
+		SetTarget(9, "waypoint", 2);
+		if (Distance(0, 9) < 100 && Distance(1, 9) < 100)
+		{
+			ZMJAI_EnableESCkey(0);
+			ChangeBehavior(c, "idle");
+			Perform(c, "say", "利用陷阱就比妳只身与他在这窄小的栈道搏斗要安全得多。这人是诛灭教第一等高手，绝不能轻敌。");
+			Perform(c, "pause", 6);
+			Perform(c, "say", "再利用火药制造巨石陷阱，然后将右护法引来这边栈道，用巨石将他砸死。");
+			Perform(c, "pause", 7);
+			Perform(c, "say", "我们可以叫那些官兵把他们的火铳与火药都交给我们使用，如果他们不肯，我们便将他们干掉。");
+			Perform(c, "pause", 7);
+			Perform(c, "say", "他们不给，我们可以强取。记住我们目前主要的障碍是鞑靼兵与右护法，那狗皇帝交给我们的狗屁任务我们不必理。");
+			Perform(c, "pause", 10);
+			Perform(c, "say", "不错。那头的巨石沿崖而生，只要用炸药炸碎根基，巨石便会砸落栈道。");
+			Perform(c, "pause", 10);
+			Perform(c, "say", "你见到那边山上的巨石吗？我有一策谋，可稳将右护法杀死。");
+			Perform(c, "faceto", player);
+			
+			PlayerPerform("say", "【1.协助官兵搬运火药，与敌人肉搏    2.强夺官兵的火器火药，设下陷阱对付鞑靼兵】");
+			PlayerPerform("pause", 6);
+			PlayerPerform("say", "（……这的确是个安全之策。我是应该按照原计划协助官兵保护火药，还是出卖他们将他们的火药都夺为己用？）");
+			PlayerPerform("pause", 37);
+			PlayerPerform("say", "但神机营的火药是为他们的火铳而特制，他们未必会让给我们当炸药白白浪费。");
+			PlayerPerform("pause", 10);
+			PlayerPerform("say", "你是想利用山上的巨石设下陷阱？");
+			PlayerPerform("pause", 5);
+			PlayerPerform("block", 1);
+			trg1 = 13;
+			timer1 = now + 47;
+			ZMJAI_NotifyEventDone();
+		}
+	}
+	if (trg1==13)
+	{
+		if (now>=timer1)
+		{
+			if(evt==9001)
+			{
+				Perform(c, "say", "你既有把握便好。注意这里地形狭窄，敌人人多势众，勿要与敌缠斗。");
+				Perform(c, "pause", 5);
+				Perform(c, "faceto", player);
+				PlayerPerform("say", "我们还是按照原计划，协助官兵搬运火药。至于那右护法，我有法子对付他。");
+				trg1 = 14;
+				sa = 56;
+				timer1 = now + 9;
+				ZMJAI_NotifyEventDone();
+			}
+			if(evt==9002)
+			{
+				Perform(c, "say", "（大声）官兵们，我们有事与你等商量！");
+				Perform(c, "pause", 5);
+				Perform(c, "say", "这些精锐火器留给这批废物，还不如夺为己用，正好用于对付鞑靼。");
+				Perform(c, "pause", 5);
+				Perform(c, "faceto", player);
+				PlayerPerform("say", "好，我们便让他们交出火药，若他们不同意，我们便将他们统统干掉。");
+				trg1 = 16;
+				sa = 38;
+				timer1 = now + 12;
+				ZMJAI_NotifyEventDone();
+			}
+		}
+	}
+	if (trg1==14)
+	{
+		if (now>=timer1)
+		{
+			Perform(c, "say", "你若受伤了，就在这里休息恢复体力。");
+			Perform(c, "pause", 4);
+			Perform(c, "say", "我就守在这里，你与部下将火药搬来，我来保护。");
+			Perform(c, "faceto", player);
+			
+			PlayerPerform("block", 1);
+			Save();
+			Savesfw();
+			trg1 = 15;
+			trg2 = 1;
+			timer1 = now + 7;
+		}
+	}
+	if (trg1==16)
+	{
+		if (now>=timer1)
+		{
+			AddNPC("g6-03-1");
+			trg1 = 17;
+		}
+	}
+	if (trg1==17)
+	{
+		if (c3>0)
+		{
+			ChangeBehavior(c3, "follow", c);
+			trg1 = 18;
+		}
+	}
+	if (trg1==18)
+	{
+		SetTarget(0, "char", c);
+		SetTarget(1, "char", c3);
+		if (Distance(0, 1) < 70)
+		{
+			ChangeBehavior(c3, "idle");
+			Perform(c3, "say", "我们便按照原计划行事，只要我们能搬回四桶火药，便有足够的火力将敌人杀个片甲不留！");
+			Perform(c3, "pause", 6);
+			Perform(c3, "say", "不行！这些火铳十分珍贵，若丢失了我们得人头落地！我们的火器与火药绝不能交给你们使用。");
+			Perform(c3, "pause", 12);
+			Perform(c3, "say", "用来炸巨石？！我们这些特制火药十分珍贵，用于当炸药岂不浪费？我们的火铳没了火药便如同废木了！");
+			Perform(c3, "pause", 11);
+			Perform(c3, "say", "我们正在各处山洞中取出火药，须花上一些时间。两位侠士有何贵干？");
+			Perform(c3, "faceto", c);
+			
+			ChangeBehavior(c, "kill", c3);
+			Perform(c, "pause", 6);
+			Perform(c, "say", "可惜在此险地与鞑靼兵对阵，我们风险太大。既然你们不配合，那我们只好强取了。");
+			Perform(c, "pause", 19);
+			Perform(c, "say", "为了对付那凶神，浪费些火药又何妨？你们的火铳也交给我们用于进攻大营吧。");
+			Perform(c, "pause", 12);
+			Perform(c, "say", "我们正计划在那边山上设下巨石陷阱，需要你们的火药来当炸药，不知你们可否让给我们使用？");
+			Perform(c, "pause", 5);
+			Perform(c, "faceto", c3);
+			trg1 = 19;
+		}
+	}
+	if (trg1==19)
+	{
+		if (GetHP(c3)<=0)
+		{
+			ZMJAI_EnableESCkey(1);
+			Say(c3, "啊！——大伙……我们被出卖了……");
+			Perform(c, "say", "我们走，将官兵全部干掉，夺走他们的火药！");
+			Perform(c, "faceto", player);
+			Perform(c, "pause", 5);
+			Perform(c, "faceto", c3);
+			
+			PlayerPerform("block", 1);
+			Save();
+			Savesfw();
+			trg1 = 20;
+			timer1 = now + 8;
+		}
+	}
+	if (trg1==20)
+	{
+		if (now>=timer1)
+		{
+			RemoveNPC(c);
+			RemoveNPC(c3);
+			AddNPC("g6-04-2");
+			AddNPC("g6-05-2");
+			AddNPC("g6-06-2");
+			AddNPC("g6-07-2");
+			AddNPC("g6-08-2");
+			AddNPC("g6-20");
+			AddNPC("g6-21");
+			AddNPC("g6-22");
+			AddNPC("g6-01-2");
+			AddNPC("g6-gm1");
+			AddNPC("g6-gm2");
+			PlayerPerform("block", 0);
+			trg1 = 21;
+			trg4 = 1;
+		}
+	}
+	
+	if (trg2==1)
+	{
+		if (now>=timer1 && player>0 && c>0)
+		{
+			ZMJAI_NotifyEventDone();
+			PlayerPerform("say", "【1.集中行动，截杀敌人    2.分散行动，搜寻火药】");
+			PlayerPerform("pause", 2);
+			PlayerPerform("say", "（这场战斗不同寻常，我该对部下下达怎样的战斗指令呢？）");
+			PlayerPerform("pause", 5);
+			PlayerPerform("say", "（敌人很快就到达，他们必定会阻止我们搬运火药，并与我们争夺。）");
+			PlayerPerform("pause", 5);
+			PlayerPerform("say", "（那些神机营兵正在到处搬出火药，我们需要将火药找出，并运回己方阵地。）");
+			PlayerPerform("block", 1);
+			PlayerPerform("block", 1);
+			u2 = Rand(3);
+			fhp1 = 0;
+			trg2 = 2;
+			timer1 = now + 10;
+			ZMJAI_EnableESCkey(0);
+		}
+	}
+	if (trg2==2)
+	{
+		if (now>=timer1)
+		{
+			if(evt==9001)
+			{
+				ZMJAI_EnableESCkey(1);
+				ZMJAI_SendEvent(0, 10, 0, 1);
+				RemoveNPC(c);
+				PlayerPerform("say", "所有部下听着，集中行动，截杀敌人！");
+				talk1 = 1;
+				trg2 = 3;
+				timer1 = now + 3;
+				ZMJAI_NotifyEventDone();
+			}
+			if(evt==9002)
+			{
+				ZMJAI_EnableESCkey(1);
+				ZMJAI_SendEvent(0, 10, 0, 1);
+				RemoveNPC(c);
+				PlayerPerform("say", "所有部下听着，分散行动，搜寻火药！");
+				talk1 = 2;
+				trg2 = 3;
+				timer1 = now + 3;
+				ZMJAI_NotifyEventDone();
+			}
+		}
+	}
+	if (trg2==3)
+	{
+		if (now>=timer1)
+		{
+			if (talk1==1)
+			{
+				AddNPC("g6-01-1");
+				AddNPC("g6-11-1");
+				AddNPC("g6-12-1");
+				AddNPC("g6-13-1");
+				AddNPC("g6-14-1");
+				AddNPC("g6-15-1");
+				AddNPC("g6-16-1");
+				AddNPC("g6-17-1");
+				AddNPC("g6-gm11");
+				AddNPC("g6-gm12");
+				AddNPC("g6-gm13");
+				AddNPC("g6-gm14");
+				AddNPC("g6-gm15");
+				trg2 = 4;
+				music = 2;
+				timerm = now;
+			}
+			if (talk1==2)
+			{
+				AddNPC("g6-01-1");
+				AddNPC("g6-11-1");
+				AddNPC("g6-12-1");
+				AddNPC("g6-13-1");
+				AddNPC("g6-14-1");
+				AddNPC("g6-15-1");
+				AddNPC("g6-16-1");
+				AddNPC("g6-17-1");
+				AddNPC("g6-gm21");
+				AddNPC("g6-gm22");
+				AddNPC("g6-gm23");
+				AddNPC("g6-gm24");
+				AddNPC("g6-gm25");
+				trg2 = 4;
+				music = 2;
+				timerm = now;
+			}
+		}
+	}
+	if (trg2==4)
+	{
+		if (c>0 && c11>0 && c12>0 && c13>0 && c14>0 && c15>0 && c16>0 && c17>0 && g1>0 && g2>0 && g3>0 && g4>0 && g5>0)
+		{
+			PlayerPerform("say", "【提示：队友被打下山崖并不会减少杀手人数。但被敌人杀死、或残血时掉下山崖，则会扣减杀手人数。】");
+			PlayerPerform("pause", 5);
+			PlayerPerform("say", "【目标：至少搬回四桶火药，若有三桶火药被敌人夺走，则任务失败。】");
+			PlayerPerform("pause", 5);
+			PlayerPerform("say", "【注意：鞑靼兵同样在找寻神机营的火器火药，因而敌人会跟你抢夺。】");
+			PlayerPerform("pause", 5);
+			PlayerPerform("say", "【任务：等待神机营人从山谷隐秘处搬出火药，再将其搬运回己方阵型。】");
+			PlayerPerform("block", 0);
+			timer2 = now + 15 + Rand(15);
+			trg2 = 5;
+			heal = 11;
+			tips = 2;
+			talk2 = 1;
+			talk3 = 1;
+			talk4 = 1;
+			talk5 = 1;
+			talk6 = 1;
+			talk7 = 1;
+			talk10 = 1;
+			chat3 = 1;
+			talk8 = 1;
+			chat4 = 1;
+			talk11 = 1;
+			drain = 1;
+			timer4 = now + 2;
+		}
+	}
+	if (chat5==1)
+	{
+		c9 = GetAnyChar("flag");
+	}
+	if (trg2==5)
+	{
+		if (r3<6)
+		{
+			if (talk2>=2)
+			{
+				if (GetAnyChar("flag")>0)
+				{
+					c9 = GetAnyChar("flag");
+					trg2 = 6;
+				}
+			}
+		}
+		if (r3>=6)
+		{
+			talk2 = 0;
+			talk3 = 0;
+			talk4 = 0;
+			talk5 = 0;
+			talk6 = 0;
+			talk7 = 0;
+			talk9 = 0;
+			talk10 = 0;
+			trg2 = 0;
+			trg3 = 1;
+			timer1 = now + 2;
+		}
+	}
+	if (trg2==6)
+	{
+		SetTarget(1, "waypoint", 2);
+		SetTarget(2, "waypoint", 90);
+		if (GetTeam(c9)==1)
+		{
+			ChangeBehavior(c9, "attacktarget", 1);
+			trg2 = 7;
+			chat2 = 1;
+		}
+		if (GetTeam(c9)==2)
+		{
+			ChangeBehavior(c9, "attacktarget", 2);
+			trg2 = 7;
+		}
+	}
+	if (trg2==7)
+	{
+		SetTarget(0, "char", c9);
+		SetTarget(1, "waypoint", 2);
+		SetTarget(2, "waypoint", 90);
+		if (GetAnyChar("flag")>0)
+		{
+			if (GetTeam(c9)==1 && Distance(0, 1) < 90 && GetHP(c9)>0 && c9!=player)
+			{
+				ZMJAI_SendEvent(0, 11, 0, 1);
+				if (g1==c9)
+				{
+					if (talk1==1)
+					{
+						rebornNamea = "g6-gm11";
+					}
+					if (talk1==2)
+					{
+						rebornNamea = "g6-gm21";
+					}
+				}
+				if (g2==c9)
+				{
+					if (talk1==1)
+					{
+						rebornNamea = "g6-gm12";
+					}
+					if (talk1==2)
+					{
+						rebornNamea = "g6-gm22";
+					}
+				}
+				if (g3==c9)
+				{
+					if (talk1==1)
+					{
+						rebornNamea = "g6-gm13";
+					}
+					if (talk1==2)
+					{
+						rebornNamea = "g6-gm23";
+					}
+				}
+				if (g4==c9)
+				{
+					if (talk1==1)
+					{
+						rebornNamea = "g6-gm14";
+					}
+					if (talk1==2)
+					{
+						rebornNamea = "g6-gm24";
+					}
+				}
+				if (g5==c9)
+				{
+					if (talk1==1)
+					{
+						rebornNamea = "g6-gm15";
+					}
+					if (talk1==2)
+					{
+						rebornNamea = "g6-gm25";
+					}
+				}
+				if (g5==c9)
+				{
+					if (talk1==1)
+					{
+						rebornNamea = "g6-gm15";
+					}
+					if (talk1==2)
+					{
+						rebornNamea = "g6-gm25";
+					}
+				}
+				if (c==c9)
+				{
+					rebornNamea = "g6-01-1";
+				}
+				trg2 = 8;
+			}
+			if (GetTeam(c9)==2 && Distance(0, 2) < 90 && GetHP(c9)>0)
+			{
+				ZMJAI_SendEvent(0, 11, 0, 1);
+				if (c11==c9)
+				{
+					rebornNamea = "g6-11-1";
+				}
+				if (c12==c9)
+				{
+					rebornNamea = "g6-12-1";
+				}
+				if (c13==c9)
+				{
+					rebornNamea = "g6-13-1";
+				}
+				if (c14==c9)
+				{
+					rebornNamea = "g6-14-1";
+				}
+				if (c15==c9)
+				{
+					rebornNamea = "g6-15-1";
+				}
+				if (c16==c9)
+				{
+					rebornNamea = "g6-16-1";
+				}
+				if (c17==c9)
+				{
+					rebornNamea = "g6-17-1";
+				}
+				trg2 = 9;
+			}
+		}
+		if (GetAnyChar("flag")<0)
+		{
+			trg2 = 5;
+		}
+	}
+	if (trg2==8)
+	{
+		Say(player, "【成功搬回一桶火药。】");
+		RemoveNPC(c9);
+		r1++;
+		r3++;
+		trg2 = 10;
+		u2 = Rand(3);
+		timer1 = now + 1;
+		talk6 = 1;
+		chat1 = 0;
+		ZMJAI_SendEvent(0, 11, 0, 1);
+	}
+	if (trg2==9)
+	{
+		Say(player, "【敌人夺走了一桶火药。】");
+		RemoveNPC(c9);
+		r2++;
+		r3++;
+		trg2 = 10;
+		u2 = Rand(3);
+		timer1 = now + 1;
+		ZMJAI_SendEvent(0, 11, 0, 1);
+	}
+	if (trg2==10 && now>timer1)
+	{
+		if (r2<3)
+		{
+			Say(player, "【目前我方已搬回",r1,"桶火药，有",r2,"桶火药被敌人夺走。】");
+			AddNPC(rebornNamea);
+			trg2 = 5;
+			talk2 = 1;
+			talk3 = 1;
+			talk4 = 1;
+			u1 = Rand(9);
+			timer2 = now + 10 + Rand(25);
+		}
+		if (r2>=3)
+		{
+			PlayerPerform("say", "不好！敌人夺走太多火药了！");
+			PlayerPerform("block", 1);
+			timer0 = now + 3;
+			gameover = -1;
+			trg2 = 0;
+		}
+	}
+	if (talk2==1)
+	{
+		if (now>=timer2 && GetAnyChar("flag")<0)
+		{
+			Say(player, "【火药桶出现！】");
+			if (u1==0)
+			{
+				ju = 72;
+				ZMJAI_SendEvent(0, 1, 0, 1);
+				talk2 = 2;
+			}
+			if (u1==1)
+			{
+				ju = 106;
+				ZMJAI_SendEvent(0, 2, 0, 1);
+				talk2 = 2;
+			}
+			if (u1==2)
+			{
+				ju = 107;
+				ZMJAI_SendEvent(0, 3, 0, 1);
+				talk2 = 2;
+			}
+			if (u1==3)
+			{
+				ju = 93;
+				ZMJAI_SendEvent(0, 4, 0, 1);
+				talk2 = 2;
+			}
+			if (u1==4)
+			{
+				ju = 97;
+				ZMJAI_SendEvent(0, 5, 0, 1);
+				talk2 = 2;
+			}
+			if (u1==5)
+			{
+				ju = 45;
+				ZMJAI_SendEvent(0, 6, 0, 1);
+				talk2 = 2;
+			}
+			if (u1==6)
+			{
+				ju = 38;
+				ZMJAI_SendEvent(0, 7, 0, 1);
+				talk2 = 2;
+			}
+			if (u1==7)
+			{
+				ju = 33;
+				ZMJAI_SendEvent(0, 8, 0, 1);
+				talk2 = 2;
+			}
+			if (u1==8)
+			{
+				ju = 70;
+				ZMJAI_SendEvent(0, 9, 0, 1);
+				talk2 = 2;
+			}
+			timer2 = now + 1;
+		}
+		if (now>timer2 && GetAnyChar("flag")>0)
+		{
+			talk3 = 3;
+			talk4 = 3;
+			talk2 = 4;
+		}
+	}
+	if (talk2==2)
+	{
+		SetTarget(9, "waypoint", ju);
+		if (now>=timer2)
+		{
+			ChangeBehavior(c11, "attacktarget", 9);
+			ChangeBehavior(c12, "attacktarget", 9);
+			ChangeBehavior(c13, "attacktarget", 9);
+			ChangeBehavior(c14, "attacktarget", 9);
+			ChangeBehavior(c15, "attacktarget", 9);
+			ChangeBehavior(c16, "attacktarget", 9);
+			ChangeBehavior(c17, "attacktarget", 9);
+			ChangeBehavior(g1, "attacktarget", 9);
+			ChangeBehavior(g2, "attacktarget", 9);
+			ChangeBehavior(g3, "attacktarget", 9);
+			ChangeBehavior(g4, "attacktarget", 9);
+			ChangeBehavior(g5, "attacktarget", 9);
+			talk2 = 3;
+		}
+	}
+	if (talk2==3)
+	{
+		if (GetAnyChar("flag")>0)
+		{
+			talk3 = 3;
+			talk4 = 3;
+			talk2 = 4;
+		}
+	}
+	if (talk2==4)
+	{
+		if (GetAnyChar("flag")<0)
+		{
+			talk2 = 5;
+			timer2 = now + 6;
+		}
+	}
+	if (talk2==5)
+	{
+			if (GetAnyChar("flag")>0)
+			{
+				talk3 = 3;
+				talk4 = 3;
+				talk2 = 4;
+			}
+			if (GetAnyChar("flag")<0 && now>timer2)
+			{
+				ZMJAI_SendEvent(0, 11, 0, 1);
+				talk2 = 1;
+			}
+	}
+	if (talk3==1)
+	{
+		if (u2==0)
+		{
+			ChangeBehavior(c11, "patrol", 67);
+			ChangeBehavior(c12, "patrol", 67);
+			ChangeBehavior(c13, "patrol", 55);
+			ChangeBehavior(c14, "patrol", 55);
+			ChangeBehavior(c15, "patrol", 55);
+			ChangeBehavior(c16, "patrol", 43);
+			ChangeBehavior(c17, "patrol", 43);
+			talk3 = 2;
+			timer3 = now + 4;
+		}
+		if (u2==1)
+		{
+			ChangeBehavior(c11, "patrol", 49);
+			ChangeBehavior(c12, "patrol", 49);
+			ChangeBehavior(c13, "patrol", 49);
+			ChangeBehavior(c14, "patrol", 49);
+			ChangeBehavior(c15, "patrol", 49);
+			ChangeBehavior(c16, "patrol", 49);
+			ChangeBehavior(c17, "patrol", 49);
+			talk3 = 2;
+			timer3 = now + 4;
+		}
+		if (u2==2)
+		{
+			ChangeBehavior(c11, "patrol", 67);
+			ChangeBehavior(c12, "patrol", 65);
+			ChangeBehavior(c13, "patrol", 55);
+			ChangeBehavior(c14, "patrol", 58);
+			ChangeBehavior(c15, "patrol", 51);
+			ChangeBehavior(c16, "patrol", 43);
+			ChangeBehavior(c17, "patrol", 34);
+			talk3 = 2;
+			timer3 = now + 4;
+		}
+	}
+	if (talk3==2 && now>=timer3)
+	{
+		SetTarget(3, "waypoint", 67);
+		SetTarget(4, "waypoint", 65);
+		SetTarget(5, "waypoint", 55);
+		SetTarget(6, "waypoint", 43);
+		SetTarget(7, "waypoint", 34);
+		if (u2==0)
+		{
+			ChangeBehavior(c11, "attacktarget", 4);
+			ChangeBehavior(c12, "attacktarget", 4);
+			ChangeBehavior(c13, "attacktarget", 5);
+			ChangeBehavior(c14, "attacktarget", 5);
+			ChangeBehavior(c15, "attacktarget", 5);
+			ChangeBehavior(c16, "attacktarget", 6);
+			ChangeBehavior(c17, "attacktarget", 6);
+			talk3 = 3;
+		}
+		if (u2==1)
+		{
+			ChangeBehavior(c11, "patrol", 49);
+			ChangeBehavior(c12, "patrol", 49);
+			ChangeBehavior(c13, "patrol", 49);
+			ChangeBehavior(c14, "patrol", 49);
+			ChangeBehavior(c15, "patrol", 49);
+			ChangeBehavior(c16, "patrol", 49);
+			ChangeBehavior(c17, "patrol", 49);
+			talk3 = 3;
+		}
+		if (u2==2)
+		{
+			ChangeBehavior(c11, "attacktarget", 3);
+			ChangeBehavior(c12, "attacktarget", 4);
+			ChangeBehavior(c13, "attacktarget", 5);
+			ChangeBehavior(c14, "attacktarget", 5);
+			ChangeBehavior(c15, "attacktarget", 5);
+			ChangeBehavior(c16, "attacktarget", 6);
+			ChangeBehavior(c17, "attacktarget", 7);
+			talk3 = 3;
+		}
+	}
+	if (talk4==1 && now>timer4)
+	{
+		if (talk1==1)
+		{
+			ChangeBehavior(g1, "patrol", 34);
+			ChangeBehavior(g2, "patrol", 34);
+			ChangeBehavior(g3, "patrol", 34);
+			ChangeBehavior(g4, "patrol", 34);
+			ChangeBehavior(g5, "patrol", 34);
+			talk4 = 2;
+			timer4 = now + 4;
+		}
+		if (talk1==2)
+		{
+			ChangeBehavior(g1, "patrol", 34);
+			ChangeBehavior(g2, "patrol", 43);
+			ChangeBehavior(g3, "patrol", 55);
+			ChangeBehavior(g4, "patrol", 65);
+			ChangeBehavior(g5, "patrol", 67);
+			talk4 = 2;
+			timer4 = now + 4;
+		}
+	}
+	if (talk4==2 && now>=timer4)
+	{
+		SetTarget(3, "waypoint", 67);
+		SetTarget(4, "waypoint", 65);
+		SetTarget(5, "waypoint", 55);
+		SetTarget(6, "waypoint", 43);
+		SetTarget(7, "waypoint", 34);
+		if (talk1==2)
+		{
+			ChangeBehavior(g5, "attacktarget", 3);
+			ChangeBehavior(g4, "attacktarget", 4);
+			ChangeBehavior(g3, "attacktarget", 5);
+			ChangeBehavior(g2, "attacktarget", 6);
+			ChangeBehavior(g1, "attacktarget", 7);
+			talk4 = 3;
+		}
+	}
+	if (talk5==1)
+	{
+		if (GetAnyChar("flag")>0)
+		{
+			c9 = GetAnyChar("flag");
+			if (GetTeam(c9)==2)
+			{
+				if (c11!=c9)
+				{
+					ChangeBehavior(c11, "follow", c9);
+				}
+				if (c12!=c9)
+				{
+					ChangeBehavior(c12, "follow", c9);
+				}
+				if (c13!=c9)
+				{
+					ChangeBehavior(c13, "follow", c9);
+				}
+				if (c14!=c9)
+				{
+					ChangeBehavior(c14, "follow", c9);
+				}
+				if (c15!=c9)
+				{
+					ChangeBehavior(c15, "follow", c9);
+				}
+				if (c16!=c9)
+				{
+					ChangeBehavior(c16, "follow", c9);
+				}
+				if (c17!=c9)
+				{
+					ChangeBehavior(c17, "follow", c9);
+				}
+				if (talk1==1)
+				{
+					ChangeBehavior(g1, "follow", c9);
+					ChangeBehavior(g2, "follow", c9);
+					ChangeBehavior(g3, "follow", c9);
+					ChangeBehavior(g4, "follow", c9);
+					ChangeBehavior(g5, "follow", c9);
+				}
+				if (talk1==2)
+				{
+					ChangeBehavior(g1, "follow", c9);
+					ChangeBehavior(g2, "follow", c9);
+					ChangeBehavior(g3, "follow", c9);
+				}
+				talk5 = 2;
+			}
+			if (GetTeam(c9)==1)
+			{
+				ChangeBehavior(c11, "kill", c9);
+				ChangeBehavior(c12, "kill", c9);
+				ChangeBehavior(c13, "kill", c9);
+				ChangeBehavior(c14, "kill", c9);
+				ChangeBehavior(c15, "kill", c9);
+				ChangeBehavior(c16, "kill", c9);
+				ChangeBehavior(c17, "kill", c9);
+				if (talk1==1)
+				{
+					if (g1!=c9)
+					{
+						ChangeBehavior(g1, "follow", c9);
+					}
+					if (g2!=c9)
+					{
+						ChangeBehavior(g2, "follow", c9);
+					}
+					if (g3!=c9)
+					{
+						ChangeBehavior(g3, "follow", c9);
+					}
+					if (g4!=c9)
+					{
+						ChangeBehavior(g4, "follow", c9);
+					}
+					if (g5!=c9)
+					{
+						ChangeBehavior(g5, "follow", c9);
+					}
+				}
+				if (talk1==2)
+				{
+					if (g1!=c9)
+					{
+						ChangeBehavior(g1, "follow", c9);
+					}
+					if (g2!=c9)
+					{
+						ChangeBehavior(g2, "follow", c9);
+					}
+					if (g3!=c9)
+					{
+						ChangeBehavior(g3, "follow", c9);
+					}
+					if (g4!=c9)
+					{
+						ChangeBehavior(g4, "patrol", 65);
+					}
+					if (g5!=c9)
+					{
+						ChangeBehavior(g5, "patrol", 67);
+					}
+				}
+				talk5 = 3;
+				chat6 = 1;
+				timer9 = now + 5;
+			}
+		}
+	}
+	if (chat6==1)
+	{
+		if (GetAnyChar("flag")>0 && now>timer9)
+		{
+			ChangeBehavior(c11, "kill", c9);
+			ChangeBehavior(c12, "kill", c9);
+			ChangeBehavior(c13, "kill", c9);
+			ChangeBehavior(c14, "kill", c9);
+			ChangeBehavior(c15, "kill", c9);
+			ChangeBehavior(c16, "kill", c9);
+			ChangeBehavior(c17, "kill", c9);
+			timer9 = now + 5;
+		}
+	}
+	if (talk5==2 || talk5==3)
+	{
+		if (GetAnyChar("flag")<0)
+		{
+			talk5 = 1;
+			chat6 = 0;
+		}
+	}
+	if (talk6==1)
+	{
+		if (c9>0 && GetTeam(c9)==1)
+		{
+			SetTarget(0, "char", c9);
+			SetTarget(8, "waypoint", 16);
+			if (Distance(0, 8) < 150)
+			{
+				chat1 = 1;
+				talk6 = 2;
+			}
+		}
+	}
+	if (talk7==1)
+	{
+		c11 = GetAnyChar("鞑靼兵甲");
+		c12 = GetAnyChar("鞑靼兵乙");
+		c13 = GetAnyChar("鞑靼兵丙");
+		c14 = GetAnyChar("鞑靼兵丁");
+		c15 = GetAnyChar("鞑靼兵戊");
+		c16 = GetAnyChar("鞑靼兵己");
+		c17 = GetAnyChar("鞑靼兵庚");
+		if (c11>=0 && GetHP(c11)<=0)
+		{
+			rebornb = c11;
+			rebornNameb = "g6-11-1";
+			talk7 = 2;
+			timer5 = now + 7;
+		}
+		if (c12>=0 && GetHP(c12)<=0)
+		{
+			rebornb = c12;
+			rebornNameb = "g6-12-1";
+			talk7 = 2;
+			timer5 = now + 7;
+		}
+		if (c13>=0 && GetHP(c13)<=0)
+		{
+			rebornb = c13;
+			rebornNameb = "g6-13-1";
+			talk7 = 2;
+			timer5 = now + 7;
+		}
+		if (c14>=0 && GetHP(c14)<=0)
+		{
+			rebornb = c14;
+			rebornNameb = "g6-14-1";
+			talk7 = 2;
+			timer5 = now + 7;
+		}
+		if (c15>=0 && GetHP(c15)<=0)
+		{
+			rebornb = c15;
+			rebornNameb = "g6-15-1";
+			talk7 = 2;
+			timer5 = now + 7;
+		}
+		if (c16>=0 && GetHP(c16)<=0)
+		{
+			rebornb = c16;
+			rebornNameb = "g6-16-1";
+			talk7 = 2;
+			timer5 = now + 7;
+		}
+		if (c17>=0 && GetHP(c17)<=0)
+		{
+			rebornb = c17;
+			rebornNameb = "g6-17-1";
+			talk7 = 2;
+			timer5 = now + 7;
+		}
+	}
+	if (talk7==2)
+	{
+		if (now>timer5)
+		{
+			RemoveNPC(rebornb);
+			timer5 = now + 1;
+			talk7 = 3;
+		}
+	}
+	if (talk7==3)
+	{
+		if (now>timer5)
+		{
+			AddNPC(rebornNameb);
+			talk7 = 4;
+		}
+	}
+	if (talk7==4)
+	{
+		if (GetAnyChar("flag")>0 && rebornb>0)
+		{
+			if (c9>0 && GetTeam(c9)==2)
+			{
+				ChangeBehavior(rebornb, "follow", c9);
+				talk7 = 1;
+			}
+			if (c9>0 && GetTeam(c9)==1 && chat1==0)
+			{
+				ChangeBehavior(rebornb, "kill", c9);
+				talk7 = 1;
+			}
+			if (c9>0 && GetTeam(c9)==1 && chat1==1)
+			{
+				talk7 = 1;
+			}
+		}
+		if (GetAnyChar("flag")<0)
+		{
+			talk7 = 1;
+		}
+	}
+	if (talk10==1)
+	{
+		g1 = GetAnyChar("杀手甲");
+		g2 = GetAnyChar("杀手乙");
+		g3 = GetAnyChar("杀手丙");
+		g4 = GetAnyChar("杀手丁");
+		g5 = GetAnyChar("杀手戊");
+		if (trgm1==0)
+		{
+			if (g1>0 && GetHP(g1)>0)
+			{
+				trgm1 = 1;
+			}
+		}
+		if (trgm1==1)
+		{
+			if (g1>0 && GetHP(g1)<500 && GetHP(g1)>0)
+			{
+				trgm1 = 2;
+			}
+			if (g1>0 && GetHP(g1)<=0 && trg2<8)
+			{
+				trgm1 = 6;
+				timergm1 = now + 2;
+			}
+		}
+		if (trgm1==2)
+		{
+			if (g1>0 && GetHP(g1)>=500)
+			{
+				trgm1 = 1;
+			}
+			if (g1>0 && GetHP(g1)<=0 && trg2<8)
+			{
+				trgm1 = 3;
+				timergm1 = now + 2;
+			}
+		}
+		if (trgm1==6)
+		{
+			if (now>timergm1)
+			{
+				RemoveNPC(g1);
+				timergm1 = now + 1;
+				trgm1 = 4;
+			}
+		}
+		if (trgm1==3)
+		{
+			if (now>timergm1)
+			{
+				RemoveNPC(g1);
+				gmb--;
+				timergm1 = now + 1;
+				trgm1 = 4;
+			}
+		}
+		if (trgm1==4)
+		{
+			if (now>timergm1 && gmb>13)
+			{
+				if (talk1==1)
+				{
+					AddNPC("g6-gm11");
+					trgm1 = 5;
+				}
+				if (talk1==2)
+				{
+					AddNPC("g6-gm21");
+					trgm1 = 5;
+				}
+			}
+			if (now>timergm1 && gmb<=13)
+			{
+				trgm1 = 0;
+			}
+		}
+		if (trgm1==5)
+		{
+			if (GetAnyChar("flag")>0 && g1>0 && r1<4)
+			{
+				ChangeBehavior(g1, "follow", c9);
+				trgm1 = 0;
+			}
+			if (GetAnyChar("flag")<0 && r1<4)
+			{
+				trgm1 = 0;
+			}
+			if (r1>=4)
+			{
+				ChangeBehavior(g1, "follow", player);
+				trgm1 = 0;
+			}
+		}
+		if (trgm2==0)
+		{
+			if (g2>0 && GetHP(g2)>0)
+			{
+				trgm2 = 1;
+			}
+		}
+		if (trgm2==1)
+		{
+			if (g2>0 && GetHP(g2)<500 && GetHP(g2)>0)
+			{
+				trgm2 = 2;
+			}
+			if (g2>0 && GetHP(g2)<=0 && trg2<8)
+			{
+				trgm2 = 6;
+				timergm2 = now + 2;
+			}
+		}
+		if (trgm2==2)
+		{
+			if (g2>0 && GetHP(g2)>=500)
+			{
+				trgm2 = 1;
+			}
+			if (g2>0 && GetHP(g2)<=0 && trg2<8)
+			{
+				trgm2 = 3;
+				timergm2 = now + 2;
+			}
+		}
+		if (trgm2==6)
+		{
+			if (now>timergm2)
+			{
+				RemoveNPC(g2);
+				timergm2 = now + 1;
+				trgm2 = 4;
+			}
+		}
+		if (trgm2==3)
+		{
+			if (now>timergm2)
+			{
+				RemoveNPC(g2);
+				gmb--;
+				timergm2 = now + 1;
+				trgm2 = 4;
+			}
+		}
+		if (trgm2==4)
+		{
+			if (now>timergm2 && gmb>13)
+			{
+				if (talk1==1)
+				{
+					AddNPC("g6-gm12");
+					trgm2 = 5;
+				}
+				if (talk1==2)
+				{
+					AddNPC("g6-gm22");
+					trgm2 = 5;
+				}
+			}
+			if (now>timergm2 && gmb<=13)
+			{
+				trgm2 = 0;
+			}
+		}
+		if (trgm2==5)
+		{
+			if (GetAnyChar("flag")>0 && g2>0 && r1<4)
+			{
+				ChangeBehavior(g2, "follow", c9);
+				trgm2 = 0;
+			}
+			if (GetAnyChar("flag")<0 && r1<4)
+			{
+				trgm2 = 0;
+			}
+			if (r1>=4)
+			{
+				ChangeBehavior(g2, "follow", player);
+				trgm2 = 0;
+			}
+		}
+		if (trgm3==0)
+		{
+			if (g3>0 && GetHP(g3)>0)
+			{
+				trgm3 = 1;
+			}
+		}
+		if (trgm3==1)
+		{
+			if (g3>0 && GetHP(g3)<500 && GetHP(g3)>0)
+			{
+				trgm3 = 2;
+			}
+			if (g3>0 && GetHP(g3)<=0 && trg2<8)
+			{
+				trgm3 = 6;
+				timergm3 = now + 2;
+			}
+		}
+		if (trgm3==2)
+		{
+			if (g3>0 && GetHP(g3)>=500)
+			{
+				trgm3 = 1;
+			}
+			if (g3>0 && GetHP(g3)<=0 && trg2<8)
+			{
+				trgm3 = 3;
+				timergm3 = now + 2;
+			}
+		}
+		if (trgm3==6)
+		{
+			if (now>timergm3)
+			{
+				RemoveNPC(g3);
+				timergm3 = now + 1;
+				trgm3 = 4;
+			}
+		}
+		if (trgm3==3)
+		{
+			if (now>timergm3)
+			{
+				RemoveNPC(g3);
+				gmb--;
+				timergm3 = now + 1;
+				trgm3 = 4;
+			}
+		}
+		if (trgm3==4)
+		{
+			if (now>timergm3 && gmb>13)
+			{
+				if (talk1==1)
+				{
+					AddNPC("g6-gm13");
+					trgm3 = 5;
+				}
+				if (talk1==2)
+				{
+					AddNPC("g6-gm23");
+					trgm3 = 5;
+				}
+			}
+			if (now>timergm3 && gmb<=13)
+			{
+				trgm3 = 0;
+			}
+		}
+		if (trgm3==5)
+		{
+			if (GetAnyChar("flag")>0 && g3>0 && r1<4)
+			{
+				ChangeBehavior(g3, "follow", c9);
+				trgm3 = 0;
+			}
+			if (GetAnyChar("flag")<0 && r1<4)
+			{
+				trgm3 = 0;
+			}
+			if (r1>=4)
+			{
+				ChangeBehavior(g3, "follow", player);
+				trgm3 = 0;
+			}
+		}
+		if (trgm4==0)
+		{
+			if (g4>0 && GetHP(g4)>0)
+			{
+				trgm4 = 1;
+			}
+		}
+		if (trgm4==1)
+		{
+			if (g4>0 && GetHP(g4)<500 && GetHP(g4)>0)
+			{
+				trgm4 = 2;
+			}
+			if (g4>0 && GetHP(g4)<=0 && trg2<8)
+			{
+				trgm4 = 6;
+				timergm4 = now + 2;
+			}
+		}
+		if (trgm4==2)
+		{
+			if (g4>0 && GetHP(g4)>=500)
+			{
+				trgm4 = 1;
+			}
+			if (g4>0 && GetHP(g4)<=0 && trg2<8)
+			{
+				trgm4 = 3;
+				timergm4 = now + 2;
+			}
+		}
+		if (trgm4==6)
+		{
+			if (now>timergm4)
+			{
+				RemoveNPC(g4);
+				timergm4 = now + 1;
+				trgm4 = 4;
+			}
+		}
+		if (trgm4==3)
+		{
+			if (now>timergm4)
+			{
+				RemoveNPC(g4);
+				gmb--;
+				timergm4 = now + 1;
+				trgm4 = 4;
+			}
+		}
+		if (trgm4==4)
+		{
+			if (now>timergm4 && gmb>13)
+			{
+				if (talk1==1)
+				{
+					AddNPC("g6-gm14");
+					trgm4 = 5;
+				}
+				if (talk1==2)
+				{
+					AddNPC("g6-gm24");
+					trgm4 = 5;
+				}
+			}
+			if (now>timergm4 && gmb<=13)
+			{
+				trgm4 = 0;
+			}
+		}
+		if (trgm4==5)
+		{
+			if (GetAnyChar("flag")>0 && g4>0 && r1<4)
+			{
+				ChangeBehavior(g4, "follow", c9);
+				trgm4 = 0;
+			}
+			if (GetAnyChar("flag")<0 && r1<4)
+			{
+				trgm4 = 0;
+			}
+			if (r1>=4)
+			{
+				ChangeBehavior(g4, "follow", player);
+				trgm4 = 0;
+			}
+		}
+		if (trgm5==0)
+		{
+			if (g5>0 && GetHP(g5)>0)
+			{
+				trgm5 = 1;
+			}
+		}
+		if (trgm5==1)
+		{
+			if (g5>0 && GetHP(g5)<500 && GetHP(g5)>0)
+			{
+				trgm5 = 2;
+			}
+			if (g5>0 && GetHP(g5)<=0 && trg2<8)
+			{
+				trgm5 = 6;
+				timergm5 = now + 2;
+			}
+		}
+		if (trgm5==2)
+		{
+			if (g5>0 && GetHP(g5)>=500)
+			{
+				trgm5 = 1;
+			}
+			if (g5>0 && GetHP(g5)<=0 && trg2<8)
+			{
+				trgm5 = 3;
+				timergm5 = now + 2;
+			}
+		}
+		if (trgm5==6)
+		{
+			if (now>timergm5)
+			{
+				RemoveNPC(g5);
+				timergm5 = now + 1;
+				trgm5 = 4;
+			}
+		}
+		if (trgm5==3)
+		{
+			if (now>timergm5)
+			{
+				RemoveNPC(g5);
+				gmb--;
+				timergm5 = now + 1;
+				trgm5 = 4;
+			}
+		}
+		if (trgm5==4)
+		{
+			if (now>timergm5 && gmb>13)
+			{
+				if (talk1==1)
+				{
+					AddNPC("g6-gm15");
+					trgm5 = 5;
+				}
+				if (talk1==2)
+				{
+					AddNPC("g6-gm25");
+					trgm5 = 5;
+				}
+			}
+			if (now>timergm5 && gmb<=13)
+			{
+				trgm5 = 0;
+			}
+		}
+		if (trgm5==5)
+		{
+			if (GetAnyChar("flag")>0 && g5>0 && r1<4)
+			{
+				ChangeBehavior(g4, "follow", c9);
+				trgm5 = 0;
+			}
+			if (GetAnyChar("flag")<0 && r1<4)
+			{
+				trgm5 = 0;
+			}
+			if (r1>=4)
+			{
+				ChangeBehavior(g5, "follow", player);
+				trgm5 = 0;
+			}
+		}
+	}
+		
+	if (chat2==1)
+	{
+		if (GetAnyChar("flag")==player)
+		{
+			SetTarget(0, "char", c9);
+			SetTarget(1, "waypoint", 2);
+			if (Distance(0, 1) < 150)
+			{
+				PlayerPerform("say", "【按H将火药交给天机子】");
+				PlayerPerform("pause", 2);
+				Say(c, "好，把火药交给我！");
+				Perform(c, "guard", 5);
+				chat2 = 2;
+			}
+		}
+	}
+	if (chat3==1)
+	{
+		if (GetAnyChar("flag")>0)
+		{
+			if (c9>0 && GetTeam(c9)==1 && c9!=player)
+			{
+				PlayerPerform("say", "【注意：由于火药乃沉重且危险之物，搬运者移动力大幅下降，生命降低50%（紫衣亲自搬运火药则生命降低75%）！】");
+				PlayerPerform("pause", 4);
+				PlayerPerform("say", "【注意：我方队友抢到一桶火药！好好守护他返回己方阵地！】");
+				chat3 = 2;
+				chat5 = 1;
+				talk9 = 1;
+			}
+			if (c9>0 && GetTeam(c9)==2)
+			{
+				PlayerPerform("say", "【注意：由于火药乃沉重且危险之物，搬运者移动力大幅下降，生命降低50%（紫衣亲自搬运火药则生命降低75%）！】");
+				PlayerPerform("pause", 4);
+				PlayerPerform("say", "【注意：敌人抢到一桶火药！在他搬回敌方阵地之前将他杀死，夺回火药！】");
+				chat3 = 2;
+				chat5 = 1;
+				talk9 = 1;
+			}
+			if (c9>0 && GetTeam(c9)==1 && c9==player)
+			{
+				PlayerPerform("say", "【提示：到达己方阵型时须按H键将火药交给天机子！】");
+				PlayerPerform("pause", 5);
+				PlayerPerform("say", "【注意：搬运火药之时自身生命大减！可按H键将火药交给其他队友搬运，血量便可恢复。】");
+				PlayerPerform("pause", 5);
+				PlayerPerform("say", "【注意：由于火药乃沉重且危险之物，搬运者移动力大幅下降，生命降低50%（紫衣亲自搬运火药则生命降低75%）！】");
+				PlayerPerform("pause", 4);
+				PlayerPerform("say", "（这桶便是火药！我要将它搬回己方阵地！）");
+				chat3 = 3;
+				chat5 = 1;
+				talk9 = 1;
+			}
+		}
+	}
+	if (chat3==2)
+	{
+		if (GetAnyChar("flag")>0)
+		{
+			if (c9>0 && GetTeam(c9)==1 && c9==player)
+			{
+				PlayerPerform("say", "【提示：到达己方阵型时须按H键将火药交给天机子！】");
+				PlayerPerform("pause", 5);
+				PlayerPerform("say", "【注意：搬运火药之时自身生命大减！可按H键将火药交给其他队友搬运，血量便可恢复。】");
+				PlayerPerform("pause", 4);
+				PlayerPerform("say", "（这桶便是火药！我要将它搬回己方阵地！）");
+				chat3 = 3;
+			}
+		}
+	}
+	if (talk8==1)
+	{
+		if (GetAnyChar("flag")>0)
+		{
+			if (c9>0 && c9!=player)
+			{
+				Perform(c9, "use", 87);
+				talk8 = 2;
+			}
+			if (c9>0 && c9==player)
+			{
+				chat4 = 0;
+				PlayerPerform("use", 88);
+				talk8 = 3;
+				timer6 = now + 4;
+			}
+		}
+	}
+	if (talk8==2)
+	{
+		if (GetAnyChar("flag")<0)
+		{
+			talk8 = 1;
+		}
+	}
+	if (talk8==3)
+	{
+		if (player==GetAnyChar("flag") && now>=timer6)
+		{
+			PlayerPerform("use", 88);
+			timer6 = now + 4;
+		}
+		if (GetAnyChar("flag")<0 || player!=GetAnyChar("flag"))
+		{
+			chat4 = 2;
+			talk8 = 1;
+		}
+	}
+	if (chat4==1)
+	{
+		if (player!=GetAnyChar("flag"))
+		{
+			hpz = GetHP(player);
+		}
+	}
+	if (chat4==2)
+	{
+		if (now>timer6+1 && player!=GetAnyChar("flag") && (talk2<=2 || GetAnyChar("flag")>0))
+		{
+			if (hpz<=5000 && hpz>4500)
+			{
+				PlayerPerform("use", 83);
+				PlayerPerform("use", 83);
+				PlayerPerform("use", 15);
+			}
+			if (hpz<=4500 && hpz>4000)
+			{
+				PlayerPerform("use", 16);
+				PlayerPerform("pause", 2);
+				PlayerPerform("use", 44);
+				PlayerPerform("use", 44);
+				PlayerPerform("use", 44);
+			}
+			if (hpz<=4000 && hpz>3500)
+			{
+				PlayerPerform("use", 44);
+				PlayerPerform("use", 44);
+				PlayerPerform("use", 44);
+			}
+			if (hpz<=3500 && hpz>3000)
+			{
+				PlayerPerform("use", 16);
+				PlayerPerform("use", 44);
+				PlayerPerform("use", 44);
+			}
+			if (hpz<=3000 && hpz>2500)
+			{
+				PlayerPerform("use", 44);
+				PlayerPerform("use", 44);
+			}
+			if (hpz<=2500 && hpz>2000)
+			{
+				PlayerPerform("use", 16);
+				PlayerPerform("use", 44);
+			}
+			if (hpz<=2000 && hpz>1500)
+			{
+				PlayerPerform("use", 44);
+			}
+			if (hpz<=1500 && hpz>1000)
+			{
+				PlayerPerform("use", 16);
+			}
+			chat4 = 1;
+		}
+	}
+	if (talk9==1)
+	{
+		SetTarget(3, "char", player);
+		SetTarget(1, "waypoint", 2);
+		if (Distance(3, 1) <= 90 && player!=GetAnyChar("flag"))
+		{
+			Say(player, "【开始休息，站在此处不动即能恢复体力。】");
+			timer7 = now + 10;
+			talk9 = 2;
+		}
+	}
+	if (talk9==2)
+	{
+		SetTarget(3, "char", player);
+		SetTarget(1, "waypoint", 2);
+		if (now>=timer7)
+		{
+			if (abd>=1)
+			{
+				PlayerPerform("use", 17);
+			}
+			PlayerPerform("use", 1);
+			timer7 = now + 10;
+		}
+		if (Distance(3, 1) > 90)
+		{
+			Say(player, "【已停止恢复体力。】");
+			talk9 = 1;
+		}
+	}
+	if (talk11==1)
+	{
+		if (r1>=2)
+		{
+			AddNPC("g6-10");
+			talk11 = 2;
+		}
+	}
+	if (talk11==2)
+	{
+		if (c10>0)
+		{
+			Say(c10, "一群废物！连这点小事都办不好！都给老子让开！");
+			talk11 = 3;
+		}
+	}
+	if (talk11==3)
+	{
+		if (GetEnemy(c10)==player)
+		{
+			Say(c10, "还以为大伙遇到何方强敌，不过就你这像小鸡般的瘦弱婆娘！看大爷一锤将你砸成肉饼！");
+			PlayerPerform("say", "（这是敌方首领右护法！看这家伙像肉山般壮勇，现在不是跟他缠斗的时候，我得设法将他击下山崖！）");
+			PlayerPerform("pause", 5);
+			talk11 = 4;
+			music = 3;
+			timerm = now;
+		}
+	}
+	if (talk11==3 || talk11==4)
+	{
+		SetTarget(2, "waypoint", 90);
+		if (GetHP(c10)<=0)
+		{
+			Say(c10, "可恶哇——（山涧传上巨响的落水声）");
+			PlayerPerform("say", "（这家伙的硬功和力气当真强得离谱，只怕这一摔未必能将他摔死，日后再遇到他得万分小心。）");
+			PlayerPerform("pause", 5);
+			talk11 = 5;
+			timer8 = now + 2;
+		}
+		if (GetHP(c10)<1000 && GetHP(c10)>0)
+		{
+			ChangeBehavior(c19, "attacktarget", 2);
+			Perform(c19, "say", "你这婆娘像兔子般到处乱窜难缠得紧！这地形狭窄施展不了手脚，留在日后再收拾你！");
+			PlayerPerform("say", "（这家伙的硬功和力气当真强得离谱，还好撤退了，日后再遇到他得万分小心。）");
+			PlayerPerform("pause", 6);
+			talk11 = 5;
+			timer8 = now + 2;
+		}
+	}
+	if (talk11==5)
+	{
+		if (now>timer8)
+		{
+			music = 2;
+			RemoveNPC(c10);
+			talk11 = 6;
+			timer8 = now + 30;
+		}
+	}
+/*
+	if (talk11==6)
+	{
+		if (r1<5 && now>timer8)
+		{
+			AddNPC("g6-19");
+			talk11 = 7;
+		}
+	}
+	if (talk11==7)
+	{
+		if (c19>0)
+		{
+			talk11 = 8;
+		}
+	}
+*/
+	if (trg3==1)
+	{
+		if (now>timer1)
+		{
+			ChangeBehavior(c11, "patrol", 2);
+			ChangeBehavior(c12, "patrol", 2);
+			ChangeBehavior(c13, "patrol", 2);
+			ChangeBehavior(c14, "patrol", 2);
+			ChangeBehavior(c15, "patrol", 2);
+			ChangeBehavior(c16, "patrol", 2);
+			ChangeBehavior(c17, "patrol", 2);
+			RemoveNPC(g1);
+			RemoveNPC(g2);
+			RemoveNPC(g3);
+			RemoveNPC(g4);
+			RemoveNPC(g5);
+			Say(player, "好了！所有火药桶都搬完了！剩下就是将这些残留的敌人全部解决！");
+			trg3 = 2;
+			timer1 = now + 2;
+		}
+	}
+	if (trg3==2)
+	{
+		if (now>timer1)
+		{
+			AddNPC("g6-04-1");
+			AddNPC("g6-05");
+			AddNPC("g6-06");
+			AddNPC("g6-07");
+			trg3 = 3;
+		}
+	}
+	if (trg3==3)
+	{
+		if (c4>0 && c5>0 && c6>0 && c7>0)
+		{
+			Say(c4, "是时候让这些鞑靼看看我们中原火器的厉害！");
+			ChangeBehavior(c4, "follow", player);
+			trg3 = 4;
+		}
+	}
+	if (chat7==0)
+	{
+		if (r1>=4)
+		{
+			if (cp<0)
+			{
+				AddNPC("g6-08");
+			}
+			Say(c, "我们已搬回足够的火器火药了，我们只需守住这里，就不怕敌人进攻。");
+			chat7 = 1;
+		}
+	}
+	if (chat7==1)
+	{
+		if (c8>0)
+		{
+			ChangeBehavior(g1, "follow", player);
+			ChangeBehavior(g2, "follow", player);
+			ChangeBehavior(g3, "follow", player);
+			ChangeBehavior(g4, "follow", player);
+			ChangeBehavior(g5, "follow", player);
+			chat7 = 2;
+		}
+	}
+	if (trg3==4)
+	{
+		if (GetHP(c11)<=0 && GetHP(c12)<=0 && GetHP(c13)<=0 && GetHP(c14)<=0 && GetHP(c15)<=0 && GetHP(c16)<=0 && GetHP(c17)<=0 && GetHP(c10)<=0)
+		{
+			timer1 = now + 2;
+			trg3 = 5;
+		}
+	}
+	if (trg3==5)
+	{
+		SetTarget(0, "char", player);
+		SetTarget(1, "char", c);
+		if (Distance(0, 1) < 100 && now>timer1)
+		{
+			ZMJAI_EnableESCkey(0);
+			ChangeBehavior(c, "idle");
+			Perform(c, "say", "你既不怕死便随你。紫衣，我们行动吧，赶在鞑靼大军回防之前袭击大营。");
+			Perform(c, "pause", 18);
+			Perform(c, "say", "你们还是带着这些火器回中原罢，徐大人已派人接应你们。");
+			Perform(c, "pause", 13);
+			Perform(c, "faceto", c6);
+			
+			ChangeBehavior(c4, "idle");
+			Perform(c4, "faceto", player);
+			ChangeBehavior(c7, "idle");
+			Perform(c7, "faceto", player);
+			ChangeBehavior(c8, "idle");
+			Perform(c8, "faceto", player);
+			
+			ChangeBehavior(c5, "idle");
+			Perform(c5, "say", "众位英雄小心！我等回去中原等你们凯归！");
+			Perform(c5, "faceto", c6);
+			Perform(c5, "pause", 27);
+			Perform(c5, "faceto", player);
+			
+			ChangeBehavior(c6, "idle");
+			Perform(c6, "say", "兄弟们，你们回中原见皇上，我跟随这些英雄协助他们对付鞑靼狼王！");
+			Perform(c6, "faceto", c5);
+			Perform(c6, "pause", 13);
+			Perform(c6, "say", "多谢各位相助我们才能收回火药与火器，听闻各位要前往鞑靼大营，那便由我来助你一臂之力！");
+			Perform(c6, "pause", 6);
+			Perform(c6, "say", "各位真是英雄了得，连那凶神所带领的部队都能打败，真是佩服！");
+			Perform(c6, "faceto", player);
+			
+			PlayerPerform("block", 1);
+			trg3 = 6;
+			timer1 = now + 31;
+			sfw = 0;
+			wsf = 0;
+			heal = 0;
+			pot = 0;
+			sa = 22;
+			san = 35;
+			sfw = 0;
+			pott = 18;
+		}
+	}
+	if (trg3==6)
+	{
+		if (now>=timer1)
+		{
+			if (r1>=6)
+			{
+				Perform(c7, "say", "对了，我们这里有10两盘缠，你们也带着上路吧！我们等你们取得狼王的人头凯归！");
+				timer1 = now + 4;
+				money = money + 10;
+				trg3 = 7;
+			}
+			if (r1==5)
+			{
+				Perform(c7, "say", "对了，我们这里有5两盘缠，你们也带着上路吧！我们等你们取得狼王的人头凯归！");
+				timer1 = now + 4;
+				money = money + 5;
+				trg3 = 7;
+			}
+			if (r1<=4)
+			{
+				trg3 = 7;
+			}
+		}
+	}
+	if (trg3==7)
+	{
+		if (now>=timer1)
+		{
+			Say(player, "【提示：每通一关能获得一次提升能力机会。按数字键1-4选择要提升的能力：】");
+			PlayerPerform("block", 1);
+			trg3 = 8;
+			xnl = 0;
+			ZMJAI_EnableESCkey(0);
+			timer1 = now + 4;
+		}
+	}
+	if (trg3==8 && xnl==9)
+	{
+		Save();
+		Savenext();
+		Savegmmb();
+		Savesfw();
+		Savepot();
+		Savemny();
+		Savebgmb();
+		Savebmny();
+		gameover = 1;
+		timer0 = now+10;
+		trg3 = 9;
+	}
+	
+	if (trg4==1)
+	{
+		if (c>0 && c4>0 && c5>0 && c6>0 && c7>0 && c8>0 && c20>0 && c21>0 && c22>0 && g1>0 && g2>0)
+		{
+			Say(player, "杀手们上！");
+			ChangeBehavior(c, "patrol", 67);
+			Perform(c, "use", 64);
+			ChangeBehavior(g1, "patrol", 67);
+			ChangeBehavior(g2, "patrol", 67);
+			trgm1 = 11;
+			fhp1 = 1;
+			trg4 = 2;
+			tips = 3;
+			drain = 2;
+		}
+	}
+	if (trg4==2)
+	{
+		SetTarget(9, "waypoint", 2);
+		if (GetHP(c4)<=0 && GetHP(c5)<=0 && GetHP(c6)<=0 && GetHP(c7)<=0 && GetHP(c8)<=0 && GetHP(c20)<=0 && GetHP(c21)<=0 && GetHP(c22)<=0)
+		{
+			SetTarget(0, "char", player);
+			SetTarget(1, "char", c);
+			SetTarget(9, "waypoint", 2);
+			if (Distance(0, 1) < 100)
+			{
+				ChangeBehavior(c, "idle");
+				Perform(c, "say", "紫衣，你留在这里抵挡住鞑靼兵，杀光敌人的先锋部队。然后再上山顶等待右护法出现。");
+				Perform(c, "faceto", player);
+				Perform(c, "pause", 5);
+				Perform(c,	 "say", "好！你们所有人迅速分散人手，搬出六桶火药，抬上山顶由我布置陷阱。");
+				Perform(c, "faceto", g1);
+				
+				ChangeBehavior(g1, "attacktarget", 9);
+				Perform(g1, "say", "是！");
+				Perform(g1, "pause", 3);
+				Perform(g1, "faceto", c);
+				
+				PlayerPerform("block", 0);
+				PlayerPerform("pause", 11);
+				PlayerPerform("block", 1);
+				trg4 = 3;
+				sa = 39;
+				fhp1 = 0;
+				trgm1 = 0;
+				timer1 = now + 5;
+			}
+		}
+	}
+	if (trg4==3)
+	{
+		if (now>=timer1)
+		{
+			RemoveNPC(g1);
+			RemoveNPC(c3);
+			RemoveNPC(c4);
+			RemoveNPC(c5);
+			RemoveNPC(c6);
+			RemoveNPC(c7);
+			RemoveNPC(c8);
+			RemoveNPC(c20);
+			RemoveNPC(c21);
+			RemoveNPC(c22);
+			trg4 = 4;
+			timer1 = now + 5;
+		}
+	}
+	if (trg4==4)
+	{
+		if (now>=timer1)
+		{
+			RemoveNPC(c);
+			if (gmb>14)
+			{
+				AddNPC("g6-gm1");
+			}
+			AddNPC("g6-11-2");
+			AddNPC("g6-12-2");
+			AddNPC("g6-13-2");
+			AddNPC("g6-14-2");
+			AddNPC("g6-15-2");
+			AddNPC("g6-16-2");
+			AddNPC("g6-17-2");
+			AddNPC("g6-18-2");
+			trg4 = 5;
+		}
+	}
+	if (trg4==5)
+	{
+		if (c11>0 && c12>0 && c13>0 && c14>0 && c15>0 && c16>0 && c17>0 && c18>0)
+		{
+			ChangeBehavior(c11, "run");
+			ChangeBehavior(c12, "run");
+			ChangeBehavior(c13, "run");
+			ChangeBehavior(c14, "run");
+			ChangeBehavior(c15, "run");
+			ChangeBehavior(c16, "run");
+			ChangeBehavior(c17, "run");
+			ChangeBehavior(c18, "run");
+			Say(player, "（敌人来了！）");
+			trgm1 = 11;
+			trg4 = 6;
+			drain = 1;
+		}
+	}
+	if (trg4==6)
+	{
+		if (GetHP(c11)<=0 && GetHP(c12)<=0 && GetHP(c13)<=0 && GetHP(c14)<=0 && GetHP(c15)<=0 && GetHP(c16)<=0 && GetHP(c17)<=0 && GetHP(c18)<=0)
+		{
+			ZMJAI_EnableESCkey(0);
+			ZMJAI_SendEvent(0, 12, 0, 1);
+			ChangeBehavior(g2, "patrol", 37);
+			Perform(g2, "pause", 2);
+			ChangeBehavior(g1, "patrol", 37);
+			Perform(g1, "pause", 2);
+			PlayerPerform("say", "【提示：可跟随杀手到达蓝圈可上山顶】");
+			PlayerPerform("pause", 4);
+			PlayerPerform("block", 0);
+			PlayerPerform("use", 15);
+			PlayerPerform("say", "所有人藏身！");
+			PlayerPerform("pause", 4);
+			PlayerPerform("say", "（杀光敌人先锋部队了，敌人右护法必来查探。是时候上山顶等待了。）");
+			PlayerPerform("block", 1);
+			Save();
+			Savesfw();
+			Savegmmb();
+			trgm1 = 0;
+			trg4 = 7;
+			timer1 = now + 5;
+		}
+	}
+	if (trg4==7)
+	{
+		if (now>=timer1)
+		{
+			RemoveNPC(c11);
+			RemoveNPC(c12);
+			RemoveNPC(c13);
+			RemoveNPC(c14);
+			RemoveNPC(c15);
+			RemoveNPC(c16);
+			RemoveNPC(c17);
+			RemoveNPC(c18);
+			AddNPC("g6-01-3");
+			trg4 = 8;
+		}
+	}
+	if (trg4==8)
+	{
+		if (c>0 && now>=timer1)
+		{
+			SetTarget(0, "char", player);
+			SetTarget(1, "char", c);
+			if (Distance(0, 1) < 100)
+			{
+				RemoveNPC(g1);
+				RemoveNPC(g2);
+				AddNPC("g6-10");
+				AddNPC("g6-11-2");
+				AddNPC("g6-12-2");
+				AddNPC("g6-13-2");
+				AddNPC("g6-14-2");
+				AddNPC("g6-15-2");
+				AddNPC("g6-16-2");
+				AddNPC("g6-17-2");
+				ZMJAI_EnableESCkey(1);
+				Perform(c, "say", "小心，那红衣巨汉便是右护法，我在栈道另一头摆置了诱饵，我们等他停下来再出手炸石。");
+				Perform(c, "faceto", c10);
+				Perform(c, "pause", 5);
+				Perform(c, "say", "这里共有六个巨石，所有巨石下方均布置好炸药。妳得好好利用这六块巨石，砸死敌人。");
+				Perform(c, "pause", 5);
+				Perform(c, "say", "这些火药十分易燃，用金器一碰即会燃火，正适合当炸药。");
+				Perform(c, "faceto", player);
+				PlayerPerform("say", "【提示：目前炸药不可用。等到该释放陷阱的时候，攻击火药桶即可点燃炸药。】");
+				PlayerPerform("pause", 20);
+				PlayerPerform("block", 0);
+				PlayerPerform("pause", 5);
+				PlayerPerform("block", 1);
+				trg4 = 9;
+				tips = 4;
+			}
+		}
+	}
+	if (trg4==9)
+	{
+		if (c11>0 && c12>0 && c13>0 && c14>0 && c15>0 && c16>0 && c17>0 && c10>0)
+		{
+			ChangeBehavior(c10, "patrol", 13);
+			ChangeBehavior(c11, "follow", c10);
+			ChangeBehavior(c12, "follow", c10);
+			ChangeBehavior(c13, "follow", c10);
+			ChangeBehavior(c14, "follow", c10);
+			ChangeBehavior(c15, "follow", c10);
+			ChangeBehavior(c16, "follow", c10);
+			ChangeBehavior(c17, "follow", c10);
+			trg4 = 10;
+			u3 = 9;
+		}
+	}
+	if (trg4==10)
+	{
+		SetTarget(2, "char", c10);
+		SetTarget(3, "waypoint", 26);
+		SetTarget(9, "waypoint", 146);
+		if (Distance(2, 3) < 100)
+		{
+			ChangeBehavior(c, "attacktarget", 9);
+			PlayerPerform("say", "【提示：目前炸药不可用。等到该释放陷阱的时候，攻击火药桶即可点燃炸药。】");
+			PlayerPerform("pause", 4);
+			PlayerPerform("say", "（等右护法到达另一头栈道再炸石，好利用完六个巨石，将他砸成肉酱。）");
+			trg4 = 11;
+			drain = 1;
+		}
+	}
+	if (trg4==11)
+	{
+		SetTarget(2, "char", c10);
+		SetTarget(4, "waypoint", 13);
+		SetTarget(9, "waypoint", 146);
+		if (Distance(2, 4) < 100)
+		{
+			ZMJAI_SendEvent(0, 13, 0, 1);
+			ChangeBehavior(c11, "idle");
+			ChangeBehavior(c12, "idle");
+			ChangeBehavior(c13, "idle");
+			ChangeBehavior(c14, "idle");
+			ChangeBehavior(c15, "idle");
+			ChangeBehavior(c16, "idle");
+			ChangeBehavior(c17, "idle");
+			Perform(c11, "faceto", c10);
+			Perform(c12, "faceto", c10);
+			Perform(c13, "faceto", c10);
+			Perform(c14, "faceto", c10);
+			Perform(c15, "faceto", c10);
+			Perform(c16, "faceto", c10);
+			Perform(c17, "faceto", c10);
+			ChangeBehavior(c10, "idle");
+			Perform(c10, "say", "看来凶手还没走远，必会藏在这里周围。");
+			Perform(c10, "pause", 5);
+			Perform(c10, "say", "这里有个桶？这不就是那些明兵的火药吗？");
+			Perform(c10, "pause", 3);
+			
+			ChangeBehavior(c, "attacktarget", 2);
+			Perform(c, "say", "要等他即将来到石头下方才点燃炸药！");
+			Perform(c, "pause", 20);
+			Perform(c, "say", "就是现在！快！点燃这巨石的炸药！");
+			Perform(c, "faceto", c10);
+			
+			ChangeBehavior(c, "attacktarget", 9);
+			PlayerPerform("say", "【提示：攻击火药桶点燃炸药！】");
+			PlayerPerform("pause", 1);
+			trg4 = 12;
+			timer1 = now + 13;
+			music = 3;
+			timerm = now;
+		}
+	}
+	if (trg4==12)
+	{
+		SetTarget(5, "waypoint", 67);
+		if (GetHP(c10)<GetMaxHP(c10) || GetHP(c11)<GetMaxHP(c11) || GetHP(c12)<GetMaxHP(c12) || GetHP(c13)<GetMaxHP(c13) || GetHP(c14)<GetMaxHP(c14) || GetHP(c15)<GetMaxHP(c15) || GetHP(c16)<GetMaxHP(c16) || GetHP(c17)<GetMaxHP(c17) || now>=timer1)
+		{
+			StopPerform(c10);
+			ChangeBehavior(c10, "attacktarget", 5);
+			Say(c10, "不好！这是陷阱！！快撤！！");
+			ChangeBehavior(c11, "attacktarget", 5);
+			ChangeBehavior(c12, "attacktarget", 5);
+			ChangeBehavior(c13, "attacktarget", 5);
+			ChangeBehavior(c14, "attacktarget", 5);
+			ChangeBehavior(c15, "attacktarget", 5);
+			ChangeBehavior(c16, "attacktarget", 5);
+			ChangeBehavior(c17, "attacktarget", 5);
+			Perform(c11, "pause", 2);
+			Perform(c12, "pause", 2);
+			Perform(c13, "pause", 2);
+			Perform(c14, "pause", 2);
+			Perform(c15, "pause", 2);
+			Perform(c16, "pause", 2);
+			Perform(c17, "pause", 2);
+			trg4 = 13;
+			chat8 = 1;
+			chat9 = 1;
+			chat10 = 1;
+			timer8 = now + 4+Rand(5);
+			timer7 = now + 3;
+		}
+	}
+	if (chat8==1)
+	{
+		if (now>=timer8)
+		{
+			Perform(c10, "guard", 2);
+			timer8 = now + 4+Rand(5);
+		}
+	}
+	if (trg4==13)
+	{
+		SetTarget(2, "char", c10);
+		SetTarget(6, "waypoint", 55);
+		if (Distance(2, 6) < 100)
+		{
+			ZMJAI_SendEvent(0, 14, 0, 1);
+			Perform(c, "say", "没办法了！我们只能下去跟他们肉搏了！");
+			Perform(c, "pause", 3);
+			Perform(c, "faceto", c10);
+			PlayerPerform("block", 0);
+			PlayerPerform("pause", 6);
+			PlayerPerform("say", "可恶！被他逃脱了！");
+			PlayerPerform("block", 1);
+			timer1 = now + 6;
+			trg4 = 14;
+			chat8 = 0;
+			chat9 = 0;
+			chat10 = 0;
+			talk11 = 10;
+		}
+		if (GetHP(c10)<=1000)
+		{
+			ZMJAI_SendEvent(0, 14, 0, 1);
+			RemoveNPC(c10);
+			Perform(c, "say", "好！把他砸下山谷了！");
+			Perform(c, "pause", 3);
+			Perform(c, "faceto", c10);
+			PlayerPerform("say", "成功了！剩下就是将所有剩余残兵杀死！");
+			PlayerPerform("pause", 5);
+			Say(player, "（只见石头砸中阿克敦，并被石头撞下山涧，传来一声惨叫与落水巨响）");
+			trg4 = 14;
+			chat8 = 0;
+			chat9 = 0;
+			chat10 = 0;
+			music = 1;
+		}
+	}
+	if (chat9==1)
+	{
+		if (GetHP(c10)<=5000)
+		{
+			Say(c10, "哎哟！");
+			chat9 = 2;
+		}
+	}
+	if (chat9==2)
+	{
+		if (GetHP(c10)<=3000)
+		{
+			Say(c10, "哎哟！可恶啊！");
+			chat9 = 3;
+		}
+	}
+	if (chat10==1)
+	{
+		if (now>timer7)
+		{
+			Say(c10, "【地图显示目标】");
+			timer7 = now + 3;
+		}
+	}
+	if (talk7==6 && u3>0)
+	{
+		c11 = GetAnyChar("鞑靼兵甲");
+		c12 = GetAnyChar("鞑靼兵乙");
+		c13 = GetAnyChar("鞑靼兵丙");
+		c14 = GetAnyChar("鞑靼兵丁");
+		c15 = GetAnyChar("鞑靼兵戊");
+		c16 = GetAnyChar("鞑靼兵己");
+		c17 = GetAnyChar("鞑靼兵庚");
+		if (c11>=0 && GetHP(c11)<=0)
+		{
+			rebornb = c11;
+			rebornNameb = "g6-11-3";
+			talk7 = 7;
+			timer5 = now + 2;
+		}
+		if (c12>=0 && GetHP(c12)<=0)
+		{
+			rebornb = c12;
+			rebornNameb = "g6-12-3";
+			talk7 = 7;
+			timer5 = now + 2;
+		}
+		if (c13>=0 && GetHP(c13)<=0)
+		{
+			rebornb = c13;
+			rebornNameb = "g6-13-3";
+			talk7 = 7;
+			timer5 = now + 2;
+		}
+		if (c14>=0 && GetHP(c14)<=0)
+		{
+			rebornb = c14;
+			rebornNameb = "g6-14-3";
+			talk7 = 7;
+			timer5 = now + 2;
+		}
+		if (c15>=0 && GetHP(c15)<=0)
+		{
+			rebornb = c15;
+			rebornNameb = "g6-15-3";
+			talk7 = 7;
+			timer5 = now + 2;
+		}
+		if (c16>=0 && GetHP(c16)<=0)
+		{
+			rebornb = c16;
+			rebornNameb = "g6-16-3";
+			talk7 = 7;
+			timer5 = now + 2;
+		}
+		if (c17>=0 && GetHP(c17)<=0)
+		{
+			rebornb = c17;
+			rebornNameb = "g6-17-3";
+			talk7 = 7;
+			timer5 = now + 2;
+		}
+	}
+	if (talk7==7)
+	{
+		if (now>timer5)
+		{
+			RemoveNPC(rebornb);
+			timer5 = now + 1;
+			talk7 = 8;
+		}
+	}
+	if (talk7==8)
+	{
+		if (now>timer5)
+		{
+			u3 = u3 - 1;
+			AddNPC(rebornNameb);
+			talk7 = 6;
+		}
+	}
+	if (trg4==14)
+	{
+		SetTarget(0, "char", player);
+		SetTarget(1, "waypoint", 46);
+		if (Distance(0, 1) < 300)
+		{
+			RemoveNPC(c);
+			AddNPC("g6-01-4");
+			if (gmb>14)
+			{
+				AddNPC("g6-gm1");
+				AddNPC("g6-gm2");
+			}
+			if (gmb==14)
+			{
+				AddNPC("g6-gm1");
+			}
+			ChangeBehavior(c10, "run");
+			ChangeBehavior(c11, "run");
+			ChangeBehavior(c12, "run");
+			ChangeBehavior(c13, "run");
+			ChangeBehavior(c14, "run");
+			ChangeBehavior(c15, "run");
+			ChangeBehavior(c16, "run");
+			ChangeBehavior(c17, "run");
+			trg4 = 15;
+			trgm1 = 11;
+			talk7 = 6;
+			timer1 = now + 1;
+		}
+	}
+	if (talk11==10)
+	{
+		SetTarget(2, "waypoint", 90);
+		if (GetHP(c10)<=0)
+		{
+			Say(c10, "可恶哇——（山涧传上巨响的落水声）");
+			PlayerPerform("say", "（这家伙的硬功和力气当真强得离谱，只怕这一摔未必能将他摔死，日后再遇到他得万分小心。）");
+			PlayerPerform("pause", 5);
+			talk11 = 11;
+			timer2 = now + 2;
+		}
+		if (GetHP(c10)<1000 && GetHP(c10)>0)
+		{
+			ChangeBehavior(c10, "attacktarget", 2);
+			Perform(c10, "say", "你这婆娘像兔子般到处乱窜难缠得紧！这地形狭窄施展不了手脚，留在日后再收拾你！");
+			PlayerPerform("say", "（这家伙的硬功和力气当真强得离谱，还好撤退了，日后再遇到他得万分小心。）");
+			PlayerPerform("pause", 6);
+			talk11 = 11;
+			timer2 = now + 2;
+		}
+	}
+	if (talk11==11)
+	{
+		if (now>timer2)
+		{
+			music = 1;
+			RemoveNPC(c10);
+			talk11 = 6;
+			timer8 = now + 30;
+		}
+	}
+	if (trg4==15)
+	{
+		if (now>timer1 && c>0)
+		{
+			fhp1 = 1;
+			trg4 = 16;
+		}
+	}
+	if (trg4==16)
+	{
+		if (c11>0 && c12>0 && c13>0 && c14>0 && c15>0 && c16>0 && c17>0 && GetHP(c11)<=0 && GetHP(c12)<=0 && GetHP(c13)<=0 && GetHP(c14)<=0 && GetHP(c15)<=0 && GetHP(c16)<=0 && GetHP(c17)<=0 && GetHP(c10)<=0 && u3<=0)
+		{
+			PlayerPerform("say", "好！解决了！");
+			trg4 = 17;
+			timer1 = now + 2;
+		}
+	}
+	if (trg4==17)
+	{
+		SetTarget(0, "char", player);
+		SetTarget(3, "char", c);
+		if (Distance(0, 3) < 100 && now>timer1)
+		{
+			ZMJAI_EnableESCkey(0);
+			ChangeBehavior(c, "idle");
+			Perform(c, "say", "我们走吧，赶在鞑靼大军回防之前袭击大营。");
+			Perform(c, "pause", 7);
+			Perform(c, "say", "不错。记住我们的最终目标是诛灭教与凤黯龙，只要我们能得到所需的信息，我们便不必与鞑靼狼王为敌。");
+			Perform(c, "pause", 10);
+			Perform(c, "say", "我们下一个目标便是鞑靼大营。你还记得我们去大营的目的是什么吗？");
+			Perform(c, "pause", 5);
+			Perform(c, "say", "右护法以及鞑靼兵全军覆没，这次行动不错。");
+			Perform(c, "faceto", player);
+			
+			PlayerPerform("say", "在鞑靼大营中找到嗜血狼王，从他身上查明凤黯龙的根据地。");
+			PlayerPerform("pause", 10);
+			PlayerPerform("block", 1);
+			trg4 = 18;
+			timer1 = now + 22;
+			sfw = 0;
+			wsf = 0;
+			heal = 0;
+			pot = 0;
+			sa = 22;
+			san = 35;
+			sfw = 0;
+			pott = 18;
+			sx =-2;
+		}
+	}
+	if (trg4==18)
+	{
+		if (now>=timer1)
+		{
+			Say(player, "【提示：每通一关能获得一次提升能力机会。按数字键1-4选择要提升的能力：】");
+			PlayerPerform("block", 1);
+			trg4 = 19;
+			xnl = 0;
+			ZMJAI_EnableESCkey(0);
+			timer1 = now + 4;
+		}
+	}
+	if (trg4==19 && xnl==9)
+	{
+		Save();
+		Savenext();
+		Savegmmb();
+		Savesfw();
+		Savepot();
+		Savemny();
+		Savebgmb();
+		Savebmny();
+		SecretS();
+		gameover = 1;
+		timer0 = now+10;
+		trg4 = 20;
+	}
+	
+	if (fhp1==1)
+	{
+		if (c>=0 && GetHP(c)<=GetMaxHP(c)*3/4)
+		{
+			Say(c, "【剩余生命300】");
+			fhp1 = 2;
+		}
+	}
+	if (fhp1==2)
+	{
+		if (c>=0 && GetHP(c)<=GetMaxHP(c)*2/4)
+		{
+			Say(c, "【剩余生命200】");
+			fhp1 = 3;
+		}
+		if (c>=0 && GetHP(c)>GetMaxHP(c)*3/4)
+		{
+			fhp1 = 1;
+		}
+	}
+	if (fhp1==3)
+	{
+		if (c>=0 && GetHP(c)<=GetMaxHP(c)*1/4)
+		{
+			Say(c, "【剩余生命100】");
+			fhp1 = 4;
+		}
+		if (c>=0 && GetHP(c)>GetMaxHP(c)*2/4)
+		{
+			fhp1 = 2;
+		}
+	}
+	if (fhp1==4)
+	{
+		if (c>=0 && GetHP(c)<=300)
+		{
+			Say(c, "【剩余生命30】");
+			fhp1 = 5;
+		}
+		if (c>=0 && GetHP(c)>GetMaxHP(c)*1/4)
+		{
+			fhp1 = 3;
+		}
+	}
+	if (fhp1==5)
+	{
+		if (c>=0 && GetHP(c)>300)
+		{
+			fhp1 = 4;
+		}
+		if (c>=0 && GetHP(c)<=0)
+		{
+			gameover = -1;
+			fhp1 = 6;
+		}
+	}
+	if (trgm1==11)
+	{
+		g1 = GetAnyChar("杀手甲");
+		g2 = GetAnyChar("杀手乙");
+		if (g1>0 && GetHP(g1)<=0)
+		{
+			reborngm = g1;
+			rebornNamegm = "g6-gm1";
+			trgm1 = 12;
+			timergm = now + 2;
+		}
+		if (g2>0 && GetHP(g2)<=0)
+		{
+			reborngm = g2;
+			rebornNamegm = "g6-gm2";
+			trgm1 = 12;
+			timergm = now + 2;
+		}
+	}
+	if (trgm1==12)
+	{
+		if (now>timergm)
+		{
+			RemoveNPC(reborngm);
+			timergm = now + 1;
+			gmb = gmb - 1;
+			trgm1 = 13;
+		}
+	}
+	if (trgm1==13)
+	{
+		if (now>timergm && gmb>14)
+		{
+			AddNPC(rebornNamegm);
+			trgm1 = 11;
+		}
+		if (now>timergm && gmb==14)
+		{
+			Say(player, "【注意：本关可用杀手只剩一名。】");
+			trgm1 = 11;
+		}
+		if (now>timergm && gmb==13)
+		{
+			Say(player, "【注意：本关已无杀手可加入。】");
+			trgm1 = 11;
+		}
+	}
+	#include "upgd.pst"
+	#include "heal.pst"
+	#include "potential.pst"
+	#include "lack.pst"
+	#include "acm.pst"
+	if (tips>=1)
+	{
+		if (tips==1)
+		{
+			if(evt==9009)
+			{
+				Say(player, "【章节六：失落山谷。目标一：消灭山谷周围的鞑靼兵。】");
+				Say(player, "【紫衣目前，武功",1+aba,"级。体力",1+abb,"级。队友",1+abc,"级。潜力",1+abd,"级。杀手共剩余",gmb,"人。钱银共",money,"两】");
+				Say(player, "【本章目前有",gmb-13,"名杀手可用。（本章杀手剩余人数限制不能低于13人。）】");
+				ZMJAI_NotifyEventDone();
+			}
+		}
+		if (tips==2)
+		{
+			if(evt==9009)
+			{
+				Say(player, "【章节六：失落山谷。目标二：将至少四桶火药搬回己方阵地。】");
+				Say(player, "【紫衣目前，武功",1+aba,"级。体力",1+abb,"级。队友",1+abc,"级。潜力",1+abd,"级。杀手共剩余",gmb,"人。钱银共",money,"两】");
+				Say(player, "【本章目前有",gmb-13,"名杀手可用。（本章杀手剩余人数限制不能低于13人。）】");
+				ZMJAI_NotifyEventDone();
+			}
+		}
+		if (tips==3)
+		{
+			if(evt==9009)
+			{
+				Say(player, "【章节六：失落山谷。目标二：杀光所有神机营精兵。】");
+				Say(player, "【紫衣目前，武功",1+aba,"级。体力",1+abb,"级。队友",1+abc,"级。潜力",1+abd,"级。杀手共剩余",gmb,"人。钱银共",money,"两】");
+				Say(player, "【本章目前有",gmb-13,"名杀手可用。（本章杀手剩余人数限制不能低于13人。）】");
+				ZMJAI_NotifyEventDone();
+			}
+		}
+		if (tips==4)
+		{
+			if(evt==9009)
+			{
+				Say(player, "【章节六：失落山谷。目标三：杀死右护法以及所有鞑靼兵。】");
+				Say(player, "【紫衣目前，武功",1+aba,"级。体力",1+abb,"级。队友",1+abc,"级。潜力",1+abd,"级。杀手共剩余",gmb,"人。钱银共",money,"两】");
+				Say(player, "【本章目前有",gmb-13,"名杀手可用。（本章杀手剩余人数限制不能低于13人。）】");
+				ZMJAI_NotifyEventDone();
+			}
+		}
+	}
+	if (aba>=1)
+	{
+		if (tips==1)
+		{
+			if(evt==9008)
+			{
+				Say(player, "【提示：捡敌人武器为下一场战斗做准备。】");
+				ZMJAI_NotifyEventDone();
+			}
+		}
+		if (tips==2)
+		{
+			if(evt==9008)
+			{
+				Say(player, "【提示：自己搬运火药是十分冒险的，应尽量将火药交给队友搬运。（可在设置中将H键设置为其他更方便的键）】");
+				Say(player, "【提示：敌人会专门针对你方搬运火药的队友。若亲自搬运且情况危急，故意将火药交给敌人，也许能方便脱围。】");
+				Say(player, "【提示：每一轮的火药是随机出现在某处的。如果火药被敌人运得太远，有时利用‘火药归位’也是一种好办法。】");
+				Say(player, "【目前己方已运回",r1,"桶火药。有",r2,"桶火药已被敌人抢走。还剩余",6-r3,"桶火药需要搬运。】");
+				ZMJAI_NotifyEventDone();
+			}
+		}
+		if (tips==3)
+		{
+			if(evt==9008)
+			{
+				Say(player, "【提示：小心神机营的精锐火铳，火力十分强劲（攻240，防0，速70）。夺取敌人火铳为己用更好。】");
+				ZMJAI_NotifyEventDone();
+			}
+		}
+		if (tips==4)
+		{
+			if(evt==9008)
+			{
+				Say(player, "【提示：点燃火药桶需要三秒左右时间才会爆炸，因此要做好预判。小心火药爆炸和石头落下误伤自己。】");
+				Say(player, "【提示：注意右上角地图，红点即是右护法所在位置！等他靠近的时候再点燃相应的炸药。】");
+				Say(player, "【提示：若能将其余鞑靼兵也砸死更好。】");
+				Say(player, "【鞑靼兵还有",u3,"人后备。】");
+				ZMJAI_NotifyEventDone();
+			}
+		}
+	}
+	if (jese==1)
+	{
+		if(evt==9006)
+		{
+			Say(player, "【是否要吹响上泉武雄的哨子召唤他来帮忙？再次按6确认。】");
+			ZMJAI_NotifyEventDone();
+			jese = 2;
+			timer0 = now + 1;
+		}
+	}
+	if (jese==2 && now>timer0)
+	{
+		if(evt==9006)
+		{
+			AddNPC("g6-jp");
+			ZMJAI_NotifyEventDone();
+			jese = 3;
+		}
+	}
+	if (jese==3)
+	{
+		if (cp>0)
+		{
+			Say(cp, "行きます。");
+			jese = 4;
+			ZMJAI_SendEvent(1, 12, 0, 1);
+			timerm = now + 181;
+		}
+	}
+	if (jese==4)
+	{
+		if (GetHP(cp)<=0)
+		{
+			spa = 12;
+			Say(cp, "ここ……で死ぬべきだ……");
+			jese = 5;
+		}
+		if (cp>0 && GetHP(cp)>0 && (trg3==5 || trg4==17))
+		{
+			SetTarget(0, "char", player);
+			SetTarget(9, "char", cp);
+			if (Distance(0, 9) < 100)
+			{
+				ChangeBehavior(cp, "idle");
+				Perform(cp, "say", "……与汝同行，得益甚多，亦知世上强者如云。吾将回东瀛，继精武艺。后会有期。");
+				Perform(cp, "pause", 5);
+				Perform(cp, "faceto", player);
+				PlayerPerform("say", "上泉武雄，你履行了你的承诺，你我不相欠了。");
+				jese = 6;
+			}
+			if (spa==10)
+			{
+				spa = 14;
+			}
+		}
+	}
+	if (spa==14)
+	{
+		SaveSpgmj();
+		spa = 15;
+	}
+	if (jese==5)
+	{
+		SaveSpgmj();
+		jese = 6;
+	}
+	if (gameover==0 && GetHP(player)<=0)
+	{
+		gameover = -1;
+	}
+	if ((gameover==1 || gameover==-1) && now>timer0)
+	{
+		GameOver(gameover);
+		gameover = 2;
+	}	
+	if (music==1)
+	{
+		if (now>=timerm)
+		{
+			ZMJAI_SendEvent(1, 36, 0, 1);
+			timerm = now + 98;
+		}
+	}
+	if (music==2)
+	{
+		if (now>=timerm)
+		{
+			ZMJAI_SendEvent(1, 37, 0, 1);
+			timerm = now + 120;
+		}
+	}
+	if (music==3)
+	{
+		if (now>=timerm)
+		{
+			ZMJAI_SendEvent(1, 38, 0, 1);
+			timerm = now + 91;
+		}
+	}
+	if (wpck1==0)
+	{
+		if (GetWeapon(player)==102 || GetWeapon(player)==103)
+		{
+			Say(player, "【战场刀攻133，防0，移速80%。】");
+			wpck1 = 1;
+		}
+	}
+	if (wpck2==0)
+	{
+		if (GetWeapon(player)==93)
+		{
+			Say(player, "【神机精锐火铳攻240，防0，移速70%。】");
+			wpck2 = 1;
+		}
+	}
+	if (drain==1)
+	{
+		if (aba>=3)
+		{
+			e1 = GetChar("鞑靼兵甲");
+			e2 = GetChar("鞑靼兵乙");
+			e3 = GetChar("鞑靼兵丙");
+			e4 = GetChar("鞑靼兵丁");
+			e5 = GetChar("鞑靼兵戊");
+			e6 = GetChar("鞑靼兵己");
+			e7 = GetChar("鞑靼兵庚");
+			e8 = GetChar("鞑靼兵辛");
+		}
+	}
+	if (drain==2)
+	{
+		if (aba>=3)
+		{
+			e1 = GetChar("神机营兵甲");
+			e2 = GetChar("神机营兵乙");
+			e3 = GetChar("神机营兵丙");
+			e4 = GetChar("神机营兵丁");
+			e5 = GetChar("神机营兵戊");
+			e6 = GetChar("神机营兵己");
+			e7 = GetChar("神机营兵庚");
+			e8 = GetChar("神机营兵辛");
+		}
+	}
+	if (acmt==56)
+	{
+		if (c10<0 && GetHP(c11)<=0 && GetHP(c12)<=0 && GetHP(c13)<=0 && GetHP(c14)<=0 && GetHP(c15)<=0 && GetHP(c16)<=0 && GetHP(c17)<=0 && trg4==15)
+		{
+			acmt = 106;
+		}
+	}
+}

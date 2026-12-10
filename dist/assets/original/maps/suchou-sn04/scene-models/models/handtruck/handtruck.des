@@ -1,0 +1,37 @@
+SceneObjects 4 DummeyObjects 0
+Object tuiche
+{
+	Position: 0.000001 11.736207 8.786287
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object box
+{
+	Position: 0.000001 11.736207 18.545679
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object qizhi
+{
+	Position: 0.062814 5.799733 31.855152
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object qigan
+{
+	Position: 0.062814 5.799733 31.855152
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}

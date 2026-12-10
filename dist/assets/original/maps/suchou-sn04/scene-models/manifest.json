@@ -1,0 +1,2405 @@
+{
+  "models": [
+    {
+      "id": "bbox01",
+      "available": true,
+      "nativeBlend": true,
+      "format": "GMB",
+      "model": "models/bbox01/bbox01.gmb",
+      "stats": {
+        "format": "GMB",
+        "textures": [
+          "sn1535.JPG"
+        ],
+        "shaders": [
+          {
+            "texture": 0,
+            "mode": "NORMAL",
+            "twoSide": true,
+            "blend": "DISABLE 1 0",
+            "opacity": 1.0
+          }
+        ],
+        "objectCount": 14,
+        "dummyCount": 0,
+        "vertexCount": 56,
+        "triangleCount": 28,
+        "bounds": {
+          "min": [
+            -13.272214889526367,
+            -13.272225379943848,
+            0.11958694458007812
+          ],
+          "max": [
+            13.272218704223633,
+            13.272211074829102,
+            26.436769485473633
+          ]
+        },
+        "objects": [
+          {
+            "name": "Object07",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                13.042572021484375,
+                -13.272225379943848,
+                0.11958694458007812
+              ],
+              "max": [
+                13.198683738708496,
+                4.616330146789551,
+                26.436769485473633
+              ]
+            }
+          },
+          {
+            "name": "Object01",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -13.272214889526367,
+                -13.272225379943848,
+                26.436767578125
+              ],
+              "max": [
+                13.198683738708496,
+                4.616330146789551,
+                26.436767578125
+              ]
+            }
+          },
+          {
+            "name": "Object02",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -13.181090354919434,
+                -2.6007261276245117,
+                26.436767578125
+              ],
+              "max": [
+                13.272218704223633,
+                13.272211074829102,
+                26.436767578125
+              ]
+            }
+          },
+          {
+            "name": "Object03",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -13.272214889526367,
+                -13.042577743530273,
+                0.11958694458007812
+              ],
+              "max": [
+                -13.157892227172852,
+                0.057450294494628906,
+                26.436769485473633
+              ]
+            }
+          },
+          {
+            "name": "Object04",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -13.181090354919434,
+                -2.6007261276245117,
+                0.11958694458007812
+              ],
+              "max": [
+                -13.042569160461426,
+                13.272211074829102,
+                26.436769485473633
+              ]
+            }
+          },
+          {
+            "name": "Object05",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -13.272214889526367,
+                -13.16987133026123,
+                0.11958694458007812
+              ],
+              "max": [
+                1.3140735626220703,
+                -13.042577743530273,
+                26.436769485473633
+              ]
+            }
+          },
+          {
+            "name": "Object06",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                0.5776519775390625,
+                -13.272225379943848,
+                0.11958694458007812
+              ],
+              "max": [
+                13.042572975158691,
+                -13.163444519042969,
+                26.436769485473633
+              ]
+            }
+          },
+          {
+            "name": "Object146",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -13.272214889526367,
+                -13.042577743530273,
+                26.436767578125
+              ],
+              "max": [
+                13.272218704223633,
+                13.042567253112793,
+                26.436767578125
+              ]
+            }
+          },
+          {
+            "name": "Object08",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                13.16259765625,
+                0.4813089370727539,
+                0.11958694458007812
+              ],
+              "max": [
+                13.272218704223633,
+                13.042567253112793,
+                26.436769485473633
+              ]
+            }
+          },
+          {
+            "name": "Object09",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -3.2704381942749023,
+                13.042567253112793,
+                0.11958694458007812
+              ],
+              "max": [
+                13.272218704223633,
+                13.186931610107422,
+                26.436769485473633
+              ]
+            }
+          },
+          {
+            "name": "Object10",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -13.042569160461426,
+                13.161964416503906,
+                0.11958694458007812
+              ],
+              "max": [
+                -0.4093971252441406,
+                13.272211074829102,
+                26.436769485473633
+              ]
+            }
+          },
+          {
+            "name": "Object11",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -13.157892227172852,
+                0.057450294494628906,
+                0.11958694458007812
+              ],
+              "max": [
+                13.272218704223633,
+                13.272211074829102,
+                0.11958694458007812
+              ]
+            }
+          },
+          {
+            "name": "Object12",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -13.272214889526367,
+                -13.042577743530273,
+                0.11958694458007812
+              ],
+              "max": [
+                13.272218704223633,
+                13.042567253112793,
+                0.11958694458007812
+              ]
+            }
+          },
+          {
+            "name": "Object13",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -13.272214889526367,
+                -13.272225379943848,
+                0.11958694458007812
+              ],
+              "max": [
+                13.16259765625,
+                0.4813089370727539,
+                0.11958694458007812
+              ]
+            }
+          }
+        ],
+        "bytesConsumed": 3163,
+        "renderable": true,
+        "invalidVertexCount": 0,
+        "invalidVertexSamples": []
+      },
+      "textures": [
+        {
+          "url": "textures/sn1535.jpg.webp",
+          "bytes": 32312,
+          "sha256": "15b9ea81ee3f26469c18ef60df5538e3f7de38940b9f626d697c819bf4c545d1",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "ctexture.pak",
+            "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+            "bytes": 27312157,
+            "crc32": "a2f4231e",
+            "archiveMember": "ctexture/sn1535.JPG",
+            "memberSha256": "7d5a77bf4c01d6aad09abf0c9417c0ccde25637d490a7f135d907a7b5dfe4fcb",
+            "memberBytes": 17725
+          },
+          "reference": "sn1535.JPG",
+          "width": 128,
+          "height": 256,
+          "cutout": false
+        }
+      ],
+      "textureCutouts": [],
+      "description": "models/bbox01/bbox01.des",
+      "animation": "models/bbox01/bbox01.fmc",
+      "poses": "models/bbox01/bbox01.pos"
+    },
+    {
+      "id": "cannon",
+      "available": true,
+      "nativeBlend": true,
+      "format": "GMB",
+      "model": "models/cannon/cannon.gmb",
+      "stats": {
+        "format": "GMB",
+        "textures": [
+          "G04.TGA",
+          "G1.JPG",
+          "G03.JPG"
+        ],
+        "shaders": [
+          {
+            "texture": 0,
+            "mode": "ALPHACHANNEL",
+            "twoSide": true,
+            "blend": "ENABLE sa 1-sa",
+            "opacity": 0.9900000095367432
+          },
+          {
+            "texture": 1,
+            "mode": "NORMAL",
+            "twoSide": false,
+            "blend": "DISABLE 1 0",
+            "opacity": 1.0
+          },
+          {
+            "texture": 2,
+            "mode": "NORMAL",
+            "twoSide": false,
+            "blend": "DISABLE 1 0",
+            "opacity": 1.0
+          }
+        ],
+        "objectCount": 5,
+        "dummyCount": 2,
+        "vertexCount": 2869,
+        "triangleCount": 2716,
+        "bounds": {
+          "min": [
+            -17.046100616455078,
+            -25.658000946044922,
+            -24.717599868774414
+          ],
+          "max": [
+            17.046100616455078,
+            44.773799896240234,
+            10.540900230407715
+          ]
+        },
+        "objects": [
+          {
+            "name": "Circle002",
+            "vertices": 273,
+            "triangles": 108,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                12.401100158691406,
+                9.221770286560059,
+                -24.554000854492188
+              ],
+              "max": [
+                13.733200073242188,
+                41.16590118408203,
+                7.390190124511719
+              ]
+            }
+          },
+          {
+            "name": "Circle001",
+            "vertices": 273,
+            "triangles": 108,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -13.815699577331543,
+                9.221770286560059,
+                -24.554000854492188
+              ],
+              "max": [
+                -12.483599662780762,
+                41.16590118408203,
+                7.390190124511719
+              ]
+            }
+          },
+          {
+            "name": "Cylinder00",
+            "vertices": 152,
+            "triangles": 216,
+            "shaders": [
+              1
+            ],
+            "bounds": {
+              "min": [
+                -17.046100616455078,
+                22.50909996032715,
+                -11.173399925231934
+              ],
+              "max": [
+                17.046100616455078,
+                27.658599853515625,
+                -6.0483198165893555
+              ]
+            }
+          },
+          {
+            "name": "hand",
+            "vertices": 474,
+            "triangles": 208,
+            "shaders": [
+              1
+            ],
+            "bounds": {
+              "min": [
+                -12.0246000289917,
+                -25.658000946044922,
+                -24.717599868774414
+              ],
+              "max": [
+                11.463299751281738,
+                32.721500396728516,
+                0.9908450245857239
+              ]
+            }
+          },
+          {
+            "name": "pao",
+            "vertices": 1697,
+            "triangles": 2076,
+            "shaders": [
+              2
+            ],
+            "bounds": {
+              "min": [
+                -11.697799682617188,
+                -12.46969985961914,
+                -18.810699462890625
+              ],
+              "max": [
+                11.430100440979004,
+                44.773799896240234,
+                10.540900230407715
+              ]
+            }
+          }
+        ],
+        "bytesConsumed": 179604,
+        "renderable": true,
+        "invalidVertexCount": 0,
+        "invalidVertexSamples": []
+      },
+      "textures": [
+        {
+          "url": "textures/g04.tga.webp",
+          "bytes": 183336,
+          "sha256": "1745afa546b4248686b8fd59754396ef7c7c677a4524a1be0559f49708348c46",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "texturepatch.pak",
+            "sha256": "e4fb2558b6e1dcfa68674ec673a069acba12f7612d86043198b0c3a98e1e3171",
+            "bytes": 7548457,
+            "crc32": "93e6f75e",
+            "archiveMember": "TexturePatch/g04.tga",
+            "memberSha256": "8dfc5027b17f295a1b34437507c4e528c05a29eab7edab39bd368558cb30872f",
+            "memberBytes": 1485996
+          },
+          "reference": "G04.TGA",
+          "width": 611,
+          "height": 608,
+          "cutout": true
+        },
+        {
+          "url": "textures/g1.jpg.webp",
+          "bytes": 1494090,
+          "sha256": "f9a177ed186fcc39899f37d6bb945f4995273bc6d0b9ce9e3469b934674aa435",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "texturepatch.pak",
+            "sha256": "e4fb2558b6e1dcfa68674ec673a069acba12f7612d86043198b0c3a98e1e3171",
+            "bytes": 7548457,
+            "crc32": "93e6f75e",
+            "archiveMember": "TexturePatch/g1.jpg",
+            "memberSha256": "8154b0e9e6211e488a10d228015b244adbbaa8efefed9f58670620e8749a17e7",
+            "memberBytes": 1344678
+          },
+          "reference": "G1.JPG",
+          "width": 1024,
+          "height": 768,
+          "cutout": false
+        },
+        {
+          "url": "textures/g03.jpg.webp",
+          "bytes": 426746,
+          "sha256": "e8c1727cea43fb2d01786354baa8a6127a7efbb9fae7c01f8f34527dddf75113",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "texturepatch.pak",
+            "sha256": "e4fb2558b6e1dcfa68674ec673a069acba12f7612d86043198b0c3a98e1e3171",
+            "bytes": 7548457,
+            "crc32": "93e6f75e",
+            "archiveMember": "TexturePatch/g03.jpg",
+            "memberSha256": "7350f1baa0b5d20edac45545230262808c5e94455645db1717f121ee30924854",
+            "memberBytes": 503234
+          },
+          "reference": "G03.JPG",
+          "width": 1024,
+          "height": 683,
+          "cutout": false
+        }
+      ],
+      "textureCutouts": [
+        "g04.tga"
+      ],
+      "description": "models/cannon/cannon.des"
+    },
+    {
+      "id": "case1",
+      "available": true,
+      "nativeBlend": true,
+      "format": "GMB",
+      "model": "models/case1/case1.gmb",
+      "stats": {
+        "format": "GMB",
+        "textures": [
+          "zabrokenj.jpg"
+        ],
+        "shaders": [
+          {
+            "texture": 0,
+            "mode": "NORMAL",
+            "twoSide": false,
+            "blend": "DISABLE 1 0",
+            "opacity": 1.0
+          }
+        ],
+        "objectCount": 1,
+        "dummyCount": 0,
+        "vertexCount": 46,
+        "triangleCount": 34,
+        "bounds": {
+          "min": [
+            -14.42199993133545,
+            -8.809000015258789,
+            -0.22599999606609344
+          ],
+          "max": [
+            14.42199993133545,
+            8.809000015258789,
+            19.301000595092773
+          ]
+        },
+        "objects": [
+          {
+            "name": "zabrokenA01",
+            "vertices": 46,
+            "triangles": 34,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -14.42199993133545,
+                -8.809000015258789,
+                -0.22599999606609344
+              ],
+              "max": [
+                14.42199993133545,
+                8.809000015258789,
+                19.301000595092773
+              ]
+            }
+          }
+        ],
+        "bytesConsumed": 2716,
+        "renderable": true,
+        "invalidVertexCount": 0,
+        "invalidVertexSamples": []
+      },
+      "textures": [
+        {
+          "url": "textures/zabrokenj.jpg.webp",
+          "bytes": 28820,
+          "sha256": "f64337b532a0dd4510c79dc8059f450f5b1538186a9921e9edcc1a2d2858b39c",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "ctexture.pak",
+            "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+            "bytes": 27312157,
+            "crc32": "a2f4231e",
+            "archiveMember": "ctexture/zabrokenj.jpg",
+            "memberSha256": "85d884cadcb14b816b888f4e6cc97b09a8e2057273b57e36a242b41b958fbfe6",
+            "memberBytes": 42937
+          },
+          "reference": "zabrokenj.jpg",
+          "width": 128,
+          "height": 128,
+          "cutout": false
+        }
+      ],
+      "textureCutouts": [],
+      "description": "models/case1/case1.des"
+    },
+    {
+      "id": "handtruck",
+      "available": true,
+      "nativeBlend": true,
+      "format": "GMB",
+      "model": "models/handtruck/handtruck.gmb",
+      "stats": {
+        "format": "GMB",
+        "textures": [
+          "tuiche.jpg"
+        ],
+        "shaders": [
+          {
+            "texture": 0,
+            "mode": "NORMAL",
+            "twoSide": false,
+            "blend": "DISABLE 1 0",
+            "opacity": 1.0
+          }
+        ],
+        "objectCount": 4,
+        "dummyCount": 0,
+        "vertexCount": 1020,
+        "triangleCount": 584,
+        "bounds": {
+          "min": [
+            -13.187000274658203,
+            -24.826000213623047,
+            -0.4169999957084656
+          ],
+          "max": [
+            13.432000160217285,
+            28.082000732421875,
+            41.67399978637695
+          ]
+        },
+        "objects": [
+          {
+            "name": "tuiche",
+            "vertices": 872,
+            "triangles": 518,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -13.187000274658203,
+                -24.826000213623047,
+                -0.4169999957084656
+              ],
+              "max": [
+                13.432000160217285,
+                28.082000732421875,
+                23.243999481201172
+              ]
+            }
+          },
+          {
+            "name": "box",
+            "vertices": 52,
+            "triangles": 28,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -6.826000213623047,
+                -4.4070000648498535,
+                9.678000450134277
+              ],
+              "max": [
+                7.119999885559082,
+                26.382999420166016,
+                25.2549991607666
+              ]
+            }
+          },
+          {
+            "name": "qizhi",
+            "vertices": 28,
+            "triangles": 12,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -9.380000114440918,
+                4.173999786376953,
+                30.951000213623047
+              ],
+              "max": [
+                9.494999885559082,
+                10.467000007629395,
+                41.183998107910156
+              ]
+            }
+          },
+          {
+            "name": "qigan",
+            "vertices": 68,
+            "triangles": 26,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -9.550000190734863,
+                1.1330000162124634,
+                22.035999298095703
+              ],
+              "max": [
+                9.675999641418457,
+                5.881999969482422,
+                41.67399978637695
+              ]
+            }
+          }
+        ],
+        "bytesConsumed": 53221,
+        "renderable": true,
+        "invalidVertexCount": 0,
+        "invalidVertexSamples": []
+      },
+      "textures": [
+        {
+          "url": "textures/tuiche.jpg.webp",
+          "bytes": 312220,
+          "sha256": "ad7ab44b71faa1091c5351da9cbb244a520e172118485dd016d932774454ecf1",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "etexture.pak",
+            "sha256": "a9428cf0c9ec30ee9e6a0cc889ffd2a9a7100550ab9f42c0267603c8b3a94328",
+            "bytes": 2619581,
+            "crc32": "84804797",
+            "archiveMember": "ETexture/tuiche.jpg",
+            "memberSha256": "9c6a26f6e3a8e573c11f9579e5f618b8ece3e50c186c36896470e2e506b34999",
+            "memberBytes": 275222
+          },
+          "reference": "tuiche.jpg",
+          "width": 512,
+          "height": 512,
+          "cutout": false
+        }
+      ],
+      "textureCutouts": [],
+      "description": "models/handtruck/handtruck.des"
+    },
+    {
+      "id": "huo",
+      "available": true,
+      "nativeBlend": true,
+      "format": "GMC",
+      "model": "models/huo/huo.gmc",
+      "stats": {
+        "format": "GMC",
+        "encoding": "ascii",
+        "textures": [
+          "huo.ifl"
+        ],
+        "objectCount": 1,
+        "vertexCount": 16,
+        "triangleCount": 24,
+        "objects": [
+          {
+            "name": "w3_5",
+            "vertices": 16,
+            "triangles": 24,
+            "bounds": {
+              "min": [
+                -25.0,
+                -25.0,
+                0.135311
+              ],
+              "max": [
+                25.0,
+                25.0,
+                50.135311
+              ]
+            }
+          }
+        ]
+      },
+      "textures": [
+        {
+          "reference": "huo.ifl",
+          "sequence": "textures/huo.ifl",
+          "frames": [
+            {
+              "url": "textures/s53f100.jpg.webp",
+              "bytes": 10728,
+              "sha256": "7c6c13e04832c4bfd0d58703093bca6c4fd9a8220050d9ff1faf1bfcc54ef79a",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f100.jpg",
+                "memberSha256": "a2a7aede8d58a2b43b39518df1ea08ae529da04f97242fc04a067e6c0585d2f6",
+                "memberBytes": 19010
+              },
+              "reference": "s53f100.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f101.jpg.webp",
+              "bytes": 8878,
+              "sha256": "8aecf83292b17c07f6603a7f00e877b62bb8745bcecba5ec3fb28be6e95ca579",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f101.jpg",
+                "memberSha256": "d0dda5a3c1c11e9c40c4d47e885514e7e5ddba0373fee96070b43f5f99140f15",
+                "memberBytes": 17298
+              },
+              "reference": "s53f101.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f102.jpg.webp",
+              "bytes": 10284,
+              "sha256": "c5d9548126a7395327ea66b50225b62a7018b2961d7a39a47e8bcc86f27e534d",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f102.jpg",
+                "memberSha256": "70229b11ec7b95a4fbfa9ed4037635cc6344d8fe594fa1b8f8a8b338919be39f",
+                "memberBytes": 18192
+              },
+              "reference": "s53f102.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f103.jpg.webp",
+              "bytes": 7636,
+              "sha256": "d6d83c0d48bb53bbd88862b3c77e679a05ab9702aa92e6f3a00972cceee20038",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f103.jpg",
+                "memberSha256": "5fc25226ac38043c6864167f36593d07a7d8f3135275d2ef86f216a6dfc816a9",
+                "memberBytes": 16523
+              },
+              "reference": "s53f103.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f104.jpg.webp",
+              "bytes": 7278,
+              "sha256": "3797d6d14f8b7a8128e0933eab1f744d01e619f47e644b22a0e6421b9b7592be",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f104.jpg",
+                "memberSha256": "6c9aff5f55234efa11574c6d3fec4716c5604b8235ed6740e41cb5e5101aff08",
+                "memberBytes": 15667
+              },
+              "reference": "s53f104.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f105.jpg.webp",
+              "bytes": 5140,
+              "sha256": "e45dc2728180afdc943753ddbb686d03d39dafeb65bea913e3dab90451464afa",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f105.jpg",
+                "memberSha256": "9467e9e8a66fab54a583ae468bc36b2e8da3ce48e29dd28c8187eb91e88fd27a",
+                "memberBytes": 13888
+              },
+              "reference": "s53f105.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f106.jpg.webp",
+              "bytes": 6616,
+              "sha256": "cf1ddcff495ebb48912d8f868a57b8fe1c7a86610e19f40ae405321b520b1106",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f106.jpg",
+                "memberSha256": "95776172057ef0669aaba4008cb7672226a0288383d95f640a139d54a1e06ccd",
+                "memberBytes": 15075
+              },
+              "reference": "s53f106.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f107.jpg.webp",
+              "bytes": 7220,
+              "sha256": "282e313d463f08b09d518ca027a39f5ade74fa5de30f530e8dfc969a8603a97a",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f107.jpg",
+                "memberSha256": "88c43eaf4ae44536de8b5c25ab20239e596268ae738c4a358613fc3eaaa61a19",
+                "memberBytes": 16054
+              },
+              "reference": "s53f107.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f108.jpg.webp",
+              "bytes": 8020,
+              "sha256": "efa69ed736bf6e2cdde3fbb83a83f1cfeeb3eb471e71c6589ff7aef7185a0c78",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f108.jpg",
+                "memberSha256": "3a35c04bdf22a946ce3df33a247f6582b3e2c25c30be5bd80cda031cb05e4d2a",
+                "memberBytes": 16864
+              },
+              "reference": "s53f108.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f109.jpg.webp",
+              "bytes": 7344,
+              "sha256": "3e377dd9d57a853db13d2ad6e5c5d362f672df1f3a824091811e6b9a9e292650",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f109.jpg",
+                "memberSha256": "01a2c717cb449919b06114ea08988114f87f0013d54e33143091468e2570c505",
+                "memberBytes": 16283
+              },
+              "reference": "s53f109.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f110.jpg.webp",
+              "bytes": 9420,
+              "sha256": "6bf79a5c22f0468fbbd5e284173f997426ce88661893debaae942d529d118af8",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f110.jpg",
+                "memberSha256": "ae6eceaeb73abcf02be7bd845e81aba7afc70146772954d782f76228edb371d8",
+                "memberBytes": 18034
+              },
+              "reference": "s53f110.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f111.jpg.webp",
+              "bytes": 7742,
+              "sha256": "84357814f0a29a3f02a1d2c665cf6e23daca5c6097db9af5732732fb423448ba",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f111.jpg",
+                "memberSha256": "4e1cf6b5d7f6abb9c7f4658e3a237f249ce216543bdf3d42270777e798828a47",
+                "memberBytes": 16905
+              },
+              "reference": "s53f111.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f112.jpg.webp",
+              "bytes": 7340,
+              "sha256": "467405e9ff1c36795d6015a4fd9dba371b39a582dca467bb18ad8b84692c0f6c",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f112.jpg",
+                "memberSha256": "0316220dcce7bba233d29618225df4e641dca96013bc4983cf88257ab384956a",
+                "memberBytes": 15682
+              },
+              "reference": "s53f112.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f113.jpg.webp",
+              "bytes": 8096,
+              "sha256": "0b1153cc5ea9904a282be10cfb1e2a624d1befd3fe5e25f24bdc15b3419fcc1c",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f113.jpg",
+                "memberSha256": "9a3688e495552e4006b869899151709d8a5bbc166864e71a4d0c624fa5c55b06",
+                "memberBytes": 17057
+              },
+              "reference": "s53f113.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            },
+            {
+              "url": "textures/s53f114.jpg.webp",
+              "bytes": 9174,
+              "sha256": "a1431afa494d10fdb27db1232b03d172771a2d973b34bd9f95bde5186ab96eee",
+              "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+              "source": {
+                "path": "ctexture.pak",
+                "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+                "bytes": 27312157,
+                "crc32": "a2f4231e",
+                "archiveMember": "ctexture/s53f114.jpg",
+                "memberSha256": "705fe9740c2edcf2e3e09778c2d261c9a2b1b5809b688e39e041b26d8855123d",
+                "memberBytes": 17986
+              },
+              "reference": "s53f114.jpg",
+              "width": 128,
+              "height": 128,
+              "cutout": false
+            }
+          ],
+          "url": "textures/s53f100.jpg.webp"
+        }
+      ],
+      "textureCutouts": [],
+      "description": "models/huo/huo.des"
+    },
+    {
+      "id": "jar",
+      "available": true,
+      "nativeBlend": true,
+      "format": "GMB",
+      "model": "models/jar/jar.gmb",
+      "stats": {
+        "format": "GMB",
+        "textures": [
+          "lho02.JPG"
+        ],
+        "shaders": [
+          {
+            "texture": 0,
+            "mode": "NORMAL",
+            "twoSide": false,
+            "blend": "DISABLE 1 0",
+            "opacity": 1.0
+          }
+        ],
+        "objectCount": 1,
+        "dummyCount": 0,
+        "vertexCount": 72,
+        "triangleCount": 60,
+        "bounds": {
+          "min": [
+            -8.990257263183594,
+            -9.246345520019531,
+            9.5367431640625e-07
+          ],
+          "max": [
+            8.990257263183594,
+            9.246345520019531,
+            19.81334686279297
+          ]
+        },
+        "objects": [
+          {
+            "name": "Object01",
+            "vertices": 72,
+            "triangles": 60,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -8.990257263183594,
+                -9.246345520019531,
+                9.5367431640625e-07
+              ],
+              "max": [
+                8.990257263183594,
+                9.246345520019531,
+                19.81334686279297
+              ]
+            }
+          }
+        ],
+        "bytesConsumed": 4373,
+        "renderable": true,
+        "invalidVertexCount": 0,
+        "invalidVertexSamples": []
+      },
+      "textures": [
+        {
+          "url": "textures/lho02.jpg.webp",
+          "bytes": 73492,
+          "sha256": "c3e14fe60aedaa933c000b7667455ddfd4f35525661edc980df776175c055eb3",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "etexture.pak",
+            "sha256": "a9428cf0c9ec30ee9e6a0cc889ffd2a9a7100550ab9f42c0267603c8b3a94328",
+            "bytes": 2619581,
+            "crc32": "84804797",
+            "archiveMember": "ETexture/lho02.JPG",
+            "memberSha256": "c46562dc4090289cfea98392f65d557c00a1b7c73a813b0132bbb7de8786299b",
+            "memberBytes": 17136
+          },
+          "reference": "lho02.JPG",
+          "width": 256,
+          "height": 256,
+          "cutout": false
+        }
+      ],
+      "textureCutouts": [],
+      "description": "models/jar/jar.des"
+    },
+    {
+      "id": "pdoor02",
+      "available": true,
+      "nativeBlend": true,
+      "format": "GMB",
+      "model": "models/pdoor02/pdoor02.gmb",
+      "stats": {
+        "format": "GMB",
+        "textures": [
+          "sn0431.JPG"
+        ],
+        "shaders": [
+          {
+            "texture": 0,
+            "mode": "NORMAL",
+            "twoSide": false,
+            "blend": "DISABLE 1 0",
+            "opacity": 1.0
+          }
+        ],
+        "objectCount": 14,
+        "dummyCount": 0,
+        "vertexCount": 1213,
+        "triangleCount": 868,
+        "bounds": {
+          "min": [
+            -107.88922119140625,
+            -27.313337326049805,
+            -0.9578876495361328
+          ],
+          "max": [
+            107.88922119140625,
+            28.75795555114746,
+            63.3056640625
+          ]
+        },
+        "objects": [
+          {
+            "name": "ju01",
+            "vertices": 22,
+            "triangles": 16,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -52.094818115234375,
+                -2.6635336875915527,
+                31.18512725830078
+              ],
+              "max": [
+                2.2051544189453125,
+                5.930764675140381,
+                39.065223693847656
+              ]
+            }
+          },
+          {
+            "name": "Object01",
+            "vertices": 113,
+            "triangles": 80,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -13.309972763061523,
+                -16.4417724609375,
+                -0.9578876495361328
+              ],
+              "max": [
+                8.931940078735352,
+                27.313364028930664,
+                62.288421630859375
+              ]
+            }
+          },
+          {
+            "name": "Object02",
+            "vertices": 113,
+            "triangles": 80,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                23.12556266784668,
+                -17.12868881225586,
+                -0.018999099731445312
+              ],
+              "max": [
+                42.90996551513672,
+                28.75795555114746,
+                61.32691192626953
+              ]
+            }
+          },
+          {
+            "name": "Object03",
+            "vertices": 113,
+            "triangles": 80,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                53.319007873535156,
+                -16.441774368286133,
+                -0.00656890869140625
+              ],
+              "max": [
+                74.43846893310547,
+                27.3133602142334,
+                61.18711853027344
+              ]
+            }
+          },
+          {
+            "name": "Object04",
+            "vertices": 113,
+            "triangles": 80,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                59.310462951660156,
+                -27.24531364440918,
+                -0.06748008728027344
+              ],
+              "max": [
+                85.59043884277344,
+                17.388025283813477,
+                62.74095916748047
+              ]
+            }
+          },
+          {
+            "name": "Object05",
+            "vertices": 113,
+            "triangles": 80,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                23.70029640197754,
+                -27.252107620239258,
+                -0.06323432922363281
+              ],
+              "max": [
+                47.64458465576172,
+                16.738656997680664,
+                62.693328857421875
+              ]
+            }
+          },
+          {
+            "name": "Object06",
+            "vertices": 113,
+            "triangles": 80,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -8.201398849487305,
+                -27.313337326049805,
+                -0.063232421875
+              ],
+              "max": [
+                16.702573776245117,
+                17.394094467163086,
+                62.693328857421875
+              ]
+            }
+          },
+          {
+            "name": "Object07",
+            "vertices": 113,
+            "triangles": 80,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -50.37217330932617,
+                -16.441774368286133,
+                -0.017766952514648438
+              ],
+              "max": [
+                -31.363765716552734,
+                27.313356399536133,
+                61.31305694580078
+              ]
+            }
+          },
+          {
+            "name": "Object08",
+            "vertices": 113,
+            "triangles": 80,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -44.1219367980957,
+                -27.245298385620117,
+                -0.06746864318847656
+              ],
+              "max": [
+                -17.841960906982422,
+                17.388042449951172,
+                62.74097442626953
+              ]
+            }
+          },
+          {
+            "name": "Object09",
+            "vertices": 113,
+            "triangles": 80,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -88.13760375976562,
+                -16.441774368286133,
+                -0.11768722534179688
+              ],
+              "max": [
+                -67.93598937988281,
+                27.31336212158203,
+                63.3056640625
+              ]
+            }
+          },
+          {
+            "name": "Object10",
+            "vertices": 113,
+            "triangles": 80,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -84.55136108398438,
+                -26.495805740356445,
+                -0.07390403747558594
+              ],
+              "max": [
+                -59.78499221801758,
+                17.321392059326172,
+                62.42588806152344
+              ]
+            }
+          },
+          {
+            "name": "Object11",
+            "vertices": 21,
+            "triangles": 18,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                49.70759201049805,
+                -6.129205226898193,
+                31.509136199951172
+              ],
+              "max": [
+                107.88922119140625,
+                5.843493938446045,
+                42.17535400390625
+              ]
+            }
+          },
+          {
+            "name": "Object12",
+            "vertices": 22,
+            "triangles": 16,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -1.1935958862304688,
+                -2.6635336875915527,
+                31.18512725830078
+              ],
+              "max": [
+                53.106346130371094,
+                5.843493938446045,
+                42.17535400390625
+              ]
+            }
+          },
+          {
+            "name": "Object13",
+            "vertices": 18,
+            "triangles": 18,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -107.88922119140625,
+                -2.194699764251709,
+                31.8492374420166
+              ],
+              "max": [
+                -48.696075439453125,
+                7.461154460906982,
+                41.427162170410156
+              ]
+            }
+          }
+        ],
+        "bytesConsumed": 68330,
+        "renderable": true,
+        "invalidVertexCount": 0,
+        "invalidVertexSamples": []
+      },
+      "textures": [
+        {
+          "url": "textures/sn0431.jpg.webp",
+          "bytes": 22010,
+          "sha256": "bda2141dffb30b784c8512056cc6945f07cb8335187e0fab6f990a111c545a94",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "ctexture.pak",
+            "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+            "bytes": 27312157,
+            "crc32": "a2f4231e",
+            "archiveMember": "ctexture/sn0431.JPG",
+            "memberSha256": "212e6830e759169b51b1ee47933a823e7529625163e39ace3a31f400fa348a89",
+            "memberBytes": 5921
+          },
+          "reference": "sn0431.JPG",
+          "width": 128,
+          "height": 128,
+          "cutout": false
+        }
+      ],
+      "textureCutouts": [],
+      "description": "models/pdoor02/pdoor02.des",
+      "animation": "models/pdoor02/pdoor02.fmc",
+      "poses": "models/pdoor02/pdoor02.pos"
+    },
+    {
+      "id": "sn03door1",
+      "available": true,
+      "nativeBlend": true,
+      "format": "GMB",
+      "model": "models/sn03door1/sn03door1.gmb",
+      "stats": {
+        "format": "GMB",
+        "textures": [
+          "sn3door2.JPG"
+        ],
+        "shaders": [
+          {
+            "texture": 0,
+            "mode": "NORMAL",
+            "twoSide": false,
+            "blend": "DISABLE 1 0",
+            "opacity": 1.0
+          }
+        ],
+        "objectCount": 2,
+        "dummyCount": 0,
+        "vertexCount": 69,
+        "triangleCount": 40,
+        "bounds": {
+          "min": [
+            -34.9542121887207,
+            -0.28362369537353516,
+            0.0
+          ],
+          "max": [
+            34.9542121887207,
+            4.85495662689209,
+            120.0
+          ]
+        },
+        "objects": [
+          {
+            "name": "Object01",
+            "vertices": 34,
+            "triangles": 20,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -34.9542121887207,
+                -0.28362369537353516,
+                0.0
+              ],
+              "max": [
+                0.0,
+                4.808751106262207,
+                120.0
+              ]
+            }
+          },
+          {
+            "name": "Object002",
+            "vertices": 35,
+            "triangles": 20,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                0.0,
+                -0.23741817474365234,
+                0.0
+              ],
+              "max": [
+                34.9542121887207,
+                4.85495662689209,
+                120.0
+              ]
+            }
+          }
+        ],
+        "bytesConsumed": 3729,
+        "renderable": true,
+        "invalidVertexCount": 0,
+        "invalidVertexSamples": []
+      },
+      "textures": [
+        {
+          "url": "textures/sn3door2.jpg.webp",
+          "bytes": 67880,
+          "sha256": "307e5da3258bec9f588606b7dbbbc6718ce3baf4c3f490a73cb74f24bdb3e5ff",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "ctexture.pak",
+            "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+            "bytes": 27312157,
+            "crc32": "a2f4231e",
+            "archiveMember": "ctexture/sn3door2.JPG",
+            "memberSha256": "8f6a75d0fa40bc5a362e825302cfe712095521f20e3271fd84a9d39662df63d2",
+            "memberBytes": 10439
+          },
+          "reference": "sn3door2.JPG",
+          "width": 256,
+          "height": 256,
+          "cutout": false
+        }
+      ],
+      "textureCutouts": [],
+      "description": "models/sn03door1/sn03door1.des",
+      "animation": "models/sn03door1/sn03door1.fmc",
+      "poses": "models/sn03door1/sn03door1.pos"
+    },
+    {
+      "id": "sn07eye",
+      "available": true,
+      "nativeBlend": true,
+      "format": "GMB",
+      "model": "models/sn07eye/sn07eye.gmb",
+      "stats": {
+        "format": "GMB",
+        "textures": [
+          "km07lo.JPG"
+        ],
+        "shaders": [
+          {
+            "texture": 0,
+            "mode": "COLORKEY",
+            "twoSide": false,
+            "blend": "DISABLE 1 0",
+            "opacity": 1.0
+          }
+        ],
+        "objectCount": 2,
+        "dummyCount": 1,
+        "vertexCount": 16,
+        "triangleCount": 12,
+        "bounds": {
+          "min": [
+            -3.6140940189361572,
+            -2.746086597442627,
+            -0.8570244312286377
+          ],
+          "max": [
+            3.741802453994751,
+            1.7827181816101074,
+            1.2133451700210571
+          ]
+        },
+        "objects": [
+          {
+            "name": "Ob03",
+            "vertices": 8,
+            "triangles": 6,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -3.6140940189361572,
+                -2.746086597442627,
+                -0.8570244312286377
+              ],
+              "max": [
+                -1.4767423868179321,
+                1.7827180624008179,
+                1.2133451700210571
+              ]
+            }
+          },
+          {
+            "name": "Ob04",
+            "vertices": 8,
+            "triangles": 6,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                1.6044508218765259,
+                -2.746086597442627,
+                -0.8570244312286377
+              ],
+              "max": [
+                3.741802453994751,
+                1.7827181816101074,
+                1.2133451700210571
+              ]
+            }
+          }
+        ],
+        "bytesConsumed": 1028,
+        "renderable": true,
+        "invalidVertexCount": 0,
+        "invalidVertexSamples": []
+      },
+      "textures": [
+        {
+          "url": "textures/km07lo.jpg.webp",
+          "bytes": 67524,
+          "sha256": "d4d7880e36acd8111a60665d18e421b50e94cfcff3088935bab567cb56516de3",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "ctexture.pak",
+            "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+            "bytes": 27312157,
+            "crc32": "a2f4231e",
+            "archiveMember": "ctexture/km07lo.JPG",
+            "memberSha256": "6ae218d9de45e3808847fc2138d5c8082f5865807b23f247e9a917a4e895c74f",
+            "memberBytes": 54684
+          },
+          "reference": "km07lo.JPG",
+          "width": 256,
+          "height": 256,
+          "cutout": true,
+          "alphaMaskSource": {
+            "path": "ctexture.pak",
+            "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+            "bytes": 27312157,
+            "crc32": "a2f4231e",
+            "archiveMember": "ctexture/km07lo.bmp",
+            "memberSha256": "9c6e1af84f59956c3311117ac63008997f7e00f2a42d1644cd1ab420638a6b3c",
+            "memberBytes": 196664
+          }
+        }
+      ],
+      "textureCutouts": [
+        "km07lo.jpg"
+      ],
+      "description": "models/sn07eye/sn07eye.des",
+      "animation": "models/sn07eye/sn07eye.fmc",
+      "poses": "models/sn07eye/sn07eye.pos"
+    },
+    {
+      "id": "stove01",
+      "available": true,
+      "nativeBlend": true,
+      "format": "GMB",
+      "model": "models/stove01/stove01.gmb",
+      "stats": {
+        "format": "GMB",
+        "textures": [
+          "sn12f05.JPG",
+          "sh12.JPG",
+          "SN12Q3.jpg",
+          "SN12Q2.jpg"
+        ],
+        "shaders": [
+          {
+            "texture": 0,
+            "mode": "NORMAL",
+            "twoSide": false,
+            "blend": "DISABLE 1 0",
+            "opacity": 1.0
+          },
+          {
+            "texture": 1,
+            "mode": "NORMAL",
+            "twoSide": true,
+            "blend": "ENABLE 0 1-s",
+            "opacity": 0.9899999499320984
+          },
+          {
+            "texture": -1,
+            "mode": "NORMAL",
+            "twoSide": false,
+            "blend": "DISABLE 1 0",
+            "opacity": 1.0
+          },
+          {
+            "texture": 2,
+            "mode": "NORMAL",
+            "twoSide": false,
+            "blend": "DISABLE 1 0",
+            "opacity": 1.0
+          },
+          {
+            "texture": 3,
+            "mode": "NORMAL",
+            "twoSide": false,
+            "blend": "DISABLE 1 0",
+            "opacity": 1.0
+          }
+        ],
+        "objectCount": 22,
+        "dummyCount": 1,
+        "vertexCount": 1104,
+        "triangleCount": 765,
+        "bounds": {
+          "min": [
+            -79.54439544677734,
+            -84.42437744140625,
+            0.0410328209400177
+          ],
+          "max": [
+            85.74082946777344,
+            80.86865234375,
+            42.02426528930664
+          ]
+        },
+        "objects": [
+          {
+            "name": "nder05",
+            "vertices": 24,
+            "triangles": 20,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -14.317745208740234,
+                -13.28211784362793,
+                27.230314254760742
+              ],
+              "max": [
+                3.5685696601867676,
+                -2.5939979553222656,
+                37.237857818603516
+              ]
+            }
+          },
+          {
+            "name": "Plane02",
+            "vertices": 4,
+            "triangles": 2,
+            "shaders": [
+              1
+            ],
+            "bounds": {
+              "min": [
+                -79.54439544677734,
+                -84.42437744140625,
+                0.0410328209400177
+              ],
+              "max": [
+                85.74082946777344,
+                80.86865234375,
+                0.11977933347225189
+              ]
+            }
+          },
+          {
+            "name": "nder01",
+            "vertices": 24,
+            "triangles": 18,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -7.963630676269531,
+                5.3856964111328125,
+                27.770362854003906
+              ],
+              "max": [
+                -0.7169785499572754,
+                8.139762878417969,
+                35.7000846862793
+              ]
+            }
+          },
+          {
+            "name": "Object01",
+            "vertices": 14,
+            "triangles": 10,
+            "shaders": [
+              4
+            ],
+            "bounds": {
+              "min": [
+                -22.862037658691406,
+                -20.618009567260742,
+                27.30756378173828
+              ],
+              "max": [
+                20.90713882446289,
+                21.008962631225586,
+                29.878616333007812
+              ]
+            }
+          },
+          {
+            "name": "stove006",
+            "vertices": 151,
+            "triangles": 108,
+            "shaders": [
+              3
+            ],
+            "bounds": {
+              "min": [
+                -26.178333282470703,
+                -14.776880264282227,
+                0.46822357177734375
+              ],
+              "max": [
+                0.03259849548339844,
+                15.203649520874023,
+                35.66127014160156
+              ]
+            }
+          },
+          {
+            "name": "stove007",
+            "vertices": 145,
+            "triangles": 98,
+            "shaders": [
+              3
+            ],
+            "bounds": {
+              "min": [
+                -21.307706832885742,
+                0.1800708770751953,
+                0.35217857360839844
+              ],
+              "max": [
+                7.205460548400879,
+                24.468141555786133,
+                35.661277770996094
+              ]
+            }
+          },
+          {
+            "name": "stove008",
+            "vertices": 52,
+            "triangles": 32,
+            "shaders": [
+              3
+            ],
+            "bounds": {
+              "min": [
+                -8.478230476379395,
+                10.84169864654541,
+                16.353412628173828
+              ],
+              "max": [
+                15.610292434692383,
+                24.4681396484375,
+                35.66127395629883
+              ]
+            }
+          },
+          {
+            "name": "stove001",
+            "vertices": 158,
+            "triangles": 101,
+            "shaders": [
+              3
+            ],
+            "bounds": {
+              "min": [
+                -0.7218780517578125,
+                0.18007469177246094,
+                0.07018470764160156
+              ],
+              "max": [
+                24.827560424804688,
+                24.468143463134766,
+                35.66127395629883
+              ]
+            }
+          },
+          {
+            "name": "stove002",
+            "vertices": 56,
+            "triangles": 36,
+            "shaders": [
+              3
+            ],
+            "bounds": {
+              "min": [
+                4.825494766235352,
+                -23.801319122314453,
+                16.353412628173828
+              ],
+              "max": [
+                24.82756805419922,
+                0.21338272094726562,
+                35.66127395629883
+              ]
+            }
+          },
+          {
+            "name": "stove003",
+            "vertices": 116,
+            "triangles": 80,
+            "shaders": [
+              3
+            ],
+            "bounds": {
+              "min": [
+                -0.7218742370605469,
+                -24.04137420654297,
+                0.6387691497802734
+              ],
+              "max": [
+                24.827564239501953,
+                0.30094337463378906,
+                25.44200897216797
+              ]
+            }
+          },
+          {
+            "name": "stove005",
+            "vertices": 71,
+            "triangles": 44,
+            "shaders": [
+              3
+            ],
+            "bounds": {
+              "min": [
+                -21.30770492553711,
+                -24.04137420654297,
+                11.48319149017334
+              ],
+              "max": [
+                7.127465724945068,
+                -10.420188903808594,
+                35.66127395629883
+              ]
+            }
+          },
+          {
+            "name": "stove004",
+            "vertices": 49,
+            "triangles": 30,
+            "shaders": [
+              3
+            ],
+            "bounds": {
+              "min": [
+                -18.490516662597656,
+                -24.04137420654297,
+                6.37760066986084
+              ],
+              "max": [
+                7.20546293258667,
+                0.2118988037109375,
+                25.442005157470703
+              ]
+            }
+          },
+          {
+            "name": "nder02",
+            "vertices": 24,
+            "triangles": 20,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -18.548866271972656,
+                1.6710519790649414,
+                26.306753158569336
+              ],
+              "max": [
+                4.438244819641113,
+                6.894688606262207,
+                42.02426528930664
+              ]
+            }
+          },
+          {
+            "name": "nder08",
+            "vertices": 24,
+            "triangles": 20,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -2.899552822113037,
+                -6.408550262451172,
+                29.476829528808594
+              ],
+              "max": [
+                12.339805603027344,
+                5.68183708190918,
+                36.51192855834961
+              ]
+            }
+          },
+          {
+            "name": "nder07",
+            "vertices": 24,
+            "triangles": 20,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -1.181511402130127,
+                -11.439909934997559,
+                24.391664505004883
+              ],
+              "max": [
+                2.147068500518799,
+                2.473080635070801,
+                40.14115524291992
+              ]
+            }
+          },
+          {
+            "name": "Object14",
+            "vertices": 24,
+            "triangles": 18,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -0.8606212139129639,
+                4.835099697113037,
+                26.097545623779297
+              ],
+              "max": [
+                4.545976638793945,
+                18.24883270263672,
+                36.06049346923828
+              ]
+            }
+          },
+          {
+            "name": "nder10",
+            "vertices": 24,
+            "triangles": 18,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -0.7454729080200195,
+                4.5409417152404785,
+                29.65461540222168
+              ],
+              "max": [
+                8.532501220703125,
+                9.391924858093262,
+                33.13425064086914
+              ]
+            }
+          },
+          {
+            "name": "nder03",
+            "vertices": 24,
+            "triangles": 18,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -12.749351501464844,
+                -5.571141242980957,
+                25.842641830444336
+              ],
+              "max": [
+                -5.299920082092285,
+                1.495056390762329,
+                31.91640853881836
+              ]
+            }
+          },
+          {
+            "name": "Object17",
+            "vertices": 24,
+            "triangles": 18,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                3.555259943008423,
+                1.440226435661316,
+                30.78407096862793
+              ],
+              "max": [
+                8.595539093017578,
+                5.132384300231934,
+                32.5550651550293
+              ]
+            }
+          },
+          {
+            "name": "nder06",
+            "vertices": 24,
+            "triangles": 18,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                0.70263671875,
+                -9.76254940032959,
+                23.74825668334961
+              ],
+              "max": [
+                7.683255195617676,
+                -5.658241271972656,
+                33.9150276184082
+              ]
+            }
+          },
+          {
+            "name": "Object20",
+            "vertices": 24,
+            "triangles": 18,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                4.932666301727295,
+                9.955829620361328,
+                23.851158142089844
+              ],
+              "max": [
+                12.158105850219727,
+                13.648763656616211,
+                27.61013412475586
+              ]
+            }
+          },
+          {
+            "name": "nder04",
+            "vertices": 24,
+            "triangles": 18,
+            "shaders": [
+              0
+            ],
+            "bounds": {
+              "min": [
+                -9.131020545959473,
+                -2.7905819416046143,
+                25.884140014648438
+              ],
+              "max": [
+                -3.3704004287719727,
+                -0.8466036915779114,
+                29.586959838867188
+              ]
+            }
+          }
+        ],
+        "bytesConsumed": 61845,
+        "renderable": true,
+        "invalidVertexCount": 0,
+        "invalidVertexSamples": []
+      },
+      "textures": [
+        {
+          "url": "textures/sn12f05.jpg.webp",
+          "bytes": 27332,
+          "sha256": "7e1b8aa0d6fbfb7129e7df6c51311448fb8c0d4b70cac45917a187a2f9417c3d",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "ctexture.pak",
+            "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+            "bytes": 27312157,
+            "crc32": "a2f4231e",
+            "archiveMember": "ctexture/sn12f05.JPG",
+            "memberSha256": "769da4bb93cf81321c1f5512f4c0aec8c1e35743c003fc1479c606d7abadbc38",
+            "memberBytes": 4159
+          },
+          "reference": "sn12f05.JPG",
+          "width": 128,
+          "height": 128,
+          "cutout": false
+        },
+        {
+          "url": "textures/sh12.jpg.webp",
+          "bytes": 4046,
+          "sha256": "9e12642d7bd81c8b629f772b6a30de0699da5bffa52f9aa76843d3aefd15e9e9",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "ctexture.pak",
+            "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+            "bytes": 27312157,
+            "crc32": "a2f4231e",
+            "archiveMember": "ctexture/sh12.JPG",
+            "memberSha256": "bdad1a903991167a76c1bf558ac878dbbc015093296f66b9fed5a1b4e146bb09",
+            "memberBytes": 2663
+          },
+          "reference": "sh12.JPG",
+          "width": 256,
+          "height": 256,
+          "cutout": false
+        },
+        {
+          "url": "textures/sn12q3.jpg.webp",
+          "bytes": 110180,
+          "sha256": "5cf7c052fee20e1e73ef3a4a878382e210551c13b5e8a0aecb3dd2875a3e8bb8",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "ctexture.pak",
+            "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+            "bytes": 27312157,
+            "crc32": "a2f4231e",
+            "archiveMember": "ctexture/SN12Q3.jpg",
+            "memberSha256": "0ae8e44415daa3abea027b7f9e4ec6fefe0581e3ca0463697b7b7f63f9fd32a9",
+            "memberBytes": 40778
+          },
+          "reference": "SN12Q3.jpg",
+          "width": 256,
+          "height": 256,
+          "cutout": false
+        },
+        {
+          "url": "textures/sn12q2.jpg.webp",
+          "bytes": 58284,
+          "sha256": "0dcafdb9cf5abe8c6139076fbd114642227f59869eeeab0e91a88354f82e9805",
+          "transform": "lossless WebP; original dimensions; original alpha/mask preserved",
+          "source": {
+            "path": "ctexture.pak",
+            "sha256": "827d852dd47948472a073a87763137b086e2c1f4ff04cdd072706836185f53f1",
+            "bytes": 27312157,
+            "crc32": "a2f4231e",
+            "archiveMember": "ctexture/SN12Q2.jpg",
+            "memberSha256": "6bc72528a7eb9a69efacac4511334d13f1295775ac5aa84f388d43a58378c3ea",
+            "memberBytes": 25935
+          },
+          "reference": "SN12Q2.jpg",
+          "width": 256,
+          "height": 256,
+          "cutout": false
+        }
+      ],
+      "textureCutouts": [],
+      "description": "models/stove01/stove01.des",
+      "animation": "models/stove01/stove01.fmc",
+      "poses": "models/stove01/stove01.pos"
+    }
+  ],
+  "sourceGame": "suchou4"
+}

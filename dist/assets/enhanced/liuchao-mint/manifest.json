@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "liuchao-mint",
+  "label": "琉潮-二",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false,
+    "scalpGeometry": true
+  },
+  "stats": {
+    "vertices": 103316,
+    "triangles": 174794,
+    "sourceBones": 36,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 0,
+    "materials": 20,
+    "textures": 9
+  },
+  "retarget": {
+    "method": "The current Liuchao Blender source meshes and proportional display skeleton.",
+    "provisional": true,
+    "hairPhysics": false,
+    "clothPhysics": false
+  },
+  "provenance": {
+    "sourceArchive": "assets/source/liuchao/琉潮-完整换装底模X.blend",
+    "limits": [
+      "Local Blender shading masks baked into Web textures.",
+      "Clothing modifiers exported at rest; the game uses skeletal deformation."
+    ],
+    "outfitArchive": "assets/source/vesna-mint-swimwear",
+    "baseAppearance": "liuchao",
+    "outfit": "Vesna XXMI mint swimsuit fitted to Liuchao, with white bottom fabric and the cape ties removed.",
+    "baseBlendSha256": "f9def17109c3231297bd8393c61a510cc0f32673f47ccb0daaf15399241a07f6",
+    "fittedSource": "assets/source/liuchao/琉潮-二.blend",
+    "sourceBlendSha256": "af81ba44f26c23ea8f31989c5c64e24bf7489fd40b5902c91d48ee52542b9782"
+  },
+  "sourceFiles": [
+    {
+      "file": "assets/source/liuchao/琉潮-二.blend",
+      "bytes": 8555343,
+      "sha256": "af81ba44f26c23ea8f31989c5c64e24bf7489fd40b5902c91d48ee52542b9782"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "liuchao-yuzuha",
+  "label": "琉潮-四",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "scalpGeometry": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false
+  },
+  "stats": {
+    "vertices": 146656,
+    "triangles": 170959,
+    "sourceVertices": 97552,
+    "sourceBones": 36,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 0,
+    "materials": 16,
+    "textures": 7,
+    "parts": {
+      "琉潮-四 · 白发": 89043,
+      "琉潮 · 完整底身": 58010,
+      "下装内衬": 6018,
+      "荷叶袖与袖扣": 3768,
+      "蓝白泳装上衣": 3447,
+      "后脑 · 原始头皮": 870,
+      "短裙与腰饰": 2387,
+      "官方面部 · 游戏适配": 3096,
+      "左厚底凉鞋": 1232,
+      "右厚底凉鞋": 1232,
+      "右腿饰": 856,
+      "浅蓝软质颈带": 264,
+      "耳饰 · 垂链": 128,
+      "耳饰 · 垂链.001": 128,
+      "耳饰 · 垂链.002": 128,
+      "耳饰 · 垂链.003": 128,
+      "耳饰 · 海蓝坠饰": 56,
+      "耳饰 · 海蓝坠饰.001": 56,
+      "耳饰 · 海蓝坠饰.002": 56,
+      "耳饰 · 海蓝坠饰.003": 56
+    }
+  },
+  "retarget": {
+    "method": "The author's own Blender scene, mapped onto the 30 native animation joints.",
+    "provisional": true,
+    "hairPhysics": false,
+    "clothPhysics": false
+  },
+  "provenance": {
+    "sourceArchive": "assets/source/liuchao/琉潮-四.blend",
+    "sourceBlendSha256": "c462f65665cb1d16de4b70e3bdc67f788c5dd741e240ee948f17a3b8d1ee13c9",
+    "limits": [
+      "Every mesh, material slot and texture is exported from the author scene unmodified; nothing is decimated or re-baked.",
+      "Hair and ornaments ride the head and spine bones; the scene's six hair bones carry no weights and are not exported."
+    ]
+  },
+  "sourceFiles": [
+    {
+      "file": "assets/source/liuchao/琉潮-四.blend",
+      "bytes": 11236088,
+      "sha256": "c462f65665cb1d16de4b70e3bdc67f788c5dd741e240ee948f17a3b8d1ee13c9"
+    }
+  ]
+}

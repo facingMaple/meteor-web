@@ -1,0 +1,10 @@
+SceneObjects 1 DummeyObjects 0
+Object Object01
+{
+	Position: 0.000000 0.000000 0.000001
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>pose lab</title>
+<style>html,body{margin:0;background:#20242b;overflow:hidden}canvas{display:block}</style>
+
+</head><body>
+<script type="module">
+import * as THREE from './vendor/three.module.js';
+import { loadNativeCharacter, loadNativeCharacterData } from './native-character.js';
+const W = 720, H = 560;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1); renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2b303a);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2.0); sun.position.set(3, 6, 4); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshStandardMaterial({ color: 0x4a5361 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const grid = new THREE.GridHelper(12, 24, 0x8899aa, 0x66707c); scene.add(grid);
+const params = new URLSearchParams(location.search);
+const side = params.get('side') !== 'front';
+const camera = new THREE.PerspectiveCamera(32, W / H, .1, 100);
+// 默认侧视：人物面朝 +z（画面右）；front 视为正面。
+if (side) camera.position.set(9, 3.4, 0); else camera.position.set(0, 1.6, 7.5);
+if (params.get('side') === 'top') { camera.position.set(0, 11, .01); camera.lookAt(0, 0, 0); }
+if (params.get('side') === 'iso') { camera.position.set(5.5, 3, 5.5); camera.lookAt(0, 1, 0); }
+camera.lookAt(0, 1.1, 0);
+if (params.get('side') === 'iso') camera.lookAt(0, 1, 0);
+if (params.get('side') === 'side') camera.lookAt(0, 2.4, 0);
+const data = await loadNativeCharacterData(0);
+const character = await loadNativeCharacter(0);
+scene.add(character.group);
+// 枪代理：沿 d_wpnR 局部 +z 的细杆，红色一端为枪尖。
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 50, 8), new THREE.MeshStandardMaterial({ color: 0xc9ccd2 }));
+rod.rotation.x = Math.PI / 2; rod.position.z = 6;
+const tip = new THREE.Mesh(new THREE.ConeGeometry(.55, 5, 8), new THREE.MeshStandardMaterial({ color: 0xd8322a, emissive: 0x5a0a06 }));
+tip.rotation.x = Math.PI / 2; tip.position.z = 33.5;
+const holder = new THREE.Group(); character.getAttachment('d_wpnR').add(holder);
+// 真实原版长枪 w7_0，挂接方式与引擎一致（GMC 已转 Y-up，挂进原生 Z-up 骨架时转回）。
+let spearBox = null;
+if (params.get('proxy') !== '1') {
+  const { loadGmc } = await import('./gmc-loader.js');
+  const manifest = await (await fetch('./assets/original/weapon-models/manifest.json')).json();
+  const entry = manifest.models.find(model => model.modelId.toLowerCase() === 'w7_0');
+  const base = new URL('weapon-models/', new URL('./assets/original/', import.meta.url)), textureMap = {};
+  for (const t of entry.textures) textureMap[t.reference.toLowerCase()] = new URL(t.url, base).href;
+  const modelURL = new URL(entry.modelUrl, base);
+  const spear = await loadGmc(modelURL.href, { scale: 1, groundZ: 0, textureMap, texturePath: new URL('textures/', modelURL).href, unlit: true, name: 'w7_0' });
+  spear.rotation.x = Math.PI / 2; holder.add(spear); holder.remove(rod, tip);
+  character.group.updateMatrixWorld(true); holder.updateMatrixWorld(true);
+  spearBox = new THREE.Box3(); const inv = holder.matrixWorld.clone().invert(), m = new THREE.Matrix4(), v = new THREE.Vector3();
+  spear.traverse(o => { if (!o.geometry?.attributes.position) return; m.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < o.geometry.attributes.position.count; i++) spearBox.expandByPoint(v.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(m)); });
+  console.log('spear box(holder-local)', JSON.stringify(spearBox));
+}
+// 标记：场景运动轨迹 d_base 与根位置。
+const mark = new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe04a }));
+character.group.add(mark);
+function render() {
+  character.group.updateMatrixWorld(true);
+  renderer.render(scene, camera);
+}
+// 自研招式预览：装上立棍劈棍动作包后，按输出帧序号摆姿势。
+const { loadSpearPillar, applySpearPillar } = await import('./spear-pillar-smash.js');
+const pillarPack = await loadSpearPillar(); applySpearPillar(character, pillarPack);
+const pillarBase = character.animations[1].frameCount;
+const defaultCameraPosition = camera.position.clone();
+const defaultCameraRotation = camera.quaternion.clone();
+window.__lab = {
+  pillar(index) {
+    character.setPoseFrame(1,pillarBase+index,{managed:true});
+    const {x,y,z}=character.sampleSceneMotion(1,pillarBase+index);
+    character.group.position.set(x*.08,z*.08,-y*.08);
+    if (side && params.get('side') !== 'top' && params.get('side') !== 'iso') {
+      if (params.get('follow') === '1') {
+        // 跟随根运动：拍腾空/上棍这类离地很远的帧时用。
+        const g = character.group.position;
+        camera.position.set(12, g.y + 1.4, g.z + 2.3);
+        camera.lookAt(0, g.y + 1.4, g.z + 2.3);
+      } else {
+        camera.position.set(12,3.4,2.3);
+        camera.lookAt(0,2.55,2.3);
+      }
+    }
+    render();
+    return index;
+  },
+  bones: character.bones.map(b => b.name), dummies: character.dummies.map(d => d.name),
+  animations: character.animations.map(a => ({ frames: a.frameCount, bones: a.boneCount, dummies: a.dummyCount, fps: a.fps, stride: a.stride })),
+  set(source, frame) {
+    character.group.position.set(0,0,0);
+    camera.position.copy(defaultCameraPosition);
+    camera.quaternion.copy(defaultCameraRotation);
+    character.setPoseFrame(source, frame, { managed: true });
+    const root = character.sampleRoot(source, frame), motion = character.sampleSceneMotion(source, frame);
+    mark.position.set(motion.x * .08, motion.y * .08 + .05, motion.z * .08);
+    render();
+    return { root, motion };
+  },
+  boneWorld(name, target = new THREE.Vector3()) { return character.getAttachment(name).getWorldPosition(target); },
+  tipWorld(target = new THREE.Vector3()) {
+    // 枪尖/枪尾沿 holder 局部 ±z 的世界坐标（真实模型包围盒）。
+    // 真实枪模型长轴是 holder 本地 y，枪尖在 -y 端。
+    const lo = spearBox ? spearBox.min.y : 0, hi = spearBox ? spearBox.max.y : 0;
+    const out = target.set(0, arguments[1] === 'tail' ? hi : lo, 0); holder.updateMatrixWorld(true); return holder.localToWorld(out);
+  },
+  baseWorld(target = new THREE.Vector3()) { return character.getAttachment('d_base').getWorldPosition(target); },
+  _holder: holder, _spearBox: spearBox,
+  headWorld(target = new THREE.Vector3()) { holder.updateMatrixWorld(true); return holder.localToWorld(target.set(0, spearBox.min.y, 0)); },
+  tailWorld(target = new THREE.Vector3()) { holder.updateMatrixWorld(true); return holder.localToWorld(target.set(0, spearBox.max.y, 0)); },
+};
+window.__ready = true;
+</script>
+</body></html>

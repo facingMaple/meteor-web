@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "furina",
+  "label": "芙宁娜 · 模型适配",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "sourcePmxSkeleton": true,
+    "originalSourceGameSkeleton": false
+  },
+  "stats": {
+    "sourceVertices": 31099,
+    "sourceTriangles": 39037,
+    "vertices": 31099,
+    "triangles": 32527,
+    "sourceBones": 425,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 49,
+    "materials": 28,
+    "textures": 4,
+    "omittedTriangles": 6510
+  },
+  "retarget": {
+    "method": "Original mesh proportions preserved by a single uniform transform; independent source-length display skeleton follows original AMB/POS rotations; display weapon sockets follow the new hands.",
+    "provisional": true,
+    "sourceSkeletonMissing": false,
+    "hairPhysics": true,
+    "hairPhysicsProfile": "web-spring-bone-v2-restrained",
+    "originalMmdPhysics": false,
+    "clothPhysics": false,
+    "fingerArticulation": "Thumb and index chains of the native rig drive the source finger groups; other fingers fold into those two chains."
+  },
+  "provenance": {
+    "sourceArchive": "assets/source/furina",
+    "sourceModel": "Funingna",
+    "modelAuthor": "miHoYo",
+    "rigAuthor": "观海（BiliBili：观海子）",
+    "credit": "模型提供：miHoYo；模型改造：观海（BiliBili：观海子）。",
+    "license": "Original distribution readme retained verbatim. It forbids redistribution, part extraction and commercial use, and states MMD use; this is a user-requested local adaptation, not a rights grant or published distribution.",
+    "limits": [
+      "Original source proportions preserved; action retarget remains approximate.",
+      "Source PMX has no verified real-world centimetre calibration; no physical height is claimed.",
+      "Source hair skeleton and weights retained but MMD rigid bodies are not executed.",
+      "Skirt layers (HB1..HB4), dress cloth (Q_*), sleeves and hat are rigid on their parent body bones; no cloth solver.",
+      "No expression morph or independent per-finger solver.",
+      "Original toon ramp and sphere maps are not reproduced; base colour, alpha cutout and roughness are used."
+    ]
+  },
+  "omittedRenderPasses": [
+    {
+      "material": "裙摆+",
+      "sourceMaterial": 28,
+      "triangles": 308,
+      "reason": "Overlay pass over geometry already drawn by its base material (identical source vertex set)."
+    },
+    {
+      "material": "裙1+",
+      "sourceMaterial": 29,
+      "triangles": 155,
+      "reason": "Overlay pass over geometry already drawn by its base material (identical source vertex set)."
+    },
+    {
+      "material": "裙2+",
+      "sourceMaterial": 30,
+      "triangles": 552,
+      "reason": "Overlay pass over geometry already drawn by its base material (identical source vertex set)."
+    },
+    {
+      "material": "髮+",
+      "sourceMaterial": 31,
+      "triangles": 5495,
+      "reason": "Overlay pass over geometry already drawn by its base material (identical source vertex set)."
+    }
+  ],
+  "sourceFiles": [
+    {
+      "file": "【芙宁娜】.pmx",
+      "bytes": 3570379,
+      "sha256": "b975976e65769d93a84bc78be865398af3dea6feff14a9c181413552fbae74a1"
+    },
+    {
+      "file": "tex/颜.png",
+      "runtime": "textures/颜.webp",
+      "sha256": "a77b9508883be4f53b2f56fdf3d87355b0630718fbe373584f9265b613ad6d8b",
+      "size": [
+        2048,
+        2048
+      ],
+      "bytes": 741656,
+      "encoding": "webp",
+      "runtimeSha256": "b63d1816739b9e7c201f8874faafee2993b3ed681552ee6f0adb9d945c74bae4",
+      "runtimeBytes": 43600
+    },
+    {
+      "file": "tex/髮.png",
+      "runtime": "textures/髮.webp",
+      "sha256": "2e6d0264d72806ed0f29b689ca773e575795f12d96a9d529bcaae01391903598",
+      "size": [
+        2048,
+        2048
+      ],
+      "bytes": 1764735,
+      "encoding": "webp",
+      "runtimeSha256": "148970a88b6453ca3649b0da5f4f8078c4d1bcc214977d6b9bae7d01a03f8087",
+      "runtimeBytes": 362454
+    },
+    {
+      "file": "tex/髮2.png",
+      "runtime": "textures/髮2.webp",
+      "sha256": "df0005225df4a719abce0c4d764f7702eaff1e196996bdc6831d48770597b75a",
+      "size": [
+        2048,
+        2048
+      ],
+      "bytes": 736640,
+      "encoding": "webp",
+      "runtimeSha256": "7f159736d5a857ea81be1a0ecdaf891e0f8bfa65c722537af4789e695fba9c78",
+      "runtimeBytes": 120848
+    },
+    {
+      "file": "tex/体.png",
+      "runtime": "textures/体.webp",
+      "sha256": "8eed399949e98c901df605dd17c25fea56ab3c75aec43cc81af681c9cb3421fe",
+      "size": [
+        2048,
+        2048
+      ],
+      "bytes": 2856074,
+      "encoding": "webp",
+      "runtimeSha256": "5e8cb70aa602ae2e048741e9939706c59acf0d298b9b3d9fedd72db0613c88b6",
+      "runtimeBytes": 453794
+    }
+  ]
+}

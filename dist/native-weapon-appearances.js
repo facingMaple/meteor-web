@@ -1,0 +1,92 @@
+// Appearance-only variants use separate model IDs from the equipped weapon record.
+export const DEFAULT_NATIVE_WEAPON_APPEARANCES = Object.freeze({
+  sword: 'original', blade: 'original', spear: 'original', dagger: 'original',
+  dart: 'original', dual: 'original', 'dual-sword': 'original', taidao:'original', 'snow-cloud':'original', 'feng-an':'original', hammer: 'original', musket: 'original',
+  wheel: 'original', qiankun: 'original', knuckle: 'original', ninja: 'original'
+});
+
+const entries = {
+  sword: [
+    { id: 'original', name: '原版长剑', glyph: '剑', detail: '原版模型与贴图' },
+    { id: 'butterfly-fbx-sword', name: '蝴蝶剑', glyph: '蝶', detail: '蓝紫流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-sword'] },
+    { id: 'fairy-wand', name: '仙女棒', glyph: '星', detail: '原版圣诞外观 · 璀璨长剑', festive: true, modelIds: ['w0_4'] },
+  ],
+  blade: [
+    { id: 'original', name: '原版大刀', glyph: '刀', detail: '原版模型与贴图' },
+    { id: 'butterfly-fbx-blade', name: '蝴蝶巨剑', glyph: '蝶', detail: '蓝紫流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-blade'] },
+    { id: 'back-scratcher', name: '抓扒子', glyph: '扒', detail: '原版圣诞外观 · 趣味大刀', festive: true, modelIds: ['w5_4'] }
+  ],
+  spear: [
+    { id: 'original', name: '原版长枪', glyph: '枪', detail: '原版模型与贴图' },
+    { id: 'butterfly-fbx-spear', name: '蝴蝶枪', glyph: '蝶', detail: '蓝紫流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-spear'] },
+    { id: 'butterfly-fbx-staff', name: '蝴蝶棍', glyph: '棍', detail: '金箍缠纹 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-staff'] },
+    { id: 'phoenix', name: '霜翎凤鸣枪', glyph: '凤', detail: '冰蓝双尖 · 银金凤翼' },
+    { id: 'snow-shovel', name: '雪地铲', glyph: '铲', detail: '原版圣诞外观 · 雪地长兵', festive: true, modelIds: ['w7_4'] },
+  ],
+  dagger: [
+    { id: 'original', name: '原版匕首', glyph: '匕', detail: '原版模型与贴图' },
+    { id: 'butterfly-fbx-dagger', name: '蝴蝶匕首', glyph: '蝶', detail: '蓝紫流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-dagger'] },
+    { id: 'candy-cane', name: '拐杖糖', glyph: '糖', detail: '原版圣诞外观 · 糖果匕首', festive: true, modelIds: ['w1_4'] },
+  ],
+  dart: [
+    { id: 'original', name: '原版飞镖', glyph: '镖', detail: '原版模型与贴图' },
+    { id: 'snowball', name: '雪球', glyph: '雪', detail: '原版圣诞外观 · 银白飞镖', festive: true, modelIds: ['w3_4'] },
+    { id: 'bell', name: '铃铛', glyph: '铃', detail: '原版圣诞外观 · 清脆飞镖', festive: true, modelIds: ['w3_5'] }
+  ],
+  dual: [
+    { id: 'original', name: '原版双刺', glyph: '刺', detail: '原版模型与贴图' },
+    // 双手各一把：id 以 l 结尾的挂左手，其余挂右手（engine 按字符判断）。
+    { id: 'butterfly-fbx-dual', name: '蝴蝶双刺', glyph: '蝶', detail: '蓝紫流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-dual-r', 'collection-butterfly-dual-l'] },
+    { id: 'star', name: '星星', glyph: '星', detail: '原版圣诞外观 · 双手星刃', festive: true, modelIds: ['w8_4r', 'w8_4l'] },
+  ],
+  'dual-sword': [
+    { id: 'original', name: '宿仇双剑', glyph: '双', detail: '原始双剑模型 · 专属动作与连段' },
+    // 双手各一把：id 以 l 结尾的挂左手（engine 按字符判断）。动作与连段仍是宿仇双剑的。
+    { id: 'butterfly-fbx-dual-sword', name: '蝴蝶双剑', glyph: '蝶', detail: '银蓝蝶翼护手 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-dual-sword-r', 'collection-butterfly-dual-sword-l'] }
+  ],
+  hammer: [
+    { id: 'original', name: '原版重锤', glyph: '锤', detail: '原版模型与贴图' },
+    { id: 'butterfly-fbx-hammer', name: '蝴蝶大锤', glyph: '蝶', detail: '蓝紫流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-hammer'] },
+    { id: 'lollipop', name: '棒棒糖', glyph: '糖', detail: '原版圣诞外观 · 糖果重锤', festive: true, modelIds: ['w4_4'] }
+  ],
+  musket: [
+    { id: 'original', name: '原版火铳', glyph: '铳', detail: '原版模型与贴图' },
+    { id: 'firecracker', name: '拉炮', glyph: '炮', detail: '原版圣诞外观 · 喜庆火铳', festive: true, modelIds: ['w2_4'] }
+  ],
+  wheel: [
+    { id: 'original', name: '原版飞轮', glyph: '轮', detail: '原版模型与贴图' },
+    { id: 'saucer', name: '飞碟', glyph: '碟', detail: '原版圣诞外观 · 回旋飞碟', festive: true, modelIds: ['w6_4'] }
+  ],
+  qiankun: [
+    { id: 'original', name: '原版乾坤刀', glyph: '乾', detail: '原版模型与贴图' },
+  ],
+  knuckle: [{ id: 'original', name: '原版指虎', glyph: '虎', detail: '原版模型与贴图' }],
+  taidao:[{id:'original',name:'武雄太刀',glyph:'太',detail:'宿仇原模型 · 专属刀法'}],
+  'snow-cloud':[{id:'original',name:'锦衣卫雪云刀',glyph:'雪',detail:'宿仇原模型 · 专属三式'}],
+  'feng-an':[{id:'original',name:'凤黯流手里剑',glyph:'凤',detail:'宿仇原模型 · 拳脚与兵器混合'}],
+  ninja: [{ id: 'original', name: '原版忍刀', glyph: '忍', detail: '原版模型与贴图' }]
+};
+
+export const NATIVE_WEAPON_APPEARANCES = Object.freeze(Object.fromEntries(
+  Object.entries(entries).map(([weapon, options]) => {
+    const appearances = options;
+    return [weapon, Object.freeze(appearances.map(option => Object.freeze(option)))];
+  })
+));
+
+export function nativeWeaponAppearance(weapon, id) {
+  return NATIVE_WEAPON_APPEARANCES[weapon]?.find(option => option.id === id) || null;
+}
+
+export function nativeWeaponAppearanceName(weapon, id) {
+  return nativeWeaponAppearance(weapon, id)?.name || NATIVE_WEAPON_APPEARANCES[weapon]?.[0]?.name || '原版外观';
+}
+
+export function normalizeNativeWeaponAppearances(value, legacy = {}) {
+  const normalized = { ...DEFAULT_NATIVE_WEAPON_APPEARANCES };
+  for (const [weapon, options] of Object.entries(NATIVE_WEAPON_APPEARANCES)) {
+    const selected = value?.[weapon] ?? (weapon === 'sword' ? legacy.sword : weapon === 'spear' ? legacy.spear : null);
+    if (options.some(option => option.id === selected)) normalized[weapon] = selected;
+  }
+  return normalized;
+}

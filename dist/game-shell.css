@@ -1,0 +1,214 @@
+/* Game shell: scenery is the stage, navigation and actions stay in its safe area. */
+#lobby{--accent:#e3c183;--line:#d3d9cb24;background-image:linear-gradient(90deg,#060e12e8 0%,#0710148c 42%,#07101426 75%),linear-gradient(0deg,#071014ed,transparent 45%),var(--selected-map-image,linear-gradient(135deg,#273c3c,#10191f));background-attachment:fixed;background-size:cover;min-height:100svh}
+#lobby:before{display:none}
+.topbar{height:76px;padding:0 36px;background:linear-gradient(#071014cc,#07101438);border:0;position:relative;z-index:2}
+.brand-emblem{width:34px;height:38px;font-size:27px;line-height:34px}.brand>span:last-child{font-size:21px}.brand small{font-size:8px}.web-badge{display:none}
+.side-nav{position:relative;inset:auto;width:auto;height:58px;padding:0 36px;margin:0;display:flex;flex-direction:row;gap:28px;align-items:stretch;background:#07101444;border:0;border-bottom:1px solid #d3d9cb25;z-index:2}
+.side-nav button,.side-nav .side-secondary{position:relative;margin:0;padding:0 12px;min-height:0;min-width:64px;letter-spacing:3px;font-size:15px;color:#d0d7d2;border:0;background:none}
+.side-nav button:before{display:none}.side-nav button[aria-current=page]{background:none;color:#f5e5ba;border:0}.side-nav button[aria-current=page]:after{content:'';position:absolute;bottom:-1px;height:3px;left:8px;right:8px;background:var(--accent);box-shadow:0 0 14px #e3c18360}.side-nav .side-secondary{margin-left:auto}
+.lobby-main{margin:0 auto;padding:32px 40px 24px;width:100%;max-width:1680px;min-height:calc(100svh - 184px)}
+#home-page{position:relative;min-height:calc(100svh - 220px);display:grid;grid-template-columns:minmax(330px,420px) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:60px}
+.home-hero{display:contents}.home-hero>div:first-child{grid-column:1;grid-row:1;padding:12px 0 0;border:0}.home-hero h1{font:clamp(44px,5vw,72px)/1.15 LocalCalligraphy,var(--serif);letter-spacing:7px;margin:14px 0 12px;text-shadow:0 4px 30px #0008}.home-hero p{font-size:12px;color:#c4cec8}.home-hero .ink-tag{display:none}
+.ink-landscape{grid-column:2;grid-row:1/4;align-self:stretch;position:relative;height:auto;min-height:380px;margin:0;background:none!important;border:0;outline:0;box-shadow:none;overflow:visible}
+.ink-landscape:before,.ink-landscape:after,.landscape-inscription,.landscape-seal,.landscape-coordinate{display:none!important}.landscape-top{top:4px;left:auto;right:0;display:flex;gap:16px;color:#c1c9c0}.landscape-caption{left:auto;right:0;bottom:22px;text-align:right}.landscape-caption strong{font:32px LocalCalligraphy,var(--serif);letter-spacing:6px}.landscape-caption small{color:#d5d9cb}
+.mode-grid{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:7px;margin:22px 0;align-self:center}.mode-card,.mode-card.mode-primary{min-height:84px;padding:14px 24px;background:linear-gradient(90deg,#0b151cdd,#0b151c66);border:0;border-left:2px solid #c7d3cb45;gap:5px;overflow:hidden;clip-path:polygon(0 0,100% 0,96% 100%,0 100%)}
+.mode-card small{font:10px var(--sans);color:#b2c4bc;letter-spacing:2px}.mode-card strong{font:28px LocalCalligraphy,var(--serif);letter-spacing:5px}.mode-card>span:not(.mode-emblem){font-size:11px;line-height:1.5;color:#c1cdc6}.mode-card.mode-primary{background:linear-gradient(100deg,#d1b27c,#edd5a0);border-left:3px solid #fff0c5;color:#17211f}.mode-primary small,.mode-primary>span:not(.mode-emblem){color:#374638}.mode-card b{right:28px;bottom:26px;font-size:24px}.mode-card:hover{background:linear-gradient(90deg,#304b4ddd,#192d3299);border-color:#f1d59b}.mode-card.mode-primary:hover{background:#f4dfa9}.mode-emblem{opacity:.12;top:10px;right:55px}.mode-emblem svg{width:64px;height:64px}
+.home-bottom{grid-column:1;grid-row:3;display:flex;gap:12px;border-top:1px solid #d3d9cb33;padding-top:16px;align-items:center}.home-bottom>span{width:100%;font-size:13px;color:#f1deb8}.home-bottom .secondary-button{min-height:34px;padding:6px 12px;font-size:11px;background:#08131999}.home-bottom .guide-button{margin:0;font-size:11px}
+.lobby-footer{margin:0 40px;padding:12px 0;min-height:40px;gap:20px;border:0;font-size:10px;opacity:.7}.lobby-footer p{display:none}.lobby-footer button{margin-left:auto}.page-heading h2,.modal-title{font-family:LocalCalligraphy,var(--serif);font-size:36px}.eyebrow,.modal-kicker{color:#d2bc8e;letter-spacing:3px}
+#prep-page{grid-template-columns:190px minmax(0,1fr);gap:16px 24px}#prep-page>.scene-caption{min-height:95px;padding:14px 22px;background:linear-gradient(90deg,#0b181ed9,#0b181e22);border:0;border-left:2px solid #d4bd82}.scene-caption strong{font-size:28px;line-height:1.3}.scene-caption:after{display:none}.scene-caption div>span{font-size:11px}
+#prep-page>.prep-character{background:linear-gradient(#102128b3,#10212822);border:0;border-top:2px solid #d4bd82;padding:16px}.prep-character:before{display:none}.hero-character-seal{height:140px;background:linear-gradient(150deg,#47605b77,#10212811)}.prep-character p{font-size:11px}.hero-character-copy strong{font-size:20px}
+#prep-page .sword-wardrobe{grid-template-columns:minmax(300px,1fr) minmax(260px,1fr);padding:18px 22px;gap:12px 24px;border:0;background:linear-gradient(100deg,#0b181ee8,#0b181e9c)}.sword-wardrobe-heading h2{font-size:24px;margin:0}.sword-wardrobe-heading p{margin:6px 0;font-size:11px}.sword-wardrobe-kicker{display:none}#prep-page .weapon-preview{height:175px;border:0;background:radial-gradient(ellipse,#79928424,transparent 68%)}#prep-page .weapon-selector .loadout{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#prep-page .weapon-chip{padding:8px 4px;min-height:40px;background:#0b1920aa;border:1px solid #aebeb533}.weapon-chip.selected{color:#ffe3ac!important;border-color:#dbc18b!important;background:#c4a16b24!important}.wardrobe-divider{margin:4px 0 8px}.sword-style-card{padding:10px 12px;min-height:46px}.sword-style-copy strong{font-size:12px}.practice-options{padding:8px 0}.loadout-settings{padding-top:0}.sword-wardrobe-note{display:none}
+#prep-page>.prep-dock{padding:12px 20px;background:#071319dd;border:0;border-top:1px solid #d4bd8255}.primary-button{background:#e2c58b;color:#152126;border:0;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}.primary-button:hover{background:#f5dfac}.primary-button small{color:#455348}.secondary-button,.setting-select{background:#0a1921b8;border-color:#bfcec03d}.room-create .create-primary,.room-actions .start-primary{background:#dcc18c;color:#152126;border:0}
+.settings-content,.mission-detail,.room-browser-main,.room-create,.room-rules{background:#0a1820cf;border:0;border-top:1px solid #bfcec044;box-shadow:none}.settings-tabs button{border:0;background:#0a182066}.settings-tabs button[aria-selected=true],.mission-card.selected{border-color:#dcc18c;background:#dcc18c1c}.mission-card{background:#0a182088}.room-browser{gap:22px}.room-browser h3{margin:0 0 16px}.room-tools{flex-wrap:wrap}.room-create{padding:20px}.room-create h3{font-size:24px}.room-create>label{margin:10px 0}.room-row{background:none}.combo-legend{background:#0a1820a8}.resource-link{background:#0a1820b3;border:0;border-left:2px solid #cfb87c55}
+@media(min-width:1000px) and (max-height:800px){.topbar{height:64px}.side-nav{height:48px}.lobby-main{padding-top:20px;min-height:calc(100svh - 155px)}#home-page{min-height:calc(100svh - 190px)}.home-hero h1{font-size:48px}.home-hero p{margin:8px 0}.mode-grid{margin:12px 0}.mode-card,.mode-card.mode-primary{min-height:76px;padding:10px 22px}.mode-card strong{font-size:25px}.mode-card small{font-size:9px}.home-bottom{padding-top:10px}.page-heading h2{font-size:29px}.page-heading{margin-bottom:14px}#prep-page{gap:12px 20px}#prep-page>.scene-caption{min-height:78px;padding:10px 18px}.scene-caption small{font-size:9px}.scene-caption strong{font-size:24px}#prep-page .sword-wardrobe{padding:14px 18px;gap:10px 18px}#prep-page .weapon-preview{height:150px}#prep-page .weapon-chip{min-height:34px;padding:6px 3px}.sword-wardrobe-heading p{margin:3px 0}.sword-style-card{min-height:40px;padding:8px}.hero-character-seal{height:120px}.prep-character p{line-height:1.6}#prep-page>.prep-dock{padding:10px 18px}.primary-button{min-height:46px}.lobby-footer{padding:8px 0}}
+@media(max-width:1000px){.side-nav{gap:10px;padding:0 22px}.lobby-main{padding:24px}.topbar{padding:0 24px}#home-page{column-gap:24px;grid-template-columns:minmax(300px,380px) minmax(0,1fr)}#prep-page{grid-template-columns:160px minmax(0,1fr)}#prep-page .sword-wardrobe{grid-template-columns:minmax(0,1fr) minmax(170px,.8fr);padding:14px;gap:12px}.lobby-footer{margin:0 24px}}
+@media(max-width:700px){.topbar{height:64px}.brand>span:last-child{font-size:17px}.side-nav{height:50px;gap:0;padding:0 12px;overflow:auto}.side-nav button,.side-nav .side-secondary{font-size:12px;min-width:58px;margin:0;padding:0 8px}.lobby-main{padding:22px 18px}#home-page{grid-template-columns:minmax(0,1fr);min-height:calc(100svh - 200px)}.home-hero>div:first-child{padding:0}.home-hero h1{font-size:43px}.ink-landscape{grid-column:1;grid-row:4;min-height:100px;display:block;margin-top:12px}.landscape-top{display:none}.landscape-caption{bottom:0}.landscape-caption strong{font-size:24px}.mode-grid{margin:18px 0}.mode-card,.mode-card.mode-primary{min-height:82px}.home-bottom{grid-row:3}#prep-page{grid-template-columns:minmax(0,1fr)}#prep-page>.prep-character,#prep-page>.scene-caption,#prep-page>.preparation-layout{grid-column:1;grid-row:auto}.hero-character-seal{height:70px;width:70px}.prep-character p,.prep-character>a{display:none}.prep-character .hero-character{min-height:70px}#prep-page .sword-wardrobe{grid-template-columns:minmax(0,1fr)}#prep-page .weapon-preview{grid-column:1;grid-row:3;height:160px}#prep-page .weapon-selector{grid-column:1;grid-row:2}.lobby-footer{margin:0 18px;gap:8px}.lobby-footer .comparison-link{display:none}}
+@media(prefers-reduced-motion:reduce){#lobby *{scroll-behavior:auto;transition:none}}
+#prep-page .sword-wardrobe-heading>div{min-width:0}.sword-wardrobe-heading .guide-button{display:inline;min-height:0;padding:0 4px;font-size:11px}.sword-wardrobe-heading p{line-height:1.6}.sword-wardrobe-heading h2{line-height:1.25}.sword-wardrobe-heading{align-items:center}.scene-caption>div{gap:3px}.scene-caption strong{margin:0}.scene-caption small{line-height:1.4}.scene-caption .secondary-button{align-self:center}
+.prep-dock .primary-button{display:flex;align-items:center;justify-content:space-between;padding:9px 22px;min-height:48px}.prep-dock .primary-button>span{font-size:18px;line-height:1.15}.prep-dock .primary-button small{display:block;font-size:9px;line-height:1.3;margin-top:4px}
+@media(min-width:1000px) and (max-height:800px){#prep-page .sword-wardrobe-heading{min-height:40px}#prep-page .sword-wardrobe-heading p{margin:3px 0 0}#prep-page .sword-wardrobe-heading h2{font-size:22px}#prep-page .sword-wardrobe-current{font-size:11px}#prep-page .wardrobe-divider{line-height:1.4;padding:0;margin:0 0 6px}#prep-page .sword-wardrobe{gap:8px 18px}#prep-page .practice-options{padding:5px 0}#prep-page .loadout-settings{height:32px}#prep-page .difficulty-control{padding:5px 0;min-height:30px}#prep-page>.scene-caption{height:78px;min-height:78px}#prep-page .scene-caption strong{line-height:1.25}#prep-page .scene-caption>div{gap:2px}#prep-page .sword-style-card{height:38px;min-height:38px}#prep-page .weapon-preview{height:140px}#prep-page>.prep-dock{padding:8px 18px}}
+.game-back{display:inline-flex;align-items:center;min-height:30px;padding:0 0 8px;font-size:12px;letter-spacing:2px;color:#e2cfaa}.game-back:hover{color:white}#page-content>.game-back{margin-bottom:10px}#page-content>.modal-kicker{font-size:10px}#page-content>.modal-desc{max-width:760px}.settings-row{border-bottom-color:#b4c5ba24}.room-filters{display:flex;gap:6px}.room-filters button[aria-pressed=true]{background:#d9bd8629;border-color:#d9bd86}.room-seat{background:#0a1820c4}.room-seat.empty{background:#0a18205c}
+@media(min-width:1000px) and (max-height:740px){.topbar{height:56px}.side-nav{height:44px}.lobby-main{padding-top:14px}#prep-page>.page-heading .eyebrow{display:none}#prep-page>.page-heading h2{margin:0;font-size:27px}#prep-page>.scene-caption{height:70px;min-height:70px}#prep-page .sword-wardrobe{padding-top:12px;padding-bottom:12px}#prep-page .weapon-preview{height:130px}#prep-page .weapon-chip{min-height:32px}#prep-page>.prep-dock{padding:6px 18px}}
+/* Images carry the choices; copy stays with the action. */
+.home-hero h1{font-size:clamp(40px,4.3vw,64px)}.home-hero .eyebrow{display:none}.home-hero p{display:none}.mode-card small{display:none}.mode-card,.mode-card.mode-primary{min-height:82px;justify-content:center}.mode-card>span:not(.mode-emblem){font-size:11px}.landscape-top{display:none}.landscape-caption{bottom:100px}.scenery-controls{position:absolute;bottom:8px;right:0;display:flex;align-items:center;gap:8px}.scenery-controls>button{width:28px;height:38px;color:#efd9ad;font-size:25px;background:#08141a99}.scenery-controls>button:last-child{font-size:15px}.scenery-dots{display:flex;gap:7px}.scenery-dot{width:88px;height:62px;border:1px solid #e3d8bd44;position:relative;padding:0;background:#0b1a20;overflow:hidden}.scenery-dot img{width:100%;height:100%;object-fit:cover;opacity:.6}.scenery-dot span{position:absolute;bottom:0;left:0;right:0;padding:4px 2px;background:#081419aa;color:#e0dfd2;font-size:9px;letter-spacing:1px}.scenery-dot[aria-pressed=true]{border-color:#f4d99c;box-shadow:0 0 0 1px #f4d99c}.scenery-dot[aria-pressed=true] img,.scenery-dot:hover img{opacity:1}.hero-portrait{width:100%;height:220px;position:relative;display:block;overflow:hidden;background:radial-gradient(ellipse at 50% 80%,#99b89b33,transparent 65%)}.hero-portrait>img{height:100%;width:100%;object-fit:contain;position:relative;z-index:1}.hero-portrait:has(img:not([hidden])) .hero-character-seal{display:none}.hero-portrait .hero-character-seal{height:100%;width:100%;display:grid;place-items:center}.prep-character .hero-character{gap:0}.original-map-option{position:relative;overflow:hidden;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end;padding:16px!important;background:#14242a}.map-card-image,.map-card-placeholder{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}.map-card-placeholder{display:grid;place-items:center;font:50px var(--serif);color:#7e99964a;background:linear-gradient(135deg,#39575c,#13232c)}.original-map-option:has(.map-card-image):after{content:'';position:absolute;inset:0;background:linear-gradient(transparent,#061219e8);pointer-events:none}.original-map-option>small,.original-map-option>strong,.original-map-option>span:not(.map-card-placeholder){position:relative;z-index:1}.original-map-option>span:not(.map-card-placeholder){display:none}.original-map-option strong{font-family:LocalCalligraphy,var(--serif);font-size:22px}.original-map-option.selected{border-color:#e6c98b}.original-map-grid{gap:12px}
+@media(min-width:1000px) and (max-height:800px){.hero-portrait{height:230px}.landscape-caption{bottom:100px}.home-hero h1{font-size:45px}.mode-card,.mode-card.mode-primary{min-height:84px}}
+@media(max-width:1000px){.scenery-dot{width:62px;height:50px}.scenery-controls{gap:4px}.scenery-dots{gap:4px}}
+@media(max-width:700px){.ink-landscape{min-height:160px}.landscape-caption{bottom:90px}.scenery-controls{right:0;left:0;justify-content:center}.scenery-dot{width:47px;height:46px}.scenery-controls>button{width:22px}.scenery-dot span{font-size:8px;letter-spacing:0}.hero-portrait{width:100px;height:130px;flex:none}.prep-character .hero-character{gap:18px}.original-map-option{min-height:130px}}
+#prep-page .sword-wardrobe > div.loadout-preview.weapon-preview {
+  grid-column:2;
+  display:grid;
+  place-items:center;
+  padding:0;
+  overflow:visible;
+}
+#prep-page .loadout-preview::before { display:none; }
+.loadout-preview-button {
+  width:min(100%, 344px);
+  min-height:112px;
+  display:grid;
+  grid-template-columns:42px minmax(0, 1fr) auto;
+  align-items:center;
+  gap:13px;
+  padding:16px;
+  text-align:left;
+  cursor:pointer;
+  border:1px solid #dfbf80;
+  background:linear-gradient(125deg,#36483e,#192923 80%);
+  color:#ffedc5;
+  box-shadow:inset 0 0 0 4px #e6c58d12, 0 8px 24px #060f1466;
+  transition:background-color .18s, border-color .18s, box-shadow .18s;
+}
+.loadout-preview-button:hover {
+  border-color:#ffe1a0;
+  background:#3c5144;
+  box-shadow:inset 0 0 0 4px #e6c58d26, 0 8px 24px #060f1466;
+}
+.loadout-preview-button:focus-visible,
+.viewer-switch button:focus-visible,
+.viewer-actions button:focus-visible,
+#model-viewer-canvas:focus-visible {
+  outline:2px solid #ffe1a0;
+  outline-offset:3px;
+}
+.loadout-preview-button svg {
+  box-sizing:border-box;
+  width:42px;
+  height:42px;
+  padding:10px;
+  border:1px solid #dfbf8066;
+  color:#f0c988;
+}
+.loadout-preview-button strong {
+  display:block;
+  font:700 clamp(15px,1.35vw,19px)/1.45 var(--sans);
+  letter-spacing:.02em;
+  text-wrap:balance;
+  color:inherit;
+}
+.loadout-preview-button small {
+  display:block;
+  margin-top:5px;
+  color:#d2dcd0;
+  font:12px/1.35 var(--sans);
+}
+.loadout-preview-arrow { font-size:21px; color:#f0c988; }
+
+.hero-portrait>img { object-fit:contain!important; object-position:center; }
+.model-viewer-dialog {
+  width:min(960px,calc(100vw - 32px));
+  max-height:calc(100svh - 32px);
+  padding:24px 30px;
+  background:radial-gradient(ellipse at 50% 45%,#30454c,#0b1920 70%);
+}
+#viewer-title { padding-right:42px; }
+.viewer-loadout { margin:6px 0 12px; font-size:14px; color:#d6c5a6; }
+.viewer-switch, .viewer-actions { display:flex; gap:8px; }
+.viewer-switch { margin-bottom:10px; flex-wrap:wrap; }
+.viewer-switch button, .viewer-actions button {
+  padding:8px 14px;
+  min-height:44px;
+  min-width:44px;
+  border:1px solid #c5d6c455;
+  background:#10242e;
+  color:#edd5a4;
+  font-size:13px;
+}
+.viewer-switch button[aria-pressed="true"] {
+  border-color:#dfbf80;
+  background:#39473c;
+  color:#ffedc5;
+}
+.viewer-switch button:disabled, .viewer-actions button:disabled {
+  opacity:.55;
+  cursor:default;
+}
+.viewer-stage {
+  position:relative;
+  background:radial-gradient(ellipse at 50% 75%,#71878322,transparent 65%),#0c1a22;
+  border:1px solid #c5d6c433;
+}
+#model-viewer-canvas {
+  width:100%;
+  height:clamp(180px,54svh,540px);
+  display:block;
+  object-fit:contain;
+  cursor:grab;
+  touch-action:none;
+}
+#model-viewer-canvas:active { cursor:grabbing; }
+.viewer-feedback {
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-content:center;
+  justify-items:center;
+  gap:9px;
+  padding:12px;
+  background:#0c1a22;
+  color:#ffedc5;
+  text-align:center;
+}
+.viewer-feedback[hidden], .viewer-spinner[hidden] { display:none; }
+.viewer-feedback strong { font-size:16px; }
+.viewer-feedback small { font-size:13px; color:#c4d0c9; }
+.viewer-spinner {
+  width:32px;
+  height:32px;
+  margin-bottom:4px;
+  border:2px solid #dfbf8040;
+  border-top-color:#ffdf98;
+  border-radius:50%;
+  animation:viewer-spin .8s linear infinite;
+}
+@keyframes viewer-spin { to { transform:rotate(1turn); } }
+.viewer-hint { font-size:12px; color:#d1dad4; margin:9px 0; }
+.viewer-actions { justify-content:center; flex-wrap:wrap; }
+@media(max-width:700px) {
+  #prep-page .sword-wardrobe > div.loadout-preview.weapon-preview { grid-column:1; height:auto; }
+  .loadout-preview-button { width:100%; min-height:72px; padding:10px 12px; }
+  .model-viewer-dialog { padding:20px 16px; }
+  .viewer-actions button { padding:6px 8px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .viewer-spinner { animation:none; }
+}
+.room-seats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.room-seats .room-seat{min-height:105px;padding:14px 10px;gap:8px;font-size:12px}.room-seats .room-seat:before{font-size:28px}.network-match-board{max-width:260px;text-shadow:0 1px 3px #000}@media(max-width:700px){.room-seats{grid-template-columns:repeat(2,minmax(0,1fr))}.network-match-board{max-width:160px;font-size:10px!important;right:10px!important;top:110px!important}}
+/* Clear text action for the guestbook and a realistic first-load estimate. */
+.guestbook-link{width:auto;min-width:54px;padding:0 12px;border:1px solid #c9ad7544!important;font-size:13px;letter-spacing:2px;color:#dec991!important}
+.guestbook-link:hover{background:#c5a67515;color:#f2dfad!important}
+.github-link svg{width:19px;height:19px;fill:currentColor;stroke:none}
+.github-link:hover{background:#c5a67515;color:#f2dfad!important}
+#load-screen{gap:15px;text-align:center;padding:24px}
+#load-screen>span{font-size:14px;letter-spacing:4px;color:#e5d4aa}
+#load-screen small{max-width:min(440px,84vw);font-size:12px;line-height:1.8;color:#b7c0b7}
+.load-details:not([hidden]){width:min(420px,100%);display:grid;justify-items:center;gap:8px}
+#load-progress{width:100%;height:8px;appearance:none;border:0;border-radius:999px;overflow:hidden;background:#d2c29826;accent-color:#e3c98e}
+#load-progress::-webkit-progress-bar{background:#d2c29826}
+#load-progress::-webkit-progress-value{background:linear-gradient(90deg,#ab8a56,#f0d79a)}
+#load-progress::-moz-progress-bar{background:linear-gradient(90deg,#ab8a56,#f0d79a)}
+#load-screen #load-step{font-variant-numeric:tabular-nums;color:#e3c98e}
+#load-screen #load-status{font-size:14px;color:#f0dfba;letter-spacing:normal}
+@media(max-width:800px){.guestbook-link{min-width:48px;padding:0 9px;font-size:12px}}
+
+
+/* Clear, large entry points for preparing and changing the active character. */
+.home-bottom{flex-wrap:wrap;gap:12px}.home-bottom #home-loadout{flex:1 1 100%;width:auto}.home-bottom .prep-entry-button{display:flex;align-items:center;gap:16px;min-width:240px;min-height:64px;padding:12px 18px;border:1px solid #ddbd7f;background:linear-gradient(110deg,#bb985f,#dfc68d);color:#17211f;text-align:left;box-shadow:0 6px 22px #0004}.home-bottom .prep-entry-button span{font:700 19px var(--serif);letter-spacing:3px;white-space:nowrap}.home-bottom .prep-entry-button small{font-size:11px;letter-spacing:1px;color:#303c34}.home-bottom .prep-entry-button b{font-size:20px;margin-left:auto}.home-bottom .prep-entry-button:hover{background:#eed6a1;border-color:#f4deb0}.home-bottom .prep-entry-button:focus-visible,.prep-character .hero-character:focus-visible{outline:3px solid #f3d59a;outline-offset:4px}.prep-character .hero-character{width:100%;min-height:160px;padding:16px;border:1px solid #c2a46f;background:linear-gradient(120deg,#35443b,#1d2c29);box-shadow:inset 0 0 0 1px #dfc18b33;cursor:pointer}.prep-character .hero-character:hover{border-color:#f0d39b;background:linear-gradient(120deg,#46594a,#273c36)}.prep-character .hero-character-copy{flex:1;align-items:flex-start}.prep-character .character-change-action{display:inline-flex;align-items:center;gap:18px;min-height:48px;margin-top:12px;padding:10px 16px;border:1px solid #dec18c;background:#c6a66e;color:#17211f;font-size:14px;font-weight:700;letter-spacing:1px;white-space:normal}.prep-character .character-change-action b{font-size:18px;margin-left:auto}@media(max-width:700px){.home-bottom .prep-entry-button{width:100%;min-width:0;min-height:60px}.prep-character .hero-character{min-height:112px;padding:12px}.prep-character .character-change-action{min-height:44px;margin-top:8px;padding:8px 12px;font-size:13px}}
+
+/* Preparation actions share the same ink, brass and understated border. */
+.home-bottom .prep-entry-button{position:relative;min-width:min(100%,330px);min-height:76px;padding:12px 16px;gap:14px;border:1px solid #c2a46b;background:linear-gradient(110deg,#39483b,#25342e 72%,#202d2a);color:#f4ead4;box-shadow:inset 0 1px #f1dfb61a,0 8px 24px #0003;transition:background .18s,border-color .18s,transform .18s}.home-bottom .prep-entry-button:hover{background:linear-gradient(110deg,#465b49,#30443a);border-color:#e5c889}.home-bottom .prep-entry-button:active{transform:translateY(1px)}.home-bottom .prep-entry-mark{display:grid;place-items:center;width:46px;height:46px;flex:none;border:1px solid #c7a56c88;background:#15241e88;color:#e2c790}.home-bottom .prep-entry-mark svg{width:23px;height:23px}.home-bottom .prep-entry-copy{display:flex;flex:1;flex-direction:column;gap:5px;align-items:flex-start;min-width:0}.home-bottom .prep-entry-copy strong{font:700 19px var(--serif);letter-spacing:3px}.home-bottom .prep-entry-copy small{font:12px var(--sans);letter-spacing:1px;color:#d2c8af}.home-bottom .prep-entry-arrow{display:grid;place-items:center;width:32px;height:32px;border:1px solid #d7be8a66;border-radius:50%;font-size:19px;color:#e9d4a7}.prep-character .hero-character{border-color:#a9946f88;background:linear-gradient(130deg,#283a32,#182722);box-shadow:inset 0 1px #f5dcb517;transition:background .18s,border-color .18s}.prep-character .hero-character:hover{border-color:#e0c48d;background:linear-gradient(130deg,#354c3d,#21342c)}.prep-character .character-change-action,.scene-caption .map-change-button{display:inline-flex;align-items:center;justify-content:space-between;gap:18px;min-height:48px;padding:10px 15px;border:1px solid #c5a976aa;background:#1a2a24;color:#f0dfba;font:600 14px var(--sans);letter-spacing:1px;box-shadow:inset 0 1px #edd6a81c}.prep-character .character-change-action{margin-top:12px}.prep-character .hero-character:hover .character-change-action,.scene-caption .map-change-button:hover{border-color:#e8ca90;background:#34483a;color:#fff1ce}.prep-character .character-change-action b,.scene-caption .map-change-button span:last-child{font-size:18px;color:#dabc86}.scene-caption .map-change-button:focus-visible{outline:3px solid #f3d59a;outline-offset:4px}@media(max-width:700px){.home-bottom .prep-entry-button{width:100%;min-width:0;min-height:68px}.home-bottom .prep-entry-copy strong{font-size:18px}.home-bottom .prep-entry-copy small{font-size:11px}.prep-character .character-change-action,.scene-caption .map-change-button{min-height:44px;font-size:13px}}@media(prefers-reduced-motion:reduce){.home-bottom .prep-entry-button,.prep-character .hero-character{transition:none}}
+.home-bottom .prep-entry-button .prep-entry-copy{font:inherit;letter-spacing:normal;white-space:normal}
+
+/* Original Christmas weapon appearances remain visually distinct in the wardrobe. */
+#weapon-appearance-options .weapon-skin-festive .sword-style-icon{border-color:#bd6852;color:#f0d5a3;background:linear-gradient(145deg,#ad3b3620,#31543d33)}
+#weapon-appearance-options .weapon-skin-festive.selected{box-shadow:inset 0 0 0 1px #b85b4555}
+#weapon-appearance-options .sword-style-card{min-height:48px}
+#weapon-appearance-options .weapon-appearance-group{grid-column:1/-1;margin:6px 0 0;padding-top:8px;border-top:1px solid #dec18c44;color:#e3c98e;font:600 12px var(--sans);letter-spacing:1px}
+@media(max-width:700px){#weapon-appearance-options .sword-style-card{min-height:52px}}
+/* 首页轮换缩略图由 5 张增至 8 张（四张置顶战场排最前）：收窄卡片，避免溢出画卷。 */
+.scenery-dots{gap:5px}
+.scenery-dot{width:58px;height:46px}
+.scenery-dot span{font-size:8px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1400px){.scenery-dot{width:50px;height:42px}}
+@media(max-width:1150px){.scenery-dot{width:42px;height:38px}}
+@media(max-width:1000px){.scenery-dots{gap:4px}.scenery-dot{width:40px;height:36px}}
+@media(max-width:700px){.scenery-dots{flex-wrap:wrap;justify-content:center}.scenery-dot{width:40px;height:34px}}

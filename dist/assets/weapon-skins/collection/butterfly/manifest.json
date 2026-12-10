@@ -1,0 +1,326 @@
+{
+  "models": {
+    "collection-butterfly-sword": {
+      "url": "butterfly/sword.gmb",
+      "source": "蝴蝶剑.fbx",
+      "sourceSha256": "9004007a7e13df480d263d8fb0a5fb142efe0c6d3355c926095804f500935a2a",
+      "textures": [
+        "collection-butterfly-sword-color",
+        "collection-butterfly-sword-normal",
+        "collection-butterfly-sword-surface"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-sword-normal",
+        "surface": "collection-butterfly-sword-surface"
+      },
+      "gripHeight": 0.218,
+      "triangleCount": 19898
+    },
+    "collection-butterfly-spear": {
+      "url": "butterfly/spear.gmb",
+      "source": "蝴蝶枪.fbx",
+      "sourceSha256": "e2334a5bc4fae7f3fc164f986b7e42250e3f2394d357d9d08eeac7be8223f3af",
+      "textures": [
+        "collection-butterfly-spear-color",
+        "collection-butterfly-spear-normal",
+        "collection-butterfly-spear-surface"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-spear-normal",
+        "surface": "collection-butterfly-spear-surface"
+      },
+      "gripHeight": 0.5012,
+      "triangleCount": 35107
+    },
+    "collection-butterfly-staff": {
+      "url": "butterfly/staff.gmb",
+      "source": "金箍棒.fbx",
+      "sourceSha256": "4a5239f62105e30960539da80ba47cfbc0592321ed23d4b4d6a6e8ae158144bd",
+      "textures": [
+        "collection-butterfly-staff-color",
+        "collection-butterfly-staff-normal",
+        "collection-butterfly-staff-surface",
+        "collection-butterfly-staff-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-staff-normal",
+        "surface": "collection-butterfly-staff-surface",
+        "metal": "collection-butterfly-staff-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.05,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.5012,
+      "triangleCount": 36000
+    },
+    "collection-butterfly-blade": {
+      "url": "butterfly/blade.gmb",
+      "source": "蝴蝶巨剑.fbx",
+      "sourceSha256": "1e022b5368181b6809839dc15d95eaeb0455e87e46592086fe93e33e60efe20f",
+      "textures": [
+        "collection-butterfly-blade-color",
+        "collection-butterfly-blade-normal",
+        "collection-butterfly-blade-surface",
+        "collection-butterfly-blade-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-blade-normal",
+        "surface": "collection-butterfly-blade-surface",
+        "metal": "collection-butterfly-blade-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.05,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.225,
+      "triangleCount": 69999
+    },
+    "collection-butterfly-dagger": {
+      "url": "butterfly/dagger.gmb",
+      "source": "蝴蝶匕首.fbx",
+      "sourceSha256": "51edc8cba5004bb05139f79d343ce32afd8da16e8e8f2fec6c4d511aabbc2fff",
+      "textures": [
+        "collection-butterfly-dagger-color",
+        "collection-butterfly-dagger-normal",
+        "collection-butterfly-dagger-surface",
+        "collection-butterfly-dagger-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-dagger-normal",
+        "surface": "collection-butterfly-dagger-surface",
+        "metal": "collection-butterfly-dagger-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.05,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.215,
+      "triangleCount": 49997
+    },
+    "collection-butterfly-dual-r": {
+      "url": "butterfly/dual-r.gmb",
+      "source": "蝴蝶双刺.fbx",
+      "sourceSha256": "c9d52a4ec2ac11b0606142b93c485d7ca81b5d4c82071033d32b0fdc70e8ffea",
+      "textures": [
+        "collection-butterfly-dual-color",
+        "collection-butterfly-dual-normal",
+        "collection-butterfly-dual-surface",
+        "collection-butterfly-dual-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-dual-normal",
+        "surface": "collection-butterfly-dual-surface",
+        "metal": "collection-butterfly-dual-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.05,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.15,
+      "triangleCount": 49998
+    },
+    "collection-butterfly-dual-l": {
+      "url": "butterfly/dual-l.gmb",
+      "source": "蝴蝶双刺.fbx",
+      "sourceSha256": "c9d52a4ec2ac11b0606142b93c485d7ca81b5d4c82071033d32b0fdc70e8ffea",
+      "textures": [
+        "collection-butterfly-dual-color",
+        "collection-butterfly-dual-normal",
+        "collection-butterfly-dual-surface",
+        "collection-butterfly-dual-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-dual-normal",
+        "surface": "collection-butterfly-dual-surface",
+        "metal": "collection-butterfly-dual-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.05,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.15,
+      "triangleCount": 49997
+    },
+    "collection-butterfly-dual-sword-r": {
+      "url": "butterfly/dual-sword-r.gmb",
+      "source": "蝴蝶双剑.fbx",
+      "sourceSha256": "ea1e2a451a230508a3e3d790fc26f991091a452d0b03373a227ce195cab29b13",
+      "textures": [
+        "collection-butterfly-dual-sword-color",
+        "collection-butterfly-dual-sword-normal",
+        "collection-butterfly-dual-sword-surface",
+        "collection-butterfly-dual-sword-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-dual-sword-normal",
+        "surface": "collection-butterfly-dual-sword-surface",
+        "metal": "collection-butterfly-dual-sword-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.05,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.085,
+      "triangleCount": 41997
+    },
+    "collection-butterfly-dual-sword-l": {
+      "url": "butterfly/dual-sword-l.gmb",
+      "source": "蝴蝶双剑.fbx",
+      "sourceSha256": "ea1e2a451a230508a3e3d790fc26f991091a452d0b03373a227ce195cab29b13",
+      "textures": [
+        "collection-butterfly-dual-sword-color",
+        "collection-butterfly-dual-sword-normal",
+        "collection-butterfly-dual-sword-surface",
+        "collection-butterfly-dual-sword-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-dual-sword-normal",
+        "surface": "collection-butterfly-dual-sword-surface",
+        "metal": "collection-butterfly-dual-sword-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.05,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.085,
+      "triangleCount": 41999
+    },
+    "collection-butterfly-hammer": {
+      "url": "butterfly/hammer.gmb",
+      "source": "蝴蝶大锤.fbx",
+      "sourceSha256": "d7612469d5831600e0b4f3b6da9f8e90ca40f365bfa35a64f409b5e0c45fcd00",
+      "textures": [
+        "collection-butterfly-hammer-color",
+        "collection-butterfly-hammer-normal",
+        "collection-butterfly-hammer-surface",
+        "collection-butterfly-hammer-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-hammer-normal",
+        "surface": "collection-butterfly-hammer-surface",
+        "metal": "collection-butterfly-hammer-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.05,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.245,
+      "triangleCount": 69996
+    }
+  },
+  "textures": {
+    "collection-butterfly-sword-color": {
+      "url": "butterfly/sword-color.webp"
+    },
+    "collection-butterfly-sword-normal": {
+      "url": "butterfly/sword-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-sword-surface": {
+      "url": "butterfly/sword-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-spear-color": {
+      "url": "butterfly/spear-color.webp"
+    },
+    "collection-butterfly-spear-normal": {
+      "url": "butterfly/spear-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-spear-surface": {
+      "url": "butterfly/spear-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-blade-color": {
+      "url": "butterfly/blade-color.webp"
+    },
+    "collection-butterfly-blade-normal": {
+      "url": "butterfly/blade-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-blade-surface": {
+      "url": "butterfly/blade-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-dagger-color": {
+      "url": "butterfly/dagger-color.webp"
+    },
+    "collection-butterfly-dagger-normal": {
+      "url": "butterfly/dagger-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-dagger-surface": {
+      "url": "butterfly/dagger-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-blade-metal": {
+      "url": "butterfly/blade-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-staff-color": {
+      "url": "butterfly/staff-color.webp"
+    },
+    "collection-butterfly-staff-normal": {
+      "url": "butterfly/staff-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-staff-surface": {
+      "url": "butterfly/staff-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-staff-metal": {
+      "url": "butterfly/staff-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-dagger-metal": {
+      "url": "butterfly/dagger-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-dual-color": {
+      "url": "butterfly/dual-color.webp"
+    },
+    "collection-butterfly-dual-normal": {
+      "url": "butterfly/dual-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-dual-surface": {
+      "url": "butterfly/dual-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-dual-metal": {
+      "url": "butterfly/dual-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-dual-sword-color": {
+      "url": "butterfly/dual-sword-color.webp"
+    },
+    "collection-butterfly-dual-sword-normal": {
+      "url": "butterfly/dual-sword-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-dual-sword-surface": {
+      "url": "butterfly/dual-sword-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-dual-sword-metal": {
+      "url": "butterfly/dual-sword-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-hammer-color": {
+      "url": "butterfly/hammer-color.webp"
+    },
+    "collection-butterfly-hammer-normal": {
+      "url": "butterfly/hammer-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-hammer-surface": {
+      "url": "butterfly/hammer-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-hammer-metal": {
+      "url": "butterfly/hammer-metal.webp",
+      "linear": true
+    }
+  }
+}

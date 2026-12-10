@@ -1,0 +1,245 @@
+{
+  "sourceGame": "suchou4",
+  "nativeMapId": "sn04",
+  "installerSha256": "97f35f797cb2ea11b9ef4c78449999716bf1cf5637b0e789e28b53a7c83fb795",
+  "geometrySha256": "0f3d339f56c5376e3e4817727da1e98548a813fc3697e55f3d63f556f366c6f4",
+  "musicEvidence": [
+    {
+      "file": "music12.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn04_.pst",
+          "line": 13462,
+          "musicState": null,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": []
+        }
+      ],
+      "duration": 181.681633
+    },
+    {
+      "file": "music32.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn04_.pst",
+          "line": 13517,
+          "musicState": 1,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": []
+        }
+      ],
+      "duration": 159.320816
+    },
+    {
+      "file": "music33.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn04_.pst",
+          "line": 13525,
+          "musicState": 2,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": [
+            {
+              "line": 998,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "2)\r\n\t{\r\n\t\tif (now>timer1)\r\n\t\t{\r\n\t\t\tRemoveNPC(c3);\r\n\t\t\tRemoveNPC(c4);\r\n\t\t\tRemoveNPC(c6);\r\n\t\t\tRemoveNPC(g1);\r\n\t\t\tRemoveNPC(c9);\r\n\t\t\tu1 = Rand(24)+1;\r\n\t\t\thydrate = 80;\r\n\t\t\ttrg2 = 3;\r\n\t\t\ttimer1 = now + 1;\r\n\t\t}\r\n\t}\r\n\tif (trg2==3)\r\n\t{\r\n\t\tif (now>timer1)\r\n\t\t{\r\n\t\t\tZMJAI_SendEvent(0, 25, 0, 1);\r\n\t\t\tAddNPC(\"g5-02\");\r\n\t\t\tAddNPC(\"g5-04-2\");\r\n\t\t\tAddNPC(\"g5-gm1\");\r\n\t\t\tif (cp<0)\r\n\t\t\t{\r\n\t\t\t\tAddNPC(\"g5-05\");\r\n\t\t\t}\r\n\t\t\ttrg2 = 4;\r\n\t\t\tchat2 = 1;\r\n\t\t\thp1 = 3000;\r\n\t\t\tmusic = 2;\r\n\t\t\ttimerm = now;\r\n\t\t\tdrain = 1;\r\n\t\t}\r\n\t}\r\n\tif (trg2==4)\r\n\t{\r\n\t\tc2 = GetAnyChar(\"推车者\");\r\n"
+            },
+            {
+              "line": 2305,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "ChangeBehavior(c11, \"follow\", c);\r\n\t\t\tChangeBehavior(c13, \"follow\", c);\r\n\t\t\tChangeBehavior(c15, \"follow\", c);\r\n\t\t\ttimer10 = now + 15;\r\n\t\t}\r\n\t}\r\n\tif (chat5==2)\r\n\t{\r\n\t\tif (GetHP(c11)<=0 && GetHP(c12)<=0 && GetHP(c13)<=0 && GetHP(c14)<=0 && GetHP(c15)<=0 && GetHP(c16)<=0 && GetHP(c17)<=0 && GetHP(c18)<=0)\r\n\t\t{\r\n\t\t\tPerform(c19, \"use\", 85);\r\n\t\t\tChangeBehavior(c2, \"follow\", c19);\r\n\t\t\tChangeBehavior(c, \"follow\", c19);\r\n\t\t\ttalk6 = 5;\r\n\t\t\tchat10 = 0;\r\n\t\t\tmusic = 2;\r\n\t\t\ttalk7 = 1;\r\n\t\t\tchat5 = 3;\r\n\t\t}\r\n\t}\r\n\tif (talk6==5)\r\n\t{\r\n\t\tSetTarget(0, \"char\", player"
+            },
+            {
+              "line": 2464,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "\");\r\n\t\t\t\tengage = 2;\r\n\t\t\t\tspot2 = 2;\r\n\t\t\t}\r\n\t\t\tif (spot3==1)\r\n\t\t\t{\r\n\t\t\t\tPlayerPerform(\"say\", \"有敌踪！\");\r\n\t\t\t\tAddNPC(\"g5-17-3\");\r\n\t\t\t\tAddNPC(\"g5-18-3\");\r\n\t\t\t\tengage = 2;\r\n\t\t\t\tspot3 = 2;\r\n\t\t\t}\r\n\t\t\tmusic = 4;\r\n\t\t\ttalk7 = 0;\r\n\t\t}\r\n\t}\r\n\tif (engage==2)\r\n\t{\r\n\t\tc17 = GetAnyChar(\"鞑靼兵庚\");\r\n\t\tc18 = GetAnyChar(\"鞑靼兵辛\");\r\n\t\tif (c17>0 && c18>0 && GetHP(c17)<=0 && GetHP(c18)<=0)\r\n\t\t{\r\n\t\t\tPlayerPerform(\"say\", \"解决了，继续查找。\");\r\n\t\t\tengage = 3;\r\n\t\t\ttimer7 = now + 3;\r\n\t\t\tmusic = 2;\r\n\t\t\ttalk7 = 1;\r\n\t\t}\r\n\t}\r\n\tif (engage==3)\r\n\t{\r\n\t\tif (now>=timer7)\r\n\t\t{\r\n\t\t\tSay(player, \"【提"
+            },
+            {
+              "line": 2527,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "有敌踪！\");\r\n\t\t\t\tAddNPC(\"g5-17-3\");\r\n\t\t\t\tAddNPC(\"g5-18-3\");\r\n\t\t\t\tengage = 6;\r\n\t\t\t\tspot3 = 2;\r\n\t\t\t}\r\n\t\t\tmusic = 4;\r\n\t\t\ttalk7 = 0;\r\n\t\t}\r\n\t}\r\n\tif (engage==6)\r\n\t{\r\n\t\tc17 = GetAnyChar(\"鞑靼兵庚\");\r\n\t\tc18 = GetAnyChar(\"鞑靼兵辛\");\r\n\t\tif (c17>0 && c18>0 && GetHP(c17)<=0 && GetHP(c18)<=0)\r\n\t\t{\r\n\t\t\tPlayerPerform(\"say\", \"【提示：按1键可查看当前收集的线索；与队友会合后按2键实行挖掘。】\");\r\n\t\t\tPlayerPerform(\"pause\", 2);\r\n\t\t\tPlayerPerform(\"say\", \"解决了，继续查找。\");\r\n\t\t\tengage = 8;\r\n\t\t\ttimer7 = now + 3;\r\n\t\t\tmusic = 2;\r\n\t\t\ttalk7 = 1;\r\n\t\t}\r\n\t}\r\n\tif (engage==8)\r\n\t{\r\n\t\tif (now>=timer7)\r\n\t\t{\r\n\t\t\tRemoveNPC(c17);"
+            }
+          ]
+        }
+      ],
+      "duration": 125.630875
+    },
+    {
+      "file": "music34.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn04_.pst",
+          "line": 13543,
+          "musicState": 4,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": [
+            {
+              "line": 2272,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "5, \"follow\", c);\r\n\t\t\t\tChangeBehavior(c14, \"follow\", c);\r\n\t\t\t\tChangeBehavior(c13, \"follow\", c);\r\n\t\t\t\tChangeBehavior(c12, \"follow\", c);\r\n\t\t\t\tChangeBehavior(c11, \"follow\", c);\r\n\t\t\t\tChangeBehavior(c2, \"wait\");\r\n\t\t\t\tChangeBehavior(c, \"wait\");\r\n\t\t\t\tPlayerPerform(\"block\", 0);\r\n\t\t\t\tPlayerPerform(\"say\", \"周围似乎有敌人，先将敌人通通干掉再开展挖掘。\");\r\n\t\t\t\tPlayerPerform(\"pause\", 1);\r\n\t\t\t\tPlayerPerform(\"block\", 1);\r\n\t\t\t\tchat5 = 2;\r\n\t\t\t\tchat10 = 1;\r\n\t\t\t\ttimer10 = now + 15;\r\n\t\t\t\tmusic = 4;\r\n\t\t\t\ttalk7 = 0;\r\n\t\t\t\tZMJAI_EnableESCkey(1);\r\n\t\t\t}\r\n\t\t\tif (GetHP(c11)<=0 && GetHP(c12)<=0 "
+            },
+            {
+              "line": 2451,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "7)\r\n\t\t{\r\n\t\t\tif (spot1==1)\r\n\t\t\t{\r\n\t\t\t\tPlayerPerform(\"say\", \"有敌踪！\");\r\n\t\t\t\tAddNPC(\"g5-17-1\");\r\n\t\t\t\tAddNPC(\"g5-18-1\");\r\n\t\t\t\tengage = 2;\r\n\t\t\t\tspot1 = 2;\r\n\t\t\t}\r\n\t\t\tif (spot2==1)\r\n\t\t\t{\r\n\t\t\t\tPlayerPerform(\"say\", \"有敌踪！\");\r\n\t\t\t\tAddNPC(\"g5-17-2\");\r\n\t\t\t\tAddNPC(\"g5-18-2\");\r\n\t\t\t\tengage = 2;\r\n\t\t\t\tspot2 = 2;\r\n\t\t\t}\r\n\t\t\tif (spot3==1)\r\n\t\t\t{\r\n\t\t\t\tPlayerPerform(\"say\", \"有敌踪！\");\r\n\t\t\t\tAddNPC(\"g5-17-3\");\r\n\t\t\t\tAddNPC(\"g5-18-3\");\r\n\t\t\t\tengage = 2;\r\n\t\t\t\tspot3 = 2;\r\n\t\t\t}\r\n\t\t\tmusic = 4;\r\n\t\t\ttalk7 = 0;\r\n\t\t}\r\n\t}\r\n\tif (engage==2)\r\n\t{\r\n\t\tc17 = GetAnyChar(\"鞑靼兵庚\");\r\n\t\tc18 = GetAny"
+            },
+            {
+              "line": 2512,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "7)\r\n\t\t{\r\n\t\t\tif (spot1==1)\r\n\t\t\t{\r\n\t\t\t\tPlayerPerform(\"say\", \"有敌踪！\");\r\n\t\t\t\tAddNPC(\"g5-17-1\");\r\n\t\t\t\tAddNPC(\"g5-18-1\");\r\n\t\t\t\tengage = 6;\r\n\t\t\t\tspot1 = 2;\r\n\t\t\t}\r\n\t\t\tif (spot2==1)\r\n\t\t\t{\r\n\t\t\t\tPlayerPerform(\"say\", \"有敌踪！\");\r\n\t\t\t\tAddNPC(\"g5-17-2\");\r\n\t\t\t\tAddNPC(\"g5-18-2\");\r\n\t\t\t\tengage = 6;\r\n\t\t\t\tspot2 = 2;\r\n\t\t\t}\r\n\t\t\tif (spot3==1)\r\n\t\t\t{\r\n\t\t\t\tPlayerPerform(\"say\", \"有敌踪！\");\r\n\t\t\t\tAddNPC(\"g5-17-3\");\r\n\t\t\t\tAddNPC(\"g5-18-3\");\r\n\t\t\t\tengage = 6;\r\n\t\t\t\tspot3 = 2;\r\n\t\t\t}\r\n\t\t\tmusic = 4;\r\n\t\t\ttalk7 = 0;\r\n\t\t}\r\n\t}\r\n\tif (engage==6)\r\n\t{\r\n\t\tc17 = GetAnyChar(\"鞑靼兵庚\");\r\n\t\tc18 = GetAny"
+            }
+          ]
+        }
+      ],
+      "duration": 44.618209
+    },
+    {
+      "file": "music35.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn04_.pst",
+          "line": 13552,
+          "musicState": 5,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": [
+            {
+              "line": 3115,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "&& c13>0 && c14>0)\r\n\t\t{\r\n\t\t\tZMJAI_EnableESCkey(1);\r\n\t\t\tChangeBehavior(c3, \"patrol\", ju);\r\n\t\t\tChangeBehavior(c, \"patrol\", ju);\r\n\t\t\tChangeBehavior(g1, \"follow\", c);\r\n\t\t\tChangeBehavior(g2, \"follow\", c);\r\n\t\t\tPerform(c, \"use\", 44);\r\n\t\t\t\r\n\t\t\tif (abd>0)\r\n\t\t\t{\r\n\t\t\t\tPlayerPerform(\"use\", 17);\r\n\t\t\t}\r\n\t\t\tPlayerPerform(\"use\", 16);\r\n\t\t\tPlayerPerform(\"say\", \"小心！发现一队敌人！\");\r\n\t\t\tPlayerPerform(\"block\", 0);\r\n\t\t\tsa = 11;\r\n\t\t\tsan = 65;\r\n\t\t\ttrg2 = 8;\r\n\t\t\tlose = 2;\r\n\t\t\tmusic = 5;\r\n\t\t\ttalk7 = 0;\r\n\t\t\ttimerm = now;\r\n\t\t}\r\n\t}\r\n\tif (lose==2)\r\n\t{\r\n\t\tif (GetHP(c3)<=0)\r\n\t\t{\r\n\t"
+            },
+            {
+              "line": 3303,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "\tPerform(g2, \"guard\", 17);\r\n\t\t\t\r\n\t\t\tChangeBehavior(c3, \"idle\");\r\n\t\t\tPerform(c3, \"say\", \"什……你……你们竟敢作反？！\");\r\n\t\t\tPerform(c3, \"pause\", 9);\r\n\t\t\tPerform(c3, \"say\", \"你们不是说已经找到宝藏了吗？就在这里？\");\r\n\t\t\tPerform(c3, \"faceto\", c);\r\n\t\t\t\r\n\t\t\tChangeBehavior(c, \"idle\");\r\n\t\t\tPerform(c, \"say\", \"不，这里什么都没有。不过，这里将是你永远消失的地方。\");\r\n\t\t\tPerform(c, \"pause\", 4);\r\n\t\t\tPerform(c, \"faceto\", c3);\r\n\t\t\t\r\n\t\t\tPlayerPerform(\"block\", 1);\r\n\t\t\tlose = 0;\r\n\t\t\ttrg3 = 6;\r\n\t\t\ttimer1 = now + 10;\r\n\t\t\tmusic = 5;\r\n\t\t\ttalk7 = 0;\r\n\t\t\ttimerm = now;\r\n\t\t}\r\n\t}\r\n\tif (trg3==6)\r\n\t{\r\n\t\tif (now>timer1)\r\n\t\t{\r\n\t\t\t"
+            },
+            {
+              "line": 10720,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "e\", 16);\r\n\t\t\tPlayerPerform(\"pause\", 5);\r\n\t\t\t\r\n\t\t\tPerform(c2, \"use\", 16);\r\n\t\t\tPerform(c2, \"say\", \"敌方将领出现了！大伙坚持住！火药上膛！\");\r\n\t\t\tPerform(c2, \"pause\", 5);\r\n\t\t\tPerform(c2, \"faceto\", c79);\r\n\t\t\t\r\n\t\t\tChangeBehavior(c79, \"follow\", c2);\r\n\t\t\tPerform(c79, \"use\", 34);\r\n\t\t\tPerform(c79, \"aggress\");\r\n\t\t\tPerform(c79, \"say\", \"这弹丸般大小的关口，竟耗损我许多兵马！让本将亲自撕碎你们！\");\r\n\t\t\tPerform(c79, \"faceto\", c2);\r\n\t\t\tPerform(c79, \"use\", 82);\r\n\t\t\ttrg7 = 11;\r\n\t\t\tgroup++;\r\n\t\t\ttalk21 = 1;\r\n\t\t\tmusic = 5;\r\n\t\t\ttimerm = now;\r\n\t\t}\r\n\t}\r\n\tif (trg7==11)\r\n\t{\r\n\t\tif (GetHP(c79)<=0)\r\n\t\t{\r\n\t\t\tPerform(c2,"
+            },
+            {
+              "line": 12718,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "patrol\", 710, 704, 967, 711, 706, 709);\r\n\t\t\tChangeBehavior(c74, \"patrol\", 710, 704, 967, 711, 706, 709);\r\n\t\t\tChangeBehavior(c75, \"patrol\", 710, 704, 967, 711, 706, 709);\r\n\t\t\tPerform(c39, \"use\", 41);\r\n\t\t\tPerform(c39, \"say\", \"你们这些该死的中原人，以为就你们有火炮吗？大伙上！把他们轰成肉饼！\");\r\n\t\t\tPerform(c39, \"faceto\", player);\r\n\t\t\tPlayerPerform(\"say\", \"看来你就是鞑靼主帅！去死吧！\");\r\n\t\t\tPlayerPerform(\"pause\", 5);\r\n\t\t\ttrg8 = 70;\r\n\t\t\tbuff = 1;\r\n\t\t\ttimerb = now + 90;\r\n\t\t\ttimer2 = now + 4;\r\n\t\t\tmusic = 5;\r\n\t\t\ttimerm = now;\r\n\t\t}\r\n\t}\r\n\tif (buff==1)\r\n\t{\r\n\t\tif (now>timerb)\r\n\t\t{\r\n\t\t\tPerform(c39, \"u"
+            }
+          ]
+        }
+      ],
+      "duration": 64.053311
+    },
+    {
+      "file": "music44.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn04_.pst",
+          "line": 13560,
+          "musicState": 6,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": [
+            {
+              "line": 520,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "\t\t}\r\n\t\t\tif (sx==4)\r\n\t\t\t{\r\n\t\t\t\tAddNPC(\"g5-02-6\");\r\n\t\t\t}\r\n\t\t\tAddNPC(\"g5-21-2\");\r\n\t\t\tAddNPC(\"g5-41\");\r\n\t\t\tAddNPC(\"g5-42\");\r\n\t\t\tAddNPC(\"g5-43\");\r\n\t\t\tAddNPC(\"g5-61-1\");\r\n\t\t\tAddNPC(\"g5-62-1\");\r\n\t\t\ttrg7 = 1;\r\n\t\t\ttrg0 = 9;\r\n\t\t\tatc9 = 10;\r\n\t\t\tmusic = 6;\r\n\t\t\theal = 1;\r\n\t\t\tpot = abd;\r\n\t\t}\r\n\t\tif (sa == 68)\r\n\t\t{\r\n\t\t\tif (sx!=4)\r\n\t\t\t{\r\n\t\t\t\tAddNPC(\"g5-02-5\");\r\n\t\t\t}\r\n\t\t\tif (sx==4)\r\n\t\t\t{\r\n\t\t\t\tAddNPC(\"g5-02-6\");\r\n\t\t\t}\r\n\t\t\ttrg8 = 5;\r\n\t\t\ttrg0 = 9;\r\n\t\t\tatc9 = 10;\r\n\t\t\tmusic = 6;\r\n\t\t}\r\n\t\tif (sa == 11)\r\n\t\t{\r\n\t\t\ttrg0 = 8;\r\n\t\t}\r\n\t\tif (sa == 98)\r\n\t\t{\r\n\t\t\ttrg0 = 98;\r\n\t\t}\r\n"
+            },
+            {
+              "line": 3659,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "况如何？自我途中探查，这回鞑靼大军乃主力攻城部队，声势浩大。你有何退敌之策？\");\r\n\t\t\tPlayerPerform(\"pause\", 17);\r\n\t\t\tPlayerPerform(\"say\", \"正因为尚有闲时，我便顺道来消灭剩余狼王部下，消除诛灭教盟友一翼。这与拯救你们大明无关。\");\r\n\t\t\tPlayerPerform(\"pause\", 6);\r\n\t\t\tPlayerPerform(\"say\", \"狼王人头已摘，大营已付之一炬。我们下一目的便是诛灭教总舵，天机子独自南下做进攻准备。\");\r\n\t\t\tPlayerPerform(\"pause\", 28);\r\n\t\t\tPlayerPerform(\"say\", \"你不是在衡阳吗，怎么来玉门关了？\");\r\n\t\t\tPlayerPerform(\"pause\", 4);\r\n\t\t\tPlayerPerform(\"block\", 1);\r\n\t\t\tSave();\r\n\t\t\tSaveeig();\r\n\t\t\tSavesfw();\r\n\t\t\ttrg4 = 6;\r\n\t\t\tmusic = 6;\r\n\t\t\ttimerm = now;\r\n\t\t\theal = 0;\r\n\t\t\tpot = 0;\r\n\t\t\ttimer1 = now + 75;\r\n\t\t}\r\n\t}\r\n\tif (chat6="
+            },
+            {
+              "line": 10980,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "idle\");\r\n\t\t\tPerform(c2,\"say\", \"只要我们援军神机营精锐到达，鞑靼人数再多我们也不惧！\");\r\n\t\t\tPerform(c2, \"pause\", 5);\r\n\t\t\tPerform(c2, \"say\", \"哈哈哈，我们火器能以一当百，这些火炮火铳正是他们的克星！\");\r\n\t\t\tPerform(c2, \"pause\", 8);\r\n\t\t\tPerform(c2, \"say\", \"我们将敌军击退了！这场激战我们获得大胜！\");\r\n\t\t\tPerform(c2, \"faceto\", player);\r\n\t\t\t\r\n\t\t\tPlayerPerform(\"say\", \"你们明军的火炮果然威力强猛，神机营名不虚传。\");\r\n\t\t\tPlayerPerform(\"pause\", 4);\r\n\t\t\tPlayerPerform(\"block\", 1);\r\n\t\t\t\r\n\t\t\tSave();\r\n\t\t\tSavesfw();\r\n\t\t\ttrg8 = 2;\r\n\t\t\ttimer1 = now + 14;\r\n\t\t\tmusic = 6;\r\n\t\t\ttimerm = now;\r\n\t\t\tfhp2 = 0;\r\n\t\t\tm1 = 0;\r\n\t\t\tm2 = 0;\r\n\t\t\tm3 = 0;\r\n\t\t\tm4 = 0;\r\n\t\t\tm5 = "
+            }
+          ]
+        }
+      ],
+      "duration": 94.8506
+    },
+    {
+      "file": "music45.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn04_.pst",
+          "line": 13568,
+          "musicState": 7,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": []
+        }
+      ],
+      "duration": 188.786939
+    },
+    {
+      "file": "music46.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn04_.pst",
+          "line": 13576,
+          "musicState": 8,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": [
+            {
+              "line": 10280,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "(c2, \"pause\", 6);\r\n\t\t\tPerform(c2, \"say\", \"这数日来敌军进攻，均未派上主帅。今日妳看前方黄龙旗竖起，鞑靼准备今日大举进攻了。\");\r\n\t\t\t\r\n\t\t\tPlayerPerform(\"say\", \"【提示：受伤后可以回阵型回血。】\");\r\n\t\t\tPlayerPerform(\"pause\", 10);\r\n\t\t\tPlayerPerform(\"block\", 0);\r\n\t\t\tPlayerPerform(\"pause\", 12);\r\n\t\t\tPlayerPerform(\"say\", \"看来今日我们只能靠自己了。\");\r\n\t\t\tPlayerPerform(\"pause\", 9);\r\n\t\t\tPlayerPerform(\"say\", \"我们的援兵有无消息？\");\r\n\t\t\tPlayerPerform(\"pause\", 12);\r\n\t\t\tPlayerPerform(\"block\", 1);\r\n\t\t\ttrg7 = 3;\r\n\t\t\ttimer1 = now + 29;\r\n\t\t\tmusic = 8;\r\n\t\t\ttimerm = now + 29;\r\n\t\t\tu3 = Rand(6);\r\n\t\t\tu4 = 8;\r\n\t\t\ttalk18 = 1;\r\n\t\t\ttalk15 = 1;\r\n\t\t\t"
+            }
+          ]
+        }
+      ],
+      "duration": 214.666667
+    },
+    {
+      "file": "music47.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn04_.pst",
+          "line": 13584,
+          "musicState": 9,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": [
+            {
+              "line": 11213,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "\t{\r\n\t\t\tZMJAI_SwitchWeapon(104);\r\n\t\t\tChangeBehavior(c41, \"patrol\", 98);\r\n\t\t\tChangeBehavior(c42, \"patrol\", 98);\r\n\t\t\tChangeBehavior(c43, \"patrol\", 98);\r\n\t\t\tChangeBehavior(c44, \"patrol\", 98);\r\n\t\t\tChangeBehavior(c45, \"patrol\", 98);\r\n\t\t\tChangeBehavior(c46, \"patrol\", 98);\r\n\t\t\tChangeBehavior(c47, \"patrol\", 98);\r\n\t\t\tPlayerPerform(\"block\", 0);\r\n\t\t\tPlayerPerform(\"say\", \"所有人听着！跟随我一同前进，反攻敌军！\");\r\n\t\t\tPlayerPerform(\"use\", 95);\r\n\t\t\ttrg8 = 11;\r\n\t\t\tchat14 = 1;\r\n\t\t\tmusic = 9;\r\n\t\t\ttimerm = now;\r\n\t\t\ttimer1 = now + 2;\r\n\t\t\ttips = 8;\r\n\t\t\tm9 = 7;\r\n\t\t\tdrain = 0;\r\n\t\t\ttalk"
+            }
+          ]
+        }
+      ],
+      "duration": 187.386667
+    },
+    {
+      "file": "music48.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn04_.pst",
+          "line": 13592,
+          "musicState": 10,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": [
+            {
+              "line": 10180,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "layer);\r\n\t\t\t\r\n\t\t\tPlayerPerform(\"say\", \"本姑娘就继续在此助你们击退鞑靼大军，彻底击溃鞑靼势力。\");\r\n\t\t\tPlayerPerform(\"pause\", 6);\r\n\t\t\tPlayerPerform(\"say\", \"虽然你们大明命运与我无关，不过你我均有共同敌人，况且这次布阵能使我了解不少运兵之术。\");\r\n\t\t\tPlayerPerform(\"pause\", 30);\r\n\t\t\tPlayerPerform(\"say\", \"还不是归功于你这埋雷布阵的谋略，我们才有机会击退这大批敌军。\");\r\n\t\t\tPlayerPerform(\"pause\", 6);\r\n\t\t\tPlayerPerform(\"block\", 1);\r\n\t\t\tsfw = 0;\r\n\t\t\twsf = 0;\r\n\t\t\theal = 0;\r\n\t\t\tpot = 0;\r\n\t\t\ttips = 0;\r\n\t\t\tpott = 18;\r\n\t\t\ttrg6 = 2;\r\n\t\t\ttimer1 = now + 43;\r\n\t\t\tmusic = 10;\r\n\t\t\ttimerm = now;\r\n\t\t}\r\n\t}\r\n\tif (trg6==2)\r\n\t{\r\n\t\tif (now>timer1)\r\n\t\t{\r\n\t\t\tSay(player, \"【"
+            },
+            {
+              "line": 12786,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "se\", 1);\r\n\t\t\tchat15 = 1;\r\n\t\t}\r\n\t}\r\n\tif (chat15==3)\r\n\t{\r\n\t\tif (GetAnger(c39)>=100)\r\n\t\t{\r\n\t\t\tchat15 = 1;\r\n\t\t}\r\n\t}\r\n\tif (trg8==70)\r\n\t{\r\n\t\tif (GetHP(c39)<GetMaxHP(c39)/2)\r\n\t\t{\r\n\t\t\tPerform(c39, \"say\", \"真是气死我了！得让你看看我火炮的厉害！！\");\r\n\t\t\ttrg8 = 71;\r\n\t\t\tchat15 = 1;\r\n\t\t}\r\n\t}\r\n\tif (trg8==71)\r\n\t{\r\n\t\tif (GetHP(c39)<=0)\r\n\t\t{\r\n\t\t\tSay(c39, \"呜哇——！！\");\r\n\t\t\tPlayerPerform(\"say\", \"好了！终于打死鞑靼大军的主帅了！\");\r\n\t\t\tPlayerPerform(\"pause\", 3);\r\n\t\t\ttrg8 = 72;\r\n\t\t\ttimer1 = now + 1;\r\n\t\t\tmusic = 10;\r\n\t\t\ttimerm = now;\r\n\t\t}\r\n\t}\r\n\tif (trg8==72)\r\n\t{\r\n\t\tif (GetHP(c71)<=0 && GetHP(c72)<=0 && "
+            }
+          ]
+        }
+      ],
+      "duration": 98.0
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+import * as THREE from './vendor/three.module.js';
+import { loadGmb } from './gmc-loader.js';
+import { addButterflyBladeGlow } from './butterfly-vfx.js';
+
+const root = new URL('./assets/weapon-skins/collection/', import.meta.url);
+const framesPerSecond = 30;
+// Positions measured on the imported meshes in equipment-local coordinates.
+const butterflyLightning = {
+  'collection-butterfly-sword': { base: 4.5 },
+  'collection-butterfly-spear': {
+    base: 24.2,
+    grip: [-2.2, 2.6, .36],
+    shaft: [-20, 22.4, .36, 1.34],
+    wings: [19.2, 20.7, 23.5, 24.4]
+  },
+  // 蝴蝶棍整根都是杆、没有刃面：刃光与杆身螺旋一起铺满全长（和蝴蝶枪一样两套叠着走），
+  // 只在底端留一段不发光；wings 推到模型之外（棍没有蝶翼），把翼膜呼吸光关掉。
+  'collection-butterfly-staff': {
+    base: -21,
+    grip: [-3.2, 3.2, .5],
+    shaft: [-21.6, 30.6, .55, .8],
+    wings: [40, 40.6, 42, 43],
+    spread: .9,
+    radius: .85,
+    size: .95,
+    trail: .5
+  },
+  // 巨剑的刃面比蝴蝶剑宽得多：`spread` 放大电弧横向摆幅，
+  // `radius`/`size` 让蝶群绕宽刃飞、体型也大一圈。
+  'collection-butterfly-blade': {
+    base: 10.1,
+    grip: [-3, 3, .12],
+    wings: [3.6, 5.6, 8.8, 10.1],
+    spread: 3.6,
+    radius: 3.2,
+    size: 2.6,
+    trail: .55
+  },
+  // 蝴蝶匕首按原版 w1_0 的朝向来装：刃尖在 -Z，光效参数跟着取负。
+  'collection-butterfly-dagger': {
+    base: -5.3,
+    grip: [-2, 2, .12],
+    wings: [-2.4, -3.2, -4.7, -5.4],
+    spread: 1.8,
+    radius: 1.7,
+    size: 1.5,
+    trail: .5
+  },
+  // 双刺是一片握在掌心的蝶翼，刃身以握把为中心上下对称（±4.2），
+  // 所以 base 取负、刃尖由自动判定落在 +Z 那半边。
+  'collection-butterfly-dual-r': {
+    base: -4.2,
+    grip: [-1.3, 1.3, .1],
+    wings: [1.1, 2.0, 3.2, 4.2],
+    spread: 2.1,
+    radius: 1.6,
+    size: 1.3,
+    trail: .42
+  },
+  'collection-butterfly-dual-l': {
+    base: -4.2,
+    grip: [-1.3, 1.3, .1],
+    wings: [1.1, 2.0, 3.2, 4.2],
+    spread: 2.1,
+    radius: 1.6,
+    size: 1.3,
+    trail: .42
+  },
+  // 双剑是正常长剑（握把在底、刃朝 +Z），和双刺那种「掌心一片对称蝶翼」不同：
+  // 握把 -0.45..0.63、蝶翼护手 0.63..2.16、刃身到 10.15，刃光从护手起。
+  'collection-butterfly-dual-sword-r': {
+    base: 2.2,
+    grip: [-0.45, 0.65, .16],
+    wings: [0.5, 0.9, 1.9, 2.3],
+    spread: 1,
+    radius: 1,
+    size: 1.1,
+    trail: .45
+  },
+  'collection-butterfly-dual-sword-l': {
+    base: 2.2,
+    grip: [-0.45, 0.65, .16],
+    wings: [0.5, 0.9, 1.9, 2.3],
+    spread: 1,
+    radius: 1,
+    size: 1.1,
+    trail: .45
+  },
+  // 大锤：锤头占 z 6.5..17，柄从 -20 一路下来，手柄给一道螺旋电流。
+  'collection-butterfly-hammer': {
+    base: 6.4,
+    tip: 17.0,
+    grip: [-2, 2, .12],
+    wings: [8.2, 10.4, 14.2, 16.8],
+    shaft: [-19.4, 6.4, .5, .68],
+    spread: 2.4,
+    radius: 2.4,
+    size: 2,
+    trail: .5
+  }
+};
+
+// Copy just the current frame. The resulting regular texture retains the
+// source's repeating UVs, including coordinates outside the 0-to-1 range.
+async function atlasTexture(url, { width, height, columns, frames }) {
+  const image = await new THREE.ImageLoader().loadAsync(url);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Animated weapon textures require a canvas');
+  const texture = new THREE.CanvasTexture(canvas);
+  let lastFrame = -1;
+  const update = time => {
+    const frame = frames[Math.floor(time * framesPerSecond) % frames.length];
+    if (frame === lastFrame) return;
+    context.clearRect(0, 0, width, height);
+    context.drawImage(image, frame % columns * width, Math.floor(frame / columns) * height,
+      width, height, 0, 0, width, height);
+    texture.needsUpdate = true;
+    lastFrame = frame;
+  };
+  update(0);
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  return { texture, update };
+}
+
+export class WeaponCollectionAssets {
+  constructor() {
+    this.manifests = new Map();
+    this.textures = new Map();
+    this.loadedTextures = new Set();
+    this.animations = new Set();
+  }
+
+  _manifest(file) {
+    if (!this.manifests.has(file)) this.manifests.set(file, fetch(new URL(file, root)).then(response => {
+      if (!response.ok) throw new Error(`Weapon collection manifest unavailable: ${file}`);
+      return response.json();
+    }).catch(error => {
+      this.manifests.delete(file);
+      throw error;
+    }));
+    return this.manifests.get(file);
+  }
+
+  async _loadTexture(descriptor) {
+    const url = new URL(descriptor.url, root).href;
+    const { texture, update } = descriptor.atlas ? await atlasTexture(url, descriptor.atlas) : {
+      texture: await new THREE.TextureLoader().loadAsync(url)
+    };
+    if (this.disposed) {
+      texture.dispose();
+      throw new Error('Weapon collection assets disposed');
+    }
+    texture.colorSpace = descriptor.linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = 4;
+    this.loadedTextures.add(texture);
+    if (update) this.animations.add(update);
+    if (descriptor.scrollV) this.animations.add(time => { texture.offset.y = time * descriptor.scrollV % 1; });
+    return texture;
+  }
+
+  _texture(id, descriptor) {
+    if (!this.textures.has(id)) this.textures.set(id, this._loadTexture(descriptor).catch(error => {
+      this.textures.delete(id);
+      throw error;
+    }));
+    return this.textures.get(id);
+  }
+
+  async load(id, { environment = null } = {}) {
+    const file = id.startsWith('collection-butterfly-') ? 'butterfly/manifest.json' : 'manifest.json';
+    const { models, textures } = await this._manifest(file);
+    const entry = models[id];
+    if (!entry) throw new Error(`Missing weapon collection model: ${id}`);
+    const url = new URL(entry.url, root).href;
+    const textureOverrides = Object.fromEntries(await Promise.all(entry.textures.map(async name =>
+      [name, await this._texture(name, textures[name])]
+    )));
+    const model = await loadGmb(url, {
+      name: id, source: entry.source, desUrl: url, scale: 1, groundZ: 0,
+      unlit: !entry.pbr, skipEffects: false, vertexColors: false,
+      textureOverrides, additiveTextures: entry.additive
+    });
+    if (entry.pbr) {
+      const materials = new Set(model.children.flatMap(mesh => mesh.material));
+      for (const material of materials) {
+        material.normalMap = textureOverrides[entry.pbr.normal];
+        material.roughnessMap = textureOverrides[entry.pbr.surface];
+        // 原版 FBX 的金属度有单独一张贴图。以前拿粗糙度贴图顶替，
+        // 整把刀会被当成金属，颜色被环境光洗白，所以这里分开取。
+        material.metalnessMap = entry.pbr.metal ? textureOverrides[entry.pbr.metal] : material.roughnessMap;
+        // 因子留 1 由贴图决定；没有法线/粗糙度贴图的老皮肤仍走哑光金属兜底。
+        material.roughness = entry.pbr.roughness ?? 1;
+        material.metalness = entry.pbr.metalness ?? .65;
+        material.envMap = environment;
+        material.envMapIntensity = entry.pbr.envIntensity ?? 1;
+        material.emissive.set(0xffffff);
+        material.emissiveMap = material.map;
+        material.emissiveIntensity = entry.pbr.emissive ?? .22;
+        material.needsUpdate = true;
+      }
+      const lightning = butterflyLightning[id];
+      if (lightning) {
+        const { base, grip, shaft, spread, radius, size, trail } = lightning;
+        // 刃尖可能朝 +Z（剑/大刀）也可能朝 -Z（匕首），默认取离握把更远的那一端。
+        // 大锤这类「柄比锤头还长」的兵器要靠 `tip` 直接指定，自动判定会落到底部。
+        let tip = lightning.tip;
+        if (tip === undefined) {
+          const box = new THREE.Box3().setFromObject(model);
+          tip = Math.abs(box.max.z - base) > Math.abs(box.min.z - base) ? box.max.z : box.min.z;
+        }
+        const clock = { value: 0 };
+        for (const material of materials) addButterflyBladeGlow(material, { ...lightning, tip }, clock);
+        this.animations.add(time => { clock.value = time % 300; });
+        model.userData.butterflyBlade = {
+          baseLocal: [0, 0, base], tipLocal: [0, 0, tip], polishedFbx: true,
+          grip, shaft, spread, radius, size, trail
+        };
+      }
+    }
+    if (entry.gripAttachments) model.userData.qiankunGripAttachments = entry.gripAttachments;
+    return model;
+  }
+
+  update(time) {
+    for (const update of this.animations) update(time);
+  }
+
+  dispose() {
+    this.disposed = true;
+    for (const texture of this.loadedTextures) texture.dispose();
+    this.loadedTextures.clear();
+    this.textures.clear();
+    this.animations.clear();
+  }
+}

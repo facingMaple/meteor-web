@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "liuchao-wedding",
+  "label": "琉潮-三",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false,
+    "scalpGeometry": true
+  },
+  "stats": {
+    "vertices": 120800,
+    "triangles": 180235,
+    "sourceBones": 36,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 0,
+    "materials": 17,
+    "textures": 10
+  },
+  "retarget": {
+    "method": "The current Liuchao Blender source meshes and proportional display skeleton.",
+    "provisional": true,
+    "hairPhysics": false,
+    "clothPhysics": false
+  },
+  "provenance": {
+    "sourceArchive": "assets/source/liuchao/琉潮-完整换装底模X.blend",
+    "limits": [
+      "Local Blender shading masks baked into Web textures.",
+      "Clothing modifiers exported at rest; the game uses skeletal deformation."
+    ],
+    "outfitArchive": "assets/source/odette-wedding",
+    "outfitArtist": "ArmpitBelly",
+    "baseAppearance": "liuchao",
+    "baseBlendSha256": "f9def17109c3231297bd8393c61a510cc0f32673f47ccb0daaf15399241a07f6",
+    "fittedSource": "assets/source/liuchao/琉潮-三.blend",
+    "sourceBlendSha256": "81ad280ba592645d23e0ef3f2ea020fbbd3851c1040fe2fdb0b7f09569146603"
+  },
+  "sourceFiles": [
+    {
+      "file": "assets/source/liuchao/琉潮-三.blend",
+      "bytes": 9789106,
+      "sha256": "81ad280ba592645d23e0ef3f2ea020fbbd3851c1040fe2fdb0b7f09569146603"
+    }
+  ]
+}

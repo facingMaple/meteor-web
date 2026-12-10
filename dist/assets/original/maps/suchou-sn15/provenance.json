@@ -1,0 +1,102 @@
+{
+  "sourceGame": "suchou4",
+  "nativeMapId": "sn15",
+  "installerSha256": "97f35f797cb2ea11b9ef4c78449999716bf1cf5637b0e789e28b53a7c83fb795",
+  "geometrySha256": "83a97261217d1f063d556c0bace7831b146a74bfe177387005c5f53e18e2d760",
+  "musicEvidence": [
+    {
+      "file": "music12.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn15_.pst",
+          "line": 3244,
+          "musicState": null,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": []
+        }
+      ],
+      "duration": 181.681633
+    },
+    {
+      "file": "music36.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn15_.pst",
+          "line": 3298,
+          "musicState": 1,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": [
+            {
+              "line": 2783,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": " 14;\r\n\t\t\tchat8 = 0;\r\n\t\t\tchat9 = 0;\r\n\t\t\tchat10 = 0;\r\n\t\t\ttalk11 = 10;\r\n\t\t}\r\n\t\tif (GetHP(c10)<=1000)\r\n\t\t{\r\n\t\t\tZMJAI_SendEvent(0, 14, 0, 1);\r\n\t\t\tRemoveNPC(c10);\r\n\t\t\tPerform(c, \"say\", \"好！把他砸下山谷了！\");\r\n\t\t\tPerform(c, \"pause\", 3);\r\n\t\t\tPerform(c, \"faceto\", c10);\r\n\t\t\tPlayerPerform(\"say\", \"成功了！剩下就是将所有剩余残兵杀死！\");\r\n\t\t\tPlayerPerform(\"pause\", 5);\r\n\t\t\tSay(player, \"（只见石头砸中阿克敦，并被石头撞下山涧，传来一声惨叫与落水巨响）\");\r\n\t\t\ttrg4 = 14;\r\n\t\t\tchat8 = 0;\r\n\t\t\tchat9 = 0;\r\n\t\t\tchat10 = 0;\r\n\t\t\tmusic = 1;\r\n\t\t}\r\n\t}\r\n\tif (chat9==1)\r\n\t{\r\n\t\tif (GetHP(c10)<=5000)\r\n\t\t{\r\n\t\t\tSay(c10, \"哎哟！\");\r\n\t\t\tchat9"
+            },
+            {
+              "line": 2943,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "必能将他摔死，日后再遇到他得万分小心。）\");\r\n\t\t\tPlayerPerform(\"pause\", 5);\r\n\t\t\ttalk11 = 11;\r\n\t\t\ttimer2 = now + 2;\r\n\t\t}\r\n\t\tif (GetHP(c10)<1000 && GetHP(c10)>0)\r\n\t\t{\r\n\t\t\tChangeBehavior(c10, \"attacktarget\", 2);\r\n\t\t\tPerform(c10, \"say\", \"你这婆娘像兔子般到处乱窜难缠得紧！这地形狭窄施展不了手脚，留在日后再收拾你！\");\r\n\t\t\tPlayerPerform(\"say\", \"（这家伙的硬功和力气当真强得离谱，还好撤退了，日后再遇到他得万分小心。）\");\r\n\t\t\tPlayerPerform(\"pause\", 6);\r\n\t\t\ttalk11 = 11;\r\n\t\t\ttimer2 = now + 2;\r\n\t\t}\r\n\t}\r\n\tif (talk11==11)\r\n\t{\r\n\t\tif (now>timer2)\r\n\t\t{\r\n\t\t\tmusic = 1;\r\n\t\t\tRemoveNPC(c10);\r\n\t\t\ttalk11 = 6;\r\n\t\t\ttimer8 = now + 30;\r\n\t\t}\r\n\t}\r\n\tif (trg4==15)\r\n\t{\r\n"
+            }
+          ]
+        }
+      ],
+      "duration": 99.0005
+    },
+    {
+      "file": "music37.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn15_.pst",
+          "line": 3306,
+          "musicState": 2,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": [
+            {
+              "line": 810,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "+ 3;\r\n\t\t\t\tZMJAI_NotifyEventDone();\r\n\t\t\t}\r\n\t\t}\r\n\t}\r\n\tif (trg2==3)\r\n\t{\r\n\t\tif (now>=timer1)\r\n\t\t{\r\n\t\t\tif (talk1==1)\r\n\t\t\t{\r\n\t\t\t\tAddNPC(\"g6-01-1\");\r\n\t\t\t\tAddNPC(\"g6-11-1\");\r\n\t\t\t\tAddNPC(\"g6-12-1\");\r\n\t\t\t\tAddNPC(\"g6-13-1\");\r\n\t\t\t\tAddNPC(\"g6-14-1\");\r\n\t\t\t\tAddNPC(\"g6-15-1\");\r\n\t\t\t\tAddNPC(\"g6-16-1\");\r\n\t\t\t\tAddNPC(\"g6-17-1\");\r\n\t\t\t\tAddNPC(\"g6-gm11\");\r\n\t\t\t\tAddNPC(\"g6-gm12\");\r\n\t\t\t\tAddNPC(\"g6-gm13\");\r\n\t\t\t\tAddNPC(\"g6-gm14\");\r\n\t\t\t\tAddNPC(\"g6-gm15\");\r\n\t\t\t\ttrg2 = 4;\r\n\t\t\t\tmusic = 2;\r\n\t\t\t\ttimerm = now;\r\n\t\t\t}\r\n\t\t\tif (talk1==2)\r\n\t\t\t{\r\n\t\t\t\tAddNPC(\"g6-01-1\");\r\n\t\t\t\tAddNPC(\"g6-"
+            },
+            {
+              "line": 829,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "C(\"g6-gm14\");\r\n\t\t\t\tAddNPC(\"g6-gm15\");\r\n\t\t\t\ttrg2 = 4;\r\n\t\t\t\tmusic = 2;\r\n\t\t\t\ttimerm = now;\r\n\t\t\t}\r\n\t\t\tif (talk1==2)\r\n\t\t\t{\r\n\t\t\t\tAddNPC(\"g6-01-1\");\r\n\t\t\t\tAddNPC(\"g6-11-1\");\r\n\t\t\t\tAddNPC(\"g6-12-1\");\r\n\t\t\t\tAddNPC(\"g6-13-1\");\r\n\t\t\t\tAddNPC(\"g6-14-1\");\r\n\t\t\t\tAddNPC(\"g6-15-1\");\r\n\t\t\t\tAddNPC(\"g6-16-1\");\r\n\t\t\t\tAddNPC(\"g6-17-1\");\r\n\t\t\t\tAddNPC(\"g6-gm21\");\r\n\t\t\t\tAddNPC(\"g6-gm22\");\r\n\t\t\t\tAddNPC(\"g6-gm23\");\r\n\t\t\t\tAddNPC(\"g6-gm24\");\r\n\t\t\t\tAddNPC(\"g6-gm25\");\r\n\t\t\t\ttrg2 = 4;\r\n\t\t\t\tmusic = 2;\r\n\t\t\t\ttimerm = now;\r\n\t\t\t}\r\n\t\t}\r\n\t}\r\n\tif (trg2==4)\r\n\t{\r\n\t\tif (c>0 && c11>0 && c12>0 && c13>"
+            },
+            {
+              "line": 2257,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "一摔未必能将他摔死，日后再遇到他得万分小心。）\");\r\n\t\t\tPlayerPerform(\"pause\", 5);\r\n\t\t\ttalk11 = 5;\r\n\t\t\ttimer8 = now + 2;\r\n\t\t}\r\n\t\tif (GetHP(c10)<1000 && GetHP(c10)>0)\r\n\t\t{\r\n\t\t\tChangeBehavior(c19, \"attacktarget\", 2);\r\n\t\t\tPerform(c19, \"say\", \"你这婆娘像兔子般到处乱窜难缠得紧！这地形狭窄施展不了手脚，留在日后再收拾你！\");\r\n\t\t\tPlayerPerform(\"say\", \"（这家伙的硬功和力气当真强得离谱，还好撤退了，日后再遇到他得万分小心。）\");\r\n\t\t\tPlayerPerform(\"pause\", 6);\r\n\t\t\ttalk11 = 5;\r\n\t\t\ttimer8 = now + 2;\r\n\t\t}\r\n\t}\r\n\tif (talk11==5)\r\n\t{\r\n\t\tif (now>timer8)\r\n\t\t{\r\n\t\t\tmusic = 2;\r\n\t\t\tRemoveNPC(c10);\r\n\t\t\ttalk11 = 6;\r\n\t\t\ttimer8 = now + 30;\r\n\t\t}\r\n\t}\r\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\r\n\ti"
+            }
+          ]
+        }
+      ],
+      "duration": 120.190454
+    },
+    {
+      "file": "music38.mp3",
+      "evidence": [
+        {
+          "script": "Level/sn15_.pst",
+          "line": 3314,
+          "musicState": 3,
+          "repeats": true,
+          "nextStates": [],
+          "dialogueAssignments": [
+            {
+              "line": 2228,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "alk9 = 1;\r\n\t\t}\r\n\t}\r\n\tif (talk11==1)\r\n\t{\r\n\t\tif (r1>=2)\r\n\t\t{\r\n\t\t\tAddNPC(\"g6-10\");\r\n\t\t\ttalk11 = 2;\r\n\t\t}\r\n\t}\r\n\tif (talk11==2)\r\n\t{\r\n\t\tif (c10>0)\r\n\t\t{\r\n\t\t\tSay(c10, \"一群废物！连这点小事都办不好！都给老子让开！\");\r\n\t\t\ttalk11 = 3;\r\n\t\t}\r\n\t}\r\n\tif (talk11==3)\r\n\t{\r\n\t\tif (GetEnemy(c10)==player)\r\n\t\t{\r\n\t\t\tSay(c10, \"还以为大伙遇到何方强敌，不过就你这像小鸡般的瘦弱婆娘！看大爷一锤将你砸成肉饼！\");\r\n\t\t\tPlayerPerform(\"say\", \"（这是敌方首领右护法！看这家伙像肉山般壮勇，现在不是跟他缠斗的时候，我得设法将他击下山崖！）\");\r\n\t\t\tPlayerPerform(\"pause\", 5);\r\n\t\t\ttalk11 = 4;\r\n\t\t\tmusic = 3;\r\n\t\t\ttimerm = now;\r\n\t\t}\r\n\t}\r\n\tif (talk11==3 || talk11==4)\r\n\t{\r\n\t\tSetTarget(2, \"waypoint\", "
+            },
+            {
+              "line": 2706,
+              "kind": "dialogue_or_cutscene_near_assignment",
+              "context": "\"pause\", 5);\r\n\t\t\tPerform(c10, \"say\", \"这里有个桶？这不就是那些明兵的火药吗？\");\r\n\t\t\tPerform(c10, \"pause\", 3);\r\n\t\t\t\r\n\t\t\tChangeBehavior(c, \"attacktarget\", 2);\r\n\t\t\tPerform(c, \"say\", \"要等他即将来到石头下方才点燃炸药！\");\r\n\t\t\tPerform(c, \"pause\", 20);\r\n\t\t\tPerform(c, \"say\", \"就是现在！快！点燃这巨石的炸药！\");\r\n\t\t\tPerform(c, \"faceto\", c10);\r\n\t\t\t\r\n\t\t\tChangeBehavior(c, \"attacktarget\", 9);\r\n\t\t\tPlayerPerform(\"say\", \"【提示：攻击火药桶点燃炸药！】\");\r\n\t\t\tPlayerPerform(\"pause\", 1);\r\n\t\t\ttrg4 = 12;\r\n\t\t\ttimer1 = now + 13;\r\n\t\t\tmusic = 3;\r\n\t\t\ttimerm = now;\r\n\t\t}\r\n\t}\r\n\tif (trg4==12)\r\n\t{\r\n\t\tSetTarget(5, \"waypoint\", 67);\r\n\t\tif (Ge"
+            }
+          ]
+        }
+      ],
+      "duration": 91.24678
+    }
+  ]
+}

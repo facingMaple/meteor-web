@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>游戏帧率验证</title>
+<style>html{overflow-y:scroll}body{margin:0;background:#101718;color:#ddd;font:14px sans-serif}canvas{width:100%;height:70vh;display:block}button,select{padding:8px}pre{white-space:pre-wrap}#controls{padding:10px;display:flex;gap:8px;flex-wrap:wrap}#result{padding:10px}#frame-meter{bottom:10px!important;left:auto!important;right:10px}#scene{position:relative;background:radial-gradient(ellipse,#29403b,#101718)}#scene-status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:#101718cc;font-size:18px}#scene-status[hidden]{display:none}h1{font-size:20px;margin:12px}#help{margin:12px;line-height:1.6}</style>
+<h1>鼠标与帧率实测</h1><p id="help">场景会自动载入。选择人物、地图后开始测试；鼠标实测开始后点击“锁定鼠标进行实测”，再持续移动鼠标。</p>
+<div id="controls"><button id="manual">真实鼠标实测（请点这里）</button><button id="lock" disabled>锁定鼠标进行实测</button><button id="run">自动对照三项测试（无需移动鼠标）</button>
+<label>战场 <select id="map"><option value="sifang">四方阵</option><option value="sn14">炎硫岛</option></select></label>
+<label>人物 <select id="appearance"><option value="original">原版孟星魂</option><option value="yaemiko">八重神子</option></select></label>
+<label><input id="adaptive" type="checkbox">启用自动渲染倍率</label></div>
+<div id="scene"><canvas id="world" tabindex="0" aria-label="性能测试画面"></canvas><div id="scene-status" role="status">正在载入实测场景，请稍候…</div></div>
+<pre id="summary" aria-label="测试结果摘要"></pre>
+<pre id="result">每项重新开局，预热3秒再采集10秒。固定高画质、原版长剑及三名对手。自动转向使用相同角度函数，不是物理鼠标延迟测量。鼠标实测另统计实际mousemove事件、锁定状态和视角变化。请保持窗口前台；长帧如实记录。</pre>
+<script type="module">import('./performance-lab.js').catch(error=>{document.querySelector('#scene-status').textContent='场景脚本加载失败，请刷新重试：'+error.message;});</script></html>

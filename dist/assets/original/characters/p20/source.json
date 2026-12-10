@@ -1,0 +1,44 @@
+{
+  "source": "七夜听雪(光影增强版)",
+  "sourceModelId": 46,
+  "webCharacterId": 20,
+  "name": "天纱侍女",
+  "nameEvidence": [
+    "Level/npc05_07.pst",
+    "Level/npc09_13.pst"
+  ],
+  "files": {
+    "skc": {
+      "source": "p46.skc",
+      "sha256": "d0deb50215c7c1af4b0d65637fea6f7e53689563135c6e46c7fa09be3117c168",
+      "bytes": 106356
+    },
+    "bnc": {
+      "source": "p46.bnc",
+      "sha256": "71754955f7d4fba1d23fc6c094453d39568a64f536c4e733a847391e3a10705e",
+      "bytes": 4901
+    },
+    "amb": {
+      "source": "p46.amb",
+      "sha256": "ce332ce174d40e1e016d7a8b4747937a2cb8f701e549fbc94d6ae0f1fb6dbf51",
+      "bytes": 749673
+    },
+    "pos": {
+      "source": "P46.POS",
+      "sha256": "527ccb73f3b2dfdfb7db67f277f0718235d3f31b1a6776c23fa77313ea3902b0",
+      "bytes": 293162
+    }
+  },
+  "textures": [
+    {
+      "source": "ptexture/nw046b01.JPG",
+      "sha256": "a8e36c2faee25ba0056dd175fe6f964c5deba34cf692edf7aabed11c3b1e325d",
+      "web": "nw046b01.jpg"
+    },
+    {
+      "source": "ptexture/nw046f01.tga",
+      "sha256": "557b401deae40fce0d548b24fe107cb4a0c771b7bd83a29c4e10462819995964",
+      "web": "nw046f01.png"
+    }
+  ]
+}

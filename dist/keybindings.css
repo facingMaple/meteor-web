@@ -1,0 +1,11 @@
+.keybinding-slots{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.keybinding-key{min-width:85px;padding:9px 12px}.keybinding-clear{background:transparent;color:inherit;border:0;text-decoration:underline;cursor:pointer;font-size:12px}.keybinding-clear:disabled{opacity:.35;cursor:default}.keybinding-row{gap:12px}.keybinding-list{max-height:52vh;overflow:auto;padding-right:8px}.keybinding-list+ [role=status]{min-height:2.5em;color:#caa976;font-size:14px}@media(max-width:540px){.keybinding-row{align-items:flex-start;flex-direction:column}.keybinding-slots{justify-content:flex-start}}
+
+.mouse-sensitivity-row{flex-wrap:wrap;gap:16px;align-items:center}
+.mouse-sensitivity-row>label{flex:1;min-width:180px}
+.mouse-sensitivity-control{display:grid;gap:8px;width:260px;max-width:100%}
+.mouse-sensitivity-slider{display:flex;gap:12px;align-items:center;min-width:0}
+.mouse-sensitivity-slider input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--copper,#caa976);cursor:pointer}
+.mouse-sensitivity-slider input:focus-visible{outline:2px solid var(--copper,#caa976);outline-offset:3px;border-radius:4px}
+.mouse-sensitivity-slider output{min-width:4.5em;text-align:right;font-variant-numeric:tabular-nums;color:var(--copper,#caa976)}
+.mouse-sensitivity-control button{justify-self:end;min-height:44px;padding:8px 14px}
+@media(max-width:600px){.mouse-sensitivity-control{width:100%}}

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c1215">
+  <meta name="description" content="刀剑相逢，江湖再启。流星蝴蝶剑 Web 实验重构，浏览器中的 3D 武侠对战。">
+  <title>流星蝴蝶剑 · 江湖再启 web版</title>
+  <link rel="icon" href="./assets/emblem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css?v=20261207-character-weapon-cleanup">
+  <link rel="stylesheet" href="./keybindings.css?v=20261210-recovery-mouse-v1">
+  <link rel="stylesheet" href="./cold-ink.css?v=20261129-lock-hint">
+  <link rel="stylesheet" href="./game-shell.css?v=20261204-featured-maps">
+  <link rel="stylesheet" href="./disclaimer.css">
+<style>
+.guestbook-message{padding:20px 0 22px;border-bottom:1px solid #d0bc9326}
+.guestbook-message>div:first-child{display:flex;align-items:center;gap:10px}
+.guestbook-message>p{margin:10px 0 12px;color:#e3ded0;font-size:14px;line-height:1.85}
+.guestbook-message .guestbook-actions{display:flex;margin:4px 0 0}
+.guestbook-actions .guestbook-like{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px;border:1px solid transparent;border-radius:18px;background:transparent;color:#a9b1a4;font:12px var(--sans);cursor:pointer;transition:color .18s,background .18s,border-color .18s}
+.guestbook-actions .guestbook-like:hover,.guestbook-actions .guestbook-like:focus-visible{color:#efd5a3;background:#d2ae6c12;border-color:#d2ae6c4d}
+.guestbook-actions .guestbook-like:focus-visible,.guestbook-comment-entry summary:focus-visible{outline:2px solid #d6bd8f;outline-offset:2px}
+.guestbook-actions .guestbook-like.is-liked{color:#e69989}
+.guestbook-like-icon{font:22px/1 system-ui,sans-serif}
+.guestbook-message .guestbook-comments{display:block;margin:0}
+.guestbook-comment,.guestbook-reply{display:block;margin:10px 0 0;padding:11px 14px;border:0;border-left:2px solid #b9a17466;background:#ffffff08}
+.guestbook-comment strong,.guestbook-reply strong{font-size:12px;color:#d6bd8f}
+.guestbook-reply-meta{display:flex;align-items:baseline;gap:10px}.guestbook-reply-meta time{font-size:10px;color:#929d94}.guestbook-comment p,.guestbook-reply p{margin:4px 0 0}
+.guestbook-message > .guestbook-reply,.guestbook-comment > .guestbook-reply{display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0}
+.guestbook-reply > strong{align-self:flex-start}
+.guestbook-reply > p{white-space:pre-wrap;overflow-wrap:anywhere}
+.guestbook-reply > .guestbook-reply-time{align-self:flex-end;margin-top:8px;font-size:10px;line-height:1.4;color:#929d94}
+.guestbook-comment .guestbook-reply{margin-top:8px;background:#ffffff08}
+.guestbook-comment-entry{margin-top:10px}
+.guestbook-comment-entry summary{display:inline-flex;align-items:center;gap:7px;color:#b9ad93;font-size:12px;cursor:pointer;list-style:none}
+.guestbook-comment-entry summary::-webkit-details-marker{display:none}
+.guestbook-comment-entry summary:hover{color:#ebd2a1}
+.guestbook-comment-entry[open] summary span{transform:rotate(45deg)}
+.guestbook-comment-form{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:12px}
+.guestbook-comment-form label{display:block;flex:1;min-width:min(240px,100%)}
+.guestbook-comment-form textarea{display:block;width:100%;min-height:68px;padding:10px 12px;resize:vertical;color:#eee1c8;background:#0d1518;border:1px solid #a78b594d;font:13px/1.6 var(--sans)}
+.guestbook-comment-form textarea:focus{outline:1px solid #c9ab76;border-color:#c9ab76}
+.guestbook-comment-form button{min-height:38px;padding:8px 15px;color:#e7d3ad;border:1px solid #a78b5973;background:#a78b5912;font:12px var(--sans);cursor:pointer}
+.guestbook-comment-form button:hover{background:#a78b5926}
+.guestbook-comment-form [role=status]{flex-basis:100%;font-size:12px;color:#d6bd8f}
+.guestbook-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+</style>
+</head>
+<body>
+  <svg class="svg-defs" aria-hidden="true"><defs>
+    <symbol id="i-sword" viewBox="0 0 24 24"><path d="M5 19 19 5l1-4-4 1L3 15m0-3 9 9m-7-2-3 3m10-10 3 3"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5V4Zm4 4c3 2 3 6 0 8m3-11c5 4 5 10 0 14"/></symbol>
+    <symbol id="i-muted" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5V4Zm5 5 6 6m0-6-6 6"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm-3-5h6l.5 3 2 1 3-.5 2 5-2.5 2v2l1.5 2.5-4 3.5-2.5-1.5h-3L9 22l-4-3 1-3-1-2L2 12l2-5 3 .5 2-1L9 3Z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5v16M3 3c4-1 7 0 9 2 2-2 5-3 9-2v16c-4-1-7 0-9 2-2-2-5-3-9-2V3Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 4v16m8-16v16"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  </defs></svg>
+  <canvas id="world" aria-label="三维武侠竞技场"></canvas>
+  <div class="atmosphere" aria-hidden="true"></div>
+  <div id="load-screen" class="hidden">
+    <div class="load-emblem" aria-hidden="true">流</div>
+    <span id="load-title">正在准备战场</span>
+    <div id="load-details" class="load-details">
+      <progress id="load-progress" max="8" value="0" aria-label="战场加载进度"></progress>
+      <small id="load-step" aria-hidden="true">第 1 / 8 步 (加载已耗时 0 秒)</small>
+      <small>受服务器带宽(3M带宽，约360kb/s)影响，首次入场加载的资源约20M，大约需 50 秒，请耐心等待。</small>
+    </div>
+    <small id="load-status" role="status">正在读取所选资源…</small>
+  </div>
+
+  <div id="lobby" class="screen">
+    <header class="topbar">
+      <a class="brand" href="#" data-route="home" aria-label="流星蝴蝶剑首页"><span class="brand-emblem">星</span><span>流星蝴蝶剑<small>刀光起处 · 故人重逢</small></span></a>
+      <div class="header-actions"><span class="web-badge">冷墨江湖 · WEB</span><a class="icon-button github-link" href="https://github.com/facingMaple/meteor-web" target="_blank" rel="noopener noreferrer" aria-label="GitHub 开源项目"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.11.82-.26.82-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.084 1.84 1.237 1.84 1.237 1.07 1.835 2.807 1.304 3.492.997.108-.775.42-1.305.763-1.605-2.665-.304-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.135-.303-.536-1.527.117-3.176 0 0 1.008-.322 3.3 1.23a11.49 11.49 0 0 1 6.006 0c2.29-1.552 3.297-1.23 3.297-1.23.655 1.65.253 2.873.118 3.176.77.84 1.233 1.91 1.233 3.22 0 4.61-2.807 5.624-5.48 5.922.43.37.815 1.102.815 2.222v3.293c0 .32.216.694.825.576C20.565 21.796 24 17.3 24 12 24 5.37 18.63 0 12 0Z"/></svg></a><button class="icon-button sound-toggle" aria-label="开启音效"><svg><use href="#i-muted"/></svg></button><button class="icon-button guestbook-link" data-open="guestbook" aria-label="留言">留言</button><button class="icon-button" data-open="settings" aria-label="游戏设置"><svg><use href="#i-settings"/></svg></button></div>
+    </header>
+    <nav class="side-nav" aria-label="主导航"><button aria-label="江湖" data-route="home" aria-current="page">江湖</button><button aria-label="联机" data-open="network">联机</button><button aria-label="单机" data-open="mission">单机</button><button aria-label="演武" data-route="prep">演武</button><button aria-label="武学" data-open="guide">武学</button><button aria-label="典藏" data-open="resources" class="side-secondary">典藏</button></nav>
+    <main class="lobby-main">
+      <section id="home-page" class="lobby-page" aria-labelledby="home-title">
+        <aside class="disclaimer-notice" aria-label="重要项目说明">
+          <span class="disclaimer-notice-mark" aria-hidden="true">!</span>
+          <p><strong>个人非商业学习项目 · 非官方</strong><span>本站用于 AI Coding、Web 开发与部署学习，与《流星蝴蝶剑.net》权利方无隶属关系。</span></p>
+          <a href="./disclaimer.html">查看免责声明 <span aria-hidden="true">↗</span></a>
+        </aside>
+        <div class="home-hero"><div><div class="eyebrow">流星 · 蝴蝶 · 剑</div><h1 id="home-title">剑未入鞘<br>江湖未远</h1><p>执剑入场。</p><span class="ink-tag">浏览器武侠对战</span></div><div class="ink-landscape" aria-label="所选地图场景画卷"><div class="landscape-top"><span>江湖图鉴</span><span id="menu-map-state" role="status">当前战场</span></div><span class="landscape-inscription" aria-hidden="true">江湖</span><div class="landscape-caption"><span class="landscape-seal" aria-hidden="true">江湖</span><div><strong id="menu-map-name">四方阵-八卦</strong><small id="menu-map-poem">一阴一阳，阵在其中。</small></div><span class="landscape-coordinate" aria-hidden="true">山 / 水 / 剑</span></div><div class="scenery-controls" aria-label="首页背景轮换"><button data-scenery-action="previous" aria-label="上一张背景">‹</button><div class="scenery-dots"><button class="scenery-dot" data-scenery="sn06bg" aria-label="展示四方阵-八卦背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn06bg.webp" alt="" loading="lazy"><span>四方阵-八卦</span></button><button class="scenery-dot" data-scenery="qiyun" aria-label="展示栖云古庭背景" aria-pressed="false"><img src="./assets/menu/thumbs/qiyun.webp" alt="" loading="lazy"><span>栖云古庭</span></button><button class="scenery-dot" data-scenery="suchou-sn04" aria-label="展示大漠寻宝背景" aria-pressed="false"><img src="./assets/menu/thumbs/suchou-sn04.webp" alt="" loading="lazy"><span>大漠寻宝</span></button><button class="scenery-dot" data-scenery="suchou-sn15" aria-label="展示失落山谷背景" aria-pressed="false"><img src="./assets/menu/thumbs/suchou-sn15.webp" alt="" loading="lazy"><span>失落山谷</span></button><button class="scenery-dot" data-scenery="sn06" aria-label="展示四方阵背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn06.webp" alt="" loading="lazy"><span>四方阵</span></button><button class="scenery-dot" data-scenery="sn01" aria-label="展示钟乳洞背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn01.webp" alt="" loading="lazy"><span>钟乳洞</span></button><button class="scenery-dot" data-scenery="sn10" aria-label="展示炼铁狱背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn10.webp" alt="" loading="lazy"><span>炼铁狱</span></button><button class="scenery-dot" data-scenery="sn14" aria-label="展示炎硫岛背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn14.webp" alt="" loading="lazy"><span>炎硫岛</span></button></div><button data-scenery-action="next" aria-label="下一张背景">›</button><button data-scenery-action="pause" aria-label="暂停背景轮换" aria-pressed="false">Ⅱ</button></div></div></div>
+        <div class="mode-grid"><button class="mode-card mode-primary" data-open="network"><span class="mode-emblem" aria-hidden="true"><svg><use href="#i-sword"/></svg></span><small>壹 / 与人交锋</small><strong>联机对战</strong><span>盟主 / 死斗 · 2–16 人</span><b>↗</b></button><button class="mode-card" data-open="mission"><span class="mode-emblem" aria-hidden="true"><svg><use href="#i-book"/></svg></span><small>贰 / 重走旧路</small><strong>单机任务</strong><span>重走江湖</span><b>→</b></button><button class="mode-card" data-route="prep"><span class="mode-emblem" aria-hidden="true"><svg><use href="#i-sword"/></svg></span><small>叁 / 磨砺招式</small><strong>自由演武</strong><span>自由练招</span><b>→</b></button></div>
+        <div class="home-bottom"><span id="home-loadout">琉汐-一 · 原版长剑</span><button class="secondary-button prep-entry-button" data-route="prep"><span class="prep-entry-mark" aria-hidden="true"><svg><use href="#i-sword"/></svg></span><span class="prep-entry-copy"><strong>战前整装</strong><small>切换人物 · 兵器与外观</small></span><span class="prep-entry-arrow" aria-hidden="true">→</span></button><button class="guide-button" data-open="guide">操作指南</button><button id="active-room" class="secondary-button" data-open="network" hidden>返回我的房间</button></div>
+
+      </section>
+      <section id="prep-page" class="lobby-page" hidden aria-labelledby="prep-title"><div class="page-heading"><div><div class="eyebrow">江湖 / 自由演武</div><h2 id="prep-title">战前整装</h2></div><span><button class="game-back" data-route="home">← 返回大厅</button></span></div>
+      <div class="prep-character"><button class="hero-character" data-open="characters" aria-label="选择人物"><span class="hero-portrait"><img id="character-preview" alt="" hidden><span class="hero-character-seal" id="hero-character-seal" aria-hidden="true">汐</span></span><span class="hero-character-copy"><small>本局人物</small><strong id="hero-character-name">琉汐-一</strong><span class="character-change-action">更换人物 / 外观 <b aria-hidden="true">→</b></span></span></button><a href="./character-compare.html">人物工坊 ↗</a></div>
+      <div class="scene-caption"><div><small id="scene-english">ORIGINAL MAP · TAICHI STONE RING</small><strong id="scene-name">四方阵-八卦</strong><span id="scene-poem">一阴一阳，阵在其中。</span><small id="scene-load-status" role="status"></small></div><button class="secondary-button map-change-button" data-open="maps"><span>更换战场</span><span aria-hidden="true">→</span></button></div>
+      <div class="preparation-layout">
+      <section class="arena-selector" aria-label="选择战场">
+        <div class="section-heading"><div><span class="section-index">壹</span><h2>选一处江湖</h2><span class="section-en">CHOOSE YOUR BATTLEGROUND</span></div><span class="selection-hint">全部战场 · 滚动查看</span></div>
+        <div class="arena-grid" role="region" aria-label="全部战场，滚动查看更多" tabindex="0">
+          <!-- 置顶战场：默认战场（太极盘变体）+ 栖云古庭 + 两张宿仇图；其余原版图由 app.js 的 renderArenaMaps 追加 -->
+          <button class="arena-card selected" data-map="sn06bg" aria-pressed="true"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn06bg.webp)"></div><span class="arena-number">太极</span><span class="arena-label"><strong>四方阵-八卦</strong><small>原版场景 · 太极石阵</small></span><span class="arena-tag">默认</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card arena-qiyun" data-map="qiyun" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/enhanced/maps/qiyun/preview.webp)"></div><span class="arena-number">新</span><span class="arena-label"><strong>栖云古庭</strong><small>山间遗迹 · 古树听瀑</small></span><span class="arena-tag">全新</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card" data-map="suchou-sn04" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/suchou-sn04.webp)"></div><span class="arena-number">大漠</span><span class="arena-label"><strong>大漠寻宝</strong><small>宿仇4 · 原包场景与配乐</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card" data-map="suchou-sn15" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/suchou-sn15.webp)"></div><span class="arena-number">山谷</span><span class="arena-label"><strong>失落山谷</strong><small>宿仇4 · 原包场景与配乐</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card" data-map="sifang" aria-pressed="false"><div class="arena-art art-sifang" data-native="true" style="background-image:url(./assets/menu/maps/sn06.webp)"><span class="art-moon"></span><span class="art-hills"></span><span class="art-pavilion"></span></div><span class="arena-number">01</span><span class="arena-label"><strong>四方阵</strong><small>原版竞技场 · 四方交锋</small></span><span class="arena-tag">经典</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card" data-map="cave" aria-pressed="false"><div class="arena-art art-butterfly" data-native="true" style="background-image:url(./assets/menu/maps/sn01.webp)"><span class="art-moon"></span><span class="art-hills"></span><span class="art-bamboo"></span></div><span class="arena-number">02</span><span class="arena-label"><strong>钟乳洞</strong><small>原版第一关 · 洞窟交锋</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card" data-map="forge" aria-pressed="false"><div class="arena-art art-forge" data-native="true" style="background-image:url(./assets/menu/maps/sn10.webp)"><span class="art-moon"></span><span class="art-hills"></span><span class="art-gate"></span></div><span class="arena-number">03</span><span class="arena-label"><strong>炼铁狱</strong><small>原版第十图 · 熔炉试炼</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+        </div>
+      </section>
+      <section class="sword-wardrobe" aria-labelledby="sword-wardrobe-title">
+        <div class="sword-wardrobe-heading"><div><span class="sword-wardrobe-kicker">WEAPON APPEARANCE</span><h2 id="sword-wardrobe-title">兵器与外观</h2><p><button class="guide-button" data-open="weapons">查看兵器谱 →</button></p></div><span class="sword-wardrobe-current" id="sword-wardrobe-current" aria-live="polite"></span></div>
+        <div class="weapon-selector" role="group" aria-label="选择随身兵器"><div class="loadout"><span class="quiet-label">随身兵器</span><button data-weapon="sword" class="weapon-chip selected" aria-pressed="true">剑 <span>均衡</span></button><button data-weapon="blade" class="weapon-chip" aria-pressed="false">刀 <span>破势</span></button><button data-weapon="spear" class="weapon-chip" aria-pressed="false">枪 <span>远攻</span></button><button data-weapon="dagger" class="weapon-chip" aria-pressed="false">匕首 <span>疾攻</span></button><button data-weapon="dart" class="weapon-chip" aria-pressed="false">镖 <span>远射</span></button><button data-weapon="dual" class="weapon-chip" aria-pressed="false">双刺 <span>连击</span></button><button data-weapon="dual-sword" class="weapon-chip" aria-pressed="false">双剑 <span>连舞</span></button><button data-weapon="taidao" class="weapon-chip" aria-pressed="false">太刀 <span>刀斩</span></button><button data-weapon="snow-cloud" class="weapon-chip" aria-pressed="false">雪云刀 <span>锦衣</span></button><button data-weapon="feng-an" class="weapon-chip" aria-pressed="false">凤黯流 <span>拳刃</span></button><button data-weapon="hammer" class="weapon-chip" aria-pressed="false">重锤 <span>重击</span></button><button data-weapon="musket" class="weapon-chip" aria-pressed="false">火铳 <span>射击</span></button><button data-weapon="wheel" class="weapon-chip" aria-pressed="false">飞轮 <span>回旋</span></button><button data-weapon="qiankun" class="weapon-chip" aria-pressed="false">乾坤刀 <span>三式</span></button><button data-weapon="knuckle" class="weapon-chip" aria-pressed="false">指虎 <span>短打</span></button><button data-weapon="ninja" class="weapon-chip" aria-pressed="false">忍刀 <span>刃脚</span></button></div></div>
+        <div class="weapon-preview loadout-preview">
+          <button class="loadout-preview-button" type="button" data-model-view aria-haspopup="dialog">
+            <svg aria-hidden="true"><use href="#i-full"/></svg>
+            <span><strong>3D 查看当前人物和武器</strong><small>拖拽旋转 · 缩放细看</small></span>
+            <span class="loadout-preview-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div id="weapon-appearance-section">
+          <div class="wardrobe-divider"><span id="weapon-appearance-heading">长剑外观</span></div>
+          <div class="sword-wardrobe-options" id="weapon-appearance-options" role="group" aria-labelledby="weapon-appearance-heading" data-appearance-weapon="sword">
+            <button class="sword-style-card selected" type="button" data-weapon-appearance="original" aria-pressed="true"><span class="sword-style-icon" aria-hidden="true">剑</span><span class="sword-style-copy"><strong>原版长剑</strong><small>原版模型与贴图</small></span><span class="sword-style-status">选择</span></button>
+            <button class="sword-style-card weapon-skin-festive" type="button" data-weapon-appearance="fairy-wand" aria-pressed="false"><span class="sword-style-icon" aria-hidden="true">星</span><span class="sword-style-copy"><strong>仙女棒</strong><small>原版圣诞外观 · 璀璨长剑</small></span><span class="sword-style-status">选择</span></button>
+          </div>
+        </div>
+        <div class="practice-options">
+        <div class="training-enemy-setting">
+          <div class="training-enemy-label"><label for="training-enemy-count">演武敌人数</label><output id="training-enemy-value" for="training-enemy-count" aria-hidden="true">2 名</output></div>
+          <input type="range" id="training-enemy-count" min="1" max="6" step="1" value="2">
+          <details id="training-opponents">
+            <summary><span>指定对手</span> <span id="training-opponent-summary" aria-live="polite">全部随机</span></summary>
+            <p id="training-opponent-help">未指定的名额会随机补齐。轻量演武只使用原版人物。</p>
+            <fieldset aria-describedby="training-opponent-help">
+              <legend>精选外观</legend>
+              <div class="training-opponent-grid" id="training-featured-opponents"></div>
+            </fieldset>
+            <fieldset aria-describedby="training-opponent-help">
+              <legend>原版人物</legend>
+              <div class="training-opponent-grid" id="training-original-opponents"></div>
+            </fieldset>
+          </details>
+        </div>
+        <div class="training-music-setting">
+          <label for="training-music">演武背景音乐</label>
+          <select id="training-music" class="setting-select" aria-describedby="training-music-help" disabled>
+            <option value="">跟随战场（默认）</option>
+          </select>
+          <small id="training-music-help">开启声音后可以试听，选曲用于自由演武。</small>
+        </div>
+        <label class="rage-debug-toggle" for="infinite-rage">
+          <span class="rage-debug-copy"><strong id="infinite-rage-title">无限怒气 <small>技能调试</small></strong><span id="infinite-rage-description">开启后入场怒气全满，施招不消耗怒气。</span></span>
+          <span class="rage-debug-control"><input type="checkbox" role="switch" id="infinite-rage" aria-labelledby="infinite-rage-title" aria-describedby="infinite-rage-description"><span id="infinite-rage-status" aria-hidden="true">已关闭</span></span>
+        </label>
+        </div><p class="sword-wardrobe-note">单机任务的起始兵器由关卡决定。</p>
+        <div class="loadout-settings"><span hidden><span id="character-label">孟星魂</span><button id="appearance-toggle"><span id="appearance-label">原版</span></button></span><button class="difficulty-control" id="difficulty-toggle">对手难度 <strong id="difficulty-label">江湖高手</strong><svg><use href="#i-chevron"/></svg></button></div>
+
+      </section>
+
+      </div>
+      <div class="prep-dock"><span id="prep-summary">琉汐-一 / 长剑 / 四方阵-八卦</span><button id="start-low-bandwidth" type="button" class="secondary-button" title="使用原版人物外观，减少首次下载">轻量演武</button><button id="start-game" class="primary-button"><span>进入演武<small>原版场景 · 招式演武</small></span><svg><use href="#i-arrow"/></svg></button></div>
+      </section>
+      <section id="page-content" class="lobby-page" hidden tabindex="-1" aria-label="游戏功能页面"></section>
+    </main>
+    <footer class="lobby-footer"><a class="comparison-link" href="./character-compare.html">人物工坊 · 高清与模组外观 ↗</a><a class="disclaimer-footer-link" href="./disclaimer.html">免责声明</a><span><i></i> 原版资源移植 · v0.7.6</span><p>江湖不老，故人重逢。</p><button data-open="resources">本地原版素材 · 资源鸣谢 <span>↗</span></button></footer>
+  </div>
+
+  <div id="game-hud" class="screen hidden">
+    <div class="hud-top">
+      <div class="player-stats">
+        <div class="player-heading"><span class="player-seal" aria-hidden="true">胡</span><strong id="player-name">YS-胡桃</strong></div>
+        <p id="hud-weapon">长剑 · 剑气纵横</p>
+        <div class="stat-line"><span>气血</span><div class="bar health"><i id="hp-bar"></i></div><b id="hp-label">1000 / 1000</b></div>
+        <div class="stat-line"><span>怒气</span><div class="bar rage"><i id="rage-bar"></i></div><b id="rage-mode-label" hidden>无限</b></div>
+        <div id="mission-goal" class="hidden" aria-live="polite"></div>
+        <div id="player-status" class="hidden" aria-live="polite"></div>
+        <section id="enemy-status" class="hidden" aria-label="敌人状态">
+          <span id="enemy-name"></span>
+          <small id="enemy-hp"></small>
+          <div class="bar enemy"><i id="enemy-bar"></i></div>
+        </section>
+      </div>
+      <div class="match-status"><span id="hud-map"></span><strong id="timer">00:00</strong><div><span><span id="battle-counter-label">命中</span> <b id="kills">0</b></span><span>倒下 <b id="deaths">0</b></span></div><em id="lock-hint" class="lock-hint" aria-live="polite"></em></div>
+      <div class="hud-actions"><button class="icon-button sound-toggle" aria-label="开启音效"><svg><use href="#i-muted"/></svg></button><button class="icon-button" id="pause-button" aria-label="暂停游戏"><svg><use href="#i-pause"/></svg></button><button class="icon-button" id="fullscreen" aria-label="全屏游戏"><svg><use href="#i-full"/></svg></button><canvas id="minimap" width="150" height="150" aria-label="战场小地图"></canvas></div>
+    </div>
+    <div id="musket-reticle" class="hidden" aria-label="火铳瞄准准星"><span></span><small>移动鼠标瞄准 · 攻击射击 · 防御或跳跃收枪</small></div>
+    <button id="pickup-hint" class="hidden" data-action="pickup" aria-label="拾取附近道具">拾取道具</button><div id="game-announcement" aria-live="polite"></div><div id="hit-feedback"></div><div id="combo-feedback"></div>
+    <div class="hud-bottom"><span class="hud-shortcut">Esc 暂停 / 操作说明</span><span class="battle-hint"><i class="status-dot"></i> <span id="battle-hint-text">原版招式演武 · 鼠标左键出招</span></span><div class="key-guide" hidden><span><kbd>W A S D</kbd> 移动</span><span><kbd>鼠标左键</kbd> 出招</span><span><kbd>Space</kbd> 防御</span><span><kbd>鼠标右键</kbd> 跃起</span><span><kbd>Q</kbd> 锁定</span><span><kbd>E</kbd> 换兵器</span><span>靠近自动拾取</span><span><kbd>Esc</kbd> 暂停</span></div></div>
+    <div class="touch-controls"><div class="touch-dpad"><button data-action="forward" aria-label="前进">↑</button><button data-action="left" aria-label="左移">←</button><button data-action="back" aria-label="后退">↓</button><button data-action="right" aria-label="右移">→</button></div><div class="touch-attacks"><button data-action="jump">跃</button><button data-action="crouch">蹲</button><button data-action="guard">守</button><button data-action="attack" class="touch-main">攻</button><button data-action="switch">换</button><button data-action="drop" aria-label="丢弃副兵器">丢</button><button data-action="lock">锁</button><button data-action="burst" aria-label="爆气解围">爆</button></div></div>
+  </div>
+
+  <dialog id="modal"><button id="close-modal" class="icon-button modal-close" aria-label="关闭"><svg><use href="#i-close"/></svg></button><div id="modal-content"></div></dialog>
+  <div id="mission-dialogue" class="hidden" aria-live="polite"><strong id="dialogue-speaker"></strong><p id="dialogue-text"></p></div><div id="toast" role="status"></div>
+  <noscript><div class="fatal-error">请开启 JavaScript 后进入江湖。</div></noscript>
+  <script>
+    if(location.protocol==='file:'){
+      document.getElementById('load-screen').classList.remove('hidden');
+      document.getElementById('load-details').hidden=true;
+      document.getElementById('load-status').textContent='请先运行项目中的「启动游戏.command」，然后通过 HTTP 地址进入。';
+      const link=document.createElement('a');link.href='http://localhost:4173/';link.textContent='打开本地游戏 →';link.style.cssText='margin-top:22px;color:#d3b77f;border-bottom:1px solid;padding:8px';document.getElementById('load-screen').append(link);
+    }
+  </script>
+  <script>
+    if((location.hostname==='linfengya.cn'||location.hostname==='www.linfengya.cn')&&location.pathname.startsWith('/lx'))fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:location.pathname}),keepalive:true}).catch(()=>{});
+  </script>
+  <script src="./analytics.js?v=sealed-v1"></script>
+  <script type="importmap">
+    {"imports":{
+      "./zhaoxuan-temple.js":"./zhaoxuan-temple.js?v=20261206-temple-combat2",
+      "./engine.js":"./engine.js?v=20261210-recovery-mouse-v1",
+      "./spear-pillar-smash.js":"./spear-pillar-smash.js?v=20261206-pillar-563-f36",
+      "./native-move-catalog.js":"./native-move-catalog.js?v=20261206-pillar-563-f36",
+      "./native-move-guide.js":"./native-move-guide.js?v=20261203-pillar-1",
+      "./mouse-settings.js":"./mouse-settings.js?v=20261210-recovery-mouse-v1",
+      "./mouse-look.js":"./mouse-look.js?v=20261210-recovery-mouse-v1",
+      "./player-control.js":"./player-control.js?v=20261203-camera-guard-v1",
+      "./native-camera.js":"./native-camera.js?v=20261203-camera-guard-v1",
+      "./native-audio.js":"./native-audio.js?v=20261201-native-audio-loops",
+      "./native-missions.js":"./native-missions.js?v=20261129-complete-campaign",
+      "./native-mission-host.js":"./native-mission-host.js?v=20261129-complete-campaign",
+      "./native-mission-treasure.js":"./native-mission-treasure.js?v=20261129-complete-campaign",
+      "./native-scene-models.js":"./native-scene-models.js?v=20261204-suchou-maps",
+      "./original-manifest.js":"./original-manifest.js?v=20261204-suchou-maps",
+      "./battle-music.js":"./battle-music.js?v=20261206-zhaoxuan",
+      "./training-settings.js":"./training-settings.js?v=20261204-featured-maps",
+      "./network-lobby.js":"./network-lobby.js?v=20261125-network-prediction",
+      "./network-game.js":"./network-game.js?v=20261201-native-audio-loops",
+      "./network-client.js":"./network-client.js?v=20261126-melee-history",
+      "./network-frame-buffer.js":"./network-frame-buffer.js?v=20261125-network-prediction",
+      "./character-appearances.js":"./character-appearances.js?v=20261209-liuchao-four-blend",
+      "./character-catalog.js":"./character-catalog.js?v=20261209-liuchao-four-blend",
+      "./native-character.js":"./native-character.js?v=20261209-vertex-tint-channel",
+      "./native-items.js":"./native-items.js?v=20261120-crystals",
+      "./native-combat.js":"./native-combat.js?v=dagger-luocha-ease-20261203",
+      "./native-effect-transforms.js":"./native-effect-transforms.js?v=20261203-butterfly-dual-sword",
+      "./native-effect-contacts.js":"./native-effect-contacts.js?v=20261206-sword-qi-priority",
+      "./native-blood-feedback.js":"./native-blood-feedback.js?v=20261119-subtle",
+      "./native-rage-vfx.js":"./native-rage-vfx.js?v=20261206-spear-tiparc",
+      "./native-weapon-trails.js":"./native-weapon-trails.js?v=20261206-pillar-563-f36",
+      "./native-qiankun-grip.js":"./native-qiankun-grip.js?v=skill-socket-fix-20261203",
+      "./weapon-skill-accents.js":"./weapon-skill-accents.js?v=20261206-spear-tiparc",
+      "./menu-scenery.js":"./menu-scenery.js?v=20261206-zhaoxuan",
+      "./qiyun-courtyard.js":"./qiyun-courtyard.js?v=20261129-wider-court",
+      "./rage-burst.js":"./rage-burst.js?v=20261120-native-burst",
+      "./keybindings.js":"./keybindings.js?v=20261120-burst",
+      "./native-weapon-appearances.js":"./native-weapon-appearances.js?v=20261207-character-weapon-cleanup",
+      "./weapon-collection-catalog.js":"./weapon-collection-catalog.js?v=20261119-weapon-names",
+      "./weapon-collection-assets.js":"./weapon-collection-assets.js?v=20261203-butterfly-dual-sword",
+      "./butterfly-vfx.js":"./butterfly-vfx.js?v=20261203-twin-unbind",
+      "./butterfly-light.js":"./butterfly-light.js?v=20261130-butterfly-flight",
+      "./butterfly-flight.js":"./butterfly-flight.js?v=20261130-butterfly-giant-blade",
+      "./gmc-loader.js":"./gmc-loader.js?v=20261204-suchou-maps",
+      "./model-viewer.js":"./model-viewer.js?v=20261119-weapon-collection",
+      "./network-projectiles.js":"./network-projectiles.js?v=20261125-network-prediction"
+    }}
+  </script>
+  <script type="module" src="./app.js?v=guestbook-reply-layout-20261210"></script>
+</body>
+</html>

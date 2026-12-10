@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "hutao",
+  "label": "YS-胡桃 · 完整模型适配",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "originalGenshinSkeleton": false,
+    "sourcePmxSkeleton": true
+  },
+  "stats": {
+    "sourceVertices": 20521,
+    "sourceTriangles": 27026,
+    "vertices": 20521,
+    "triangles": 23686,
+    "sourceBones": 248,
+    "bones": 30,
+    "dummies": 6,
+    "textures": 5,
+    "textureResolution": [
+      2048,
+      2048
+    ],
+    "omittedTriangles": 3340,
+    "secondaryBones": 58
+  },
+  "retarget": {
+    "method": "Japanese PMX bone semantics and source joint positions map limbs to p0 BNC; continuous native-height torso weights avoid short PMX joint spacing shear. Original AMB drives 30 bones.",
+    "provisional": true,
+    "sourceSkeletonMissing": false,
+    "hairPhysics": true,
+    "clothPhysics": false,
+    "fingerArticulation": "PMX fingers follow native hands; no full MMD finger/morph/IK simulation",
+    "hairBinding": "independent recovered hair chains with restrained inertia, strong damping and body colliders",
+    "hairPhysicsProfile": "web-spring-bone-v2-restrained",
+    "originalMmdPhysics": false
+  },
+  "provenance": {
+    "source": "User-provided complete 胡桃喵1.0.pmx; source files read-only; no third-party plugin executed.",
+    "modelProvidedBy": "miHoYo",
+    "modelAdaptedBy": "观海 (PMX embedded readme); 摸鱼大水怪 (user folder attribution)",
+    "face": "Complete authored PMX face, mouth, teeth, lashes, eyebrows and eyes retained; no face parts extracted into another model.",
+    "textures": "Five original 2048x2048 PNG color maps, original PMX UVs retained; incompatible earlier 4K GIMI maps are not mixed.",
+    "license": "Embedded model instructions: noncommercial, no redistribution or extraction of parts for other models. Conversion retained locally.",
+    "limits": [
+      "First-pass native p0 animation retarget",
+      "No MMD facial morph or finger simulation",
+      "MMD additive sphere-map pass represented by normal Web material specular, not a duplicate mesh",
+      "Web hair springs and approximate body colliders; original MMD rigid-body solver, cloth physics and hair self-collision are not reproduced."
+    ],
+    "hairPhysics": "Recovered source PMX bone positions/hierarchy; smooth proximity weights reconstructed from existing native mesh. Web spring parameters, not source MMD rigid bodies."
+  },
+  "omittedRenderPasses": [
+    {
+      "material": "发sp+",
+      "triangles": 3340,
+      "reason": "MMD additive sphere/specular overlay duplicates hair triangles; Web PBR uses one surface."
+    }
+  ],
+  "sourceFiles": [
+    {
+      "file": "胡桃喵1.0.pmx",
+      "bytes": 2338461,
+      "sha256": "4e77b1aa5ded16c1256b3b02e910e253b1a5398ee2321aca800991f63bfffa03"
+    },
+    {
+      "file": "tex/面.webp",
+      "sha256": "b7ba7f2b1f78698934b60c54ef1e3232942d4cb9aa82456175e24e467d6aedc1",
+      "size": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "file": "tex/发.webp",
+      "sha256": "71adc4deabb72e935d02cfddb1f1f5f256da55b0af3a853d1b61ba32bcdf02da",
+      "size": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "file": "tex/发_2.png",
+      "sha256": "8c233339132ea8042367cbba9a18fcfb948325ea31b89da87ec2bf966afa1a3b",
+      "size": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "file": "tex/服.webp",
+      "sha256": "ce415c0234f25a489233f6cc0c9ed2009985f5a36f8ad12384f3a6ac0b00de14",
+      "size": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "file": "tex/猫耳_8.png",
+      "sha256": "15ba072ed7de687354379bf61cd1e7c3b7357169fdff0bd59959021196b90f1a",
+      "size": [
+        2048,
+        2048
+      ]
+    }
+  ]
+}

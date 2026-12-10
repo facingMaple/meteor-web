@@ -1,0 +1,19 @@
+SceneObjects 2 DummeyObjects 0
+Object Object01
+{
+	Position: -34.954212 2.262564 59.553581
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}
+Object Object002
+{
+	Position: 34.954212 2.308769 59.553581
+	Quaternion: -1.000000 0.000000 0.000000 0.000000
+	TextureAnimation: 0 0.000000 0.000000
+	Custom:
+	{
+	}
+}

@@ -97,6 +97,30 @@ const butterflyLightning = {
     radius: 2.4,
     size: 2,
     trail: .5
+  },
+  // 乾坤刀是刀＋鞘两件。刀身沿用细长刃的参数：缠绳握把 -6.7..0.55、
+  // 蝶翼护手 0.55..2.3、刃身到刃尖 22.25，所以刃光从护手上方起算。
+  'collection-butterfly-qiankun-r': {
+    base: 2.3,
+    grip: [-6.6, .55, .22],
+    wings: [.5, .9, 2.1, 2.45],
+    spread: 1.15,
+    radius: 1.1,
+    size: 1.05,
+    trail: .5
+  },
+  // 刀鞘没有刃面：和蝴蝶棍同一套做法，base 压到鞘底让刃光段铺满全长
+  // （-18.185..3.129），翼膜呼吸光推到模型之外，杆身再叠一道螺旋电流。
+  'collection-butterfly-qiankun-l': {
+    base: -17.6,
+    tip: 3.1,
+    grip: [-1.5, 1.5, .3],
+    wings: [40, 40.6, 42, 43],
+    shaft: [-18, 2.8, .72, .5],
+    spread: 1,
+    radius: 1.05,
+    size: 1.15,
+    trail: .45
   }
 };
 

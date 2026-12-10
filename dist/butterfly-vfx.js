@@ -13,6 +13,8 @@ const FBX_HOT = new THREE.Color(0xd0e7ff);
 const FBX_BUTTERFLY_SCALE = .75;
 const FBX_GRIP = [-.68, 1.08, .22]; // Wrapped grip bounds and radius in local space.
 const NO_SHAFT = [0, 0, 0, 0]; // Bounds, radius and outward spread, in weapon-local units.
+// 收刀入鞘的权重超过这个值，刀身就算整根进了鞘里（native-qiankun-grip 的 0..1）。
+const SEATED_WEIGHT = .82;
 
 const lightningFunctions = `
   float butterflyHash(float seed) {
@@ -301,18 +303,21 @@ export class ButterflySwordVfx {
 
   // 双手兵器每只手各挂一片独立的刃，所以这里按数组接收：
   // 第一把由本实例驱动，第二把交给孪生实例，两边各跑一套电弧、蝶群与剑光。
+  // 乾坤刀的刀与鞘是两个不同模型：`config` 可以按模型逐个给（数组），
+  // 刀身是刃光、刀鞘是整根螺旋，套同一份参数会把握把/鞘口算错。
   bind(swords, config = {}) {
     const list = (Array.isArray(swords) ? swords : [swords]).filter(Boolean);
+    const configs = Array.isArray(config) ? config : null;
     // 双手时两只手各放三只，总数与单刃五只的观感接近，蝶群也不会挤在短刃上。
     this.density = list.length > 1 ? .62 : 1;
-    this._bindSword(list[0] || null, config);
+    this._bindSword(list[0] || null, (configs ? configs[0] : config) || {});
     // 只有当前装备真的是双手兵器时，副手那套才允许亮起来。
     this.twinActive = list.length > 1;
     if (this.twinActive) {
       this.twin ||= new ButterflySwordVfx(this.scene, { quality: this.quality, density: .62, glowTrail: this.glowTrail });
       this.twin.quality = this.quality; this.twin.glowTrail = this.glowTrail;
       // 主刃换了模型时孪生实例也要重建采样，否则剑光会从旧位置拉一条横线。
-      this.twin._bindSword(list[1], config);
+      this.twin._bindSword(list[1], (configs ? configs[1] : config) || {});
       // 错开一个固定相位，副手蝶群不会和主手完全相同地镜像复读。
       this.twin.time = this.time + 1.1;
       this.twin.setVisible(this.enabled);
@@ -381,12 +386,14 @@ export class ButterflySwordVfx {
     return this.sword ? this.sword.localToWorld(out.copy(local)) : out.copy(local);
   }
 
-  update(dt, { attacking = false, visible = true, camera = null } = {}) {
+  update(dt, { attacking = false, visible = true, camera = null, sheathed = 0 } = {}) {
     // 副手的刃独立采样自己的挥舞轨迹，命中炸开的蝶群仍只由主实例放一次。
     this.twin?.update(dt, { attacking, visible, camera });
     const step = Number.isFinite(dt) ? Math.max(0, Math.min(.05, dt)) : 0;
     this.time += step;
-    const active = this.enabled && visible && !!this.sword;
+    // 乾坤刀入鞘后刀身整根在鞘里：刀身那套电弧与蝶群必须收掉，
+    // 否则鞘口会同时叠着两套特效。默认 0 对其它兵器没有影响。
+    const active = this.enabled && visible && !!this.sword && sheathed < SEATED_WEIGHT;
     // 飘带与呼吸光挂在模型自身，与特效应互相独立，所以无条件更新。
     this.sword?.userData?.update?.(this.time);
     if (!active) {

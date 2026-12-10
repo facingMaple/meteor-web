@@ -1251,7 +1251,8 @@ export class MeteorGame {
     // 签名挂在特效实例上，重建实例后天然失效，不会漏绑。
     const signature = list.map(model => model.uuid).join('|');
     if (this.butterflyVfx.bindSignature !== signature) {
-      this.butterflyVfx.bind(list.length ? list : null, list[0]?.userData.butterflyBlade);
+      // 按模型逐个给参数：乾坤刀的刀身与刀鞘几何完全不同，不能共用一份。
+      this.butterflyVfx.bind(list.length ? list : null, list.map(model => model.userData.butterflyBlade));
       this.butterflyVfx.bindSignature = signature;
     }
     this.butterflyVfx.setVisible(list.length > 0);
@@ -2354,7 +2355,10 @@ export class MeteorGame {
       this.butterflyVfx?.update(dt, {
         attacking: !!this.hero?.combat?.attacking,
         visible: this.hero?.root.visible && !this.hero.dead && !nativeIsInvisible(this.hero),
-        camera: this.camera
+        camera: this.camera,
+        // 主手实例驱动的是刀身：乾坤刀入鞘后刀身整根在鞘里，特效要收掉，
+        // 副手实例（刀鞘）不受影响，继续通电。
+        sheathed: this.hero?.weapon === 'qiankun' ? this.hero.qiankunSheathWeight || 0 : 0
       });
       if (this.hero?.phoenixSpear?.visible) this.hero.phoenixSpear.userData.update(this.elapsed);
   }

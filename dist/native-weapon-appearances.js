@@ -59,6 +59,9 @@ const entries = {
   ],
   qiankun: [
     { id: 'original', name: '原版乾坤刀', glyph: '乾', detail: '原版模型与贴图' },
+    // 乾坤刀是刀＋鞘两件：id 以 r / l 结尾，engine 按字符决定挂哪只手，
+    // 收放鞘时再由 bindQiankunGrip 把握把坐标按原 DES 挂点对到鞘口。
+    { id: 'butterfly-fbx-qiankun', name: '蝴蝶乾坤刀', glyph: '蝶', detail: '蝶翼护手 · 刀鞘通电 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-qiankun-r', 'collection-butterfly-qiankun-l'] },
   ],
   knuckle: [{ id: 'original', name: '原版指虎', glyph: '虎', detail: '原版模型与贴图' }],
   taidao:[{id:'original',name:'武雄太刀',glyph:'太',detail:'宿仇原模型 · 专属刀法'}],

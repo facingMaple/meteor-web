@@ -207,6 +207,58 @@
       },
       "gripHeight": 0.245,
       "triangleCount": 69996
+    },
+    "collection-butterfly-qiankun-r": {
+      "url": "butterfly/qiankun-r.gmb",
+      "source": "蝴蝶乾坤刀.fbx",
+      "sourceSha256": "add6b616fe0bddc6841a90e2fbe8fa2249f8409b8c58e84a8245ec9b96dfe819",
+      "textures": [
+        "collection-butterfly-qiankun-color",
+        "collection-butterfly-qiankun-normal",
+        "collection-butterfly-qiankun-surface",
+        "collection-butterfly-qiankun-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-qiankun-normal",
+        "surface": "collection-butterfly-qiankun-surface",
+        "metal": "collection-butterfly-qiankun-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.05,
+        "envIntensity": 1
+      },
+      "gripAttachments": {
+        "d_wpnrs": { "position": [0, -2.3, 0], "quaternion": [1, 0, 0, 0] },
+        "d_wpnre": { "position": [0.746, -22.254, 0], "quaternion": [1, 0, 0, 0] }
+      },
+      "gripHeight": 0.155,
+      "triangleCount": 52000
+    },
+    "collection-butterfly-qiankun-l": {
+      "url": "butterfly/qiankun-l.gmb",
+      "source": "蝴蝶乾坤刀.fbx",
+      "sourceSha256": "add6b616fe0bddc6841a90e2fbe8fa2249f8409b8c58e84a8245ec9b96dfe819",
+      "textures": [
+        "collection-butterfly-qiankun-color",
+        "collection-butterfly-qiankun-normal",
+        "collection-butterfly-qiankun-surface",
+        "collection-butterfly-qiankun-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-qiankun-normal",
+        "surface": "collection-butterfly-qiankun-surface",
+        "metal": "collection-butterfly-qiankun-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.05,
+        "envIntensity": 1
+      },
+      "gripAttachments": {
+        "d_wpnls": { "position": [0, 18.185, 0], "quaternion": [1, 0, 0, 0] },
+        "d_wpnle": { "position": [0, 16.385, 0], "quaternion": [1, 0, 0, 0] }
+      },
+      "gripHeight": 0.88,
+      "triangleCount": 43999
     }
   },
   "textures": {
@@ -320,6 +372,21 @@
     },
     "collection-butterfly-hammer-metal": {
       "url": "butterfly/hammer-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-qiankun-color": {
+      "url": "butterfly/qiankun-color.webp"
+    },
+    "collection-butterfly-qiankun-normal": {
+      "url": "butterfly/qiankun-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-qiankun-surface": {
+      "url": "butterfly/qiankun-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-qiankun-metal": {
+      "url": "butterfly/qiankun-metal.webp",
       "linear": true
     }
   }

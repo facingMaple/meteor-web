@@ -1,5 +1,18 @@
 # 流星蝴蝶剑 ->  Web 原版移植
 
+# 启动游戏
+
+先下载并完整解压项目，并安装 Node.js 20 或更新版本（包含 npm）。然后选择以下任意一种方式：
+
+- **macOS**：双击 `mac.启动游戏.command`。如果系统提示无法验证，请确认文件来源可信，然后在「系统设置 → 隐私与安全性」中选择「仍要打开」；详见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
+- **Windows**：双击 `windows.双击我启动游戏.bat`。
+- **sh（macOS / Linux）**：打开终端，进入项目目录，运行 `sh ./start.sh`。
+- **npm（macOS / Windows / Linux）**：打开终端，进入项目目录，运行 `npm start` 或 `npm run dev`。
+
+启动后访问 [http://localhost:4173](http://localhost:4173)。`npm start` 和 sh 脚本会尝试自动打开浏览器。游戏运行时请保持终端窗口打开；按 Ctrl+C 停止游戏。
+
+# 不想下载？试玩地址⬇️
+
 **试玩地址：** [http://43.142.241.129/lx/](http://43.142.241.129/lx/)
 
 **试玩地址：** [https://linfengya.cn/lx/](https://linfengya.cn/lx/)
@@ -75,6 +88,8 @@ npm run optimize:precompress
 盘面按台面尺寸 2048²（约 24 px/m）出货，可用 `--size 3072`、`--quality` 调整；整张贴图里已经烘进了与地面同比例同色调的石灰岩，因此盘面与地面无缝衔接，不像贴上去的一块板。制作记录见 `work/sn06bg-20261203/`，方案原型见 `work/planA/`。
 
 macOS 可双击「mac.启动游戏.command」，Windows 可双击「windows.双击我启动游戏.bat」。需要 Node.js 20+ 和支持 WebGL 的现代浏览器。Three.js 与运行素材随项目保存，无需安装 npm 依赖。
+
+macOS 首次打开从网络下载的启动脚本时，可能提示 Apple 无法验证。确认文件来自可信来源且未被篡改后，可在尝试打开一次后进入「系统设置 → 隐私与安全性」，找到该提示并点击「仍要打开」，按提示确认。详见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。也可以在终端进入项目目录后运行下面的命令启动。
 
 ```sh
 npm run dev

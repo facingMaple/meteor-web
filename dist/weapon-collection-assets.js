@@ -253,7 +253,10 @@ export class WeaponCollectionAssets {  constructor() {
   }
 
   async load(id, { environment = null } = {}) {
-    const file = id.startsWith('collection-butterfly-') ? 'butterfly/manifest.json' : 'manifest.json';
+    // `collection-<集合>-<模型>`：每个集合一份清单（butterfly/、meteor/…）。
+    // 没有集合段的老 id 仍回落到 collection/manifest.json。
+    const set = /^collection-([a-z0-9]+)-/.exec(id)?.[1];
+    const file = set ? `${set}/manifest.json` : 'manifest.json';
     const { models, textures } = await this._manifest(file);
     const entry = models[id];
     if (!entry) throw new Error(`Missing weapon collection model: ${id}`);

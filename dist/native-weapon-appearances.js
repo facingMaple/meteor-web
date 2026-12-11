@@ -9,6 +9,10 @@ const entries = {
   sword: [
     { id: 'original', name: '原版长剑', glyph: '剑', detail: '原版模型与贴图' },
     { id: 'butterfly-fbx-sword', name: '蝴蝶剑', glyph: '蝶', detail: '蓝紫流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-sword'] },
+    // 不是蝶翼系：黑金剑身、金丝缠枝护手，走素面 PBR，不挂蝶光。
+    { id: 'meteor-jinyao-sword', name: '流星剑-烬曜', glyph: '烬', detail: '黑刃金丝 · 缠枝护手 · 剑穗', modelIds: ['collection-meteor-jinyao-sword'] },
+    // 同一模型的两个导出版本：绯曦的贴图是另一套 JPEG 源，几何几乎一致。
+    { id: 'meteor-feixi-sword', name: '流星剑-绯曦', glyph: '绯', detail: '黑刃金丝 · 缠枝护手 · 剑穗', modelIds: ['collection-meteor-feixi-sword'] },
     { id: 'fairy-wand', name: '仙女棒', glyph: '星', detail: '原版圣诞外观 · 璀璨长剑', festive: true, modelIds: ['w0_4'] },
   ],
   blade: [

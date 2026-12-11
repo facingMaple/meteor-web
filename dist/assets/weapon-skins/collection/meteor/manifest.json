@@ -1,0 +1,78 @@
+{
+  "models": {
+    "collection-meteor-jinyao-sword": {
+      "url": "meteor/jinyao-sword.gmb",
+      "source": "流星剑-烬曜.fbx",
+      "sourceSha256": "834ea2f977388d9400b68504e072feb37118e9a24da373d4a74b7e3467713b13",
+      "textures": [
+        "collection-meteor-jinyao-sword-color",
+        "collection-meteor-jinyao-sword-normal",
+        "collection-meteor-jinyao-sword-surface",
+        "collection-meteor-jinyao-sword-metal"
+      ],
+      "pbr": {
+        "normal": "collection-meteor-jinyao-sword-normal",
+        "surface": "collection-meteor-jinyao-sword-surface",
+        "metal": "collection-meteor-jinyao-sword-metal",
+        "roughness": 1,
+        "metalness": 0.65,
+        "emissive": 0.16,
+        "envIntensity": 1
+      },
+      "triangleCount": 30000
+    },
+    "collection-meteor-feixi-sword": {
+      "url": "meteor/feixi-sword.gmb",
+      "source": "流星剑-绯曦.fbx",
+      "sourceSha256": "fc2504c1f7759191f55786c1503632b4ab1430a49a635ff0b0b2585a583073c9",
+      "textures": [
+        "collection-meteor-feixi-sword-color",
+        "collection-meteor-feixi-sword-normal",
+        "collection-meteor-feixi-sword-surface",
+        "collection-meteor-feixi-sword-metal"
+      ],
+      "pbr": {
+        "normal": "collection-meteor-feixi-sword-normal",
+        "surface": "collection-meteor-feixi-sword-surface",
+        "metal": "collection-meteor-feixi-sword-metal",
+        "roughness": 1,
+        "metalness": 0.65,
+        "emissive": 0.16,
+        "envIntensity": 1
+      },
+      "triangleCount": 30000
+    }
+  },
+  "textures": {
+    "collection-meteor-jinyao-sword-color": {
+      "url": "meteor/jinyao-sword-color.webp"
+    },
+    "collection-meteor-jinyao-sword-normal": {
+      "url": "meteor/jinyao-sword-normal.webp",
+      "linear": true
+    },
+    "collection-meteor-jinyao-sword-surface": {
+      "url": "meteor/jinyao-sword-surface.webp",
+      "linear": true
+    },
+    "collection-meteor-jinyao-sword-metal": {
+      "url": "meteor/jinyao-sword-metal.webp",
+      "linear": true
+    },
+    "collection-meteor-feixi-sword-color": {
+      "url": "meteor/feixi-sword-color.webp"
+    },
+    "collection-meteor-feixi-sword-normal": {
+      "url": "meteor/feixi-sword-normal.webp",
+      "linear": true
+    },
+    "collection-meteor-feixi-sword-surface": {
+      "url": "meteor/feixi-sword-surface.webp",
+      "linear": true
+    },
+    "collection-meteor-feixi-sword-metal": {
+      "url": "meteor/feixi-sword-metal.webp",
+      "linear": true
+    }
+  }
+}

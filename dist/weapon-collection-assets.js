@@ -121,6 +121,44 @@ const butterflyLightning = {
     radius: 1.05,
     size: 1.15,
     trail: .45
+  },
+  // 指虎是贴在拳背上的蝶翼铁爪：三根爪尖朝前、翼面横跨整个拳宽，
+  // 没有可以「铺满」的刃身，所以刃光就从后缘扫到前缘（z -3.2..2.1），
+  // 翼膜呼吸光按整片翼面打开，蝶群贴着拳头绕。
+  'collection-butterfly-knuckle-r': {
+    base: -3.2,
+    tip: 2.1,
+    grip: [-1.1, 1.1, .16],
+    wings: [-3.3, -2.6, 1.5, 2.1],
+    spread: 1.5,
+    radius: 1.5,
+    size: 1.1,
+    trail: .4
+  },
+  'collection-butterfly-knuckle-l': {
+    base: -3.2,
+    tip: 2.1,
+    grip: [-1.1, 1.1, .16],
+    wings: [-3.3, -2.6, 1.5, 2.1],
+    spread: 1.5,
+    radius: 1.5,
+    size: 1.1,
+    trail: .4
+  },
+  // 蝴蝶镖是整只蝶形的投掷刃：尾端在握把（z -1.0）、蝶头与上翼尖朝飞行方向
+  // （z 3.11），翼面横跨 ±2.78，所以刃光从尾扫到头、翼膜呼吸光按整片翼面打开。
+  'collection-butterfly-dart': {
+    base: -1,
+    grip: [-.95, -.5, .1],
+    wings: [-.6, 0, 2.4, 2.8],
+    spread: 2,
+    radius: 1.8,
+    size: 1.25,
+    trail: .45,
+    // 投掷物本体带一团柔光（halo 是局部单位直径，haloZ 落在蝶身中段）。
+    halo: 3.4,
+    haloZ: 1.05,
+    haloOpacity: .32
   }
 };
 
@@ -150,8 +188,27 @@ async function atlasTexture(url, { width, height, columns, frames }) {
   return { texture, update };
 }
 
-export class WeaponCollectionAssets {
-  constructor() {
+// 镖是投掷物：飞出去的那一枚只会在玩家背后一闪而过，手上那套蝶光跟不过去。
+// 给模型本体挂一团柔光（clone 会连着子节点一起复制，飞行份因此自带），
+// 远处也能看清它一边自转一边翻面。
+let haloTextureCache = null;
+function haloTexture() {
+  if (haloTextureCache) return haloTextureCache;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const context = canvas.getContext('2d');
+  const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gradient.addColorStop(0, 'rgba(226,244,255,1)');
+  gradient.addColorStop(.32, 'rgba(130,196,255,.5)');
+  gradient.addColorStop(1, 'rgba(70,110,255,0)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 128, 128);
+  haloTextureCache = new THREE.CanvasTexture(canvas);
+  haloTextureCache.colorSpace = THREE.SRGBColorSpace;
+  return haloTextureCache;
+}
+
+export class WeaponCollectionAssets {  constructor() {
     this.manifests = new Map();
     this.textures = new Map();
     this.loadedTextures = new Set();
@@ -244,6 +301,16 @@ export class WeaponCollectionAssets {
           baseLocal: [0, 0, base], tipLocal: [0, 0, tip], polishedFbx: true,
           grip, shaft, spread, radius, size, trail
         };
+        if (lightning.halo) {
+          const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: 0xbfe4ff,
+            blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false,
+            opacity: lightning.haloOpacity ?? .38 }));
+          halo.name = 'butterfly-halo';
+          halo.scale.setScalar(lightning.halo);
+          halo.position.set(0, 0, lightning.haloZ ?? base);
+          halo.renderOrder = 5;
+          model.add(halo);
+        }
       }
     }
     if (entry.gripAttachments) model.userData.qiankunGripAttachments = entry.gripAttachments;

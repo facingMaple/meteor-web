@@ -228,8 +228,32 @@
         "envIntensity": 1
       },
       "gripAttachments": {
-        "d_wpnrs": { "position": [0, -2.3, 0], "quaternion": [1, 0, 0, 0] },
-        "d_wpnre": { "position": [0.746, -22.254, 0], "quaternion": [1, 0, 0, 0] }
+        "d_wpnrs": {
+          "position": [
+            0,
+            -2.3,
+            0
+          ],
+          "quaternion": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "d_wpnre": {
+          "position": [
+            0.746,
+            -22.254,
+            0
+          ],
+          "quaternion": [
+            1,
+            0,
+            0,
+            0
+          ]
+        }
       },
       "gripHeight": 0.155,
       "triangleCount": 52000
@@ -254,11 +278,101 @@
         "envIntensity": 1
       },
       "gripAttachments": {
-        "d_wpnls": { "position": [0, 18.185, 0], "quaternion": [1, 0, 0, 0] },
-        "d_wpnle": { "position": [0, 16.385, 0], "quaternion": [1, 0, 0, 0] }
+        "d_wpnls": {
+          "position": [
+            0,
+            18.185,
+            0
+          ],
+          "quaternion": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "d_wpnle": {
+          "position": [
+            0,
+            16.385,
+            0
+          ],
+          "quaternion": [
+            1,
+            0,
+            0,
+            0
+          ]
+        }
       },
       "gripHeight": 0.88,
       "triangleCount": 43999
+    },
+    "collection-butterfly-knuckle-r": {
+      "url": "butterfly/knuckle-r.gmb",
+      "source": "蝴蝶指虎.fbx",
+      "sourceSha256": "99924b352eb0c11d02991b372f8a8a6d6f12beb3f2c3e40f8363c93706e686d7",
+      "textures": [
+        "collection-butterfly-knuckle-color",
+        "collection-butterfly-knuckle-normal",
+        "collection-butterfly-knuckle-surface",
+        "collection-butterfly-knuckle-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-knuckle-normal",
+        "surface": "collection-butterfly-knuckle-surface",
+        "metal": "collection-butterfly-knuckle-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.05,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.155,
+      "triangleCount": 39999
+    },
+    "collection-butterfly-knuckle-l": {
+      "url": "butterfly/knuckle-l.gmb",
+      "source": "蝴蝶指虎.fbx",
+      "sourceSha256": "99924b352eb0c11d02991b372f8a8a6d6f12beb3f2c3e40f8363c93706e686d7",
+      "textures": [
+        "collection-butterfly-knuckle-color",
+        "collection-butterfly-knuckle-normal",
+        "collection-butterfly-knuckle-surface",
+        "collection-butterfly-knuckle-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-knuckle-normal",
+        "surface": "collection-butterfly-knuckle-surface",
+        "metal": "collection-butterfly-knuckle-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.05,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.155,
+      "triangleCount": 39997
+    },
+    "collection-butterfly-dart": {
+      "url": "butterfly/dart.gmb",
+      "source": "蝴蝶镖.fbx",
+      "sourceSha256": "aeec2de749433f311ea1d1fa8957a05af35a96067937017c3ff7f789baba518c",
+      "textures": [
+        "collection-butterfly-dart-color",
+        "collection-butterfly-dart-normal",
+        "collection-butterfly-dart-surface",
+        "collection-butterfly-dart-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-dart-normal",
+        "surface": "collection-butterfly-dart-surface",
+        "metal": "collection-butterfly-dart-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.12,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.2,
+      "triangleCount": 39974
     }
   },
   "textures": {
@@ -387,6 +501,36 @@
     },
     "collection-butterfly-qiankun-metal": {
       "url": "butterfly/qiankun-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-knuckle-color": {
+      "url": "butterfly/knuckle-color.webp"
+    },
+    "collection-butterfly-knuckle-normal": {
+      "url": "butterfly/knuckle-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-knuckle-surface": {
+      "url": "butterfly/knuckle-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-knuckle-metal": {
+      "url": "butterfly/knuckle-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-dart-color": {
+      "url": "butterfly/dart-color.webp"
+    },
+    "collection-butterfly-dart-normal": {
+      "url": "butterfly/dart-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-dart-surface": {
+      "url": "butterfly/dart-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-dart-metal": {
+      "url": "butterfly/dart-metal.webp",
       "linear": true
     }
   }

@@ -31,7 +31,9 @@ const entries = {
   dart: [
     { id: 'original', name: '原版飞镖', glyph: '镖', detail: '原版模型与贴图' },
     { id: 'snowball', name: '雪球', glyph: '雪', detail: '原版圣诞外观 · 银白飞镖', festive: true, modelIds: ['w3_4'] },
-    { id: 'bell', name: '铃铛', glyph: '铃', detail: '原版圣诞外观 · 清脆飞镖', festive: true, modelIds: ['w3_5'] }
+    { id: 'bell', name: '铃铛', glyph: '铃', detail: '原版圣诞外观 · 清脆飞镖', festive: true, modelIds: ['w3_5'] },
+    // 镖是单件：投掷时投出的那枚也是同一个模型克隆，蝶形刃面随飞行自转。
+    { id: 'butterfly-fbx-dart', name: '蝴蝶镖', glyph: '蝶', detail: '蝶翼镖身 · 旋舞带光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-dart'] }
   ],
   dual: [
     { id: 'original', name: '原版双刺', glyph: '刺', detail: '原版模型与贴图' },
@@ -63,7 +65,12 @@ const entries = {
     // 收放鞘时再由 bindQiankunGrip 把握把坐标按原 DES 挂点对到鞘口。
     { id: 'butterfly-fbx-qiankun', name: '蝴蝶乾坤刀', glyph: '蝶', detail: '蝶翼护手 · 刀鞘通电 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-qiankun-r', 'collection-butterfly-qiankun-l'] },
   ],
-  knuckle: [{ id: 'original', name: '原版指虎', glyph: '虎', detail: '原版模型与贴图' }],
+  knuckle: [
+    { id: 'original', name: '原版指虎', glyph: '虎', detail: '原版模型与贴图' },
+    // 双手各一只：id 以 l 结尾的挂左手（engine 按字符判断），
+    // 源件就是左右两片镜像的蝶翼铁爪，不用运行时再镜像。
+    { id: 'butterfly-fbx-knuckle', name: '蝴蝶指虎', glyph: '蝶', detail: '蝶翼铁爪 · 三刃带光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-knuckle-r', 'collection-butterfly-knuckle-l'] }
+  ],
   taidao:[{id:'original',name:'武雄太刀',glyph:'太',detail:'宿仇原模型 · 专属刀法'}],
   'snow-cloud':[{id:'original',name:'锦衣卫雪云刀',glyph:'雪',detail:'宿仇原模型 · 专属三式'}],
   'feng-an':[{id:'original',name:'凤黯流手里剑',glyph:'凤',detail:'宿仇原模型 · 拳脚与兵器混合'}],

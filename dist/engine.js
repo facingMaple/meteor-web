@@ -55,6 +55,7 @@ import { bindQiankunGrip } from './native-qiankun-grip.js';
 import { createSwordEnvironment } from './sword-environment.js';
 import { createPhoenixSpear, disposePhoenixSpear } from './phoenix-spear.js';
 import { ButterflySwordVfx } from './butterfly-vfx.js';
+import { MeteorSwordVfx, isMeteorSwordAppearance } from './meteor-sword-vfx.js';
 import { loadQiyunCourtyard, QIYUN_MAP } from './qiyun-courtyard.js';
 import { loadZhaoxuanTemple, ZHAOXUAN_MAP } from './zhaoxuan-temple.js';
 
@@ -578,6 +579,7 @@ export class MeteorGame {
       this.butterflyVfx.setVisible(false);
       this.butterflyVfx.bind(null);
     }
+    this.meteorSwordVfx?.clearActor(f);
     disposePhoenixSpear(f.phoenixSpear); f.phoenixSpear = null;
     for (const model of f.weaponModels || (f.weaponModel ? [f.weaponModel] : [])) model.removeFromParent(); f.weaponModels = []; f.weaponModel = null;
     let ids = visualModelIds.map(id => id.toLowerCase()); const reachModelId = profile ? (item.modelIds?.[0] || ids[0]).toLowerCase() : NATIVE_WEAPONS[name].model.toLowerCase();
@@ -1154,6 +1156,7 @@ export class MeteorGame {
     for (const actor of this.enemies) this.scene.add(actor.root);
   }
   exitToMenu() {
+    this.meteorSwordVfx?.clear();
     this.trainingBreakables = null;
     this.mouseLook?.release();
     this.keyboard?.reset();
@@ -1198,7 +1201,7 @@ export class MeteorGame {
     const actor = await this._createFighter(id, null, true, null, appearance);
     if (this.disposed || request !== this.characterRequest || session !== this.sessionRequest) { actor.disposed = true; actor.character.dispose(); return; }
     this.characterAppearance = appearance;
-    if (this.hero) { this._stopSounds(this.hero); this.stealthFeedback?.clearActor(this.hero); this.rageVfx?.clearActor(this.hero); this.effectContacts?.clearActor(this.hero); disposePhoenixSpear(this.hero.phoenixSpear); this.hero.disposed = true; this.hero.character.dispose(); } this.hero = actor; this.characterId = id; this.scene.add(actor.root); if (this.currentMap) this._placeFighter(actor, this.currentMap.spawns[0]); await this._equip(actor, this.weapon); this._hud();
+    if (this.hero) { this.meteorSwordVfx?.clearActor(this.hero); this._stopSounds(this.hero); this.stealthFeedback?.clearActor(this.hero); this.rageVfx?.clearActor(this.hero); this.effectContacts?.clearActor(this.hero); disposePhoenixSpear(this.hero.phoenixSpear); this.hero.disposed = true; this.hero.character.dispose(); } this.hero = actor; this.characterId = id; this.scene.add(actor.root); if (this.currentMap) this._placeFighter(actor, this.currentMap.spawns[0]); await this._equip(actor, this.weapon); this._hud();
 
   }
   async setCharacterAppearance(mode = 'original') {
@@ -1421,7 +1424,7 @@ export class MeteorGame {
     if (!this.muted && this.running) this._unlockAudio();
     if (this.master) this.master.gain.value = this.muted || this.paused ? 0 : .25;
   }
-  setQuality(value) { this.quality = value; this.butterflyVfx?.setQuality(value); this._applyMapPresentation(); this.renderScale.reset(Math.min(window.devicePixelRatio || 1, value === 'low' ? 1 : 2)); this.renderer.setPixelRatio(this.renderScale.ratio); this.resize(); }
+  setQuality(value) { this.quality = value; this.meteorSwordVfx?.setQuality(value); this.butterflyVfx?.setQuality(value); this._applyMapPresentation(); this.renderScale.reset(Math.min(window.devicePixelRatio || 1, value === 'low' ? 1 : 2)); this.renderer.setPixelRatio(this.renderScale.ratio); this.resize(); }
   setDamageResolver(resolver) { if (resolver !== null && typeof resolver !== 'function') throw new Error('Damage resolver must be a function or null'); this.damageResolver = resolver; }
   _beginJump(actor,{large=false}={}) {
     if (!actor.grounded || actor.combat.busy) return false;
@@ -2352,6 +2355,11 @@ export class MeteorGame {
       this.slowFeedback?.update(feedbackStep,[this.hero,...this.enemies]);
       this.rageVfx?.update(feedbackStep, this.camera);
       this.collectionWeapons?.update(this.elapsed);
+      // Cosmetic only: scene siblings follow the rendered hand matrices without
+      // touching mesh bounds, original sockets, reach or damage/hitbox records.
+      const meteorActors = [this.hero,...this.enemies].filter(actor => actor && !actor.disposed && !nativeIsInvisible(actor) && (actor !== this.hero || isMeteorSwordAppearance(this.swordStyle)));
+      if (meteorActors.some(actor => actor.weaponModel?.userData.meteorBlade)) this.meteorSwordVfx ||= new MeteorSwordVfx(this.scene,{quality:this.quality});
+      this.meteorSwordVfx?.update(feedbackStep,{actors:meteorActors,camera:this.camera});
       this.butterflyVfx?.update(dt, {
         attacking: !!this.hero?.combat?.attacking,
         visible: this.hero?.root.visible && !this.hero.dead && !nativeIsInvisible(this.hero),
@@ -2481,6 +2489,7 @@ export class MeteorGame {
     this.rageVfx?.dispose(); this.effectContacts?.dispose(); this.projectiles?.dispose(); this.muskets?.dispose(); this.wheels?.dispose(); this.stealthFeedback?.dispose(); this.impactFeedback?.dispose(); this.bloodFeedback?.dispose(); this.poisonFeedback?.dispose(); this.slowFeedback?.dispose(); this.items?.dispose(); this._clearDroppedWeapons(); this.missionHost?.dispose(); this.disposed = true; cancelAnimationFrame(this.raf); this._listeners.forEach(fn => fn()); this.hero?.character.dispose(); this.enemies.forEach(f => { this._disposeNameplate(f); f.character.dispose(); });
     for (const data of this.mapData.values()) this._disposeMap(data); this.mapData.clear(); this.mapCache.clear();
     const geometries = new Set(), materials = new Set(), textures = new Set(); this.scene.traverse(o => { if (o.geometry) geometries.add(o.geometry); for (const m of o.material ? Array.isArray(o.material) ? o.material : [o.material] : []) { materials.add(m); if (m.map) textures.add(m.map); } });
+    this.meteorSwordVfx?.dispose(); this.meteorSwordVfx = null;
     this.butterflyVfx?.dispose(); this.butterflyVfx = null;
     disposePhoenixSpear(this.hero?.phoenixSpear);
     this.collectionWeapons?.dispose();

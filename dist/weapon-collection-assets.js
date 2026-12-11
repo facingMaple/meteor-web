@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import { loadGmb } from './gmc-loader.js';
+import { FEIXI_BLADE, JINYAO_BLADE } from './meteor-sword-vfx.js';
 import { addButterflyBladeGlow } from './butterfly-vfx.js';
 
 const root = new URL('./assets/weapon-skins/collection/', import.meta.url);
@@ -269,6 +270,8 @@ export class WeaponCollectionAssets {  constructor() {
       unlit: !entry.pbr, skipEffects: false, vertexColors: false,
       textureOverrides, additiveTextures: entry.additive
     });
+    if (id === 'collection-meteor-feixi-sword') model.userData.meteorBlade = { ...FEIXI_BLADE };
+    if (id === 'collection-meteor-jinyao-sword') model.userData.meteorBlade = { ...JINYAO_BLADE };
     if (entry.pbr) {
       const materials = new Set(model.children.flatMap(mesh => mesh.material));
       for (const material of materials) {

@@ -514,3 +514,9 @@ npm run check
 两件在 `meteor/manifest.json` 里各占一个 model 条目、各带四张贴图，外观表也是两条独立记录（`meteor-jinyao-sword` / `meteor-feixi-sword`），换肤不会互相顶掉。绯曦的源图是 JPEG 而不是 WebP，重新转成 2048² 色/法线、1024² 粗糙度/金属度，四张共 1.13 MB。
 
 验证：`tests/native-meteor-sword.test.mjs` 4 项（两件外观各自登记且不共用 modelId、两条清单条目与贴图/面数自洽、同源几何差 < 0.08 但主贴图不同、烬曜的掌心与护手位置）；实机菜单五张卡，选绯曦显示「流星剑-绯曦 已选」，挂在 `d_wpnR`，同一姿态世界包围盒中心差 `[0.002, -0.01, -0.049]`、z 向尺寸比 1.031，无蝶光、无报错、无 404。
+
+2026-12-12 两件流星剑加「**燃焰 + 成组流星**」特效（`dist/meteor-sword-vfx.js`，165 行）。剑身燃焰是 GPU 端跑的分形噪声（advected + domain-warped），只覆盖刃段 `base 6.1..tip 21.04`，护手、握把与剑穗不烧；四组流星用 ribbon 拖尾 + 十字光斑，加色混合，按 16 秒周期循环。烬曜是金橙、绯曦是绯红，两套 `palette` 走各自的材质与时间偏移。
+
+接线三处：`weapon-collection-assets.js` 载入时把 `meteorBlade`（base/tip/halfWidth/halfThickness/palette）写进 `model.userData`；外观表两件加 `animated: true`（工坊预览要转动画时钟）；`engine.js` 在 feedback 循环里按 `hero.swordStyle` 与 `actor.weaponAppearance` 双重过滤，`_equip`、换角色、退菜单、`setQuality`、`dispose` 都清理对应 entry，特效层挂在 scene 下、只读手势矩阵，不碰网格包围盒与原版挂点/伤害判定。菜单快照另建临时实例，给 `1/60` 的 dt（不能用绝对时钟，噪声着色器在 1e9 秒量级会退化成平色）。
+
+验证：`npm run check` 101 个模块；全量 **1107 项、1095 通过、12 失败**，12 项与历史同名——原先失败的「武器预览选择当前可见外观」反而修好了（预览改用 `source.style` 而不是英雄当前外观）。实机各拍 side / front / close 三张：火焰覆盖整段刃身、剑尖外沿有火舌，流星第 0/1 颗出现在 z 11.85 / 13.93，两件都无报错、无 404；截图见 `work/meteor-sword-jinyao/vfx-*.png`。

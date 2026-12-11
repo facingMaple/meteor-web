@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import { MeteorSwordVfx } from './meteor-sword-vfx.js';
 
 // Bounded object-URL ownership, including jobs that finish after leaving menus.
 export class SnapshotCache {
@@ -53,6 +54,7 @@ export class MenuSnapshots {
       if(game.currentMap.menuCamera){camera.position.fromArray(game.currentMap.menuCamera.position);camera.lookAt(new THREE.Vector3(...game.currentMap.menuCamera.target));}
       else{const focus=spawn.clone().add(new THREE.Vector3(0,1.8,0)),desired=spawn.clone().add(new THREE.Vector3(7.5,5.5,11));camera.position.copy(game._safeCameraPosition?game._safeCameraPosition(focus,desired):desired);camera.fov=58;camera.updateProjectionMatrix();camera.lookAt(focus);}
       const actors=[game.hero,...game.enemies].map(actor=>[actor.root,actor.root.visible]);
+      for(const entry of game.meteorSwordVfx?.entries.values()||[])actors.push([entry.root,entry.root.visible]);
       try{for(const [root] of actors)root.visible=false;return this.render(game.scene,camera,960,540);}
       finally{for(const [root,visible] of actors)root.visible=visible;}
     });
@@ -66,8 +68,9 @@ export class MenuSnapshots {
       if(this.characterBoundsKey!==key){this.characterBoundsKey=key;this.characterBounds=visibleModelBounds(root);}
       const box=this.characterBounds.isEmpty()?new THREE.Box3(root.position.clone(),root.position.clone().add(new THREE.Vector3(1,3,1))):this.characterBounds;
       const width=canvas?.width||360,height=canvas?.height||480,camera=previewCamera(box,width/height,view);
-      try{scene.add(root);return canvas?this.capture(scene,camera,width,height,canvas):this.render(scene,camera,width,height);}
-      finally{scene.remove(root);if(parent){parent.add(root);parent.children.splice(parent.children.indexOf(root),1);parent.children.splice(index,0,root);}scene.clear();}
+      const meteorVfx=new MeteorSwordVfx(scene,{quality:this.game.quality});
+      try{scene.add(root);meteorVfx.update(1/60,{actors:[this.game.hero],camera});return canvas?this.capture(scene,camera,width,height,canvas):this.render(scene,camera,width,height);}
+      finally{meteorVfx.dispose();scene.remove(root);if(parent){parent.add(root);parent.children.splice(parent.children.indexOf(root),1);parent.children.splice(index,0,root);}scene.clear();}
     };
     return canvas?create():this.characters.get(key,create);
   }
@@ -94,7 +97,10 @@ export class MenuSnapshots {
       group.position.sub(center);group.updateMatrixWorld(true);
       const width=canvas?.width||520,height=canvas?.height||260;
       const camera=previewCamera(new THREE.Box3().setFromObject(group),width/height,{yaw:.35,pitch:.18,...view});
-      try{return canvas?this.capture(scene,camera,width,height,canvas):await this.render(scene,camera,width,height);}finally{scene.clear();}
+      const meteorVfx=new MeteorSwordVfx(scene,{quality:this.game.quality});
+      const weaponModel=group.children[0];
+      // 单帧预览：给一个很小的 dt，避免绝对时钟直接喂进噪声着色器。
+      try{meteorVfx.update(1/60,{actors:[{root:group,weapon:'sword',weaponAppearance:source.style,weaponModel}],camera});return canvas?this.capture(scene,camera,width,height,canvas):await this.render(scene,camera,width,height);}finally{meteorVfx.dispose();scene.clear();}
     };
     const url=canvas?await create():await this.weapons.get(key+':'+source.style,create);
     return canvas?url:url?{url,style:source.style}:null;

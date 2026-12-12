@@ -23,7 +23,7 @@ def main():
     runtime_files = {
         path.relative_to(ROOT).as_posix(): path
         for path in (ROOT / 'dist').rglob('*')
-        if path.is_file() and path.name != '.DS_Store'
+        if path.is_file() and path.name != '.DS_Store' and (ROOT / 'dist' / 'debugger') not in path.parents
     }
     for filename in ['server.mjs', 'network-server.mjs']:
         path = ROOT / filename
@@ -76,7 +76,7 @@ def main():
                 records.append({'path': filename, 'bytes': len(data), 'sha256': digest(data)})
             inventory = {
                 'version': package['version'], 'files': records,
-                'runtimeAssetsIncluded': 'Complete dist tree; independent of Git staging and ignore rules.',
+                'runtimeAssetsIncluded': 'Runtime dist tree excluding local debugger tools.',
                 'originalPmxRequired': False,
             }
             archive.writestr(f'{name}/package-manifest.json', json.dumps(inventory, ensure_ascii=False, indent=2))

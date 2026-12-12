@@ -120,6 +120,19 @@ function ensureGame() {
     const instance = new MeteorGame($('#world'), { onUpdate: updateHUD, onEvent: handleEvent, onEnd: handleEnd, deferWorld: true });
     try {
       await instance.ready;
+      if (new URLSearchParams(location.search).get('debugger') === 'true') {
+        try {
+          const tools = new URL('./debugger/tools.js', import.meta.url);
+          const { installDebugger } = await import(tools.href);
+          installDebugger?.(instance, {
+            active: () => running && !loadingMatch && currentMode !== 'network' && !modal.open,
+            pause(value, keepMouse) { paused = value; instance.pause(value, {keepMouse}); },
+            toast
+          });
+        } catch (error) {
+          console.info('本地调试工具不可用，继续正常游戏。', error.message);
+        }
+      }
       instance.setKeyBindings(keyBindings);
       instance.setMouseSensitivity(prefs.mouseSensitivity);
       instance.frameOverlay.setVisible(prefs.showFps);
@@ -889,7 +902,7 @@ function updateHUD(s){if(!running)return;
   drawMinimap(s);
 }
 function drawMinimap(s){const c=$('#minimap'),ctx=c.getContext('2d'),w=c.width;ctx.clearRect(0,0,w,w);ctx.save();ctx.translate(w/2,w/2);ctx.strokeStyle='#a6916050';ctx.lineWidth=1;ctx.strokeRect(-49,-49,98,98);ctx.beginPath();ctx.moveTo(-65,0);ctx.lineTo(65,0);ctx.moveTo(0,-65);ctx.lineTo(0,65);ctx.stroke();ctx.font='8px sans-serif';ctx.fillStyle='#d9bf8d';ctx.textAlign='center';ctx.fillText('北',0,-61);const bounds=s.mapBounds;const scale=bounds?110/Math.max(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ,1):2.2;const cx=bounds?(bounds.minX+bounds.maxX)/2:0,cz=bounds?(bounds.minZ+bounds.maxZ)/2:0;for(const e of [...(s.enemies||[]).map(e=>({...e,ally:false})),...(s.allies||[]).map(e=>({...e,ally:true}))]){ctx.fillStyle=e.ally?'#83bdb3':'#ce6650';ctx.beginPath();ctx.arc(Math.max(-57,Math.min(57,(e.x-cx)*scale)),Math.max(-57,Math.min(57,(e.z-cz)*scale)),3,0,Math.PI*2);ctx.fill();}const objective=s.mission?.objective?.position;if(objective){const x=Math.max(-57,Math.min(57,(objective.x-cx)*scale)),z=Math.max(-57,Math.min(57,(objective.z-cz)*scale));ctx.strokeStyle='#f0cc78';ctx.lineWidth=2;ctx.strokeRect(x-4,z-4,8,8);}if(s.position){ctx.fillStyle='#e4d8a9';const x=Math.max(-57,Math.min(57,(s.position.x-cx)*scale)),z=Math.max(-57,Math.min(57,(s.position.z-cz)*scale));ctx.beginPath();ctx.moveTo(x,z-5);ctx.lineTo(x-4,z+4);ctx.lineTo(x+4,z+4);ctx.closePath();ctx.fill();}ctx.restore();}
-function handleEvent(e){if(e.type==='training-weapon-picker'){if(running&&!paused&&!loadingMatch&&currentMode==='training')openModal('training-weapons');return;}if(e.type==='pointer-unlock'){if(running&&!paused&&!loadingMatch)openModal('pause');return;}if(e.type==='pointer-error'){toast(e.text);return;}if(e.type==='load'){if(loadingMatch&&Number.isInteger(e.completedSteps))updateMatchLoad(e.text,e.completedSteps);return;}if(!running)return;if(e.type==='lock'){showLockHint(e.text||'');return;}if(e.type==='dialogue'){showDialogue(e);return;}if(e.type==='move'){const feedback=$('#combo-feedback');feedback.textContent=e.text||'';feedback.classList.add('named-move');feedback.dataset.command=e.command||'';return;}if(['mission-diagnostic','mission-compatibility'].includes(e.type)){console.warn(e.text,e);return;}if(e.type==='hit'){
+function handleEvent(e){if(e.type==='training-weapon-picker'){if(running&&!paused&&!loadingMatch&&currentMode==='training')openModal('training-weapons');return;}if(e.type==='pointer-unlock'){if(game?.debugTools?.flying)return;if(running&&!paused&&!loadingMatch)openModal('pause');return;}if(e.type==='pointer-error'){toast(e.text);return;}if(e.type==='load'){if(loadingMatch&&Number.isInteger(e.completedSteps))updateMatchLoad(e.text,e.completedSteps);return;}if(!running)return;if(e.type==='lock'){showLockHint(e.text||'');return;}if(e.type==='dialogue'){showDialogue(e);return;}if(e.type==='move'){const feedback=$('#combo-feedback');feedback.textContent=e.text||'';feedback.classList.add('named-move');feedback.dataset.command=e.command||'';return;}if(['mission-diagnostic','mission-compatibility'].includes(e.type)){console.warn(e.text,e);return;}if(e.type==='hit'){
   // Incoming damage has its HP/HUD response; this displays the player's blow.
   if(!e.attackerHero)return;
   clearTimeout(hitTimer);const feedback=$('#hit-feedback');

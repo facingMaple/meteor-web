@@ -198,7 +198,16 @@ export function createNetworkServer({rooms=new NetworkRooms(),root=fileURLToPath
       }
       if(!['GET','HEAD'].includes(req.method))fail('方法不允许',405);
       const target=resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));if(!target.startsWith(root.endsWith(sep)?root:root+sep))fail('禁止访问',403);
-      const info=await stat(target);
+      let info;
+      try {
+        info = await stat(target);
+      } catch (error) {
+        // A clean checkout has no local tools, even if a debug URL was shared.
+        if (error.code !== 'ENOENT' || url.pathname !== '/debugger/tools.js') throw error;
+        res.writeHead(200, {'Content-Type':'text/javascript', 'Cache-Control':'no-store'});
+        res.end(req.method === 'HEAD' ? undefined : 'export {};');
+        return;
+      }
       if (!info.isFile()) fail('文件不存在',404);
       const mime=types[extname(target)]||'application/octet-stream';
       const isHtml=extname(target).toLowerCase()==='.html';

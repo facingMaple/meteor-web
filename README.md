@@ -494,6 +494,14 @@ FBX 按连通壳拆开正好是两片并排的长条：`material`（456,532 顶�
 
 验证：`npm run check` 101 个模块；全量 **1111 项、1099 通过、12 失败**（31.3 秒），12 项与历史逐条同名（凝光 2、相机 orbit 2、命令式 pose 209/210、描边拖尾、长枪换肤、训练开场、原版特效参数 2、雷电外观）。实机（Chrome 无头 + 本地服务，绯曦 + 冷燕-新）：`gripOffsetZ` −2.48 生效，攻击 56 帧采样里残光从第 0 帧起可见、第 42 帧收招后逐帧回收，同时存活 13 段（环缓冲上限 39），pose 262 全程覆盖，控制台无报错、无 404。
 
+2026-12-12 接入本地调试工具（`?debugger=true`）：`dist/app.js` 在地址带这个参数时动态 `import('./debugger/tools.js')` 并调 `installDebugger(game, { active, pause, toast })`，扩展缺席就只打一行 `console.info` 继续正常游戏；工具目录在 `.gitignore` 里（`/dist/debugger/`），不进仓库。三块能力：**自由飞行**（`O` 进入、`Esc` 退出，WASD 平移 + 鼠标环视，速度与灵敏度各一根 0.1–5× 滑杆、存 localStorage，飞行中隐藏 HUD，`H` 开关）；**招式演示**（`L` 列出当前兵器全部可用招式，缺动作或 `pending` 的直接禁用并标原因，单击后 1 秒施展；可切「编排连招」按顺序点选，点击序列里的条目即移除，空中招式自动起跳，受击打断就停）；**暂停定格**（`P`，暂停时把 `visualOffset` 继续累加，武器特效照走，方便看火焰和残光）。
+
+引擎侧留的是契约而不是 import：`game.debugTools = { reset, step, frame, flying, visualOffset }`。`frame(dt)` 返回 true 就跳过 `_tickCamera`，飞行时也不再叠受击的相机 kick 与后处理冲击偏移；`pointer-unlock` 在飞行中不弹暂停菜单；换会话、回菜单、结算、`dispose` 全部 `reset()`。为演示与定格另拆两处：`_beginAttack(f, savedInput, selectedMove)` 允许直接指定招式，武器视觉更新从 `_updatePresentation` 里抽成 `_updateWeaponVisuals(dt, time)`，时间取 `elapsed + visualOffset`。缓存版本 `?v=20261212-debug-flight`（engine）/`?v=20261212-optional-tools`（app）。
+
+干净检出要能跑：`network-server.mjs` 对 `/debugger/tools.js` 的 `ENOENT` 返回 200 与空模块 `export {};`（别人打开带 `debugger=true` 的链接也不会 404），其它路径缺文件照旧抛错；`scripts/package-game.py` 打包时排除 `dist/debugger/`，`runtimeAssetsIncluded` 改为「Runtime dist tree excluding local debugger tools.」。
+
+验证：`npm run check` 101 个模块；全量 **1115 项、1103 通过、12 失败**（25.5 秒），12 项与历史逐条同名，与本轮无关。
+
 ```sh
 npm test
 npm run check

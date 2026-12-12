@@ -502,6 +502,8 @@ FBX 按连通壳拆开正好是两片并排的长条：`material`（456,532 顶�
 
 验证：`npm run check` 101 个模块；全量 **1115 项、1103 通过、12 失败**（25.5 秒），12 项与历史逐条同名，与本轮无关。
 
+2026-12-12 头顶姓名牌按敌我着色：对手红 `#ff5c4a`、同伴青 `#86d9ff`、剧情金 `#ffd479`（原来一律米白 `#eee7cf`，一屏十几个角色只能靠「对手 · 张三」的文字前缀分辨）。`dist/engine.js` 抽出 `nameplateRole(actor, hero)` / `nameplateSpec(...)` 与 `NAMEPLATE_STYLE` 配色表，归属走 `nativeSameTeam` 的阵营掩码按位与，`team 0` 是村民一类中立单位所以单独给金色。**关键是允许重新着色**：联机 `NetworkGame` 与剧情 `createScriptActor` 都是先建人物（那一刻 `team` 还是 null）再写队伍，所以 `_nameplate` 只建骨架并把 canvas/texture 挂在 `f.nameplateCanvas/Texture`，绘制挪到 `_paintNameplate(f)`；`_updateFighter` 在姓名牌转向相机之后调 `_refreshNameplate(f)`，只有归属真的变了才重绘，不会每帧上传贴图。`team` 尚未写入时按同伴色，避免闪一下敌对红。字先 `strokeText` 描 6px 深色边再 `fillText` 填色，红字压在草地或土墙上仍读得清；`_disposeNameplate` 顺带补了 `f.nameplate = null` 与三处引用清理。用例 `tests/nameplate-color.test.mjs`（5 项：三色映射、掩码按位与、建牌后写队重绘、先描边后填色、丢弃清引用）。缓存版本 `?v=20261212-nameplate-color`。验证：check 101 模块；全量 **1120 项、1108 通过、12 失败**，回退 `engine.js` 到 HEAD 跑过一遍对照，12 项与基线逐条同名。
+
 ```sh
 npm test
 npm run check

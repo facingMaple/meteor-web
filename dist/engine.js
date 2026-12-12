@@ -102,6 +102,27 @@ const isSustainedSweep = (attacker, poseId) => SUSTAINED_SWEEP_POSES.get(poseId)
 // 视觉光带覆盖整段、判定却只在前 10 帧，站在 3~4m 的对手会觉得"圈里没打到"。
 // 这里把判定窗延到扫掠结束，配合上面按源帧节流的重复命中。
 const EXTENDED_ATTACK_WINDOWS = new Map([[290, { start: 3161, end: 3215 }]]);
+// 头顶姓名牌：对手红、同伴青、剧情金。原版世界里的名字统一是米白，
+// 但 Web 端一屏十几个角色时全靠文字前缀区分敌我太慢，这里用颜色抢一眼。
+const NAMEPLATE_STYLE = Object.freeze({
+  rival: { color: '#ff5c4a', label: '对手' },
+  ally: { color: '#86d9ff', label: '同伴' },
+  story: { color: '#ffd479', label: '剧情' },
+});
+export function nameplateRole(actor, hero) {
+  if (!actor || actor === hero) return 'ally';
+  if (nativeSameTeam(actor, hero)) return 'ally';
+  const team = actor.team ?? actor.teamMask;
+  // 联机与剧情先建人再写 team，这段空窗不能抢先标红，否则会闪一下敌对色。
+  if (team === null || team === undefined) return 'ally';
+  // team 0 是剧情/中立单位（村民、可对话 NPC），既不红也不算同伴。
+  if (Number(team) === 0) return 'story';
+  return 'rival';
+}
+export function nameplateSpec(actor, hero) {
+  const role = nameplateRole(actor, hero), style = NAMEPLATE_STYLE[role];
+  return { role, color: style.color, text: `${style.label} · ${actor?.name ?? ''}` };
+}
 // 兵器的本地包围盒按模型缓存一次：长枪 61 单位、剑 12 单位，逐个 mesh 求并集
 // 每帧算太贵，而几何在加载后不再变。
 const WEAPON_SHAFT_BOX = new WeakMap();
@@ -1900,7 +1921,11 @@ export class MeteorGame {
     syncSpearPillarMount(f, state);
     if (training) this.effectContacts?.captureTrainingField(f, state.serial);
     this.rageVfx?.sample(f, state, f.combat.fps);
-    if (f.nameplate) { f.nameplate.quaternion.copy(f.root.quaternion).invert().multiply(this.camera.quaternion); }
+    if (f.nameplate) {
+      f.nameplate.quaternion.copy(f.root.quaternion).invert().multiply(this.camera.quaternion);
+      // 联机/剧情在建人之后才写 team，角色归属可能这一帧才确定，这里按需重绘。
+      this._refreshNameplate(f);
+    }
   }
   _commitNativeSelfItem(actor,state){
     if(['roll','dash'].includes(state.context?.kind)||state.context?.poseId!==state.pose.id||actor.selfItemSerial===state.serial)return null;
@@ -2206,10 +2231,41 @@ export class MeteorGame {
   }
   _finish(win) { if (!this.running) return; this.debugTools?.reset(); this._stopSounds(); this.running = false; this.projectiles?.clear('match-end'); this.muskets?.clear(); this.wheels?.clear(); this.keys.clear(); this.traversalTap=null; this.onEnd({ win, kills: this.kills, deaths: this.deaths, damage: this.totalDamage, time: Math.round(this.matchElapsed), nativeData: true, damageVerified: !!this.damageResolver, mode: this.mode, mission: this.missionState, reason: this.storyResult?.reason }); }
   _nameplate(f) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const ctx = c.getContext('2d'); ctx.font = '28px serif'; ctx.fillStyle = '#eee7cf'; ctx.textAlign = 'center'; ctx.fillText(`${nativeSameTeam(f,this.hero) ? '同伴' : f.team === 0 ? '剧情' : '对手'} · ${f.name}`, 128, 43, 240);
-    const g = new THREE.Group(); const label = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .425), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); g.add(label); g.position.y = 3.1; f.root.add(g); f.nameplate = g;
+    const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 64;
+    const texture = new THREE.CanvasTexture(canvas);
+    const g = new THREE.Group();
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .425), new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }));
+    g.add(label); g.position.y = 3.1; f.root.add(g); f.nameplate = g;
+    f.nameplateCanvas = canvas; f.nameplateTexture = texture;
+    this._paintNameplate(f);
   }
-  _disposeNameplate(f) { if (!f.nameplate) return; f.nameplate.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); f.nameplate.removeFromParent(); }
+  // 联机与剧情脚本都是先建人物、再写 team，所以姓名牌必须能在队伍变化后重新着色，
+  // 否则对手会一直顶着创建那一刻的颜色。
+  _paintNameplate(f) {
+    const canvas = f?.nameplateCanvas, texture = f?.nameplateTexture;
+    if (!canvas || !texture) return;
+    const { role, color, text } = nameplateSpec(f, this.hero);
+    f.nameplateRole = role;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = '28px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    // 先描深色边再填字：红色名字落在草地或土墙上都还读得清。
+    ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(10,12,10,.82)';
+    ctx.strokeText(text, 128, 43, 240);
+    ctx.fillStyle = color; ctx.fillText(text, 128, 43, 240);
+    texture.needsUpdate = true;
+  }
+  _refreshNameplate(f) {
+    if (!f?.nameplateCanvas || nameplateRole(f, this.hero) === f.nameplateRole) return;
+    this._paintNameplate(f);
+  }
+  _disposeNameplate(f) {
+    if (!f?.nameplate) return;
+    f.nameplate.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
+    f.nameplate.removeFromParent();
+    f.nameplate = null;
+    delete f.nameplateCanvas; delete f.nameplateTexture; delete f.nameplateRole;
+  }
   _safeCameraPosition(target, desired) {
     const ray = desired.clone().sub(target), distance = ray.length(); if (distance < 1e-6) return desired.clone();
     ray.multiplyScalar(1 / distance); this.raycaster.set(target, ray); this.raycaster.far = distance;

@@ -452,47 +452,6 @@ FBX 按连通壳拆开正好是两片并排的长条：`material`（456,532 顶�
 
 验证：`tests/native-butterfly-blade.test.mjs` 34 → 40 项（表驱动加镖三条，另加蝶头朝向、镖尾贴手骨、与原版最大尺寸对齐、手上单套蝶光且投掷克隆件同网格）；全量 **1098 项、1085 通过、13 失败**，13 项与改动前同名（凝光、相机 orbit、预览外观、特效混合、粒子参数、双刺/长枪、训练开场、pose 209/210 等既有项），`npm run check` 100 个模块通过。实机（Chrome 无头 + 本地服务）：菜单「飞镖外观」出现「蝴蝶镖」并显示「已选」，工坊「武器特写」能看到银框蓝紫珐琅翼与水晶蝶身，进入演武挂 `d_wpnR`、`butterflyVfx` 单套 5 只蝶，与原版同一姿态的世界包围盒中心差 `[-0.022,-0.011,0.042]`；鼠标左键投出的那枚 `visual.name` 仍是 `collection-butterfly-dart`、父节点「原版七星投射物」、带 `butterfly-halo`、`rotation.z` 每帧自转，切回「原版飞镖」模型回 `w3_0`、特效整组关掉，控制台无报错、无 404。管线与踩坑记录见 [蝴蝶镖导入记录](work/butterfly-dart/README.md)。
 
-```sh
-npm test
-npm run check
-```
-
-| 文件 | 用途 |
-| --- | --- |
-| `dist/engine.js` | 场景、人物实例、宿主物理、输入和战斗 |
-| `dist/gmc-loader.js` | 原 GMB / GMC / DES 解析 |
-| `dist/native-character.js` | SKC / BNC / AMB 蒙皮角色 |
-| `dist/native-combat.js` | POS / ACT、连段队列、原帧时间轴与 RES / EXE 数值 |
-| `dist/native-input.js` | 最长方向序列匹配、空中 / 地面与前招条件 |
-| `dist/native-move-catalog.js` | 十二类兵器指令、架式、原姿态、怒气门槛和未完成项 |
-| `dist/native-move-guide.js` | 与实际输入共用目录的游戏内招式表 |
-| `dist/native-weapon-menu.js` | 十二类兵器的统一选择信息与乾坤刀架式名 |
-| `dist/native-projectiles.js` | 七星、火铳、飞轮接触与生命周期 |
-| `dist/native-rage-vfx.js` | 原怒技定义与贴图的视觉播放 |
-| `dist/native-weapon-trails.js` | 原POS拖尾窗口、颜色、DES端点与柔边光带 |
-| `dist/native-effect-transforms.js` | 原EF键、父绑定及视觉/接触共用变换 |
-| `dist/native-effect-contacts.js` | 原效果攻击包围盒、POS窗与人物接触查询 |
-| `dist/native-weather.js` | 原落雪参数与 Web 粒子表现 |
-| `dist/native-items.js` | 原肉包身份、恢复量、可拾检查与消费生命周期 |
-| `dist/native-scene-models.js` | 原物件、FMC 动画与碰撞 |
-| `dist/native-script.js` | PST 解析解释器，不使用 eval |
-| `dist/native-mission-host.js` | 原任务与浏览器世界连接 |
-| `scripts/import-original.py` | 主资源只读提取、校验和清单 |
-| `scripts/extract-character-assets.py` | 人物与动画提取 |
-| `scripts/extract-weapon-assets.py` | 按 RES 物品表提取武器变体 |
-| `scripts/blender/build_lengyan_new.py` | 冷燕-新：FBX 扫描件 → 减面 / 拟合 30 骨 / 烘焙游戏资产 |
-| `scripts/blender/build_xinghun_new.py` | 孟星魂-新：同一管线，换人体地标后构建 |
-| `scripts/blender/build_wukong_new.py` | 悟空：同一管线，Q 版比例，按实测地标构建 |
-| `scripts/blender/probe_q_body.py` | Q 版扫描件的颈 / 胯 / 膝 / 腕专项探测 |
-| `scripts/blender/measure_scan.py` | 扫描件地标量测（臂线 / 腿线 / 裆线 / 颈深），写 `landmarks.json` |
-| `work/meteor-original/evidence/` | 导入表、反编译 C 与公式证据 |
-
-素材来源见 [SOURCES.md](dist/assets/SOURCES.md)，人物格式见 [人物说明](dist/assets/original/characters/README.md)。Ghidra 工程与下载包留在本地研究目录，不作为运行依赖。
-
-原游戏素材归昱泉国际 / Interserv 等原权利人；Three.js MIT 许可位于 `dist/vendor/LICENSE-three.txt`。
-
-游戏线上使用 `/api/analytics` 记录临时会话事件和前台可见时长；事件仅记录类别、来源域名、渠道及有限运行状态。相关埋点脚本位于 `dist/analytics.js`，本地离线运行不会上报。
-
 2026-12-11 长剑新增皮肤「**流星剑-烬曜**」，源件 `流星剑-烬曜.fbx`（63,313,628 B、427,030 顶点 / 854,119 三角面、单对象 `material`、4096² PBR 四图、无骨骼）。黑刃 + 金丝缠枝护手 + 缠绳握把 + 剑穗：**第一件不属于蝴蝶系的 FBX 皮肤**，所以既不挂蝶光，也第一次给皮肤单开了集合目录 `meteor/`。
 
 两件事必须单独判断。**一、剑尖要落在原生 −y 端**：沿 z 切片量出柄在 0..0.24（x ±0.017）、护手 0.24..0.36（最宽 x ±0.115）、窄刃 0.48..1.199、刃尖在 +z 1.199；原版 `w0_0` 的 `wpnLS01` 是 y −20.03..3.834，刃尖在 −y。取 `--scale 20.4`（默认）与 `--offset -4.424`，让握把中点落在原生 y ≈ +2、刃尖落到 −20.037，与原版只差 0.007；`--center cross` 反而会把护手拉进掌心，不能用。**二、新集合要能被加载**：`weapon-collection-assets.js` 原来写死「`collection-butterfly-` 走 `butterfly/manifest.json`，其余走根清单」，而根清单并不存在，改成按 id 的集合段取：`const set = /^collection-([a-z0-9]+)-/.exec(id)?.[1];`，再拼 `file = set ? set + '/manifest.json' : 'manifest.json'`，`collection-butterfly-*` 行为不变，没有集合段的老 id 仍回落。
@@ -520,3 +479,59 @@ npm run check
 接线三处：`weapon-collection-assets.js` 载入时把 `meteorBlade`（base/tip/halfWidth/halfThickness/palette）写进 `model.userData`；外观表两件加 `animated: true`（工坊预览要转动画时钟）；`engine.js` 在 feedback 循环里按 `hero.swordStyle` 与 `actor.weaponAppearance` 双重过滤，`_equip`、换角色、退菜单、`setQuality`、`dispose` 都清理对应 entry，特效层挂在 scene 下、只读手势矩阵，不碰网格包围盒与原版挂点/伤害判定。菜单快照另建临时实例，给 `1/60` 的 dt（不能用绝对时钟，噪声着色器在 1e9 秒量级会退化成平色）。
 
 验证：`npm run check` 101 个模块；全量 **1107 项、1095 通过、12 失败**，12 项与历史同名——原先失败的「武器预览选择当前可见外观」反而修好了（预览改用 `source.style` 而不是英雄当前外观）。实机各拍 side / front / close 三张：火焰覆盖整段刃身、剑尖外沿有火舌，流星第 0/1 颗出现在 z 11.85 / 13.93，两件都无报错、无 404；截图见 `work/meteor-sword-jinyao/vfx-*.png`。
+
+2026-12-12 绯曦的三处收尾：握点坐进缠绳段、判定盒补偿、刃光与斩击残光。握点用 `seatFeixiGrip(model)` 把两片网格沿局部 z 平移 **−2.48**：缠绳段在 z 0.9..3.1，蒙皮手指中心落在 `d_wpnR` 的 z −0.48，不移就等于攥着护手细颈。`dist/engine.js` 的挂载循环里对 `meteorBlade.palette === 'feixi'` 的模型调一次，只动装备克隆的可见 mesh，手部变换一帧不改，偏移记进 `userData.gripOffsetZ`，重复调用直接跳过。
+
+视觉移位不能改打击距离：新增 `weaponContactBounds(model)`，仍用 `Box3.setFromObject` 再按 `gripOffsetZ` 反向平移回来，`engine.js` 两处取样（武器攻击点、技能容差半径）改用它，命中盒与换皮前一致。特效侧同理，`MeteorSwordVfx` 多算一个 `visualWorld`（模型矩阵 × `gripShift`），燃焰、流星、残光都挂在这个坐标系上，否则光效留在原位、与剑身错开 2.48 单位。
+
+刃光分两层。表面层 `addFeixiRadiance(material, clock)` 走 `onBeforeCompile` 往 PBR 材质里塞 `vFeixi = position`，在真实表面（含背面与倒角）上叠脉冲、扫光、刃脊、丝线与两颗镶石——不是另贴一张发光图，转动时高光跟着倒角走；`customProgramCacheKey` 固定成 `feixi-aurora-1`，同款多把剑只编译一次。billboard 层是一张 5×11 的 `AURORA` 面片，贴柄身朝相机，画宝石星芒、双螺旋光带与 5 颗上浮火花；工坊预览共用 `weapon-collection-assets.js` 里的时钟。
+
+斩击残光是世界坐标里的余晖，不是绑在剑上的条带：`feixiAccents` 每帧把 tip/base 写进 40 帧环缓冲（寿命 0.21 s），`arcPoint` 在两侧做 Hermite 插值、切线按相邻跨度与距离夹到 0.5，急停不会打结；条带 `uv.x` 存剩余寿命，WAKE 着色器据此做紫→玫红的彗尾、云纱与两道细光丝。换招式（`combat.serial` 变）、位移超过跨度 3.6 倍或间隔 > 0.12 s 就清空历史，攒够两段才显示；`quality=low` 时细分从 6 降到 2。
+
+2026-12-12 冷燕-新重建暴露部位：补 `legs`（12,538 顶点 / 20,874 面，内部按 chest 720 / waist 844 / hips 1,474 / remainingLegs 17,836 分权重区）与 `rings`（3,648 / 7,296，独立倒角大腿环带）两个 part，总 229,175 顶点 / 344,956 面、6 个材质（原 215,846 / 314,008、4 个）；body 降到 61,907 / 57,787、face 升到 116,564 / 213,000。`retarget.method` 里补了做法：重建暴露双腿、独立倒角腿环、膝枢轴与权重对齐扫描件，腰与大腿上部的皮肤着色从衣物边缘里拆出来、表面法线连续。
+
+清单 `assetRevision` 换成 `lengyan-new-5f8713067dbb`，`dist/index.html` 与 `dist/character-compare.html` 的 catalog 版本号同步改成 `?v=20261212-5f8713067dbb`——只换 `mesh.json` 不换版本号，浏览器会继续吃旧的。
+
+验证：`npm run check` 101 个模块；全量 **1111 项、1099 通过、12 失败**（31.3 秒），12 项与历史逐条同名（凝光 2、相机 orbit 2、命令式 pose 209/210、描边拖尾、长枪换肤、训练开场、原版特效参数 2、雷电外观）。实机（Chrome 无头 + 本地服务，绯曦 + 冷燕-新）：`gripOffsetZ` −2.48 生效，攻击 56 帧采样里残光从第 0 帧起可见、第 42 帧收招后逐帧回收，同时存活 13 段（环缓冲上限 39），pose 262 全程覆盖，控制台无报错、无 404。
+
+```sh
+npm test
+npm run check
+```
+
+| 文件 | 用途 |
+| --- | --- |
+| `dist/engine.js` | 场景、人物实例、宿主物理、输入和战斗 |
+| `dist/gmc-loader.js` | 原 GMB / GMC / DES 解析 |
+| `dist/native-character.js` | SKC / BNC / AMB 蒙皮角色 |
+| `dist/native-combat.js` | POS / ACT、连段队列、原帧时间轴与 RES / EXE 数值 |
+| `dist/native-input.js` | 最长方向序列匹配、空中 / 地面与前招条件 |
+| `dist/native-move-catalog.js` | 十二类兵器指令、架式、原姿态、怒气门槛和未完成项 |
+| `dist/native-move-guide.js` | 与实际输入共用目录的游戏内招式表 |
+| `dist/native-weapon-menu.js` | 十二类兵器的统一选择信息与乾坤刀架式名 |
+| `dist/native-projectiles.js` | 七星、火铳、飞轮接触与生命周期 |
+| `dist/native-rage-vfx.js` | 原怒技定义与贴图的视觉播放 |
+| `dist/native-weapon-trails.js` | 原POS拖尾窗口、颜色、DES端点与柔边光带 |
+| `dist/native-effect-transforms.js` | 原EF键、父绑定及视觉/接触共用变换 |
+| `dist/native-effect-contacts.js` | 原效果攻击包围盒、POS窗与人物接触查询 |
+| `dist/native-weather.js` | 原落雪参数与 Web 粒子表现 |
+| `dist/native-items.js` | 原肉包身份、恢复量、可拾检查与消费生命周期 |
+| `dist/native-scene-models.js` | 原物件、FMC 动画与碰撞 |
+| `dist/native-script.js` | PST 解析解释器，不使用 eval |
+| `dist/native-mission-host.js` | 原任务与浏览器世界连接 |
+| `dist/meteor-sword-vfx.js` | 流星剑燃焰、成组流星、绯曦刃光与斩击残光 |
+| `scripts/import-original.py` | 主资源只读提取、校验和清单 |
+| `scripts/extract-character-assets.py` | 人物与动画提取 |
+| `scripts/extract-weapon-assets.py` | 按 RES 物品表提取武器变体 |
+| `scripts/blender/build_lengyan_new.py` | 冷燕-新：FBX 扫描件 → 减面 / 拟合 30 骨 / 烘焙游戏资产 |
+| `scripts/blender/build_xinghun_new.py` | 孟星魂-新：同一管线，换人体地标后构建 |
+| `scripts/blender/build_wukong_new.py` | 悟空：同一管线，Q 版比例，按实测地标构建 |
+| `scripts/blender/probe_q_body.py` | Q 版扫描件的颈 / 胯 / 膝 / 腕专项探测 |
+| `scripts/blender/measure_scan.py` | 扫描件地标量测（臂线 / 腿线 / 裆线 / 颈深），写 `landmarks.json` |
+| `work/meteor-original/evidence/` | 导入表、反编译 C 与公式证据 |
+
+素材来源见 [SOURCES.md](dist/assets/SOURCES.md)，人物格式见 [人物说明](dist/assets/original/characters/README.md)。Ghidra 工程与下载包留在本地研究目录，不作为运行依赖。
+
+原游戏素材归昱泉国际 / Interserv 等原权利人；Three.js MIT 许可位于 `dist/vendor/LICENSE-three.txt`。
+
+游戏线上使用 `/api/analytics` 记录临时会话事件和前台可见时长；事件仅记录类别、来源域名、渠道及有限运行状态。相关埋点脚本位于 `dist/analytics.js`，本地离线运行不会上报。

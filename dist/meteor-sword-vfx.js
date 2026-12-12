@@ -7,6 +7,60 @@ export const isMeteorSwordAppearance = id => id === FEIXI_APPEARANCE || id === J
 // The guard reaches z≈6; the grip/tassel remain below it and never burn.
 export const FEIXI_BLADE = Object.freeze({ base: 6.1, tip: 21.04256, halfWidth: .391, halfThickness: .155, palette: 'feixi' });
 export const JINYAO_BLADE = Object.freeze({ ...FEIXI_BLADE, tip: 21.03666, palette: 'jinyao' });
+// The wrapped section is z=0.9..3.1. The skinned fingers centre on z=-0.48
+// relative to d_wpnR. Only move the visible meshes on the equipped clone.
+export function seatFeixiGrip(model) {
+ if(model.userData.meteorBlade?.palette!=='feixi'||model.userData.gripOffsetZ!=null)return;
+ const offset=-2.48;
+ for(const mesh of model.children)mesh.position.z+=offset;
+ model.userData.gripOffsetZ=offset;
+}
+
+// Keep the old contact bounds in the two fallback paths that sample a box
+// instead of the native sockets. The hand transform itself never moves.
+export function weaponContactBounds(model) {
+ const box=new THREE.Box3().setFromObject(model);
+ const offset=model.userData.gripOffsetZ;
+ if(offset)box.translate(new THREE.Vector3().setFromMatrixColumn(model.matrixWorld,2).multiplyScalar(-offset));
+ return box;
+}
+
+// Work on the actual PBR surface, including the back and bevels. A shared
+// template clock is safe here: no per-actor combat state goes into the skin.
+export function addFeixiRadiance(material,clock) {
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.feixiTime=clock;
+  shader.vertexShader=shader.vertexShader
+   .replace('#include <common>','#include <common>\nvarying vec3 vFeixi;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvFeixi=position;');
+  shader.fragmentShader=shader.fragmentShader
+   .replace('#include <common>','#include <common>\nvarying vec3 vFeixi; uniform float feixiTime;')
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+   {
+    float z=vFeixi.z, t=feixiTime;
+    float pulse=.5+.5*sin(3.1*t);
+    float u=clamp((z-4.65)/16.4,0.,1.);
+    float x=abs(vFeixi.x)/max(.045,.37*(1.-smoothstep(.85,1.02,u)));
+    float sweep=fract(t*.56+.08)*1.48-.24-u;
+    float glint=exp(-155.*sweep*sweep);
+    float spine=exp(-x*x*10.);
+    float strand=exp(-abs(x-.46-.10*sin(z*1.8-t*4.))*21.);
+    vec3 rose=vec3(1.,.038,.126), pearl=vec3(1.,.53,.38), lilac=vec3(.44,.15,.85);
+    vec3 sheen=mix(rose,lilac,.19+.17*sin(z*1.3-t*2.5));
+    vec3 light=sheen*(.115+.065*pulse+.21*glint+.38*strand)
+               +spine*(rose*(.36+.18*pulse)+pearl*(1.24*glint+.11))
+               +pearl*(.18+glint*.6)*smoothstep(.67,.96,x);
+    float blade=smoothstep(4.85,5.6,z);
+    float jewel=exp(-2.9*dot(vFeixi.xy,vFeixi.xy))*
+      (exp(-4.*(z-4.08)*(z-4.08))+.65*exp(-6.*(z-.29)*(z-.29)));
+    float thread=.5+.5*sin(z*8.-t*4.+vFeixi.x*3.);
+    vec3 hilt=rose*(.035+.11*thread)+jewel*(rose*.83+pearl*.6*pulse);
+    vec3 silk=mix(rose,lilac,thread)*(.19+.18*pulse+.27*thread);
+    totalEmissiveRadiance+=mix(mix(silk,hilt,smoothstep(-1.,-.2,z)),light,blade);
+   }`);
+ };
+ material.customProgramCacheKey=()=> 'feixi-aurora-1';
+}
 const STARTS = [1, 4.9, 8.7, 12.8], COUNTS = [3, 2, 4, 3], DURATIONS = [.78, .84, .72, .80];
 const PATHS = [
   [[175,330],[420,370],[655,480],[865,555]],
@@ -65,6 +119,51 @@ const HEAD = `varying vec2 vUv; uniform float variant;
 void main(){vec2 p=vUv-.5;float r=length(p);float a=exp(-r*r*32.);
  a+=exp(-abs(p.x)*110.-abs(p.y)*15.)*.4+exp(-abs(p.y)*110.-abs(p.x)*15.)*.4;
  gl_FragColor=vec4(mix(mix(vec3(1.,.57,.10),vec3(1.,.16,.32),variant),mix(vec3(1.,.97,.80),vec3(1.,.91,.92),variant),exp(-r*r*110.)),a);}`;
+// One narrow billboard along the handle. Coordinates are in the model's
+// original units, so the glints stay on the two stones as the hand rotates.
+const AURORA = `varying vec2 vUv; uniform float time;
+float star(vec2 p){
+ vec2 q=abs(p);
+ return exp(-dot(p,p)*68.)+exp(-q.x*42.-q.y*2.9)+exp(-q.y*54.-q.x*3.6);
+}
+void main(){
+ vec2 p=(vUv-0.5)*vec2(5.,11.)+vec2(0.,.5);
+ float t=time, pulse=.7+.3*sin(t*3.1);
+ vec3 rose=vec3(1.,.085,.28), ice=vec3(.45,.29,1.), pearl=vec3(1.,.8,.66);
+ vec2 gem=p-vec2(0.,4.05);
+ vec3 light=rose*exp(-dot(gem,gem)*1.6)*(.26+.38*pulse)
+           +pearl*star(gem)*(.27+.55*pulse);
+ vec2 bead=p-vec2(0.,.27);
+ light+=ice*exp(-dot(bead,bead)*3.)*.42+pearl*star(bead*1.6)*(.8-.46*pulse);
+ float u=(-p.y-.2)/3.65;
+ float mask=smoothstep(0.,.32,u)*(1.-smoothstep(.7,1.,u));
+ float a=7.8*u-3.2*t;
+ float d=p.x-(.32+.48*u)*sin(a);
+ float e=p.x+(.25+.5*u)*sin(a+.72);
+ light+=mask*(mix(rose,ice,.5+.5*cos(a))*(.34*exp(-d*d*7.)+.73*exp(-abs(d)*26.))
+              +mix(ice,rose,u)*(.19*exp(-e*e*9.)+.52*exp(-abs(e)*35.)));
+ for(int i=0;i<5;i++){
+  float f=float(i), v=fract(.39*t+.21*f);
+  vec2 spark=vec2((.6+.34*v)*sin(f*5.+t*2.),-.45-v*3.8);
+  light+=mix(ice,pearl,v)*star((p-spark)*3.8)*sin(v*3.14159);
+ }
+ gl_FragColor=vec4(light,1.);
+}`;
+
+// x is remaining lifetime, y is distance along the outer half of the blade.
+const WAKE = `varying vec2 vUv; uniform float time;
+void main(){
+ float life=clamp(vUv.x,0.,1.);
+ float y=(1.-vUv.y)/(.28+.72*life);
+ float wave=sin(19.*life-time*5.);
+ float core=exp(-abs(y-.036)*48.);
+ float veil=exp(-y*5.)+.24*exp(-abs(y-.22-.05*wave)*12.);
+ float strand=exp(-abs(y-.34-.09*wave)*77.)+.48*exp(-abs(y-.61+.05*wave)*100.);
+ vec3 hue=mix(vec3(.46,.13,1.),vec3(1.,.055,.19),smoothstep(.36,.94,life));
+ float glitter=pow(max(0.,sin(119.*life+time*7.)*cos(33.*y+time*3.)),12.);
+ vec3 light=hue*(.74*veil+.64*strand)+vec3(1.,.72,.66)*(core+.83*glitter);
+ gl_FragColor=vec4(light,life*sqrt(life)*smoothstep(0.,.03,y)*(1.-smoothstep(.78,1.,y)));
+}`;
 function material(fragmentShader, uniforms = {}) {
  return new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader,
   transparent:true, blending:THREE.AdditiveBlending, depthTest:true, depthWrite:false,
@@ -94,10 +193,33 @@ export function meteorSwordSamples(time,{low=false}={}) {
  }
  return samples;
 }
+const HISTORY=40, LIFETIME=.21, SUBSTEPS=6;
+// Interpolate both sides of each strip through the recorded world positions.
+// Limit tangents on short intervals so a sudden stop doesn't leave a loop.
+function arcPoint(out,a,b,c,d,t){
+ const t2=t*t, blend=t2*(3-2*t);
+ const span=b.distanceTo(c);
+ const m0=t*(1-t)*(1-t)*Math.min(.5,span/Math.max(1e-7,a.distanceTo(c)));
+ const m1=t2*(t-1)*Math.min(.5,span/Math.max(1e-7,b.distanceTo(d)));
+ return out.copy(b).lerp(c,blend).addScaledVector(c,m0).addScaledVector(a,-m0)
+  .addScaledVector(d,m1).addScaledVector(b,-m1);
+}
+function feixiAccents(root,time){
+ const aurora=new THREE.Mesh(new THREE.PlaneGeometry(5,11),material(AURORA,{time}));
+ const trail=new THREE.Mesh(ribbonGeometry((HISTORY-1)*SUBSTEPS),material(WAKE,{time}));
+ aurora.frustumCulled=trail.frustumCulled=false;
+ trail.visible=false;
+ trail.geometry.attributes.uv.setUsage(THREE.DynamicDrawUsage);
+ root.add(aurora,trail);
+ const samples=Array.from({length:HISTORY},()=>({base:new THREE.Vector3(),tip:new THREE.Vector3(),time:0}));
+ return {aurora,trail,samples,count:0,head:0};
+}
+
 export class MeteorSwordVfx {
  constructor(scene,{quality='high'}={}) {
   this.scene=scene;this.quality=quality;this.time=0;this.entries=new Map();this.disposed=false;
   this.inverse=new THREE.Matrix4();this.sceneInverse=new THREE.Matrix4();this.eye=new THREE.Vector3();this.right=new THREE.Vector3();
+  this.visualWorld=new THREE.Matrix4();this.gripShift=new THREE.Matrix4();
   this.a=new THREE.Vector3();this.b=new THREE.Vector3();this.tangent=new THREE.Vector3();this.offset=new THREE.Vector3();
  }
  _create(actor,model) {
@@ -109,7 +231,53 @@ export class MeteorSwordVfx {
    const tail=new THREE.Mesh(ribbonGeometry(),material(COMET,{variant})),head=new THREE.Mesh(new THREE.PlaneGeometry(1,1),material(HEAD,{variant}));
    tail.frustumCulled=head.frustumCulled=false;tail.visible=head.visible=false;root.add(tail,head);comets.push({tail,head});
   }
-  this.scene.add(root);const entry={model,profile,root,flame,comets};this.entries.set(actor,entry);return entry;
+  const entry={model,profile,root,flame,comets};
+  if(profile.palette==='feixi')entry.accents=feixiAccents(root,flameMaterial.uniforms.time);
+  this.scene.add(root);this.entries.set(actor,entry);return entry;
+ }
+ _accents(e,combat,dt){
+  const fx=e.accents,{aurora,trail,samples}=fx;
+  // Face the viewer around the shaft axis, just above the inlaid gems.
+  aurora.position.copy(this.eye).normalize().multiplyScalar(.43);
+  aurora.position.z+=.5;
+  aurora.rotation.set(Math.PI/2,0,Math.atan2(this.right.y,this.right.x),'ZXY');
+  const now=this.time;
+  while(fx.count && now-samples[(fx.head-fx.count+HISTORY)%HISTORY].time>=LIFETIME)fx.count--;
+  if(dt>0 && combat?.attacking){
+   const last=samples[(fx.head+HISTORY-1)%HISTORY],next=samples[fx.head];
+   next.tip.set(0,0,e.profile.tip).applyMatrix4(this.visualWorld);
+   next.base.set(0,0,(e.profile.tip+e.profile.base)/2).applyMatrix4(this.visualWorld);
+   const span=next.tip.distanceTo(next.base);
+   const distance=last.tip.distanceTo(next.tip);
+   if(fx.serial!==combat.serial || distance>span*3.6 || now-last.time>.12)fx.count=0;
+   fx.serial=combat.serial;
+   if(!fx.count || distance>span*.009){
+    next.time=now;
+    fx.head=(fx.head+1)%HISTORY;
+    fx.count=Math.min(HISTORY-1,fx.count+1);
+   }
+  }
+  trail.visible=fx.count>=2;
+  if(!trail.visible)return;
+  // Store history in world space. Reproject into the current VFX sibling so
+  // the arc stays behind instead of rotating with the next animation frame.
+  const {position,uv}=trail.geometry.attributes;
+  const at=i=>samples[(fx.head-fx.count+clamp(i,0,fx.count-1)+HISTORY)%HISTORY];
+  const steps=this.quality==='low'?2:SUBSTEPS;
+  let vertex=0;
+  for(let i=0;i<fx.count-1;i++){
+   const a=at(i-1),b=at(i),c=at(i+1),d=at(i+2);
+   for(let k=i===0?0:1;k<=steps;k++){
+    const t=k/steps,life=1-(now-THREE.MathUtils.lerp(b.time,c.time,t))/LIFETIME;
+    const base=arcPoint(this.a,a.base,b.base,c.base,d.base,t).applyMatrix4(this.inverse);
+    const tip=arcPoint(this.b,a.tip,b.tip,c.tip,d.tip,t).applyMatrix4(this.inverse);
+    position.setXYZ(vertex,base.x,base.y,base.z);position.setXYZ(vertex+1,tip.x,tip.y,tip.z);
+    uv.setX(vertex,life);uv.setX(vertex+1,life);
+    vertex+=2;
+   }
+  }
+  position.needsUpdate=uv.needsUpdate=true;
+  trail.geometry.setDrawRange(0,6*(fx.count-1)*steps);
  }
  clearActor(actor){const e=this.entries.get(actor);if(!e)return;e.root.removeFromParent();e.root.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});this.entries.delete(actor);}
  setQuality(quality){this.quality=quality;for(const e of this.entries.values())e.flame.material.uniforms.detail.value=quality==='low'?3:5;}
@@ -123,11 +291,14 @@ export class MeteorSwordVfx {
   for(const actor of wanted){
    const e=this.entries.get(actor)||this._create(actor,actor.weaponModel),{model,root,profile,flame}=e;
    root.visible=!actor.dead&&!actor.vfxHidden&&actor.root?.visible!==false&&model.visible;
-   if(!root.visible)continue;
-   model.updateWorldMatrix(true,false);root.matrix.multiplyMatrices(this.sceneInverse,model.matrixWorld);root.matrixWorldNeedsUpdate=true;
-   this.inverse.copy(model.matrixWorld).invert();this.eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.inverse);
-   this.eye.z-=(profile.tip+profile.base)/2;
+   if(!root.visible){if(e.accents){e.accents.count=0;e.accents.trail.visible=false;}continue;}
+   model.updateWorldMatrix(true,false);
+   this.visualWorld.copy(model.matrixWorld);
+   if(model.userData.gripOffsetZ)this.visualWorld.multiply(this.gripShift.makeTranslation(0,0,model.userData.gripOffsetZ));
+   root.matrix.multiplyMatrices(this.sceneInverse,this.visualWorld);root.matrixWorldNeedsUpdate=true;
+   this.inverse.copy(this.visualWorld).invert();this.eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.inverse);
    this.right.set(this.eye.y,-this.eye.x,0);if(this.right.lengthSq()<1e-8)this.right.set(1,0,0);this.right.normalize();
+   if(e.accents)this._accents(e,actor.combat,dt);
    const length=profile.tip-profile.base,halfSpan=profile.halfWidth*108/19;
    const positions=flame.geometry.attributes.position;
    for(let i=0;i<positions.count;i++){

@@ -16,7 +16,7 @@ export const NATIVE_APPEARANCES=Object.freeze({
   furina:Object.freeze({id:'furina',label:'芙宁娜 · 模型适配',characterId:0,assetPath:'./assets/enhanced/furina/'}),
   keqing:Object.freeze({id:'keqing',label:'刻晴 · 模型适配',characterId:0,assetPath:'./assets/enhanced/keqing/'}),
   ningguang:Object.freeze({id:'ningguang',label:'凝光 · 纱中幽兰',characterId:0,assetPath:'./assets/enhanced/ningguang/'}),
-  'lengyan-new':Object.freeze({id:'lengyan-new',label:'冷燕-新',characterId:0,assetPath:'./assets/enhanced/lengyan-new/',assetRevision:'lengyan-new-ce13ae51905a'}),
+  'lengyan-new':Object.freeze({id:'lengyan-new',label:'冷燕-新',characterId:0,assetPath:'./assets/enhanced/lengyan-new/',assetRevision:'lengyan-new-5f8713067dbb'}),
   'xinghun-new':Object.freeze({id:'xinghun-new',label:'孟星魂-新',characterId:0,assetPath:'./assets/enhanced/xinghun-new/',assetRevision:'xinghun-new-568235ec43ea'}),
   wukong:Object.freeze({id:'wukong',label:'悟空',characterId:0,assetPath:'./assets/enhanced/wukong/',assetRevision:'wukong-5d7ce89dfbe1'})
 });

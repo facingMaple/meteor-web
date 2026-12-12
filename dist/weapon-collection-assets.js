@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import { loadGmb } from './gmc-loader.js';
-import { FEIXI_BLADE, JINYAO_BLADE } from './meteor-sword-vfx.js';
+import { FEIXI_BLADE, JINYAO_BLADE, addFeixiRadiance } from './meteor-sword-vfx.js';
 import { addButterflyBladeGlow } from './butterfly-vfx.js';
 
 const root = new URL('./assets/weapon-skins/collection/', import.meta.url);
@@ -289,6 +289,11 @@ export class WeaponCollectionAssets {  constructor() {
         material.emissiveMap = material.map;
         material.emissiveIntensity = entry.pbr.emissive ?? .22;
         material.needsUpdate = true;
+      }
+      if (model.userData.meteorBlade?.palette === 'feixi') {
+        const clock = { value: 0 };
+        for (const material of materials) addFeixiRadiance(material, clock);
+        this.animations.add(time => { clock.value = time; });
       }
       const lightning = butterflyLightning[id];
       if (lightning) {

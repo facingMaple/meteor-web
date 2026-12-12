@@ -55,7 +55,7 @@ import { bindQiankunGrip } from './native-qiankun-grip.js';
 import { createSwordEnvironment } from './sword-environment.js';
 import { createPhoenixSpear, disposePhoenixSpear } from './phoenix-spear.js';
 import { ButterflySwordVfx } from './butterfly-vfx.js';
-import { MeteorSwordVfx, isMeteorSwordAppearance } from './meteor-sword-vfx.js';
+import { MeteorSwordVfx, isMeteorSwordAppearance, seatFeixiGrip, weaponContactBounds } from './meteor-sword-vfx.js';
 import { loadQiyunCourtyard, QIYUN_MAP } from './qiyun-courtyard.js';
 import { loadZhaoxuanTemple, ZHAOXUAN_MAP } from './zhaoxuan-temple.js';
 
@@ -603,6 +603,7 @@ export class MeteorGame {
       for (let i = 0; i < models.length; i++) {
         const model = models[i], hand = /l$/i.test(ids[i]) ? 'L' : 'R';
         model.rotation.x = Math.PI / 2;
+        seatFeixiGrip(model);
         // Qiankun starts at the palm grips; its pose binding then seats the
         // blade in the sheath for closed/return phases.
         f.character.getAttachment(`d_wpn${hand}${name === 'qiankun' ? 'P' : ''}`).add(model);
@@ -1955,7 +1956,7 @@ export class MeteorGame {
             const to = v3(...end.position).applyMatrix4(NATIVE_TO_MODEL).applyMatrix4(model.matrixWorld);
             if ([...from, ...to].every(Number.isFinite)) { for (let i = 0; i <= 8; i++) points.push(from.clone().lerp(to, i / 8)); continue; }
           }
-          const box = new THREE.Box3().setFromObject(model); points.push(box.getCenter(v3()), box.min.clone(), box.max.clone());
+          const box = weaponContactBounds(model); points.push(box.getCenter(v3()), box.min.clone(), box.max.clone());
         } }
         else { const bone = getNativeAttackAttachment(attacker.character, name); if (bone) points.push(bone.getWorldPosition(v3())); }
       }
@@ -2141,7 +2142,7 @@ export class MeteorGame {
     const origin = attacker.root.position.clone().add(v3(0, 1.3, 0)), points = [];
     for (const name of attack.bones) {
       if (name === 'weapon' && attacker.weaponModel) {
-        for (const model of attacker.weaponModels?.length ? attacker.weaponModels : [attacker.weaponModel]) { const box = new THREE.Box3().setFromObject(model); points.push(box.min.clone(), box.max.clone(), box.getCenter(v3())); }
+        for (const model of attacker.weaponModels?.length ? attacker.weaponModels : [attacker.weaponModel]) { const box = weaponContactBounds(model); points.push(box.min.clone(), box.max.clone(), box.getCenter(v3())); }
       } else { const bone = getNativeAttackAttachment(attacker.character, name); if (bone) points.push(bone.getWorldPosition(v3())); }
     }
     for (const point of points) {

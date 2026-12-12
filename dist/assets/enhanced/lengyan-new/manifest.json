@@ -15,23 +15,23 @@
     "originalSourceGameSkeleton": false
   },
   "stats": {
-    "vertices": 215846,
-    "triangles": 314008,
-    "materials": 4,
+    "vertices": 229175,
+    "triangles": 344956,
+    "materials": 6,
     "sourceBones": 0,
     "bones": 30,
     "dummies": 6,
     "textures": 10,
     "parts": {
       "body": {
-        "vertices": 67512,
-        "triangles": 64009,
+        "vertices": 61907,
+        "triangles": 57787,
         "sourceVertices": 774807,
         "sourceTriangles": 1539257
       },
       "face": {
-        "vertices": 113816,
-        "triangles": 204000,
+        "vertices": 116564,
+        "triangles": 213000,
         "sourceVertices": 1037390,
         "sourceTriangles": 1979386,
         "textureSize": [
@@ -52,11 +52,25 @@
         "triangles": 10000,
         "sourceVertices": 95002,
         "sourceTriangles": 189999
+      },
+      "legs": {
+        "vertices": 12538,
+        "triangles": 20874,
+        "regions": {
+          "chest": 720,
+          "waist": 844,
+          "hips": 1474,
+          "remainingLegs": 17836
+        }
+      },
+      "rings": {
+        "vertices": 3648,
+        "triangles": 7296
       }
     }
   },
   "retarget": {
-    "method": "Transferred the source-proportion 30-bone rig and body weights from the previous cold-swallow scan. The head, collar and bow share blended neck weights, and the rear locks blend into the upper spine.",
+    "method": "Transferred the source-proportion 30-bone rig and body weights from the previous cold-swallow scan. The head, collar and bow share blended neck weights, and the rear locks blend into the upper spine. Rebuilt exposed legs and independent bevelled thigh bands. Aligned knee pivots and weights to the scan. Separated exposed torso and hip skin shading from garment edges, with continuous surface normals at the waist and upper thighs.",
     "provisional": true,
     "sourceSkeletonMissing": true,
     "hairPhysics": false,

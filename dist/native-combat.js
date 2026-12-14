@@ -231,7 +231,7 @@ export function createNativeDamageResolver(data) {
     const attack = nativeEffectiveStat(3, attacker.nativeStats?.[3] ?? 0, [weapon(attacker), ...(attacker.activeItems || [])]);
     const defense = nativeEffectiveStat(4, target.nativeStats?.[4] ?? 0, [weapon(target), ...(target.activeItems || [])]);
     const sameTeam = (nativeTeamMask(attacker,attacker.hero?1:2)&nativeTeamMask(target,target.hero?1:2))!==0;
-    context.nativeResult = calculateNativeDamage({ attack, defense, moveRecord, factor: sameTeam ? .2 : 1, guarded, sameTeam });
+    context.nativeResult = calculateNativeDamage({ attack, defense, moveRecord, factor: (sameTeam ? .2 : 1) * (context.attack?.damageScale ?? 1), guarded, sameTeam });
     return context.nativeResult.damage;
   };
 }
@@ -524,7 +524,7 @@ export class NativeCombatController {
     }
     return this._start(request);
   }
-  react(id, { motionScale = 1, duration = 0, guarded = false, fromPose = null, knockdown = false } = {}) {
+  react(id, { motionScale = 1, duration = 0, guarded = false, fromPose = null, knockdown = false, keepDown = false } = {}) {
     // 004d03f0 only refuses a new reaction while the actor sits in state 7/9.
     // State 0xb and the 112/113 -> 119/120 recovery are not excluded, so a
     // prone actor is not super armored: another knockdown re-enters the
@@ -532,6 +532,12 @@ export class NativeCombatController {
     // snap a prone character upright, so they keep returning false.
     if (this._reaction?.phase === 'down' || this._reaction?.phase === 'recover') {
       if (!knockdown) return false;
+      // A grounded finisher on a prone victim renews the hold without
+      // snapping the victim upright to replay a standing fall.
+      if (keepDown && this._reaction.phase === 'down') {
+        this._reaction.holdRemaining = NATIVE_REACTION_ADAPTER.downHold;
+        return true;
+      }
     }
     const pose = this.data.poses.get(id), old = this.timeline;
     const from = fromPose || old && { source: old.pose.source, frame: old.frame, poseId: old.pose.id };

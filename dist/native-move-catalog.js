@@ -248,7 +248,7 @@ move('ninja', 465, 'DA', '空中下踏', { stance: 'air' });
 // （见 dist/spear-pillar-smash.js），所以未装包时输入指令不会得到替代招式。
 export const AUTHORED_MOVES = Object.freeze([
   Object.freeze({ id: 'spear-690', weapon: 'spear', poseId: 690, input: Object.freeze(decode('UUDA')), name: '立棍劈棍', stance: 'ground', rage: 0, command: '↑↑↓A', authored: true,
-    help: '竖枪插地，腾身上枪后握住枪尾，接「伏龙翔天破」的空中持枪及落地下劈。可破防并击倒。' }),
+    help: '撑枪腾起，飞踢击倒近敌，收腿后接「伏龙翔天破」的空中持枪、抡枪下坠和向前下劈。下劈可破防。' }),
 ]);
 
 export const NATIVE_MOVE_CATALOG = Object.freeze(rows);

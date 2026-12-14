@@ -1876,7 +1876,7 @@ export class MeteorGame {
     }
     // Native animation advances before the actor's motion update (004cc130).
     // All authored recoil/lunges now share floor, wall and hazard checks.
-    // The spear vault has a stationary authored perch. Gravity resumes once
+    // The spear vault and kick share one airborne arc. Gravity resumes once
     // the move is interrupted or the authored descent has completed.
     const vault = (state.segments || [state]).some(segment => !segment.blend &&
       segment.poseId === SPEAR_PILLAR_POSE_ID && segment.previousFrame < segment.pose.start + SPEAR_PILLAR_IMPACT_FRAME);
@@ -2084,7 +2084,7 @@ export class MeteorGame {
     if (!armored) {
       target.musketAim = false;
       const reacted = this._reactFighter(target, displayedReaction, {
-        ...reaction, guarded, knockdown, keepTrainingField: training
+        ...reaction, guarded, knockdown, keepDown: attack.keepDown, keepTrainingField: training
       });
       // 293 的领域判定本身带原版击倒（TargetPose 103）。它不该再叠一脚
       // 人造的击飞冲量，否则目标被推到球体之外，下一次接触要等它走回来。

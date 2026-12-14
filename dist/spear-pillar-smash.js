@@ -3,10 +3,10 @@ import { parseNativeAnimation } from './native-character.js';
 import { AUTHORED_MOVES, NATIVE_MOVE_CATALOG } from './native-move-catalog.js';
 
 export const SPEAR_PILLAR_POSE_ID = 690;
-export const SPEAR_PILLAR_REVISION = '20261206-pillar-563-f36';
+export const SPEAR_PILLAR_REVISION = '20261214-pillar-kick';
 export const SPEAR_PILLAR_PLANT_FRAME = 10;
-export const SPEAR_PILLAR_PERCH_FRAME = 25;
-export const SPEAR_PILLAR_RELEASE_FRAME = 28;
+export const SPEAR_PILLAR_KICK_FRAME = 17;
+export const SPEAR_PILLAR_RELEASE_FRAME = 25;
 export const SPEAR_PILLAR_CHOP_SOURCE = Object.freeze({
   poseId: 563, start: 16587, contact: 16600, end: 16618, splice: 32,
 });
@@ -16,15 +16,24 @@ export const SPEAR_PILLAR_TIP = -35.7;
 // Axial distance toward the butt, with positive distances pointing at the tip.
 export const SPEAR_PILLAR_TAIL_GRIP = -21.5;
 const ROOT = new URL('./assets/mods/spear-pillar/', import.meta.url);
-const IMPACT = SPEAR_PILLAR_IMPACT_FRAME;
+const KICK = SPEAR_PILLAR_KICK_FRAME, IMPACT = SPEAR_PILLAR_IMPACT_FRAME;
+const knockdown = {
+  line: 0, checkfriend: 0, targetvalue: .3, defensevalue: .3,
+  targetpose: 103, targetposefront: 103, targetposeback: 106, targetposeleft: 105, targetposeright: 104,
+};
 
 // 劈棍：可破防、击倒。反应姿态与数值沿用原版长枪怒招 291「虬龙扫暴阵」的落地判定。
 export const SPEAR_PILLAR_POSE = Object.freeze({
   id: SPEAR_PILLAR_POSE_ID, label: '立棍劈棍', source: 1, valid: true, start: 0, end: SPEAR_PILLAR_FRAMES - 1,
   phases: [{ type: 'action', start: 0, end: SPEAR_PILLAR_FRAMES - 1, speed: 1 }],
   // 字段结构与原版 POS 解析结果一致（含派生的 bones/line），引擎按 attack.bones 判定。
-  attacks: [{ bone: 'weapon', bones: ['weapon'], line: 0, start: IMPACT, end: IMPACT + 4, attacktype: 1, checkfriend: 0, defensevalue: .3, defensemove: 12, targetvalue: .3, targetmove: 2,
-    targetpose: 103, targetposefront: 103, targetposeback: 106, targetposeleft: 105, targetposeright: 104 }],
+  attacks: [
+    // 脚尖、脚踝和膝盖共用一次命中。限制倒地位移，让后续下劈够得到近敌。
+    { ...knockdown, bone: 'bad L Foot', bones: ['bbd L Toe0', 'bad L Foot', 'bad L Calf'],
+      start: KICK-1, end: KICK+2, attacktype: 0, defensemove: .15, targetmove: .18, damageScale: .35 },
+    { ...knockdown, bone: 'weapon', bones: ['weapon'], start: IMPACT, end: IMPACT+4,
+      attacktype: 1, defensemove: 12, targetmove: 2, keepDown: true },
+  ],
   drags: [{ start: IMPACT - 4, end: IMPACT + 4, time: .12, color: [255, 196, 116], bones: [], line: 0 }],
   cancels: [{ start: IMPACT + 18, end: SPEAR_PILLAR_FRAMES - 1, time: .12, bones: [], line: 0 }],
 });

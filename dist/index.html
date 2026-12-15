@@ -120,7 +120,7 @@
         <div id="weapon-appearance-section">
           <div class="wardrobe-divider"><span id="weapon-appearance-heading">长剑外观</span></div>
           <div class="sword-wardrobe-options" id="weapon-appearance-options" role="group" aria-labelledby="weapon-appearance-heading" data-appearance-weapon="sword">
-            <button class="sword-style-card selected" type="button" data-weapon-appearance="original" aria-pressed="true"><span class="sword-style-icon" aria-hidden="true">剑</span><span class="sword-style-copy"><strong>原版长剑</strong><small>原版模型与贴图</small></span><span class="sword-style-status">选择</span></button>
+            <button class="sword-style-card selected" type="button" data-weapon-appearance="original" aria-pressed="true"><span class="sword-style-icon" aria-hidden="true">剑</span><span class="sword-style-copy"><strong>原版长剑</strong><small>霜魄 · 寒气流转 · 冰晶拖尾</small></span><span class="sword-style-status">选择</span></button>
             <button class="sword-style-card weapon-skin-festive" type="button" data-weapon-appearance="fairy-wand" aria-pressed="false"><span class="sword-style-icon" aria-hidden="true">星</span><span class="sword-style-copy"><strong>仙女棒</strong><small>原版圣诞外观 · 璀璨长剑</small></span><span class="sword-style-status">选择</span></button>
           </div>
         </div>
@@ -207,7 +207,10 @@
   <script type="importmap">
     {"imports":{
       "./zhaoxuan-temple.js":"./zhaoxuan-temple.js?v=20261206-temple-combat2",
-      "./engine.js":"./engine.js?v=20261214-pillar-kick",
+      "./frost-vfx.js":"./frost-vfx.js?v=20261215-icefx",
+      "./frost-material.js":"./frost-material.js?v=20261215-icefx",
+      "./menu-snapshots.js":"./menu-snapshots.js?v=20261215-icefx",
+      "./engine.js":"./engine.js?v=20261215-icefx",
       "./spear-pillar-smash.js":"./spear-pillar-smash.js?v=20261214-pillar-kick",
       "./native-move-catalog.js":"./native-move-catalog.js?v=20261214-pillar-kick",
       "./native-move-guide.js":"./native-move-guide.js?v=20261203-pillar-1",
@@ -236,20 +239,20 @@
       "./native-effect-contacts.js":"./native-effect-contacts.js?v=20261206-sword-qi-priority",
       "./native-blood-feedback.js":"./native-blood-feedback.js?v=20261119-subtle",
       "./native-rage-vfx.js":"./native-rage-vfx.js?v=20261206-spear-tiparc",
-      "./native-weapon-trails.js":"./native-weapon-trails.js?v=20261206-pillar-563-f36",
+      "./native-weapon-trails.js":"./native-weapon-trails.js?v=20261215-icefx",
       "./native-qiankun-grip.js":"./native-qiankun-grip.js?v=skill-socket-fix-20261203",
       "./weapon-skill-accents.js":"./weapon-skill-accents.js?v=20261206-spear-tiparc",
       "./menu-scenery.js":"./menu-scenery.js?v=20261206-zhaoxuan",
       "./qiyun-courtyard.js":"./qiyun-courtyard.js?v=20261129-wider-court",
       "./rage-burst.js":"./rage-burst.js?v=20261120-native-burst",
       "./keybindings.js":"./keybindings.js?v=20261120-burst",
-      "./native-weapon-appearances.js":"./native-weapon-appearances.js?v=20261207-character-weapon-cleanup",
+      "./native-weapon-appearances.js":"./native-weapon-appearances.js?v=20261215-icefx",
       "./weapon-collection-catalog.js":"./weapon-collection-catalog.js?v=20261119-weapon-names",
       "./weapon-collection-assets.js":"./weapon-collection-assets.js?v=20261203-butterfly-dual-sword",
       "./butterfly-vfx.js":"./butterfly-vfx.js?v=20261203-twin-unbind",
       "./butterfly-light.js":"./butterfly-light.js?v=20261130-butterfly-flight",
       "./butterfly-flight.js":"./butterfly-flight.js?v=20261130-butterfly-giant-blade",
-      "./gmc-loader.js":"./gmc-loader.js?v=20261204-suchou-maps",
+      "./gmc-loader.js":"./gmc-loader.js?v=20261215-frost",
       "./model-viewer.js":"./model-viewer.js?v=20261119-weapon-collection",
       "./network-projectiles.js":"./network-projectiles.js?v=20261125-network-prediction"
     }}

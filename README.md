@@ -504,6 +504,16 @@ FBX 按连通壳拆开正好是两片并排的长条：`material`（456,532 顶�
 
 2026-12-12 头顶姓名牌按敌我着色：对手红 `#ff5c4a`、同伴青 `#86d9ff`、剧情金 `#ffd479`（原来一律米白 `#eee7cf`，一屏十几个角色只能靠「对手 · 张三」的文字前缀分辨）。`dist/engine.js` 抽出 `nameplateRole(actor, hero)` / `nameplateSpec(...)` 与 `NAMEPLATE_STYLE` 配色表，归属走 `nativeSameTeam` 的阵营掩码按位与，`team 0` 是村民一类中立单位所以单独给金色。**关键是允许重新着色**：联机 `NetworkGame` 与剧情 `createScriptActor` 都是先建人物（那一刻 `team` 还是 null）再写队伍，所以 `_nameplate` 只建骨架并把 canvas/texture 挂在 `f.nameplateCanvas/Texture`，绘制挪到 `_paintNameplate(f)`；`_updateFighter` 在姓名牌转向相机之后调 `_refreshNameplate(f)`，只有归属真的变了才重绘，不会每帧上传贴图。`team` 尚未写入时按同伴色，避免闪一下敌对红。字先 `strokeText` 描 6px 深色边再 `fillText` 填色，红字压在草地或土墙上仍读得清；`_disposeNameplate` 顺带补了 `f.nameplate = null` 与三处引用清理。用例 `tests/nameplate-color.test.mjs`（5 项：三色映射、掩码按位与、建牌后写队重绘、先描边后填色、丢弃清引用）。缓存版本 `?v=20261212-nameplate-color`。验证：check 101 模块；全量 **1120 项、1108 通过、12 失败**，回退 `engine.js` 到 HEAD 跑过一遍对照，12 项与基线逐条同名。
 
+2026-12-15 「原版」全系列寒冰改造：12 类武器、15 个模型换成霜魄材质，并给全部 12 类配上动态寒冰特效。
+
+材质侧新增 `dist/frost-material.js`：`FrostMaterial` 继承 `MeshBasicMaterial`（`toneMapped:false`），`onBeforeCompile` 往着色器注入 `varying`（物方 `position`、视空间法线与视线），在真实表面叠晶格裂纹 `crystal`、霜羽 `rime`、多尺度雾纹 `haze`、冰芯与边缘反光，不额外采场景/折射。`iceNoise` 单独导出给特效共用。`applyFrost` 按 `alphaMap`/`side` 缓存复用材质（双刃双刺双面、飞轮有镂空），改的是装备克隆的 mesh，`userData.frozen=true` 标记身份。engine 只对基础 12 套（`^w(?:[0-9]|10|11)_0[rl]?$`）换材质，精致物品、节日皮肤与 mod 保留原样；`gmc-loader.js` 相应让替换材质只沿用原镂空 alpha 图、不吃原来的彩色贴图（避免霜面被原色覆盖）。
+
+特效侧新增 `dist/frost-vfx.js`：单个 world-space 批次，三种粒子共用一个环缓冲。待机寒气是扭曲飘散的白雾丝缕加外层柔纱；冰晶粒子是带切面的小碎片，旋转、闪烁、按重力飘落；挥动拖尾用中点二次样条串起连续采样，`uv.x` 存剩余寿命，着色器画冰白弧光、冰裂纹与消散碎冰。飞镖、飞轮离手后走 `flight` 分支，沿质心留稳定尾迹，不再依赖手部端点。`native-weapon-trails.js` 对 `frozen` 且可见的模型直接跳过——挥动拖尾整段交给 FrostVfx，避免两套光带重叠。
+
+引擎在 `_updateWeaponVisuals` 里按 `begin → emit → end` 每帧重填批次：遍历在场角色的武器（乾坤刀入鞘超过 .82 权重时跳过）与飞行中的飞镖/飞轮；`exitToMenu`、`dispose` 统一回收，缓存材质随场景资源一并释放。`menu-snapshots.js` 的角色/兵器预览也临时挂一份 FrostVfx，取景时忽略隐藏的辅助盒并把双面刀刃摆正；快照渲染会先隐藏常驻特效网格再还原。缓存版本统一 `?v=20261215-icefx`。
+
+验证：`npm run check` 103 个模块通过（新增 frost-material/frost-vfx 两个）。全量测试本轮按要求未重跑。
+
 ```sh
 npm test
 npm run check
@@ -530,6 +540,8 @@ npm run check
 | `dist/native-script.js` | PST 解析解释器，不使用 eval |
 | `dist/native-mission-host.js` | 原任务与浏览器世界连接 |
 | `dist/meteor-sword-vfx.js` | 流星剑燃焰、成组流星、绯曦刃光与斩击残光 |
+| `dist/frost-material.js` | 霜魄寒冰材质：晶格裂纹、霜羽与雾纹，按 alphaMap/面缓存 |
+| `dist/frost-vfx.js` | 待机寒气、冰晶粒子与挥动冰白拖尾（含离手飞行物） |
 | `scripts/import-original.py` | 主资源只读提取、校验和清单 |
 | `scripts/extract-character-assets.py` | 人物与动画提取 |
 | `scripts/extract-weapon-assets.py` | 按 RES 物品表提取武器变体 |

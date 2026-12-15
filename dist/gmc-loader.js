@@ -91,11 +91,12 @@ function makeModel(data, options={}) {
         t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=anisotropy;resolve(t);
       },undefined,()=>resolve(null))));
       pending.push(loaded.get(name).then(t=>{if(t){material.map=t;material.needsUpdate=true;}}));
-      if(textureAlphaMap[name]){
-        const maskKey='alpha:'+name;
-        if(!loaded.has(maskKey))loaded.set(maskKey,new Promise(resolve=>textureLoader.load(textureAlphaMap[name],t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;resolve(t);},undefined,()=>resolve(null))));
-        pending.push(loaded.get(maskKey).then(t=>{if(t){material.alphaMap=t;material.alphaTest=.1;material.transparent=true;material.needsUpdate=true;}}));
-      }
+    }
+    // Some replacement materials only use the original cutout, without its color map.
+    if(name && textureAlphaMap[name] && used.has(i) && !textureOverrides[name]){
+      const maskKey='alpha:'+name;
+      if(!loaded.has(maskKey))loaded.set(maskKey,new Promise(resolve=>textureLoader.load(textureAlphaMap[name],t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;resolve(t);},undefined,()=>resolve(null))));
+      pending.push(loaded.get(maskKey).then(t=>{if(t){material.alphaMap=t;material.alphaTest=.1;material.transparent=true;material.needsUpdate=true;}}));
     }
     return material;
   });

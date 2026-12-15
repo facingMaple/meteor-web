@@ -42,6 +42,8 @@ import { NativeItemSystem, useNativeScriptItem, useNativeAttackItem, useNativeSe
 import { QIANKUN_MODE_NAMES } from './native-weapon-menu.js';
 import { DEFAULT_NATIVE_WEAPON_APPEARANCES, nativeWeaponAppearance } from './native-weapon-appearances.js';
 import { COLLECTION_MODEL_PREFIX } from './weapon-collection-catalog.js';
+import { FrostVfx } from './frost-vfx.js';
+import { applyFrost } from './frost-material.js';
 import { WeaponCollectionAssets } from './weapon-collection-assets.js';
 import { sweepActorCapsule, NativeProjectileSystem, aimNativeDart, NATIVE_DART_PROFILE, NativeMusketSystem, NATIVE_MUSKET_PROFILE, NativeWheelSystem, NATIVE_WHEEL_PROFILE } from './native-projectiles.js';
 import { NativeImpactFeedback } from './native-impact-feedback.js';
@@ -557,7 +559,13 @@ export class MeteorGame {
     const base = new URL('weapon-models/', originalRoot), textureMap = {}, textureAlphaMap = {};
     for (const t of entry.textures) { const url = t.url || t.frames?.[0]?.url; if (url) textureMap[t.reference.toLowerCase()] = new URL(url, base).href; if (t.alphaMask) textureAlphaMap[t.reference.toLowerCase()] = new URL(t.alphaMask, base).href; }
     const modelURL = new URL(entry.modelUrl, base), loader = entry.format === 'GMB' ? loadGmb : loadGmc;
-    return loader(modelURL.href, { scale: 1, groundZ: 0, textureMap, textureAlphaMap, texturePath: new URL('textures/', modelURL).href, unlit: true, name: modelId, source: `local:cmodel/${modelId}` });
+    // Only the 12 base sets. Refined items, holiday skins and mod packs keep their own materials.
+    const frozen = /^w(?:[0-9]|10|11)_0[rl]?$/i.test(modelId);
+    const model = await loader(modelURL.href, { scale: 1, groundZ: 0, textureAlphaMap,
+      textureMap: frozen ? {} : textureMap, texturePath: frozen ? '' : new URL('textures/', modelURL).href,
+      unlit: true, name: modelId, source: `local:cmodel/${modelId}` });
+    if (frozen) applyFrost(model, this.frostMaterials ||= new Map());
+    return model;
   }
   async _equip(f, selection, { preserveCombat = false, refinement = false } = {}) {
     if (!preserveCombat) this._stopSounds(f);
@@ -1179,6 +1187,7 @@ export class MeteorGame {
     for (const actor of this.enemies) this.scene.add(actor.root);
   }
   exitToMenu() {
+    this.frostVfx?.clear();
     this.meteorSwordVfx?.clear();
     this.trainingBreakables = null;
     this.mouseLook?.release();
@@ -2418,6 +2427,25 @@ export class MeteorGame {
   }
   _updateWeaponVisuals(dt, time) {
       this.collectionWeapons?.update(time);
+      if (!this.frostVfx && this.frostMaterials?.size) {
+        this.frostVfx = new FrostVfx();
+        this.scene.add(this.frostVfx.mesh);
+      }
+      if (this.frostVfx) {
+        const ice = this.frostVfx;
+        ice.begin(time, this.quality === 'low');
+        for (const actor of [this.hero,...this.enemies]) {
+          if (!actor?.weaponModel?.userData?.frozen || !actor.root.visible || actor.dead || actor.disposed || actor.scriptRemoved || nativeIsInvisible(actor)) continue;
+          for (const model of actor.weaponModels || []) {
+            if (actor.weapon==='qiankun' && model===actor.weaponModel && actor.qiankunSheathWeight>.82) continue;
+            ice.emit(model, model.id, (actor.combat.attacking || actor.musketAim) && !actor.combat.reacting);
+          }
+        }
+        for (const system of [this.projectiles,this.wheels]) for (const shot of system?.active || []) {
+          if (shot.visual && !nativeIsInvisible(shot.owner)) ice.emit(shot.visual,shot.id,true,true);
+        }
+        ice.end();
+      }
       // Cosmetic only: scene siblings follow the rendered hand matrices without
       // touching mesh bounds, original sockets, reach or damage/hitbox records.
       const meteorActors = [this.hero,...this.enemies].filter(actor => actor && !actor.disposed && !nativeIsInvisible(actor) && (actor !== this.hero || isMeteorSwordAppearance(this.swordStyle)));
@@ -2553,10 +2581,15 @@ export class MeteorGame {
     this.rageVfx?.dispose(); this.effectContacts?.dispose(); this.projectiles?.dispose(); this.muskets?.dispose(); this.wheels?.dispose(); this.stealthFeedback?.dispose(); this.impactFeedback?.dispose(); this.bloodFeedback?.dispose(); this.poisonFeedback?.dispose(); this.slowFeedback?.dispose(); this.items?.dispose(); this._clearDroppedWeapons(); this.missionHost?.dispose(); this.disposed = true; cancelAnimationFrame(this.raf); this._listeners.forEach(fn => fn()); this.hero?.character.dispose(); this.enemies.forEach(f => { this._disposeNameplate(f); f.character.dispose(); });
     for (const data of this.mapData.values()) this._disposeMap(data); this.mapData.clear(); this.mapCache.clear();
     const geometries = new Set(), materials = new Set(), textures = new Set(); this.scene.traverse(o => { if (o.geometry) geometries.add(o.geometry); for (const m of o.material ? Array.isArray(o.material) ? o.material : [o.material] : []) { materials.add(m); if (m.map) textures.add(m.map); } });
+    this.frostVfx?.dispose();
     this.meteorSwordVfx?.dispose(); this.meteorSwordVfx = null;
     this.butterflyVfx?.dispose(); this.butterflyVfx = null;
     disposePhoenixSpear(this.hero?.phoenixSpear);
     this.collectionWeapons?.dispose();
+    for (const material of this.frostMaterials?.values() || []) {
+      materials.add(material);
+      if (material.alphaMap) textures.add(material.alphaMap);
+    }
     this.butterflyEnvironment?.dispose(); this.butterflyEnvironment = null;
     geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose()); this.collisionMaterial.dispose(); this.renderer.dispose(); this.audio?.close();
   }

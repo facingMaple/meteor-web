@@ -2124,7 +2124,7 @@ export class MeteorGame {
     const actors=[this.hero,...(this.enemies||[])];
     this._recordCombatFeedback({point:contact.toArray(),direction:direction.normalize().toArray(),guarded,knockdown,blood:!guarded&&confirmedDamage>0,bloodStyle:!guarded&&confirmedDamage>0?bloodStyle:undefined,
       attackerId:actors.find(actor=>actor?.root===attacker.root)?.networkId,targetId:target.networkId,projectile:Number.isInteger(extra.projectileId)?{kind:'dart',id:extra.projectileId}:Number.isInteger(extra.wheelId)?{kind:'wheel',id:extra.wheelId}:undefined,sound:prefix&&Number.isInteger(reactionPose)?`${prefix}${guarded?'GD':'BL'}${String(reactionPose).padStart(3,'0')}`:null});
-    if (attacker.hero && ['sword', 'spear', 'blade', 'dagger', 'dual', 'hammer'].includes(attacker.weapon) && !nativeIsInvisible(attacker)) {
+    if (attacker.hero && ['sword', 'spear', 'blade', 'dagger', 'dual', 'hammer', 'ninja', 'wheel'].includes(attacker.weapon) && !nativeIsInvisible(attacker)) {
       this.butterflyVfx?.burst(contact, { guarded, knockdown, camera: this.camera });
     }
     if (feedback) {
@@ -2425,9 +2425,11 @@ export class MeteorGame {
       this.poisonFeedback?.update(feedbackStep,[this.hero,...this.enemies]);
       this.slowFeedback?.update(feedbackStep,[this.hero,...this.enemies]);
       this.rageVfx?.update(feedbackStep, this.camera);
-      this._updateWeaponVisuals(feedbackStep, this.elapsed + (this.debugTools?.visualOffset || 0));
+      this._updateWeaponVisuals(feedbackStep, this.elapsed);
   }
   _updateWeaponVisuals(dt, time) {
+      // Local debugger builds can call this directly while the camera is flying.
+      if (this.paused) return;
       this.collectionWeapons?.update(time);
       if (!this.frostVfx && this.frostMaterials?.size) {
         this.frostVfx = new FrostVfx();
@@ -2435,8 +2437,17 @@ export class MeteorGame {
       }
       const actors = [this.hero,...this.enemies];
       const darts = this.projectiles?.active || [];
+      const wheels = this.replicaProjectiles?.butterflyWheels() ?? this.wheels?.active ?? [];
+      // 飞轮离手时手模隐藏，电弧与环绕蝶群跟随飞行副本，回收后再挂回手模。
+      const held = this.hero?.weaponModel;
+      if (this.hero?.weapon === 'wheel' && held?.userData?.butterflyBlade) {
+        const flight = wheels.find(shot => shot.owner === this.hero && shot.visual?.userData?.butterflyBlade);
+        const target = flight?.visual ?? (held.visible ? held : null);
+        if (target !== this.butterflyVfx?.sword) this._syncButterflyVfx(this.hero, target);
+      }
       if (!this.butterflySweep && (actors.some(a=>a?.weaponModel?.userData?.butterflyBlade) ||
-          darts.some(shot=>shot.visual?.userData?.butterflyBlade))) this.butterflySweep = new ButterflySweep(this.scene);
+          darts.some(shot=>shot.visual?.userData?.butterflyBlade) ||
+          wheels.some(shot=>shot.visual?.userData?.butterflyBlade))) this.butterflySweep = new ButterflySweep(this.scene);
       const ice = this.frostVfx, butterflies = this.butterflySweep;
       if (ice || butterflies) {
         ice?.begin(time, this.quality === 'low');
@@ -2455,7 +2466,7 @@ export class MeteorGame {
             else butterflies?.emit(model, swinging);
           }
         }
-        for (const shots of [darts, this.wheels?.active || []]) for (const shot of shots) {
+        for (const shots of [darts, wheels]) for (const shot of shots) {
           if (!shot.visual || nativeIsInvisible(shot.owner)) continue;
           if (shot.visual.userData?.frozen) ice?.emit(shot.visual,shot.id,true,true);
           else butterflies?.emit(shot.visual,true,true);

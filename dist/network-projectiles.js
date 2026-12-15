@@ -51,6 +51,18 @@ export class NetworkProjectileMotion{
   constructor(game,actors){
     this.game=game;this.actors=actors;this.samples=new Map();this.seenFlights=new Map();this.feedback=[];this.disposed=false;
     this.group=new THREE.Group();this.group.name='联机权威投射物';game.scene?.add(this.group);this.hiddenWheels=new Set();
+    game.replicaProjectiles=this;
+  }
+  // Only visible replicas participate in the butterfly flight effect.
+  // A short recorded flight may already be loaded before its first frame.
+  butterflyWheels(){
+    const wheels=[];
+    for(const sample of this.samples.values()){
+      if(sample.kind==='wheel'&&sample.root.visible&&sample.visual?.userData?.butterflyBlade){
+        wheels.push({owner:this.actors.get(sample.ownerId),visual:sample.visual});
+      }
+    }
+    return wheels;
   }
   receive(states=[],duration=.07,flights=[],worldTime=null){
     if(this.disposed)return;
@@ -147,6 +159,7 @@ export class NetworkProjectileMotion{
   removeOwner(id){for(const [key,sample] of this.samples)if(sample.ownerId===id)this.remove(key);this.updateHeldWheels();}
   dispose(){
     if(this.disposed)return;for(const key of this.samples.keys())this.remove(key);this.updateHeldWheels();
+    if(this.game.replicaProjectiles===this)this.game.replicaProjectiles=null;
     this.disposed=true;this.seenFlights.clear();this.feedback=[];this.group.removeFromParent();
     // Model geometry/material/textures belong to the shared weapon cache.
   }

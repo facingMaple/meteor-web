@@ -98,7 +98,7 @@ export class MenuSnapshots {
         // Borrow geometry/materials; never dispose the equipment's shared assets.
         const clone=model.clone(true);clone.visible=true;clone.matrixAutoUpdate=true;clone.position.set(0,0,0);clone.rotation.set(0,0,0);
         const offset=index-(source.models.length-1)/2;
-        if (clone.userData.frozen) {
+        if (clone.userData.frozen || clone.userData.butterflyBlade?.polishedFbx) {
           // Ignore hidden helper volumes when framing the preview. Present
           // the broad XZ face, with paired claws side by side and blades stacked.
           for (const child of [...clone.children]) if (!child.visible) clone.remove(child);

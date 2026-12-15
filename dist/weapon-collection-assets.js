@@ -7,6 +7,20 @@ const root = new URL('./assets/weapon-skins/collection/', import.meta.url);
 const framesPerSecond = 30;
 // Positions measured on the imported meshes in equipment-local coordinates.
 const butterflyLightning = {
+  // 同一把妖刀，按各自原版的刃长载入。tipX 对齐向外弯曲的刀尖。
+  'collection-butterfly-taidao': {
+    base: 3.1, tipX: 2.7, grip: [-4.5, 1.4, .35], wings: [1.3, 1.65, 2.85, 3.2],
+    spread: 1.15, radius: 1.15, size: 1.1, trail: .5
+  },
+  'collection-butterfly-ninja': {
+    base: 2.1, tipX: 1.83, grip: [-3.05, .95, .24], wings: [.88, 1.12, 1.93, 2.17],
+    spread: .95, radius: 1, size: 1, trail: .5
+  },
+  'collection-butterfly-wheel-r': {
+    base: -5.1, tip: 5.1, fourWings: true, grip: [-5.1, -4.6, .15], wings: [-5.3, -4, 4, 5.3],
+    spread: 2.3, radius: 2, size: 1.3, trail: .45,
+    halo: 6, haloZ: 0, haloOpacity: .26
+  },
   'collection-butterfly-sword': { base: 4.5 },
   'collection-butterfly-spear': {
     base: 24.2,
@@ -217,7 +231,7 @@ export class WeaponCollectionAssets {  constructor() {
   }
 
   _manifest(file) {
-    if (!this.manifests.has(file)) this.manifests.set(file, fetch(new URL(file, root)).then(response => {
+    if (!this.manifests.has(file)) this.manifests.set(file, fetch(new URL(file, root), { cache: 'no-cache' }).then(response => {
       if (!response.ok) throw new Error(`Weapon collection manifest unavailable: ${file}`);
       return response.json();
     }).catch(error => {
@@ -266,7 +280,7 @@ export class WeaponCollectionAssets {  constructor() {
       [name, await this._texture(name, textures[name])]
     )));
     const model = await loadGmb(url, {
-      name: id, source: entry.source, desUrl: url, scale: 1, groundZ: 0,
+      name: id, source: entry.source, desUrl: url, scale: entry.scale ?? 1, groundZ: 0,
       unlit: !entry.pbr, skipEffects: false, vertexColors: false,
       textureOverrides, additiveTextures: entry.additive
     });
@@ -309,7 +323,7 @@ export class WeaponCollectionAssets {  constructor() {
         for (const material of materials) addButterflyBladeGlow(material, { ...lightning, tip }, clock);
         this.animations.add(time => { clock.value = time % 300; });
         model.userData.butterflyBlade = {
-          baseLocal: [0, 0, base], tipLocal: [0, 0, tip], polishedFbx: true,
+          baseLocal: [0, 0, base], tipLocal: [lightning.tipX ?? 0, 0, tip], polishedFbx: true,
           grip, shaft, spread, radius, size, trail
         };
         if (lightning.halo) {

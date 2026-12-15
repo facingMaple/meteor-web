@@ -122,7 +122,7 @@ function ensureGame() {
       await instance.ready;
       if (new URLSearchParams(location.search).get('debugger') === 'true') {
         try {
-          const tools = new URL('./debugger/tools.js', import.meta.url);
+          const tools = new URL('./debugger/tools.js?v=20261215-pause-vfx', import.meta.url);
           const { installDebugger } = await import(tools.href);
           installDebugger?.(instance, {
             active: () => running && !loadingMatch && currentMode !== 'network' && !modal.open,

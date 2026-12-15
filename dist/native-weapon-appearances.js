@@ -61,6 +61,8 @@ const entries = {
   ],
   wheel: [
     { id: 'original', name: '原版飞轮', glyph: '轮', detail: '霜魄 · 寒气流转 · 冰晶拖尾', animated: true },
+    // 模型名末尾的 l 会被识别成左手，飞轮显式标记右手。
+    { id: 'butterfly-fbx-wheel', name: '蝴蝶飞轮', glyph: '蝶', detail: '蝶翼回旋 · 蓝紫光尾 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-wheel-r'] },
     { id: 'saucer', name: '飞碟', glyph: '碟', detail: '原版圣诞外观 · 回旋飞碟', festive: true, modelIds: ['w6_4'] }
   ],
   qiankun: [
@@ -75,10 +77,16 @@ const entries = {
     // 源件就是左右两片镜像的蝶翼铁爪，不用运行时再镜像。
     { id: 'butterfly-fbx-knuckle', name: '蝴蝶指虎', glyph: '蝶', detail: '蝶翼铁爪 · 三刃带光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-knuckle-r', 'collection-butterfly-knuckle-l'] }
   ],
-  taidao:[{id:'original',name:'武雄太刀',glyph:'太',detail:'宿仇原模型 · 专属刀法'}],
+  taidao: [
+    { id: 'original', name: '武雄太刀', glyph: '太', detail: '宿仇原模型 · 专属刀法' },
+    { id: 'butterfly-fbx-taidao', name: '蝴蝶妖刀', glyph: '蝶', detail: '弧刃流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-taidao'] }
+  ],
   'snow-cloud':[{id:'original',name:'锦衣卫雪云刀',glyph:'雪',detail:'宿仇原模型 · 专属三式'}],
   'feng-an':[{id:'original',name:'凤黯流手里剑',glyph:'凤',detail:'宿仇原模型 · 拳脚与兵器混合'}],
-  ninja: [{ id: 'original', name: '原版忍刀', glyph: '忍', detail: '霜魄 · 寒气流转 · 冰晶拖尾', animated: true }]
+  ninja: [
+    { id: 'original', name: '原版忍刀', glyph: '忍', detail: '霜魄 · 寒气流转 · 冰晶拖尾', animated: true },
+    { id: 'butterfly-fbx-ninja', name: '蝴蝶妖刀', glyph: '蝶', detail: '弧刃流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-ninja'] }
+  ]
 };
 
 export const NATIVE_WEAPON_APPEARANCES = Object.freeze(Object.fromEntries(

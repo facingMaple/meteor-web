@@ -373,6 +373,73 @@
       },
       "gripHeight": 0.2,
       "triangleCount": 39974
+    },
+    "collection-butterfly-ninja": {
+      "url": "butterfly/yaodao.gmb",
+      "source": "蝴蝶妖刀.fbx",
+      "sourceSha256": "49eee27a748efeb2ba2abddd147c763cea7dcf2281ccad801eadde0ccbfb380a",
+      "scale": 0.677,
+      "textures": [
+        "collection-butterfly-yaodao-color",
+        "collection-butterfly-yaodao-normal",
+        "collection-butterfly-yaodao-surface",
+        "collection-butterfly-yaodao-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-yaodao-normal",
+        "surface": "collection-butterfly-yaodao-surface",
+        "metal": "collection-butterfly-yaodao-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.12,
+        "envIntensity": 1
+      },
+      "gripHeight": 0,
+      "triangleCount": 42000
+    },
+    "collection-butterfly-taidao": {
+      "url": "butterfly/yaodao.gmb",
+      "source": "蝴蝶妖刀.fbx",
+      "sourceSha256": "49eee27a748efeb2ba2abddd147c763cea7dcf2281ccad801eadde0ccbfb380a",
+      "textures": [
+        "collection-butterfly-yaodao-color",
+        "collection-butterfly-yaodao-normal",
+        "collection-butterfly-yaodao-surface",
+        "collection-butterfly-yaodao-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-yaodao-normal",
+        "surface": "collection-butterfly-yaodao-surface",
+        "metal": "collection-butterfly-yaodao-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.12,
+        "envIntensity": 1
+      },
+      "gripHeight": 0,
+      "triangleCount": 42000
+    },
+    "collection-butterfly-wheel-r": {
+      "url": "butterfly/wheel.gmb",
+      "source": "蝴蝶飞轮.fbx",
+      "sourceSha256": "34cfef8fac30de7bed41c876fb5bfc6794af1d0a2e4c58d5f587c1b4c1acff24",
+      "textures": [
+        "collection-butterfly-wheel-color",
+        "collection-butterfly-wheel-normal",
+        "collection-butterfly-wheel-surface",
+        "collection-butterfly-wheel-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-wheel-normal",
+        "surface": "collection-butterfly-wheel-surface",
+        "metal": "collection-butterfly-wheel-metal",
+        "roughness": 1,
+        "metalness": 0.45,
+        "emissive": 0.12,
+        "envIntensity": 1
+      },
+      "gripHeight": 0,
+      "triangleCount": 43999
     }
   },
   "textures": {
@@ -531,6 +598,36 @@
     },
     "collection-butterfly-dart-metal": {
       "url": "butterfly/dart-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-yaodao-color": {
+      "url": "butterfly/yaodao-color.webp"
+    },
+    "collection-butterfly-yaodao-normal": {
+      "url": "butterfly/yaodao-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-yaodao-surface": {
+      "url": "butterfly/yaodao-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-yaodao-metal": {
+      "url": "butterfly/yaodao-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-wheel-color": {
+      "url": "butterfly/wheel-color.webp"
+    },
+    "collection-butterfly-wheel-normal": {
+      "url": "butterfly/wheel-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-wheel-surface": {
+      "url": "butterfly/wheel-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-wheel-metal": {
+      "url": "butterfly/wheel-metal.webp",
       "linear": true
     }
   }

@@ -47,11 +47,12 @@ const lightningFunctions = `
 // Work in the imported mesh's local space so the sweep stays on the blade
 // when the model is cloned, rotated into a hand socket, or previewed.
 export function addButterflyBladeGlow(material, {
-  base, tip, grip = FBX_GRIP, wings = [.75, 1.65, 4, 5], shaft = NO_SHAFT, spread = 1
+  base, tip, tipX = 0, fourWings = false, grip = FBX_GRIP, wings = [.75, 1.65, 4, 5], shaft = NO_SHAFT, spread = 1
 }, clock) {
   material.onBeforeCompile = shader => {
     shader.uniforms.butterflyClock = clock;
     shader.uniforms.butterflyBlade = { value: new THREE.Vector2(base, tip) };
+    shader.uniforms.butterflyTipX = { value: tipX };
     shader.uniforms.butterflyGrip = { value: new THREE.Vector3(...grip) };
     shader.uniforms.butterflyWings = { value: new THREE.Vector4(...wings) };
     shader.uniforms.butterflyShaft = { value: new THREE.Vector4(...shaft) };
@@ -64,6 +65,7 @@ export function addButterflyBladeGlow(material, {
       .replace('#include <common>', `#include <common>
         uniform float butterflyClock;
         uniform vec2 butterflyBlade;
+        uniform float butterflyTipX;
         uniform vec3 butterflyGrip;
         uniform vec4 butterflyWings;
         uniform vec4 butterflyShaft;
@@ -72,9 +74,12 @@ export function addButterflyBladeGlow(material, {
         ${lightningFunctions}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         vec3 p = vButterflyPosition;
+        // Fold the second pair of wheel blades onto the first pair's axis.
+        ${fourWings ? 'if (abs(p.x) > abs(p.z)) p.xz = vec2(-p.z, p.x);' : ''}
         float spread = butterflySpread;
         float filament = sqrt(spread);
         float along = clamp((p.z - butterflyBlade.x) / (butterflyBlade.y - butterflyBlade.x), 0.0, 1.0);
+        p.x -= butterflyTipX * along * along * along;
         float blade = smoothstep(butterflyBlade.x - 0.3, butterflyBlade.x + 0.6, p.z)
           * (1.0 - smoothstep(0.9, 1.0, along));
         float run = fract(along - butterflyClock * 0.74);
@@ -134,7 +139,7 @@ export function addButterflyBladeGlow(material, {
           totalEmissiveRadiance += shaftFade * (electricWhite * bolt * 1.5 + (lavender + ice * 0.55) * wake);
         }`);
   };
-  material.customProgramCacheKey = () => 'butterfly-blade-current';
+  material.customProgramCacheKey = () => fourWings ? 'butterfly-wheel-current' : 'butterfly-blade-current';
   material.needsUpdate = true;
 }
 
@@ -142,15 +147,21 @@ function createSwordLightning(scene) {
   // Two crossing planes give the forks depth from both sides of the sword.
   // The mesh lives beside the actor, leaving equipment bounds untouched.
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute([
-    -1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0,
-    -1, 0, 1, 1, 0, 1, -1, 1, 1, 1, 1, 1
-  ], 3));
-  geometry.setIndex([0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7]);
+  // Subdivide along the blade so the lightning follows the same curved
+  // centerline as the surface shader. Straight blades have zero tip offset.
+  const positions = [], indices = [], segments = 12;
+  for (const plane of [0, 1]) for (let i = 0; i <= segments; i++) {
+    const k = positions.length / 3;
+    positions.push(-1, i / segments, plane, 1, i / segments, plane);
+    if (i < segments) indices.push(k, k+1, k+2, k+2, k+1, k+3);
+  }
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
   const material = new THREE.ShaderMaterial({
     uniforms: {
       butterflyClock: { value: 0 },
       butterflyBlade: { value: new THREE.Vector2() },
+      butterflyTipX: { value: 0 },
       butterflyGrip: { value: new THREE.Vector3(...FBX_GRIP) },
       butterflyShaft: { value: new THREE.Vector4(...NO_SHAFT) },
       butterflySpread: { value: 1 },
@@ -161,6 +172,7 @@ function createSwordLightning(scene) {
     vertexShader: `
       uniform float butterflyClock;
       uniform vec2 butterflyBlade;
+      uniform float butterflyTipX;
       uniform vec3 butterflyGrip;
       uniform vec4 butterflyShaft;
       uniform float butterflySpread;
@@ -172,6 +184,8 @@ function createSwordLightning(scene) {
         float z = mix(start, butterflyBlade.y, position.y);
         arcPosition = vec3(radius, z, position.z);
         vec3 p = vec3(radius * cos(phase), radius * sin(phase), z);
+        float along = clamp((z - butterflyBlade.x) / (butterflyBlade.y - butterflyBlade.x), 0.0, 1.0);
+        p.x += butterflyTipX * along * along * along;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
       }
     `,
@@ -353,6 +367,7 @@ export class ButterflySwordVfx {
       this.flightTrails ||= new ButterflyFlightTrails(this.scene);
       const uniforms = this.lightning.material.uniforms;
       uniforms.butterflyBlade.value.set(this.baseLocal.z, this.tipLocal.z);
+      uniforms.butterflyTipX.value = this.tipLocal.x;
       uniforms.butterflyGrip.value.set(...grip);
       uniforms.butterflyShaft.value.set(...shaft);
       uniforms.butterflySpread.value = spread || 1;
@@ -446,6 +461,10 @@ export class ButterflySwordVfx {
       const local = this.polishedFbx
         ? sampleButterflyFlight(this._v, i, this.time, this.flightStart, this.flightEnd, this.radiusScale)
         : this._v.set(Math.cos(angle) * o.radius * this.radiusScale, Math.sin(angle * 1.3) * o.radius * .5 * this.radiusScale, o.z + lift);
+      if (this.tipLocal.x) {
+        const along = THREE.MathUtils.clamp((local.z - this.baseLocal.z) / (this.tipLocal.z - this.baseLocal.z), 0, 1);
+        local.x += this.tipLocal.x * along ** 3;
+      }
       this._world(local, b.group.position);
       if (camera) {
         b.group.quaternion.copy(camera.quaternion);

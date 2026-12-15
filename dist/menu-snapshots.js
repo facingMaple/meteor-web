@@ -63,7 +63,9 @@ export class MenuSnapshots {
       if(game.currentMap.menuCamera){camera.position.fromArray(game.currentMap.menuCamera.position);camera.lookAt(new THREE.Vector3(...game.currentMap.menuCamera.target));}
       else{const focus=spawn.clone().add(new THREE.Vector3(0,1.8,0)),desired=spawn.clone().add(new THREE.Vector3(7.5,5.5,11));camera.position.copy(game._safeCameraPosition?game._safeCameraPosition(focus,desired):desired);camera.fov=58;camera.updateProjectionMatrix();camera.lookAt(focus);}
       const actors=[game.hero,...game.enemies].map(actor=>[actor.root,actor.root.visible]);
-      if(game.frostVfx)actors.push([game.frostVfx.mesh,game.frostVfx.mesh.visible]);
+      for(const fx of [game.frostVfx?.mesh,game.butterflySweep?.mesh,game.butterflySweep?.swarm]) {
+        if(fx)actors.push([fx,fx.visible]);
+      }
       for(const entry of game.meteorSwordVfx?.entries.values()||[])actors.push([entry.root,entry.root.visible]);
       try{for(const [root] of actors)root.visible=false;return this.render(game.scene,camera,960,540);}
       finally{for(const [root,visible] of actors)root.visible=visible;}

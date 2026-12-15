@@ -32,7 +32,7 @@ export class NativeWeaponTrails {
       const ranges = (state.frameIntervals || []).filter(r => r.to >= drag.start && r.from < drag.end + 1);
       if (!ranges.length) continue;
       for (const model of models) {
-        if (model.userData?.frozen && model.visible) continue; // FrostVfx owns the entire sweep.
+        if (model.visible && (model.userData?.frozen || model.userData?.butterflyBlade?.polishedFbx)) continue; // Uses a dedicated sweep.
         if (!model.visible&&!(model===actor.weaponModel&&(actor.phoenixSpear?.visible))) continue;
         const sockets = resolveWeaponSockets(this.manifest, model.name, actor);
         const start = sockets?.d_wpnrs || sockets?.d_wpnls, end = sockets?.d_wpnre || sockets?.d_wpnle;

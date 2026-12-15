@@ -514,6 +514,16 @@ FBX 按连通壳拆开正好是两片并排的长条：`material`（456,532 顶�
 
 验证：`npm run check` 103 个模块通过（新增 frost-material/frost-vfx 两个）。全量测试本轮按要求未重跑。
 
+2026-12-15 蝴蝶系列全部 11 款武器接入专用挥动拖尾（`polishedFbx` 的 15 个模型 id：剑、枪、棍、刀、匕首、双刺、双剑、大锤、乾坤刀、指虎、飞镖，双持左右各一件）。此前这批只走 `butterflyVfx` 的环绕蝶群与雷电；现在挥动时额外拉出蓝紫渐变弧光，收招后蝶群与雷电照旧，不覆盖原效果。
+
+先把寒冰那版的采样逻辑抽成 `dist/weapon-sweep.js` 公共基类 `WeaponSweep`：一个 world-space 批次，环缓冲 + 中点二次样条重建弧光，`fx` 属性带粒子/拖尾类型、透明度、旋转和尺寸，`begin/emit/trail/end` 管采样与过期回收，`onMotion`/`scatter` 留钩子给各家撒粒子。`frost-vfx.js` 改为继承它，只保留自己的着色器与锚点算法，寒冰行为不变——两版拖尾共用一套采样，避免再复制一份。
+
+`dist/butterfly-sweep.js` 的 `ButterflySweep` 继承基类：拖尾着色器用 `sin` 行波画流动丝带，蓝→青紫渐变叠亮边与丝线；锚点直接取 `weapon-collection-assets.js` 写进 `userData.butterflyBlade` 的 `baseLocal`/`tipLocal`（乾坤刀把外丝挪到鞘的另一头，长棍限制过宽扫幅）。发光蝴蝶是第二批次 `swarm`：复用 `butterfly-light.js` 的真实翅膀轮廓（去重用一次 draw 折叠双翼+身体），在顶点着色器里按相位折翼、旋转、上浮、淡出；`onMotion` 按行进距离和最小间隔节流生成，落点取刃段 71%–94% 处，寿命约 0.48–0.56 秒，收招后随 `live` 集合失效而淡出。
+
+引擎侧把寒冰与蝴蝶的两路 `emit` 合进 `_updateWeaponVisuals`：按 `userData.frozen` / `butterflyBlade` 分流，挥动判定除 `attacking`/`musketAim` 外还读 `timeline.pose.drags` 帧窗（覆盖蝴蝶招式的 pose 段）；双持每件武器各有一条 path，双侧独立拖尾；飞镖等飞行物传 `flight=true`，沿质心留尾迹。`native-weapon-trails.js` 对 `butterflyBlade.polishedFbx` 跳过旧拖尾，防止双份光带；`menu-snapshots.js` 快照渲染先隐藏 `butterflySweep` 的 mesh 与 swarm 再还原。`exitToMenu`/`dispose` 一并回收。缓存版本 `?v=20261215-butterfly-sweep`。
+
+验证：`npm run check` 105 个模块通过（新增 weapon-sweep/butterfly-sweep 两个）。全量测试按既定偏好未重跑。
+
 ```sh
 npm test
 npm run check
@@ -542,6 +552,8 @@ npm run check
 | `dist/meteor-sword-vfx.js` | 流星剑燃焰、成组流星、绯曦刃光与斩击残光 |
 | `dist/frost-material.js` | 霜魄寒冰材质：晶格裂纹、霜羽与雾纹，按 alphaMap/面缓存 |
 | `dist/frost-vfx.js` | 待机寒气、冰晶粒子与挥动冰白拖尾（含离手飞行物） |
+| `dist/weapon-sweep.js` | 兵器挥动拖尾公共批次：采样、样条重建与粒子回收 |
+| `dist/butterfly-sweep.js` | 蝴蝶流光拖尾与振翅蝶群（双持独立、飞行物尾迹） |
 | `scripts/import-original.py` | 主资源只读提取、校验和清单 |
 | `scripts/extract-character-assets.py` | 人物与动画提取 |
 | `scripts/extract-weapon-assets.py` | 按 RES 物品表提取武器变体 |

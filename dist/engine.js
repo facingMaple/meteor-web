@@ -42,6 +42,7 @@ import { NativeItemSystem, useNativeScriptItem, useNativeAttackItem, useNativeSe
 import { QIANKUN_MODE_NAMES } from './native-weapon-menu.js';
 import { DEFAULT_NATIVE_WEAPON_APPEARANCES, nativeWeaponAppearance } from './native-weapon-appearances.js';
 import { COLLECTION_MODEL_PREFIX } from './weapon-collection-catalog.js';
+import { ButterflySweep } from './butterfly-sweep.js';
 import { FrostVfx } from './frost-vfx.js';
 import { applyFrost } from './frost-material.js';
 import { WeaponCollectionAssets } from './weapon-collection-assets.js';
@@ -1187,6 +1188,7 @@ export class MeteorGame {
     for (const actor of this.enemies) this.scene.add(actor.root);
   }
   exitToMenu() {
+    this.butterflySweep?.clear();
     this.frostVfx?.clear();
     this.meteorSwordVfx?.clear();
     this.trainingBreakables = null;
@@ -2431,24 +2433,39 @@ export class MeteorGame {
         this.frostVfx = new FrostVfx();
         this.scene.add(this.frostVfx.mesh);
       }
-      if (this.frostVfx) {
-        const ice = this.frostVfx;
-        ice.begin(time, this.quality === 'low');
-        for (const actor of [this.hero,...this.enemies]) {
-          if (!actor?.weaponModel?.userData?.frozen || !actor.root.visible || actor.dead || actor.disposed || actor.scriptRemoved || nativeIsInvisible(actor)) continue;
+      const actors = [this.hero,...this.enemies];
+      const darts = this.projectiles?.active || [];
+      if (!this.butterflySweep && (actors.some(a=>a?.weaponModel?.userData?.butterflyBlade) ||
+          darts.some(shot=>shot.visual?.userData?.butterflyBlade))) this.butterflySweep = new ButterflySweep(this.scene);
+      const ice = this.frostVfx, butterflies = this.butterflySweep;
+      if (ice || butterflies) {
+        ice?.begin(time, this.quality === 'low');
+        butterflies?.begin(time, this.quality === 'low');
+        for (const actor of actors) {
+          const visual = actor?.weaponModel?.userData;
+          if (!(visual?.frozen || visual?.butterflyBlade) || !actor.root.visible || actor.dead ||
+              actor.disposed || actor.scriptRemoved || nativeIsInvisible(actor)) continue;
+          const {timeline, attacking, reacting} = actor.combat;
+          const sweeping = visual.butterflyBlade && timeline?.pose?.drags?.some(
+            drag => timeline.frame >= drag.start && timeline.frame < drag.end + 1);
+          const swinging = !!(attacking || actor.musketAim || sweeping) && !reacting;
           for (const model of actor.weaponModels || []) {
             if (actor.weapon==='qiankun' && model===actor.weaponModel && actor.qiankunSheathWeight>.82) continue;
-            ice.emit(model, model.id, (actor.combat.attacking || actor.musketAim) && !actor.combat.reacting);
+            if (visual.frozen) ice?.emit(model, model.id, swinging);
+            else butterflies?.emit(model, swinging);
           }
         }
-        for (const system of [this.projectiles,this.wheels]) for (const shot of system?.active || []) {
-          if (shot.visual && !nativeIsInvisible(shot.owner)) ice.emit(shot.visual,shot.id,true,true);
+        for (const shots of [darts, this.wheels?.active || []]) for (const shot of shots) {
+          if (!shot.visual || nativeIsInvisible(shot.owner)) continue;
+          if (shot.visual.userData?.frozen) ice?.emit(shot.visual,shot.id,true,true);
+          else butterflies?.emit(shot.visual,true,true);
         }
-        ice.end();
+        ice?.end();
+        butterflies?.end();
       }
       // Cosmetic only: scene siblings follow the rendered hand matrices without
       // touching mesh bounds, original sockets, reach or damage/hitbox records.
-      const meteorActors = [this.hero,...this.enemies].filter(actor => actor && !actor.disposed && !nativeIsInvisible(actor) && (actor !== this.hero || isMeteorSwordAppearance(this.swordStyle)));
+      const meteorActors = actors.filter(actor => actor && !actor.disposed && !nativeIsInvisible(actor) && (actor !== this.hero || isMeteorSwordAppearance(this.swordStyle)));
       if (meteorActors.some(actor => actor.weaponModel?.userData.meteorBlade)) this.meteorSwordVfx ||= new MeteorSwordVfx(this.scene,{quality:this.quality});
       this.meteorSwordVfx?.update(dt,{actors:meteorActors,camera:this.camera});
       this.butterflyVfx?.update(dt, {
@@ -2581,6 +2598,7 @@ export class MeteorGame {
     this.rageVfx?.dispose(); this.effectContacts?.dispose(); this.projectiles?.dispose(); this.muskets?.dispose(); this.wheels?.dispose(); this.stealthFeedback?.dispose(); this.impactFeedback?.dispose(); this.bloodFeedback?.dispose(); this.poisonFeedback?.dispose(); this.slowFeedback?.dispose(); this.items?.dispose(); this._clearDroppedWeapons(); this.missionHost?.dispose(); this.disposed = true; cancelAnimationFrame(this.raf); this._listeners.forEach(fn => fn()); this.hero?.character.dispose(); this.enemies.forEach(f => { this._disposeNameplate(f); f.character.dispose(); });
     for (const data of this.mapData.values()) this._disposeMap(data); this.mapData.clear(); this.mapCache.clear();
     const geometries = new Set(), materials = new Set(), textures = new Set(); this.scene.traverse(o => { if (o.geometry) geometries.add(o.geometry); for (const m of o.material ? Array.isArray(o.material) ? o.material : [o.material] : []) { materials.add(m); if (m.map) textures.add(m.map); } });
+    this.butterflySweep?.dispose();
     this.frostVfx?.dispose();
     this.meteorSwordVfx?.dispose(); this.meteorSwordVfx = null;
     this.butterflyVfx?.dispose(); this.butterflyVfx = null;

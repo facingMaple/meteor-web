@@ -1,3 +1,4 @@
+import { loadGameTexture } from './mobile-resources.js';
 import * as THREE from './vendor/three.module.js';
 import {decodeCourtyardGeometry} from './qiyun-courtyard.js';
 import {installColliderGrids} from './collider-grid.js';
@@ -22,7 +23,7 @@ export async function loadZhaoxuanTemple({collisionMaterial}={}){
  const model=new THREE.Group();model.name='照玄禅寺 · 原创山寺';const textures=new Map(),materials=new Map(),colliders=[],geometries=[],detailMeshes=[];let sun;
  try{
   const buffer=await(await read(manifest.geometry)).arrayBuffer();
-  const loader=new THREE.TextureLoader();await Promise.all([...new Set(manifest.materials.map(m=>m.texture).filter(Boolean))].map(async name=>{const texture=await loader.loadAsync(new URL(name,root).href);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=8;textures.set(name,texture);}));
+  const loader=new THREE.TextureLoader();await Promise.all([...new Set(manifest.materials.map(m=>m.texture).filter(Boolean))].map(async name=>{const texture=await loadGameTexture(loader, new URL(name,root).href);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=8;textures.set(name,texture);}));
   for(const spec of manifest.materials){
    const texture=textures.get(spec.texture),material=new THREE.MeshStandardMaterial({color:texture?0xffffff:spec.color,map:texture||null,vertexColors:true,roughness:spec.roughness,metalness:spec.metalness*.4,...(texture?{emissive:0xffffff,emissiveMap:texture,emissiveIntensity:.12}:{}),alphaTest:spec.alphaTest,side:spec.alphaTest?THREE.DoubleSide:THREE.FrontSide,...(spec.emissive?{emissive:spec.emissive,emissiveIntensity:.45}:{})});if(spec.name==='浅碧池水'){material.color.setHex(0x679586);material.roughness=.25;material.metalness=.12;material.transparent=true;material.opacity=.8;material.depthWrite=false;}material.name=spec.name;materials.set(spec.name,material);
   }

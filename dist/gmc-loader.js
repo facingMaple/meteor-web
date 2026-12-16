@@ -1,3 +1,4 @@
+import { loadGameTexture } from './mobile-resources.js';
 import * as THREE from './vendor/three.module.js';
 
 // Native Meteor Blade GMDL V1.00 / GMC V1.0 model reader.
@@ -87,15 +88,15 @@ function makeModel(data, options={}) {
     }
     if(textureOverrides[name])material.map=textureOverrides[name];
     else if(name&&(texturePath||textureMap[name])&&used.has(i)){
-      if(!loaded.has(name))loaded.set(name,new Promise(resolve=>textureLoader.load(textureMap[name]||texturePath+name,t=>{
-        t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=anisotropy;resolve(t);
-      },undefined,()=>resolve(null))));
+      if(!loaded.has(name))loaded.set(name,loadGameTexture(textureLoader,textureMap[name]||texturePath+name).then(t=>{
+        t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=anisotropy;return t;
+      },()=>null));
       pending.push(loaded.get(name).then(t=>{if(t){material.map=t;material.needsUpdate=true;}}));
     }
     // Some replacement materials only use the original cutout, without its color map.
     if(name && textureAlphaMap[name] && used.has(i) && !textureOverrides[name]){
       const maskKey='alpha:'+name;
-      if(!loaded.has(maskKey))loaded.set(maskKey,new Promise(resolve=>textureLoader.load(textureAlphaMap[name],t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;resolve(t);},undefined,()=>resolve(null))));
+      if(!loaded.has(maskKey))loaded.set(maskKey,loadGameTexture(textureLoader,textureAlphaMap[name]).then(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;},()=>null));
       pending.push(loaded.get(maskKey).then(t=>{if(t){material.alphaMap=t;material.alphaTest=.1;material.transparent=true;material.needsUpdate=true;}}));
     }
     return material;

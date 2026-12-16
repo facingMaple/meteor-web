@@ -1,3 +1,4 @@
+import { loadGameTexture } from './mobile-resources.js';
 import * as THREE from './vendor/three.module.js';
 
 // 「四方阵-八卦」材质预设。
@@ -91,8 +92,8 @@ export async function applyBaguaPreset(model, { entry } = {}) {
 
   const loader = new THREE.TextureLoader();
   const [stone, discTexture] = await Promise.all([
-    loader.loadAsync(STONE_URL.href),
-    loader.loadAsync(new URL(disc.url, new URL('./assets/original/', import.meta.url)).href),
+    loadGameTexture(loader, STONE_URL.href, 1024),
+    loadGameTexture(loader, new URL(disc.url, new URL('./assets/original/', import.meta.url)).href, 1024),
   ]);
   stone.colorSpace = THREE.SRGBColorSpace;
   stone.wrapS = stone.wrapT = THREE.RepeatWrapping;

@@ -1,3 +1,4 @@
+import { loadCharacter, loadGameTexture, mobileGraphics } from './mobile-resources.js';
 import { unpackNativeAnimation } from './native-animation-pack.js';
 import * as THREE from './vendor/three.module.js';
 import { parsePos } from './native-combat.js';
@@ -129,11 +130,43 @@ async function loadCommonAnimation() {
 function getCommon() {
   return commonPromise ||= loadCommonAnimation().catch(error => { commonPromise = null; throw error; });
 }
-function nativeTexture(url,color=true){
-  // Textures are shared between actors and appearance variants. Only the
-  // actor-owned geometry/materials are disposed; these cached maps stay alive.
-  const key=`${color?'color':'data'}:${url}`;if(!textureCache.has(key))textureCache.set(key,new Promise((resolve,reject)=>new THREE.TextureLoader().load(String(url),t=>{t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=4;resolve(t);},undefined,reject)).catch(error=>{textureCache.delete(key);throw error;}));
-  return textureCache.get(key);
+// Several materials, and even multiple fighters, can share the same texture.
+// On phones only the last owner may release it, including after a failed load.
+function visualTextures(){
+  const owned = new Set();
+  let released = false;
+  function acquire(url, color=true){
+    if(released) throw new Error('人物已释放');
+    const key = `${color?'color':'data'}:${url}`;
+    let entry = textureCache.get(key);
+    if(!entry){
+      entry = { key, users:0 };
+      entry.ready = loadGameTexture(new THREE.TextureLoader(),String(url)).then(t=>{
+        t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;
+        t.anisotropy=4;
+        return t;
+      }).catch(error=>{
+        if(textureCache.get(key)===entry) textureCache.delete(key);
+        throw error;
+      });
+      textureCache.set(key,entry);
+    }
+    if(mobileGraphics && !owned.has(entry)){
+      owned.add(entry);
+      entry.users++;
+    }
+    return entry.ready;
+  }
+  function release(){
+    released=true;
+    for(const entry of owned){
+      if(--entry.users) continue;
+      if(textureCache.get(entry.key)===entry) textureCache.delete(entry.key);
+      entry.ready.then(texture=>texture.dispose(),()=>{});
+    }
+    owned.clear();
+  }
+  return {acquire,release};
 }
 function webTextureName(name){return name.replace(/\.(tga|bmp)$/i,'.png');}
 function applyQuaternion(target,wxyz){target.set(wxyz[1],wxyz[2],wxyz[3],wxyz[0]).normalize();}
@@ -170,7 +203,13 @@ export async function loadEnhancedCharacterData(id=0,appearance=DEFAULT_CHARACTE
     const meshResponse=await fetch(meshURL);if(!meshResponse.ok)throw new Error(`人物模型读取失败（${meshResponse.status}）`);
     return {manifest,skin:validateEnhancedSkin(await meshResponse.json()),path:new URL('./',meshURL)};
   })().catch(error=>{enhancedCache.delete(key);throw error;}));
-  return enhancedCache.get(key);
+  const pending=enhancedCache.get(key);
+  // The parsed JSON includes all triangle records. Once converted to typed
+  // buffers it need not be retained for every opponent in previous matches.
+  if(mobileGraphics) return pending.finally(()=>{
+    if(enhancedCache.get(key)===pending) enhancedCache.delete(key);
+  });
+  return pending;
 }
 
 function appearanceCompleteness(manifest){
@@ -180,7 +219,8 @@ function appearanceCompleteness(manifest){
 }
 
 function createSkinVisual(skin,path,{enhanced=false,loadTextures=true}={}){
-  const materials=skin.materials.map(s=>{
+  const materialSpecs=skin.materials;
+  const materials=materialSpecs.map(s=>{
     const opacity=Number.isFinite(s.opacity)?clamp(s.opacity,0,1):1;
     // PMX hair/eyelash cards use cutout textures. Keep those depth-writing and
     // opaque; alpha blending would sort overlapping eyes, hair and face badly.
@@ -190,21 +230,22 @@ function createSkinVisual(skin,path,{enhanced=false,loadTextures=true}={}){
     const Material=enhanced&&(s.hairSurface||s.skinSurface||s.fabricSheen>0)?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial;
     // On an antialiased canvas, partial pixel coverage smooths the edge of
     // a cutout as it moves while keeping its opaque depth/sorting behavior.
-    const alphaToCoverage=enhanced&&alphaTest>0&&!transparent&&depthWrite;
+    const alphaToCoverage=!mobileGraphics&&enhanced&&alphaTest>0&&!transparent&&depthWrite;
     const material=new Material({name:s.name??'',color:enhanced?(s.color??0xffffff):0xffffff,roughness:enhanced?(s.roughness??.78):.85,metalness:enhanced?(s.metalness??0):0,side:s.twoSide?THREE.DoubleSide:THREE.FrontSide,transparent,opacity,alphaTest,depthWrite,alphaToCoverage});
     material.vertexColors=enhanced&&s.vertexColors===true;
     if(enhanced)configureSourceMaterial(material,s);
     return material;
   });
-  if(enhanced)materials.forEach((material,i)=>{const strength=skin.materials[i].normalScale;if(Number.isFinite(strength))material.normalScale.setScalar(strength);else if(Array.isArray(strength)&&strength.length===2&&strength.every(Number.isFinite))material.normalScale.fromArray(strength);});
+  if(enhanced)materials.forEach((material,i)=>{const strength=materialSpecs[i].normalScale;if(Number.isFinite(strength))material.normalScale.setScalar(strength);else if(Array.isArray(strength)&&strength.length===2&&strength.every(Number.isFinite))material.normalScale.fromArray(strength);});
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(skin.positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(skin.uvs,2));geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skin.skinIndices,4));geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(skin.skinWeights,4));
   if(enhanced&&skin.colors)geometry.setAttribute('color',new THREE.Uint8BufferAttribute(skin.colors,3,true));
   const indices=[];for(let i=0;i<materials.length;i++){const start=indices.length;for(const f of skin.faces)if(f.material===i)indices.push(...f.indices);if(indices.length>start)geometry.addGroup(start,indices.length-start,i);}
   geometry.setIndex(indices);if(skin.normals)geometry.setAttribute('normal',new THREE.Float32BufferAttribute(skin.normals,3));else geometry.computeVertexNormals();geometry.computeBoundingSphere();
   const mesh=new THREE.SkinnedMesh(geometry,materials);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
-  const dispose=()=>{geometry.dispose();materials.forEach(m=>m.dispose());mesh.removeFromParent();};
+  const {acquire:nativeTexture,release}=visualTextures();
+  const dispose=()=>{release();geometry.dispose();materials.forEach(m=>m.dispose());mesh.removeFromParent();};
   const ready=loadTextures?Promise.all(materials.map(async(material,i)=>{
-    const s=skin.materials[i],textureName=s.texture;
+    const s=materialSpecs[i],textureName=s.texture;
     if(textureName&&textureName!=='null'){material.map=await nativeTexture(new URL(enhanced?textureName:`textures/${webTextureName(textureName)}`,path));if(enhanced&&Number.isFinite(s.textureAnisotropy))material.map.anisotropy=clamp(s.textureAnisotropy,1,16);material.needsUpdate=true;}
     if(enhanced)for(const [key,name] of [['normalMap',s.normal],['roughnessMap',s.roughnessMap],['metalnessMap',s.metalnessMap]])if(name){material[key]=await nativeTexture(new URL(name,path),false);material.needsUpdate=true;}
     if(enhanced&&s.emissiveMap){
@@ -589,7 +630,12 @@ export function createNativeCharacter(data,options={}){
   function resetSecondaryMotion(){visuals.get(appearance)?.secondaryMotion?.reset();}
   function setSecondaryMotionEnabled(enabled){secondaryMotionEnabled=!!enabled;const visual=visuals.get(appearance);visual?.secondaryMotion?.setEnabled(secondaryMotionEnabled&&!visual.proportionalRig?.restPose);}
   function applyVisual(key){
+    const previous=appearance;
     const next=visuals.get(key).mesh;if(next!==mesh){mesh.removeFromParent();mesh=next;nativeSpace.add(mesh);group.updateMatrixWorld(true);skeleton.update();}
+    if(mobileGraphics&&previous!=='original'&&previous!==key){
+      visuals.get(previous)?.dispose();
+      visuals.delete(previous);
+    }
     appearance=key;group.userData.appearance=key;group.userData.sourceFormat=key!=='original'?'Blender JSON+BNC+AMB+POS':'SKC+BNC+AMB+POS';group.name=key==='original'?`原版${characterName}`:(visuals.get(key).manifest.label??NATIVE_APPEARANCES[key].label);
     syncDisplayRig();syncVisualAttachments();
     const visual=visuals.get(key);visual.secondaryMotion?.setEnabled(secondaryMotionEnabled&&!visual.proportionalRig?.restPose);
@@ -647,5 +693,11 @@ export function createNativeCharacter(data,options={}){
   playPose(0,{loop:true});return api;
 }
 
-export async function loadNativeCharacter(id=0,options={}){const data=await cachedData(id),character=createNativeCharacter(data,options);try{await character.ready;return character;}catch(error){character.dispose();throw error;}}
+export async function loadNativeCharacter(id=0,options={}){
+  return loadCharacter(async()=>{
+    const data=await cachedData(id),character=createNativeCharacter(data,options);
+    try{await character.ready;return character;}
+    catch(error){character.dispose();throw error;}
+  });
+}
 export const loadNativeCharacterData=cachedData;

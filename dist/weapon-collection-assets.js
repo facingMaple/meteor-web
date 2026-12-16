@@ -1,3 +1,4 @@
+import { loadGameTexture } from './mobile-resources.js';
 import * as THREE from './vendor/three.module.js';
 import { loadGmb } from './gmc-loader.js';
 import { FEIXI_BLADE, JINYAO_BLADE, addFeixiRadiance } from './meteor-sword-vfx.js';
@@ -244,7 +245,7 @@ export class WeaponCollectionAssets {  constructor() {
   async _loadTexture(descriptor) {
     const url = new URL(descriptor.url, root).href;
     const { texture, update } = descriptor.atlas ? await atlasTexture(url, descriptor.atlas) : {
-      texture: await new THREE.TextureLoader().loadAsync(url)
+      texture: await loadGameTexture(new THREE.TextureLoader(), url)
     };
     if (this.disposed) {
       texture.dispose();

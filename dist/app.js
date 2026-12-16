@@ -1,3 +1,4 @@
+import { mobileGraphics } from './mobile-resources.js';
 import {selectedWeapon,nativeWeaponFamily,isSuchouStyle} from './weapon-selections.js';
 import {sceneryImage, SceneryCarousel} from './menu-scenery.js';
 import { NetworkLobby } from './network-lobby.js';
@@ -243,7 +244,7 @@ modal.addEventListener('close', () => {
 });
 scenery.setPaused(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 if(scenery.paused){const control=$('[data-scenery-action="pause"]');control.setAttribute('aria-pressed','true');control.setAttribute('aria-label','播放背景轮换');control.textContent='▶';}
-const toast=text=>{clearTimeout(toastTimer);$('#toast').textContent=text;$('#toast').classList.add('show');toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2800);};
+const toast=(text,duration=2800)=>{clearTimeout(toastTimer);$('#toast').textContent=text;$('#toast').classList.add('show');toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),duration);};
 const announce=(text,ms=2300)=>{clearTimeout(announcementTimer);$('#game-announcement').textContent=text;$('#game-announcement').style.opacity=1;announcementTimer=setTimeout(()=>$('#game-announcement').style.opacity=0,ms);};
 // 锁定相关提示只走战况栏下方的小字，不进画面中央的大字公告。
 const showLockHint=(text,ms=1800)=>{const hint=$('#lock-hint');if(!hint)return;clearTimeout(lockHintTimer);if(hint.textContent!==text)hint.textContent=text;hint.classList.add('show');lockHintTimer=setTimeout(()=>hint.classList.remove('show'),ms);};
@@ -794,6 +795,24 @@ function closeModal(){
   if(running&&paused){paused=false;game?.pause(false);}
   priorFocus?.focus?.();if(running&&!paused&&!matchMedia('(pointer:coarse)').matches)game?.requestMouseLock();
 }
+// A killed Android renderer never reaches catch/finally. Record only the mode
+// in this tab until the first frame, so a reload can explain the interruption.
+const startingKey = 'meteor-starting-match';
+function markStarting(mode) {
+  if (!mobileGraphics) return;
+  try {
+    if (mode) sessionStorage.setItem(startingKey, mode);
+    else sessionStorage.removeItem(startingKey);
+  } catch {}
+}
+function matchFailureMessage(error, fallback = '战场资源加载失败，请刷新页面重试') {
+  if (error?.code === 'TRAINING_OPPONENT_LOAD') return error.message;
+  if (/creating WebGL context/i.test(error?.message)) return '无法启动 WebGL 2，请使用支持硬件加速的新版浏览器';
+  if (error?.code === 'GRAPHICS_LOST' || /out of memory|allocation failed|无法分配移动端贴图画布/i.test(error?.message))
+    return '图形资源不足或已中断，请关闭其他标签页后重试';
+  return fallback;
+}
+
 async function startMatch(mode = 'training', missionId = currentMissionId, isCurrent = () => true, roomSelection, lowBandwidth = false) {
   if (loadingMatch || characterSelectionBusy) return;
   window.gameAnalytics?.send('start_clicked', {mode});
@@ -814,6 +833,7 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
   $('#load-title').textContent = `正在准备「${mapName}」`;
   updateMatchLoad('正在启动游戏引擎…', 0);
   matchLoading(true);
+  markStarting(currentMode);
   releaseMenuSnapshots();
   const canvas = $('#world');
   try {
@@ -839,11 +859,18 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
     await instance.start({ map, weapon, difficulty: currentMode === 'training' ? prefs.difficulty : undefined, ...selection, mode: currentMode,
       lowBandwidth: currentLowBandwidth, enemyCount: prefs.enemyCount, enemyOpponents: prefs.enemyOpponents });
     if (!isCurrent()) return;
+    instance.menuIdle = false;
+    // The first render uploads the scene textures. Keep the load screen and
+    // interruption marker until the game's already scheduled frame has run.
+    if (mobileGraphics) {
+      await new Promise(requestAnimationFrame);
+      if (!isCurrent()) return;
+    }
+    if (instance.renderer.getContext().isContextLost()) throw Object.assign(new Error('WebGL context lost'), {code:'GRAPHICS_LOST'});
     // 以实际生效的血量为准，演武已改为 3000
     lastHp = instance.hero?.maxHp ?? lastHp;
     window.gameAnalytics?.send('match_entered', {mode:currentMode});
     updateMatchLoad('正在启用战斗界面和操作…', 7);
-    instance.menuIdle = false;
     instance.setMuted(prefs.muted);
     instance.setQuality(prefs.quality);
     syncMusic();
@@ -855,11 +882,12 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
   } catch (error) {
     if (!isCurrent()) return;
     window.gameAnalytics?.send('load_failed', {mode:currentMode,kind:'match'});
-    if (currentMode === 'network') throw error;
+    if (currentMode === 'network') throw new Error(matchFailureMessage(error, error?.message), {cause:error});
     console.error(error);
     returnLobby();
-    toast(error?.code === 'TRAINING_OPPONENT_LOAD' ? error.message : '战场加载失败，请检查网络后重试');
+    toast(matchFailureMessage(error), 6000);
   } finally {
+    markStarting(null);
     if (!isCurrent() && running) returnLobby();
     matchLoading(false);
     if (!running) syncScenery();
@@ -1001,6 +1029,15 @@ if (Object.hasOwn(NATIVE_APPEARANCES, linkedAppearance)) save();
 syncScenery();
 syncMusic();
 
+if (mobileGraphics) {
+  try {
+    const interrupted = sessionStorage.getItem(startingKey);
+    if (interrupted) {
+      markStarting(null);
+      toast(interrupted === 'training' ? '上次加载中断，可在「战前整装」选择「轻量演武」重试' : '上次加载中断，请关闭其他标签页后重试', 7000);
+    }
+  } catch {}
+}
 window.addEventListener('pagehide', () => { scenery.stop(); menuSnapshots?.clear(); });
 document.addEventListener('visibilitychange', syncScenery);
 window.addEventListener('pageshow', event => { if (event.persisted && !running) syncScenery(); });

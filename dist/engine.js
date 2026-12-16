@@ -1,3 +1,4 @@
+import { mobileGraphics, createLoadQueue } from './mobile-resources.js';
 import {DUAL_SWORD_SELECTION,DUAL_SWORD_ITEM_ID,DUAL_SWORD_ITEM,SUCHOU_STYLE_ITEMS,nativeWeaponFamily,selectedWeapon,styleItemId,isSuchouStyle,styleModelSelection} from './weapon-selections.js';
 import {loadSuchouStyle,loadSuchouModel,suchouCombat,applySuchouAnimations,registerSuchouEffects} from './suchou-styles.js';
 import {NativeStealthFeedback} from './native-stealth-feedback.js';
@@ -184,8 +185,8 @@ export class MeteorGame {
     this.combatRandom=combatRandom;
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x101718);
     this.camera = new THREE.PerspectiveCamera(48, 1, .1, 2500);
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75)); this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobileGraphics, powerPreference: mobileGraphics ? 'default' : 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileGraphics ? 1 : 1.75)); this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping; this.renderer.shadowMap.enabled = false;
     // ACES washes warm skin toward grey (measured: sRGB 241,209,193 → 228,217,209,
     // saturation 0.199 → 0.083). Keep it only for the native look; imported
@@ -404,7 +405,7 @@ export class MeteorGame {
   }
   _trimMapCache() {
     for (const id of this.mapCache.keys()) {
-      if (this.mapCache.size <= 2) break;
+      if (this.mapCache.size <= (mobileGraphics ? 1 : 2)) break;
       if (id === this.currentMap?.id || this.pendingMaps.has(id) || !this.mapData.has(id)) continue;
       this._disposeMap(this.mapData.get(id)); this.mapData.delete(id); this.mapCache.delete(id);
     }
@@ -2589,7 +2590,10 @@ export class MeteorGame {
     if (!this.audio || !this.effectDefinitions || !this.waveFiles) return;
     // Include shared charge/explosion WAVs as well as weapon-prefixed sounds.
     // The native WAV pack is small; prepare it before the first skill cast.
-    for (const file of this.waveFiles.values()) this._loadSoundBuffer(file).catch(() => {});
+    const schedule = mobileGraphics ? createLoadQueue(2) : task => task();
+    for (const file of this.waveFiles.values()) schedule(() => {
+      if (!this.disposed) return this._loadSoundBuffer(file);
+    }).catch(() => {});
   }
   _stopSounds(actor) { this.soundPlayback?.stop(actor); }
   async _soundDefinition(id, { all = true, age = 0, actor = null } = {}) {

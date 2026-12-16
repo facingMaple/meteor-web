@@ -212,3 +212,91 @@
 @media(max-width:1150px){.scenery-dot{width:42px;height:38px}}
 @media(max-width:1000px){.scenery-dots{gap:4px}.scenery-dot{width:40px;height:36px}}
 @media(max-width:700px){.scenery-dots{flex-wrap:wrap;justify-content:center}.scenery-dot{width:40px;height:34px}}
+
+/* Mobile startup and portrait guidance */
+.rotation-hint { display:none; }
+@media (orientation:portrait) {
+  .rotation-hint {
+    display:flex; align-items:center; justify-content:center; gap:9px;
+    font-size:13px; line-height:1.6; color:#ebd2a0;
+  }
+  .rotation-hint svg { width:22px; height:22px; flex:none; }
+  #lobby > .rotation-hint {
+    padding:9px 12px; background:#132327ed; border-bottom:1px solid #dabb7e47;
+  }
+  #mobile-quality-form .rotation-hint, #load-screen .rotation-hint { margin-top:16px; }
+}
+#modal[data-kind="mobile-quality"] {
+  width:min(460px,calc(100vw - 28px)); max-height:calc(100svh - 24px);
+  padding:26px 24px 20px; border:1px solid #c8ac7480;
+  background:linear-gradient(150deg,#20302f,#0c1c23 65%);
+}
+#modal[data-kind="mobile-quality"] .modal-close { top:5px; right:5px; width:44px; height:44px; }
+#mobile-quality-form { margin:0; }
+#mobile-quality-form .modal-title {
+  text-align:center; font-size:29px; margin:0 0 6px; letter-spacing:4px;
+}
+#quality-help { color:#bac6c3; text-align:center; font-size:13px; line-height:1.6; margin:0; }
+.quality-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:22px 0 16px; }
+.quality-options label { position:relative; cursor:pointer; }
+.quality-options input {
+  position:absolute; top:13px; right:12px; margin:0; width:17px; height:17px;
+  accent-color:#e5c388; color-scheme:dark;
+}
+.quality-options label > span {
+  display:block; height:100%; padding:12px 14px; background:#08151c88;
+  border:1px solid #9eb5b54f; color:#dbe2dd;
+}
+.quality-options strong { font:22px var(--serif); letter-spacing:3px; }
+.quality-options small { display:block; font-size:13px; line-height:1.65; color:#bcc9c6; margin-top:9px; }
+.quality-options input:checked + span { border-color:#e2c58b; color:#f1d5a1; background:#d7aa5d15; }
+.quality-options input:focus-visible { outline:none; }
+.quality-options input:focus-visible + span { outline:2px solid #ffdaa0; outline-offset:3px; }
+.quality-actions { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+.quality-actions label,.quality-prompt-toggle {
+  display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; font-size:13px; color:#cad2cf;
+}
+.quality-actions input,.quality-prompt-toggle input { width:18px; height:18px; margin:0; accent-color:#e2c58b; }
+.quality-actions .primary-button {
+  justify-content:center; min-width:0; padding:10px 18px; min-height:46px;
+  font:600 16px var(--serif); letter-spacing:2px; gap:10px;
+}
+.mobile-picture label { flex:1 1 150px; }
+.mobile-picture #quality { min-height:44px; font-size:15px; }
+@media (max-width:380px) {
+  #modal[data-kind="mobile-quality"] { padding:22px 14px 14px; }
+  .quality-options { gap:8px; }
+  .quality-options label > span { padding:12px 8px; }
+  .quality-options small { font-size:12px; }
+  .quality-actions .primary-button { padding-inline:12px; gap:6px; }
+}
+@media (max-height:420px) and (orientation:landscape) {
+  #modal[data-kind="mobile-quality"] { padding:14px 22px; }
+  #mobile-quality-form .modal-title { font-size:25px; }
+  .quality-options { margin:12px 0; }
+  .quality-options label > span { padding-block:9px; }
+  .quality-options small { margin-top:4px; }
+}
+@media (max-width:410px) {
+  .topbar { padding-inline:10px; gap:4px; }
+  .topbar .brand { gap:7px; }
+  .topbar .brand>span:last-child { font-size:16px; letter-spacing:2px; }
+  .topbar .header-actions { gap:0; }
+  .topbar .icon-button { width:44px; height:44px; }
+  .topbar .guestbook-link { padding-inline:6px; }
+}
+@media (max-width:340px) {
+  .topbar .brand>span:last-child { font-size:14px; letter-spacing:0; }
+}
+
+#modal[data-kind="match-failed"] {
+  padding:24px; width:min(520px,calc(100vw - 28px)); max-height:calc(100svh - 20px);
+}
+#failure-title { font-size:25px; letter-spacing:2px; margin:0 34px 10px 0; }
+#failure-stage { margin:0 0 12px; line-height:1.7; font-size:13px; }
+#failure-reason {
+  padding:12px; color:#f2d6a9; background:#081419; border-left:2px solid #bb9962;
+  user-select:text; overflow-wrap:anywhere; font-size:14px; line-height:1.6;
+}
+.failure-actions { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+.failure-actions button { min-height:44px; min-width:0; flex:1 0 108px; padding:10px; justify-content:center; font-size:14px; }

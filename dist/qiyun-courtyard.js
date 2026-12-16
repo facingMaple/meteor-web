@@ -1,3 +1,4 @@
+import { readGameAsset } from './game-assets.js';
 import { loadGameTexture } from './mobile-resources.js';
 import * as THREE from './vendor/three.module.js';
 import { QIYUN_MAP } from './qiyun-map.js';
@@ -6,12 +7,6 @@ export { QIYUN_MAP };
 // A complete Blender-authored battlefield. Geometry is batched by material;
 // separate, continuous collision surfaces avoid catching feet in slab seams.
 const assetRoot = new URL('./assets/enhanced/maps/qiyun/', import.meta.url);
-
-async function checkedFetch(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`栖云古庭资源读取失败：${url.pathname}`);
-  return response;
-}
 
 export function decodeCourtyardGeometry(record, buffer) {
   const geometry = new THREE.BufferGeometry();
@@ -144,10 +139,10 @@ function createDriftingLeaves() {
 }
 
 export async function loadQiyunCourtyard({ collisionMaterial } = {}) {
-  const manifest = await (await checkedFetch(new URL('manifest.json', assetRoot))).json();
+  const manifest = await readGameAsset(new URL('manifest.json', assetRoot));
   if (manifest.format !== 'qiyun-battlefield-v1') throw new Error('栖云古庭资源版本不匹配');
   const [buffer, stoneTexture] = await Promise.all([
-    checkedFetch(new URL(manifest.geometry, assetRoot)).then(response => response.arrayBuffer()),
+    readGameAsset(new URL(manifest.geometry, assetRoot),'arrayBuffer'),
     loadGameTexture(new THREE.TextureLoader(), new URL('limestone.webp', assetRoot).href, 1024),
   ]);
   stoneTexture.colorSpace = THREE.SRGBColorSpace; stoneTexture.wrapS = stoneTexture.wrapT = THREE.RepeatWrapping; stoneTexture.anisotropy = 8;

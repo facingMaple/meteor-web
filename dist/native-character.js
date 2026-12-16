@@ -1,4 +1,5 @@
-import { loadCharacter, loadGameTexture, mobileGraphics } from './mobile-resources.js';
+import { readGameAsset } from './game-assets.js';
+import { loadCharacter, loadGameTexture, mobileGraphics, mobileTextureQuality } from './mobile-resources.js';
 import { unpackNativeAnimation } from './native-animation-pack.js';
 import * as THREE from './vendor/three.module.js';
 import { parsePos } from './native-combat.js';
@@ -100,7 +101,7 @@ export function parseNativePoses(text){
 }
 
 async function resource(url,type='text'){
-  const response=await fetch(url);if(!response.ok)throw new Error(`Native character asset ${response.status}: ${url}`);return type==='buffer'?response.arrayBuffer():response.text();
+  return readGameAsset(url,type==='buffer'?'arrayBuffer':'text');
 }
 function cachedData(id){
   const key=String(id).replace(/^p/,'');
@@ -137,7 +138,7 @@ function visualTextures(){
   let released = false;
   function acquire(url, color=true){
     if(released) throw new Error('人物已释放');
-    const key = `${color?'color':'data'}:${url}`;
+    const key = `${mobileTextureQuality}:${color?'color':'data'}:${url}`;
     let entry = textureCache.get(key);
     if(!entry){
       entry = { key, users:0 };
@@ -196,12 +197,10 @@ export async function loadEnhancedCharacterData(id=0,appearance=DEFAULT_CHARACTE
   if(!enhancedCache.has(key))enhancedCache.set(key,(async()=>{
     const manifestURL=new URL('manifest.json',enhancedURL);
     if(descriptor.assetRevision)manifestURL.searchParams.set('v',descriptor.assetRevision);
-    const manifestResponse=await fetch(manifestURL);if(!manifestResponse.ok)throw new Error(`人物资源尚未就绪（${manifestResponse.status}）`);
-    const manifest=await manifestResponse.json();if(manifest.characterId!==descriptor.characterId||typeof manifest.mesh!=='string'||(manifest.appearance!==undefined&&manifest.appearance!==appearance))throw new Error('人物外观资源清单与骨架或外观不匹配');
+    const manifest=await readGameAsset(manifestURL);if(manifest.characterId!==descriptor.characterId||typeof manifest.mesh!=='string'||(manifest.appearance!==undefined&&manifest.appearance!==appearance))throw new Error('人物外观资源清单与骨架或外观不匹配');
     const meshURL=new URL(manifest.mesh,enhancedURL);
     if(descriptor.assetRevision)meshURL.searchParams.set('v',descriptor.assetRevision);
-    const meshResponse=await fetch(meshURL);if(!meshResponse.ok)throw new Error(`人物模型读取失败（${meshResponse.status}）`);
-    return {manifest,skin:validateEnhancedSkin(await meshResponse.json()),path:new URL('./',meshURL)};
+    return {manifest,skin:validateEnhancedSkin(await readGameAsset(meshURL)),path:new URL('./',meshURL)};
   })().catch(error=>{enhancedCache.delete(key);throw error;}));
   const pending=enhancedCache.get(key);
   // The parsed JSON includes all triangle records. Once converted to typed

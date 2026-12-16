@@ -1,3 +1,4 @@
+import { readGameAsset } from './game-assets.js';
 import { loadGameTexture } from './mobile-resources.js';
 import * as THREE from './vendor/three.module.js';
 import {decodeCourtyardGeometry} from './qiyun-courtyard.js';
@@ -5,7 +6,7 @@ import {installColliderGrids} from './collider-grid.js';
 import {ZHAOXUAN_MAP} from './zhaoxuan-map.js';
 export {ZHAOXUAN_MAP};
 const root=new URL('./assets/enhanced/maps/zhaoxuan/',import.meta.url);
-async function read(name){const r=await fetch(new URL(name+'?v=20261206-architecture2',root));if(!r.ok)throw new Error(`照玄禅寺资源读取失败：${name}`);return r;}
+function read(name,type){return readGameAsset(new URL(name+'?v=20261206-architecture2',root),type);}
 function sky(clock){
  const mesh=new THREE.Mesh(new THREE.SphereGeometry(1300,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{time:clock},vertexShader:'varying vec3 direction;void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 direction;uniform float time;void main(){vec3 d=normalize(direction);float y=max(0.,d.y);vec3 c=mix(vec3(.72,.72,.61),vec3(.30,.45,.49),pow(y,.65));vec2 p=d.xz/(y+.2);float cloud=sin(p.x*2.+sin(p.y*2.3)+time*.008)*sin(p.y*2.2-time*.006);c=mix(c,vec3(.84,.82,.73),smoothstep(.18,.75,cloud)*.3*smoothstep(.02,.35,y));float sun=max(0.,dot(d,normalize(vec3(-.4,.65,.38))));c+=vec3(.9,.65,.35)*pow(sun,80.)*.18;gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
@@ -19,10 +20,10 @@ function incense(origins){
  return {points,update(t){for(let i=0;i<count;i++){const source=origins[Math.floor(i/20)],phase=(i%20)/20,h=((phase+t*.055)%1)*9;positions[i*3]=source[0]+Math.sin(h*.65+t*.2+i)*(.18+h*.12);positions[i*3+1]=source[1]+h;positions[i*3+2]=source[2]+Math.cos(h*.7+t*.12+i)*(.15+h*.1);}geometry.attributes.position.needsUpdate=true;}};
 }
 export async function loadZhaoxuanTemple({collisionMaterial}={}){
- const manifest=await(await read('manifest.json')).json();if(manifest.format!=='zhaoxuan-temple-v1')throw new Error('照玄禅寺资源版本不匹配');
+ const manifest=await read('manifest.json');if(manifest.format!=='zhaoxuan-temple-v1')throw new Error('照玄禅寺资源版本不匹配');
  const model=new THREE.Group();model.name='照玄禅寺 · 原创山寺';const textures=new Map(),materials=new Map(),colliders=[],geometries=[],detailMeshes=[];let sun;
  try{
-  const buffer=await(await read(manifest.geometry)).arrayBuffer();
+  const buffer=await read(manifest.geometry,'arrayBuffer');
   const loader=new THREE.TextureLoader();await Promise.all([...new Set(manifest.materials.map(m=>m.texture).filter(Boolean))].map(async name=>{const texture=await loadGameTexture(loader, new URL(name,root).href);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=8;textures.set(name,texture);}));
   for(const spec of manifest.materials){
    const texture=textures.get(spec.texture),material=new THREE.MeshStandardMaterial({color:texture?0xffffff:spec.color,map:texture||null,vertexColors:true,roughness:spec.roughness,metalness:spec.metalness*.4,...(texture?{emissive:0xffffff,emissiveMap:texture,emissiveIntensity:.12}:{}),alphaTest:spec.alphaTest,side:spec.alphaTest?THREE.DoubleSide:THREE.FrontSide,...(spec.emissive?{emissive:spec.emissive,emissiveIntensity:.45}:{})});if(spec.name==='浅碧池水'){material.color.setHex(0x679586);material.roughness=.25;material.metalness=.12;material.transparent=true;material.opacity=.8;material.depthWrite=false;}material.name=spec.name;materials.set(spec.name,material);

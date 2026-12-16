@@ -1,3 +1,4 @@
+import { readGameAsset } from './game-assets.js';
 import { loadGameTexture } from './mobile-resources.js';
 import * as THREE from './vendor/three.module.js';
 
@@ -155,19 +156,16 @@ function makeModel(data, options={}) {
 export function parseGmb(buffer,options={}) {return makeModel(readGmb(buffer),options);}
 export function parseGmc(text,options={}) {return makeModel(readGmc(text),options);}
 export async function loadGmb(url,options={}) {
-  const response=await fetch(url);
-  if(!response.ok)throw new Error(`Map load failed: ${response.status}`);
+  const data=await readGameAsset(url,'arrayBuffer');
   const desUrl=options.desUrl??url.replace(/\.gmb(?=\?|$)/i,'.des');
   let desText=options.desText||'';
   if(!desText&&desUrl!==url){try{const des=await fetch(desUrl);if(des.ok)desText=await des.text();}catch{}}
-  const group=parseGmb(await response.arrayBuffer(),{...options,desText});
+  const group=parseGmb(data,{...options,desText});
   await group.userData.texturesReady;
   return group;
 }
 export async function loadGmc(url,options={}) {
-  const response=await fetch(url);
-  if(!response.ok)throw new Error(`Map load failed: ${response.status}`);
-  const group=parseGmc(await response.text(),options);
+  const group=parseGmc(await readGameAsset(url,'text'),options);
   await group.userData.texturesReady;
   return group;
 }

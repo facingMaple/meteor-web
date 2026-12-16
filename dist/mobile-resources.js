@@ -1,6 +1,14 @@
+import { loadTextureSource } from './game-assets.js';
 // Keep the policy stable across orientation changes and Bluetooth mouse pairing.
 export const mobileGraphics = !!(globalThis.navigator?.userAgentData?.mobile ||
   globalThis.matchMedia?.('(pointer: coarse)').matches);
+
+// A live scene keeps a single texture tier until it is replaced. High doubles
+// the long edge but retains the mobile queues and a hard cap on large maps.
+export let mobileTextureQuality = 'low';
+export function setMobileTextureQuality(value) {
+  mobileTextureQuality = value === 'high' ? 'high' : 'low';
+}
 
 // Queue the load itself, not just the resize. Starting every image request before
 // shrinking any of them can leave dozens of full-resolution decodes in memory.
@@ -27,10 +35,11 @@ export const loadCharacter = mobileGraphics ? createLoadQueue(1) : task => task(
 
 export function loadGameTexture(loader, url, maxEdge = 512) {
   if (!mobileGraphics) return loader.loadAsync(url);
+  const limit = mobileTextureQuality === 'high' ? maxEdge * 2 : maxEdge;
   return decodeTexture(async () => {
-    const texture = await loader.loadAsync(url);
+    const texture = await loadTextureSource(loader, url);
     const image = texture.image;
-    const scale = maxEdge / Math.max(image.width, image.height);
+    const scale = limit / Math.max(image.width, image.height);
     if (scale >= 1) return texture;
 
     // Keep a small source for context restoration. A canvas follows the same

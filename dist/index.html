@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./style.css?v=20261207-character-weapon-cleanup">
   <link rel="stylesheet" href="./keybindings.css?v=20261210-recovery-mouse-v1">
   <link rel="stylesheet" href="./cold-ink.css?v=20261129-lock-hint">
-  <link rel="stylesheet" href="./game-shell.css?v=20261204-featured-maps">
+  <link rel="stylesheet" href="./game-shell.css?v=20261216-asset-retry">
   <link rel="stylesheet" href="./disclaimer.css">
 <style>
 .guestbook-message{padding:20px 0 22px;border-bottom:1px solid #d0bc9326}
@@ -57,6 +57,7 @@
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5v16M3 3c4-1 7 0 9 2 2-2 5-3 9-2v16c-4-1-7 0-9 2-2-2-5-3-9-2V3Z"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 4v16m8-16v16"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="10" rx="1.5" transform="rotate(-40 12 12)"/><path d="M3 10V4h6M3 4l3 3m15 7v6h-6m6-3v3l-3-3"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
   </defs></svg>
   <canvas id="world" aria-label="三维武侠竞技场"></canvas>
@@ -206,15 +207,16 @@
   <script src="./analytics.js?v=sealed-v1"></script>
   <script type="importmap">
     {"imports":{
-      "./mobile-resources.js":"./mobile-resources.js?v=20261216-mobile-load",
+      "./game-assets.js":"./game-assets.js?v=20261216-asset-retry",
+      "./mobile-resources.js":"./mobile-resources.js?v=20261216-asset-retry",
       "./bagua-preset.js":"./bagua-preset.js?v=20261216-mobile-load",
-      "./zhaoxuan-temple.js":"./zhaoxuan-temple.js?v=20261216-mobile-load",
+      "./zhaoxuan-temple.js":"./zhaoxuan-temple.js?v=20261216-asset-retry",
       "./weapon-sweep.js":"./weapon-sweep.js?v=20261215-butterfly-sweep",
       "./butterfly-sweep.js":"./butterfly-sweep.js?v=20261215-butterfly-sweep",
       "./frost-vfx.js":"./frost-vfx.js?v=20261215-butterfly-sweep",
       "./frost-material.js":"./frost-material.js?v=20261215-icefx",
       "./menu-snapshots.js":"./menu-snapshots.js?v=20261215-yaodao-wheel",
-      "./engine.js":"./engine.js?v=20261216-mobile-load",
+      "./engine.js":"./engine.js?v=20261216-asset-retry",
       "./spear-pillar-smash.js":"./spear-pillar-smash.js?v=20261214-pillar-kick",
       "./native-move-catalog.js":"./native-move-catalog.js?v=20261214-pillar-kick",
       "./native-move-guide.js":"./native-move-guide.js?v=20261203-pillar-1",
@@ -226,8 +228,8 @@
       "./native-missions.js":"./native-missions.js?v=20261129-complete-campaign",
       "./native-mission-host.js":"./native-mission-host.js?v=20261129-complete-campaign",
       "./native-mission-treasure.js":"./native-mission-treasure.js?v=20261129-complete-campaign",
-      "./native-scene-models.js":"./native-scene-models.js?v=20261204-suchou-maps",
-      "./original-manifest.js":"./original-manifest.js?v=20261204-suchou-maps",
+      "./native-scene-models.js":"./native-scene-models.js?v=20261216-asset-retry",
+      "./original-manifest.js":"./original-manifest.js?v=20261216-asset-retry",
       "./battle-music.js":"./battle-music.js?v=20261206-zhaoxuan",
       "./training-settings.js":"./training-settings.js?v=20261204-featured-maps",
       "./network-lobby.js":"./network-lobby.js?v=20261125-network-prediction",
@@ -236,9 +238,9 @@
       "./network-frame-buffer.js":"./network-frame-buffer.js?v=20261125-network-prediction",
       "./character-appearances.js":"./character-appearances.js?v=20261209-liuchao-four-blend",
       "./character-catalog.js":"./character-catalog.js?v=20261213-c80a1cf28f78",
-      "./native-character.js":"./native-character.js?v=20261216-mobile-load",
+      "./native-character.js":"./native-character.js?v=20261216-asset-retry",
       "./native-items.js":"./native-items.js?v=20261120-crystals",
-      "./native-combat.js":"./native-combat.js?v=20261214-pillar-kick",
+      "./native-combat.js":"./native-combat.js?v=20261216-asset-retry",
       "./native-effect-transforms.js":"./native-effect-transforms.js?v=20261203-butterfly-dual-sword",
       "./native-effect-contacts.js":"./native-effect-contacts.js?v=20261206-sword-qi-priority",
       "./native-blood-feedback.js":"./native-blood-feedback.js?v=20261119-subtle",
@@ -247,7 +249,7 @@
       "./native-qiankun-grip.js":"./native-qiankun-grip.js?v=skill-socket-fix-20261203",
       "./weapon-skill-accents.js":"./weapon-skill-accents.js?v=20261206-spear-tiparc",
       "./menu-scenery.js":"./menu-scenery.js?v=20261206-zhaoxuan",
-      "./qiyun-courtyard.js":"./qiyun-courtyard.js?v=20261216-mobile-load",
+      "./qiyun-courtyard.js":"./qiyun-courtyard.js?v=20261216-asset-retry",
       "./rage-burst.js":"./rage-burst.js?v=20261120-native-burst",
       "./keybindings.js":"./keybindings.js?v=20261120-burst",
       "./native-weapon-appearances.js":"./native-weapon-appearances.js?v=20261215-yaodao-wheel",
@@ -256,11 +258,11 @@
       "./butterfly-vfx.js":"./butterfly-vfx.js?v=20261215-yaodao-wheel",
       "./butterfly-light.js":"./butterfly-light.js?v=20261130-butterfly-flight",
       "./butterfly-flight.js":"./butterfly-flight.js?v=20261130-butterfly-giant-blade",
-      "./gmc-loader.js":"./gmc-loader.js?v=20261216-mobile-load",
+      "./gmc-loader.js":"./gmc-loader.js?v=20261216-asset-retry",
       "./model-viewer.js":"./model-viewer.js?v=20261119-weapon-collection",
       "./network-projectiles.js":"./network-projectiles.js?v=20261215-yaodao-wheel"
     }}
   </script>
-  <script type="module" src="./app.js?v=20261216-mobile-load"></script>
+  <script type="module" src="./app.js?v=20261216-asset-retry"></script>
 </body>
 </html>

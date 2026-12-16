@@ -1,3 +1,4 @@
+import { readGameAsset } from './game-assets.js';
 import * as THREE from './vendor/three.module.js';
 import { loadGmb, loadGmc } from './gmc-loader.js';
 
@@ -8,7 +9,7 @@ const unitScale = new THREE.Vector3(1, 1, 1);
 const vector = p => new THREE.Vector3(p[0], p[2], -p[1]);
 const quaternion = p => conversion.clone().multiply(new THREE.Quaternion(p[1], p[2], p[3], p[0]).normalize()).multiply(inverseConversion);
 let manifestPromise;
-export function loadSceneModelManifest() { return manifestPromise ||= fetch(new URL('manifest.json', rootURL)).then(r => { if (!r.ok) throw new Error('Original cmodel manifest unavailable'); return r.json(); }).catch(error => { manifestPromise = null; throw error; }); }
+export function loadSceneModelManifest() { return manifestPromise ||= readGameAsset(new URL('manifest.json', rootURL)).catch(error => { manifestPromise = null; throw error; }); }
 
 export function parseRigidAnimation(text) {
   const counts = text.match(/SceneObjects\s+(\d+)\s+Dumm?eyObjects\s+(\d+)/i), timing = text.match(/FPS\s+(\d+)\s+Frames\s+(\d+)\s+Mode:\s*(\w+)/i);
@@ -33,7 +34,7 @@ const matrixFor = row => new THREE.Matrix4().compose(vector(row.slice(0, 3)), qu
 
 export async function loadOriginalSceneModels(desObjects, { scale = .08, collisionMaterial, manifestURL } = {}) {
   const modelRootURL = manifestURL ? new URL('.', manifestURL) : rootURL;
-  const manifest = manifestURL ? await fetch(manifestURL).then(r => { if (!r.ok) throw new Error('Map scene models unavailable'); return r.json(); }) : await loadSceneModelManifest();
+  const manifest = manifestURL ? await readGameAsset(manifestURL) : await loadSceneModelManifest();
   const entries = new Map(manifest.models.map(m => [m.id, m]));
   const templates = new Map(), instances = new Map(), group = new THREE.Group(); group.name = '原版 DES cmodel 实例'; group.userData.nativeSceneModels = true;
   const warnings = [], requested = desObjects.filter(o => o.properties?.model);
@@ -48,7 +49,7 @@ export async function loadOriginalSceneModels(desObjects, { scale = .08, collisi
       }
       const textureMap = {}, textureAlphaMap = {};
       for (const t of entry.textures) { const url = t.url || t.frames?.[0]?.url; if (url) textureMap[normalize(t.reference)] = new URL(url, modelRootURL).href; if (t.alphaMask) textureAlphaMap[normalize(t.reference)] = new URL(t.alphaMask, modelRootURL).href; }
-      const [desText, animationText, poseText] = await Promise.all([entry.description ? fetch(new URL(entry.description, modelRootURL)).then(r => r.text()) : '', entry.animation ? fetch(new URL(entry.animation, modelRootURL)).then(r => r.text()) : '', entry.poses ? fetch(new URL(entry.poses, modelRootURL)).then(r => r.text()) : '']);
+      const [desText, animationText, poseText] = await Promise.all([entry.description ? readGameAsset(new URL(entry.description, modelRootURL), 'text') : '', entry.animation ? readGameAsset(new URL(entry.animation, modelRootURL), 'text') : '', entry.poses ? readGameAsset(new URL(entry.poses, modelRootURL), 'text') : '']);
       const modelURL = new URL(entry.model, modelRootURL), loader = entry.format === 'GMB' ? loadGmb : loadGmc;
       const model = await loader(modelURL.href, { scale: 1, groundZ: 0, textureMap, textureAlphaMap, textureCutouts: entry.textureCutouts, nativeBlend: entry.nativeBlend, texturePath: new URL('textures/', modelRootURL).href, skipEffects: false, unlit: true, desText, name: id, source: `local:cmodel/${id}` });
       const animation = animationText ? parseRigidAnimation(animationText) : null, poses = poseText ? parseRigidPoses(poseText) : [];

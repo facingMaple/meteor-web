@@ -1,3 +1,4 @@
+import { readGameAsset } from './game-assets.js';
 import { mobileGraphics, createLoadQueue } from './mobile-resources.js';
 import {DUAL_SWORD_SELECTION,DUAL_SWORD_ITEM_ID,DUAL_SWORD_ITEM,SUCHOU_STYLE_ITEMS,nativeWeaponFamily,selectedWeapon,styleItemId,isSuchouStyle,styleModelSelection} from './weapon-selections.js';
 import {loadSuchouStyle,loadSuchouModel,suchouCombat,applySuchouAnimations,registerSuchouEffects} from './suchou-styles.js';
@@ -320,7 +321,7 @@ export class MeteorGame {
       if (this.disposed) vfx.dispose(); else this.rageVfx = vfx;
     }).catch(error => console.warn('怒气技能特效暂未能载入：', error));
     this._loadStatus('正在读取本地原版资源与动作表…');
-    const [manifest, combat, weaponManifest] = await Promise.all([loadOriginalManifest(), loadNativeCombat(), fetch(new URL('weapon-models/manifest.json', originalRoot)).then(r => { if (!r.ok) throw new Error('Original weapon manifest unavailable'); return r.json(); })]);
+    const [manifest, combat, weaponManifest] = await Promise.all([loadOriginalManifest(), loadNativeCombat(), readGameAsset(new URL('weapon-models/manifest.json', originalRoot))]);
     this.manifest = manifest; this.combatData = combat; this.weaponManifest = weaponManifest;
     this.weaponItems = new Map(weaponManifest.items.map(item => [Number(item.itemId), item])); this.weaponItems.set(DUAL_SWORD_ITEM_ID,DUAL_SWORD_ITEM); for(const item of SUCHOU_STYLE_ITEMS)this.weaponItems.set(item.itemId,item); this.weaponModels = new Map(weaponManifest.models.map(model => [model.modelId.toLowerCase(), model]));
     if (!this.damageResolver) this.damageResolver = createNativeDamageResolver(combat);
@@ -415,8 +416,8 @@ export class MeteorGame {
     if (id === ZHAOXUAN_MAP.id) return loadZhaoxuanTemple({ collisionMaterial: this.collisionMaterial });
     const entry = this.manifest.maps.find(m => m.id === id); if (!entry || entry.available === false) throw new Error(entry?.unavailableReason || `Original map ${id} absent`);
     const [metadata, desText] = await Promise.all([
-      fetch(new URL(entry.metadata, originalRoot)).then(r => r.json()),
-      fetch(new URL(entry.description, originalRoot)).then(r => r.text())
+      readGameAsset(new URL(entry.metadata, originalRoot)),
+      readGameAsset(new URL(entry.description, originalRoot),'text')
     ]);
     const textureMap = {}, textureAlphaMap = {};
     const preset = entry.materialPreset ? MATERIAL_PRESETS[entry.materialPreset] : null;

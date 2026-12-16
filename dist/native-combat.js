@@ -1,3 +1,4 @@
+import { readGameAsset } from './game-assets.js';
 // Native Meteor Blade POS/ACT playback. These parsers read the original files;
 // no attack frame ranges, hit intervals, animation speeds or links are synthesized.
 // Evidence: work/meteor-original/evidence/E-native-combat.md.
@@ -16,7 +17,16 @@ const phaseAt = (pose, frame) => [...pose.phases].reverse().find(p => p.type ===
 
 export function decodeNativeText(buffer) {
   // The supplied 2002 POS/ACT files contain Traditional Chinese Big5 comments.
-  return new TextDecoder('big5').decode(buffer instanceof ArrayBuffer ? new Uint8Array(buffer) : buffer);
+  const bytes = buffer instanceof ArrayBuffer ? new Uint8Array(buffer) : buffer;
+  let decoder;
+  try { decoder = new TextDecoder('big5'); }
+  catch (error) {
+    // P0.POS and character.act use non-ASCII bytes only inside # comments.
+    // Keep the commands and line numbers on WebViews without a Big5 codec.
+    if (error.name !== 'RangeError') throw error;
+    return new TextDecoder().decode(bytes).replace(/#[^\r\n]*/g,'');
+  }
+  return decoder.decode(bytes);
 }
 
 export function parsePos(text, { file = 'P0.POS' } = {}) {
@@ -673,16 +683,12 @@ export class NativeCombatController {
 }
 
 async function fetchNativeCombat(base) {
-  const read = async (url, message, kind) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(message + ': ' + response.status);
-    return kind === 'json' ? response.json() : decodeNativeText(await response.arrayBuffer());
-  };
+  const readText = async url => decodeNativeText(await readGameAsset(url, 'arrayBuffer'));
   const [pos, act, resourceData, npcAi] = await Promise.all([
-    read(base + 'P0.POS', 'Original POS unavailable'),
-    read(base + 'character.act', 'Original ACT unavailable'),
-    read(new URL('./assets/original/characters/meteor-res-data.json', import.meta.url), 'Original Meteor.res record extraction unavailable', 'json'),
-    read(new URL('./assets/original/npc-ai/manifest.json', import.meta.url), 'Original NPC command extraction unavailable', 'json')
+    readText(base + 'P0.POS'),
+    readText(base + 'character.act'),
+    readGameAsset(new URL('./assets/original/characters/meteor-res-data.json', import.meta.url)),
+    readGameAsset(new URL('./assets/original/npc-ai/manifest.json', import.meta.url))
   ]);
   const poses = parsePos(pos, { file: 'pmodel/P0.POS' }), actions = parseAct(act, { file: 'Common/character.act' });
   if (npcAi.version !== 1 || Object.keys(npcAi.profiles || {}).length !== 12 || npcAi.airCommands?.length !== 17) throw new Error('Invalid original NPC command tables');

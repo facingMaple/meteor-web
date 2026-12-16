@@ -1,4 +1,4 @@
-import { mobileGraphics } from './mobile-resources.js';
+import { mobileGraphics, mobileTextureQuality, setMobileTextureQuality } from './mobile-resources.js';
 import {selectedWeapon,nativeWeaponFamily,isSuchouStyle} from './weapon-selections.js';
 import {sceneryImage, SceneryCarousel} from './menu-scenery.js';
 import { NetworkLobby } from './network-lobby.js';
@@ -45,11 +45,12 @@ for(const [id,info] of Object.entries({
   'suchou-sn15':{name:'失落山谷',english:'ORIGINAL MAP · SUCHOU-SN15',poem:'故地重游，原样重逢。',available:true}
 }))maps[id]??=info;
 const weapons=NATIVE_WEAPON_MENU;
-let prefs={mouseSensitivity:MOUSE_SENSITIVITY.defaultValue,showFps:false,weapon:'sword',map:DEFAULT_TRAINING_MAP,character:0,characterAppearance:DEFAULT_CHARACTER_APPEARANCE,characterSelected:false,swordStyle:'original',spearStyle:'original',weaponAppearances:{...DEFAULT_NATIVE_WEAPON_APPEARANCES},mission:NATIVE_MISSIONS[0].id,completedMissions:[],difficulty:DEFAULT_TRAINING_DIFFICULTY,enemyCount:TRAINING_ENEMY_COUNT.defaultValue,enemyOpponents:[],trainingMusic:'',infiniteRage:false,muted:true,quality:matchMedia('(pointer:coarse)').matches?'low':'high',best:0};
+let prefs={mouseSensitivity:MOUSE_SENSITIVITY.defaultValue,showFps:false,weapon:'sword',map:DEFAULT_TRAINING_MAP,character:0,characterAppearance:DEFAULT_CHARACTER_APPEARANCE,characterSelected:false,swordStyle:'original',spearStyle:'original',weaponAppearances:{...DEFAULT_NATIVE_WEAPON_APPEARANCES},mission:NATIVE_MISSIONS[0].id,completedMissions:[],difficulty:DEFAULT_TRAINING_DIFFICULTY,enemyCount:TRAINING_ENEMY_COUNT.defaultValue,enemyOpponents:[],trainingMusic:'',infiniteRage:false,muted:true,quality:mobileGraphics?'low':'high',showMobileQuality:true,best:0};
 let hasSavedWeaponAppearances=false;
-try{const p=JSON.parse(localStorage.getItem('meteor-web-original-v2')||'{}');hasSavedWeaponAppearances=!!p.weaponAppearances&&typeof p.weaponAppearances==='object';for(const k of ['mouseSensitivity','showFps','weapon','character','characterAppearance','characterSelected','swordStyle','spearStyle','weaponAppearances','mission','completedMissions','enemyCount','enemyOpponents','trainingMusic','infiniteRage','muted','quality','best'])if(p[k]!==undefined)prefs[k]=p[k];prefs.difficulty=p.trainingDifficulty??DEFAULT_TRAINING_DIFFICULTY;}catch{}
+try{const p=JSON.parse(localStorage.getItem('meteor-web-original-v2')||'{}');hasSavedWeaponAppearances=!!p.weaponAppearances&&typeof p.weaponAppearances==='object';for(const k of ['mouseSensitivity','showFps','weapon','character','characterAppearance','characterSelected','swordStyle','spearStyle','weaponAppearances','mission','completedMissions','enemyCount','enemyOpponents','trainingMusic','infiniteRage','muted','quality','showMobileQuality','best'])if(p[k]!==undefined)prefs[k]=p[k];prefs.difficulty=p.trainingDifficulty??DEFAULT_TRAINING_DIFFICULTY;}catch{}
 
-if(typeof prefs.weapon !== 'string' || !Object.hasOwn(weapons,prefs.weapon))prefs.weapon='sword';if(!['normal','hard'].includes(prefs.difficulty))prefs.difficulty=DEFAULT_TRAINING_DIFFICULTY;if(!['low','high'].includes(prefs.quality))prefs.quality='high';
+if(typeof prefs.weapon !== 'string' || !Object.hasOwn(weapons,prefs.weapon))prefs.weapon='sword';if(!['normal','hard'].includes(prefs.difficulty))prefs.difficulty=DEFAULT_TRAINING_DIFFICULTY;if(!['low','high'].includes(prefs.quality))prefs.quality=mobileGraphics?'low':'high';
+prefs.showMobileQuality = prefs.showMobileQuality !== false;
 Object.assign(prefs, savedBattleCharacterSelection(prefs));
 prefs.weaponAppearances=normalizeNativeWeaponAppearances(hasSavedWeaponAppearances?prefs.weaponAppearances:null,{sword:prefs.swordStyle,spear:prefs.spearStyle});
 prefs.swordStyle=prefs.weaponAppearances.sword;prefs.spearStyle=prefs.weaponAppearances.spear;
@@ -115,7 +116,17 @@ function selectMenuWeapon(name) {
   updateSelection();
 }
 
-function ensureGame() {
+async function ensureGame() {
+  // A map, character or equipment preview may still hold the previous tier.
+  // Only rebuild at a preview/match boundary, never while playing the round.
+  if (mobileGraphics && mobileTextureQuality !== prefs.quality) {
+    if (!game && gamePromise) await gamePromise;
+    menuSnapshots?.clear();
+    menuSnapshots = null;
+    game?.dispose();
+    game = gamePromise = null;
+    setMobileTextureQuality(prefs.quality);
+  }
   gamePromise ||= import('./engine.js').then(async ({ MeteorGame }) => {
     if (loadingMatch) updateMatchLoad('正在准备资源清单和战斗数据…', 1);
     const instance = new MeteorGame($('#world'), { onUpdate: updateHUD, onEvent: handleEvent, onEnd: handleEnd, deferWorld: true });
@@ -238,6 +249,7 @@ modal.addEventListener('close', () => {
   modelViewer?.dispose();
   modelViewer = null;
   modal.classList.remove('model-viewer-dialog');
+  if (['mobile-quality','match-failed'].includes(modal.dataset.kind)) delete modal.dataset.kind;
   modal.removeAttribute('aria-labelledby');
   modal.removeAttribute('aria-describedby');
   syncScenery();
@@ -531,11 +543,39 @@ function setMouseSensitivity(value){
   if(output)output.textContent=prefs.mouseSensitivity.toFixed(2)+'×';
   save();
 }
+const rotationHint = `<div class="rotation-hint" role="status">${icon('rotate')}请将手机旋转至横屏，视野更开阔</div>`;
+function mobileQualityHTML(){
+  return `<form id="mobile-quality-form">
+    <h2 class="modal-title" id="quality-title">选择画质</h2>
+    <p id="quality-help">${interruptedMode ? '上次加载中断，建议先用流畅画质重试。' : '可随时在「设置 · 画面」中调整。'}</p>
+    ${rotationHint}
+    <div class="quality-options" role="radiogroup" aria-labelledby="quality-title">
+      ${[['low','流畅','内存占用更低','推荐大多数手机'],['high','高清','人物与场景更清晰','适合高配置手机']].map(([value,name,detail,hint])=>`
+        <label>
+          <input type="radio" name="quality" value="${value}" ${prefs.quality===value?'checked autofocus':''}>
+          <span><strong>${name}</strong><small>${detail}<br>${hint}</small></span>
+        </label>`).join('')}
+    </div>
+    <div class="quality-actions">
+      <label><input type="checkbox" name="skip">下次不再提示</label>
+      <button type="submit" class="primary-button">进入大厅 ${icon('arrow')}</button>
+    </div>
+  </form>`;
+}
+function setPictureQuality(value){
+  prefs.quality = value === 'high' ? 'high' : 'low';
+  game?.setQuality(prefs.quality);
+  save();
+}
 function settingsHTML(){
   const tabs={picture:'画面',sound:'声音',controls:'操作与键位',interface:'界面与提示'};
   const row=(title,desc,control)=>`<div class="settings-row"><label>${title}<small>${desc}</small></label>${control}</div>`;
   const mouseRow=`<div class="settings-row mouse-sensitivity-row"><label for="mouse-sensitivity">鼠标灵敏度<small id="mouse-sensitivity-help">同时调整水平、垂直视角和火铳瞄准速度，即时保存。</small></label><div class="mouse-sensitivity-control"><div class="mouse-sensitivity-slider"><input id="mouse-sensitivity" type="range" min="${MOUSE_SENSITIVITY.min}" max="${MOUSE_SENSITIVITY.max}" step="${MOUSE_SENSITIVITY.step}" value="${prefs.mouseSensitivity}" aria-describedby="mouse-sensitivity-help" aria-valuetext="${prefs.mouseSensitivity.toFixed(2)}倍"><output id="mouse-sensitivity-value" for="mouse-sensitivity">${prefs.mouseSensitivity.toFixed(2)}×</output></div><button class="secondary-button" data-reset-mouse>恢复默认</button></div></div>`;
-  const contents={picture:row('画面品质','根据帧率自动调整渲染倍率；流畅优先降低像素密度',`<select aria-label="画面品质" id="quality" class="setting-select"><option value="high" ${prefs.quality==='high'?'selected':''}>精致画面</option><option value="low" ${prefs.quality==='low'?'selected':''}>流畅优先</option></select>`),sound:row('音乐与音效','立即切换背景音乐与战斗音效',`<button class="secondary-button" data-do="sound" aria-label="音乐与音效" aria-pressed="${!prefs.muted}">${prefs.muted?'开启声音':'关闭声音'}</button>`),controls:mouseRow+row('自定义按键','按移动、战斗和视角配置；支持保存与恢复默认','<button class="secondary-button" data-open="keys">设置按键</button>')+'<p>进入游戏后点击画面锁定鼠标，移动鼠标转动视角。Esc 打开暂停菜单。倒地落地后按移动方向键翻滚起身，无需下蹲或双击。</p>',interface:row('实时帧率','排查性能时开启；显示 FPS、帧耗时与渲染倍率',`<input id="show-fps" aria-label="实时帧率" type="checkbox" ${prefs.showFps?'checked':''}>`)};
+  const mobilePicture = `<div class="settings-row mobile-picture">
+    <label for="quality">游戏画质<small>高清提高人物和场景清晰度，占用更多内存。${running?'渲染倍率立即调整，贴图下局生效。':''}</small></label>
+    <select id="quality" class="setting-select"><option value="low" ${prefs.quality==='low'?'selected':''}>流畅</option><option value="high" ${prefs.quality==='high'?'selected':''}>高清</option></select>
+  </div><label class="settings-row quality-prompt-toggle">进入大厅前选择画质<input id="show-mobile-quality" type="checkbox" ${prefs.showMobileQuality?'checked':''}></label>`;
+  const contents={picture:mobileGraphics?mobilePicture:row('画面品质','根据帧率自动调整渲染倍率；流畅优先降低像素密度',`<select aria-label="画面品质" id="quality" class="setting-select"><option value="high" ${prefs.quality==='high'?'selected':''}>精致画面</option><option value="low" ${prefs.quality==='low'?'selected':''}>流畅优先</option></select>`),sound:row('音乐与音效','立即切换背景音乐与战斗音效',`<button class="secondary-button" data-do="sound" aria-label="音乐与音效" aria-pressed="${!prefs.muted}">${prefs.muted?'开启声音':'关闭声音'}</button>`),controls:mouseRow+row('自定义按键','按移动、战斗和视角配置；支持保存与恢复默认','<button class="secondary-button" data-open="keys">设置按键</button>')+'<p>进入游戏后点击画面锁定鼠标，移动鼠标转动视角。Esc 打开暂停菜单。倒地落地后按移动方向键翻滚起身，无需下蹲或双击。</p>',interface:row('实时帧率','排查性能时开启；显示 FPS、帧耗时与渲染倍率',`<input id="show-fps" aria-label="实时帧率" type="checkbox" ${prefs.showFps?'checked':''}>`)};
   return header('JIANGHU / SETTINGS','游戏设置','画面、声音与界面设置即时保存到当前浏览器。')+`<div class="settings-layout"><nav class="settings-tabs" aria-label="设置分类">${Object.entries(tabs).map(([id,name])=>`<button data-settings-tab="${id}" aria-pressed="${settingsTab===id}">${name}</button>`).join('')}</nav><section class="settings-content"><h3>${tabs[settingsTab]}</h3>${contents[settingsTab]}<p class="modal-note">角色与兵器在战前整装中选择，对手难度和无限怒气仅放在演武选项中。${running?'关闭后返回暂停菜单。':''}</p></section></div>`;
 }
 function pauseHTML(){if(networkLobby?.session)return header('MULTIPLAYER','联机对战','打开菜单不会暂停其他玩家的战斗。')+'<div class="pause-actions"><button class="primary-button" data-do="resume">继续对战</button><button class="secondary-button" data-open="guide">查看招式</button><button class="secondary-button" data-open="settings">游戏设置</button><button class="secondary-button" data-do="lobby">退出房间</button></div>';return `<div class="pause-title">${header('A MOMENT OF STILLNESS','且歇片刻','刀剑暂收，江湖还在。')}</div><div class="pause-actions"><button class="primary-button" data-do="resume"><span>继续对决</span>${icon('arrow')}</button><button class="secondary-button" data-open="guide">查看招式</button><button class="secondary-button" data-open="settings">游戏设置</button><button class="secondary-button" data-do="restart">重新论剑</button><button class="secondary-button" data-do="prepare">重新整装</button><button class="secondary-button" data-do="lobby">返回江湖首页</button></div>`;}
@@ -762,7 +802,7 @@ const trainingAudioHTML = () => `
 function openModal(kind){
   disposeKeySettings?.();disposeKeySettings=null;
   if(kind==='guide')guideWeapon=weapons[selectedWeapon(game?.hero)]?selectedWeapon(game.hero):prefs.weapon;
-  const renderers={guide:guideHTML,weapons:weaponsHTML,'training-weapons':trainingWeaponsHTML,'training-audio':trainingAudioHTML,characters:charactersHTML,mission:missionHTML,maps:mapsHTML,network:()=>header('JIANGHU / MULTIPLAYER','江湖会武','同一游戏服务中的房间会出现在这里。')+'<div id="network-lobby"></div>',resources:resourcesHTML,settings:settingsHTML,guestbook:guestbookHTML,keys:()=>header('SETTINGS / CONTROLS','自定义按键','保存键位后生效；关闭返回设置。')+'<div id="key-settings"></div>',pause:pauseHTML};
+  const renderers={'match-failed':matchFailureHTML,'mobile-quality':mobileQualityHTML,guide:guideHTML,weapons:weaponsHTML,'training-weapons':trainingWeaponsHTML,'training-audio':trainingAudioHTML,characters:charactersHTML,mission:missionHTML,maps:mapsHTML,network:()=>header('JIANGHU / MULTIPLAYER','江湖会武','同一游戏服务中的房间会出现在这里。')+'<div id="network-lobby"></div>',resources:resourcesHTML,settings:settingsHTML,guestbook:guestbookHTML,keys:()=>header('SETTINGS / CONTROLS','自定义按键','保存键位后生效；关闭返回设置。')+'<div id="key-settings"></div>',pause:pauseHTML};
   if(!running&&!ended&&pageKinds.has(kind)){
     showLobbyPage(kind);$('#page-content').innerHTML='<button class="game-back" data-route="home" aria-label="返回游戏大厅">← 返回大厅</button>'+(renderers[kind]||guideHTML)();
     if(kind==='network')networkLobby.mount($('#network-lobby'));
@@ -772,6 +812,17 @@ function openModal(kind){
   modalKind=kind;modal.dataset.kind=kind;
   if(running&&!paused){paused=true;game?.pause(true);}
   $('#modal-content').innerHTML=(renderers[kind]||guideHTML)();
+  if (kind === 'mobile-quality') {
+    modal.setAttribute('aria-labelledby','quality-title');
+    modal.setAttribute('aria-describedby','quality-help');
+    $('#mobile-quality-form').addEventListener('submit',event=>{
+      event.preventDefault();
+      const fields = event.currentTarget.elements;
+      prefs.showMobileQuality = !fields.skip.checked;
+      setPictureQuality(fields.quality.value);
+      closeModal();
+    });
+  }
   if (kind === 'training-audio') {
     modal.setAttribute('aria-labelledby', 'training-audio-title');
     modal.setAttribute('aria-describedby', 'training-audio-description');
@@ -805,12 +856,54 @@ function markStarting(mode) {
     else sessionStorage.removeItem(startingKey);
   } catch {}
 }
-function matchFailureMessage(error, fallback = '战场资源加载失败，请刷新页面重试') {
+function matchFailureMessage(error, fallback) {
   if (error?.code === 'TRAINING_OPPONENT_LOAD') return error.message;
   if (/creating WebGL context/i.test(error?.message)) return '无法启动 WebGL 2，请使用支持硬件加速的新版浏览器';
   if (error?.code === 'GRAPHICS_LOST' || /out of memory|allocation failed|无法分配移动端贴图画布/i.test(error?.message))
     return '图形资源不足或已中断，请关闭其他标签页后重试';
   return fallback;
+}
+
+function matchFailureHTML(){
+  return `<h2 class="modal-title" id="failure-title">对局加载失败</h2>
+    <p class="modal-desc" id="failure-stage"></p>
+    <div id="failure-reason"></div>
+    <div class="failure-actions">
+      <button type="button" class="primary-button" id="retry-match" autofocus>重新加载</button>
+      <button type="button" class="secondary-button" id="retry-light" hidden>轻量演武</button>
+      <button type="button" class="secondary-button" id="failure-close">返回大厅</button>
+    </div>`;
+}
+
+function showMatchFailure(error, mapName){
+  const mode = currentMode, mission = currentMissionId, light = currentLowBandwidth;
+  const stage = `${mapName} · ${$('#load-step').textContent} · ${$('#load-status').textContent}`;
+  const detail = error?.code === 'TRAINING_OPPONENT_LOAD' ? error.cause?.message : error?.message;
+  const summary = matchFailureMessage(error);
+  const reason = [summary, detail].filter(Boolean).join(' · ') || error?.name || '未知错误';
+  const reload = $('#load-progress').value === 0;
+  returnLobby();
+  openModal('match-failed');
+  modal.setAttribute('aria-labelledby','failure-title');
+  modal.setAttribute('aria-describedby','failure-stage failure-reason');
+  $('#failure-stage').textContent = stage;
+  $('#failure-reason').textContent = reason.slice(0,320);
+  $('#failure-close').onclick = closeModal;
+  const retry = useLight => {
+    closeModal();
+    startMatch(mode, mission, undefined, undefined, useLight);
+  };
+  // A failed dynamic import may remain rejected in this document's module map.
+  if (reload) {
+    $('#retry-match').textContent = '刷新页面';
+    $('#retry-match').onclick = () => location.reload();
+  } else {
+    $('#retry-match').onclick = () => retry(light);
+    if (mode === 'training' && !light && $('#load-progress').value >= 2) {
+      $('#retry-light').hidden = false;
+      $('#retry-light').onclick = () => retry(true);
+    }
+  }
 }
 
 async function startMatch(mode = 'training', missionId = currentMissionId, isCurrent = () => true, roomSelection, lowBandwidth = false) {
@@ -884,8 +977,7 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
     window.gameAnalytics?.send('load_failed', {mode:currentMode,kind:'match'});
     if (currentMode === 'network') throw new Error(matchFailureMessage(error, error?.message), {cause:error});
     console.error(error);
-    returnLobby();
-    toast(matchFailureMessage(error), 6000);
+    showMatchFailure(error, mapName);
   } finally {
     markStarting(null);
     if (!isCurrent() && running) returnLobby();
@@ -1013,7 +1105,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||modal.open||loading
 document.addEventListener('input',e=>{if(e.target.id==='mouse-sensitivity'){setMouseSensitivity(e.target.valueAsNumber);return;}if(e.target.id==='map-search'){const query=e.target.value.trim().toLowerCase();$$('.original-map-option').forEach(button=>button.hidden=!button.textContent.toLowerCase().includes(query));}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused&&!loadingMatch)openModal('pause');syncMusic();});
 window.addEventListener('blur',()=>{if(running&&!paused&&!loadingMatch)openModal('pause');});
-document.addEventListener('change',e=>{if(e.target.id==='show-fps'){prefs.showFps=e.target.checked;game?.frameOverlay?.setVisible(prefs.showFps);save();return;}if(e.target.id==='infinite-rage'){prefs.infiniteRage=e.target.checked;game?.setInfiniteRage(currentMode==='training'&&prefs.infiniteRage);save();updateSelection();return;}if(e.target.id==='quality'){prefs.quality=e.target.value;game?.setQuality(prefs.quality);save();}if(e.target.id==='character-appearance'){selectCharacter(0,e.target.value);return;}if(e.target.id==='difficulty'){prefs.difficulty=e.target.value;save();updateSelection();}});
+document.addEventListener('change',e=>{if(e.target.id==='show-fps'){prefs.showFps=e.target.checked;game?.frameOverlay?.setVisible(prefs.showFps);save();return;}if(e.target.id==='infinite-rage'){prefs.infiniteRage=e.target.checked;game?.setInfiniteRage(currentMode==='training'&&prefs.infiniteRage);save();updateSelection();return;}if(e.target.id==='quality'){setPictureQuality(e.target.value);return;}if(e.target.id==='show-mobile-quality'){prefs.showMobileQuality=e.target.checked;save();return;}if(e.target.id==='character-appearance'){selectCharacter(0,e.target.value);return;}if(e.target.id==='difficulty'){prefs.difficulty=e.target.value;save();updateSelection();}});
 $('#appearance-toggle').addEventListener('click',()=>{const appearances=Object.keys(NATIVE_APPEARANCES).filter(id=>readyAppearances.has(id));selectCharacter(0,appearances[(appearances.indexOf(prefs.characterAppearance)+1)%appearances.length]);});
 
 $('#difficulty-toggle').addEventListener('click',()=>{prefs.difficulty=prefs.difficulty==='normal'?'hard':'normal';save();updateSelection();toast(prefs.difficulty==='hard'?'已切换：江湖高手':'已切换：江湖新手');});
@@ -1029,14 +1121,16 @@ if (Object.hasOwn(NATIVE_APPEARANCES, linkedAppearance)) save();
 syncScenery();
 syncMusic();
 
+let interruptedMode;
 if (mobileGraphics) {
-  try {
-    const interrupted = sessionStorage.getItem(startingKey);
-    if (interrupted) {
-      markStarting(null);
-      toast(interrupted === 'training' ? '上次加载中断，可在「战前整装」选择「轻量演武」重试' : '上次加载中断，请关闭其他标签页后重试', 7000);
-    }
-  } catch {}
+  $('#lobby').insertAdjacentHTML('afterbegin',rotationHint);
+  $('#load-screen').insertAdjacentHTML('beforeend',rotationHint);
+  try { interruptedMode = sessionStorage.getItem(startingKey); } catch {}
+  if (interruptedMode) {
+    markStarting(null);
+    prefs.quality = 'low';
+  }
+  if (prefs.showMobileQuality || interruptedMode) openModal('mobile-quality');
 }
 window.addEventListener('pagehide', () => { scenery.stop(); menuSnapshots?.clear(); });
 document.addEventListener('visibilitychange', syncScenery);

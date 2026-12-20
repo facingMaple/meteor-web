@@ -1,0 +1,11 @@
+{
+  "package": "cn.linfengya.meteorweb",
+  "app_name": "流星蝴蝶剑-base.apk",
+  "version": "0.1.0",
+  "url": "https://linfengya.cn/lx/",
+  "minSdk": 26,
+  "targetSdk": 35,
+  "bytes": 21111,
+  "sha256": "048d698fc41292d9c79b746bda5b120a8f1b11cafe8a78af8e5c20638487450c",
+  "signed": true
+}

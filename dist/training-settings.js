@@ -5,6 +5,14 @@ export const TRAINING_ENEMY_COUNT = Object.freeze({ min: 1, max: 6, defaultValue
 // 默认战场：四方阵的太极盘材质变体（sn06bg），清单加载后由 app.js 覆盖展示文案。
 export const DEFAULT_TRAINING_MAP = 'sn06bg';
 export const DEFAULT_TRAINING_DIFFICULTY = 'hard';
+export const TRAINING_RAGE_DEFAULT_VERSION = 1;
+
+// Older releases saved the former false default without an explicit choice.
+// Apply the new default once, then respect the player's saved switch setting.
+export function trainingInfiniteRagePreference(saved) {
+  return saved?.trainingRageDefault === TRAINING_RAGE_DEFAULT_VERSION && typeof saved.infiniteRage === 'boolean'
+    ? saved.infiniteRage : true;
+}
 
 export const TRAINING_OPPONENTS = Object.freeze({
   featured: Object.freeze(FEATURED_APPEARANCES.filter(id => !NATIVE_APPEARANCES[id].trial).map(id =>

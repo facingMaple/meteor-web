@@ -1,4 +1,5 @@
 import { mobileGraphics, mobileTextureQuality, setMobileTextureQuality } from './mobile-resources.js';
+import { mountTouchControls } from './touch-controls.js?v=touch-wheel-v2';
 import {selectedWeapon,nativeWeaponFamily,isSuchouStyle} from './weapon-selections.js';
 import {sceneryImage, SceneryCarousel} from './menu-scenery.js';
 import { NetworkLobby } from './network-lobby.js';
@@ -26,7 +27,7 @@ import { DEFAULT_NATIVE_WEAPON_APPEARANCES, NATIVE_WEAPON_APPEARANCES, nativeWea
 import { renderNativeMoveGuide } from './native-move-guide.js';
 import { QIYUN_MAP } from './qiyun-map.js';
 import { ZHAOXUAN_MAP } from './zhaoxuan-map.js';
-import { DEFAULT_TRAINING_DIFFICULTY, DEFAULT_TRAINING_MAP, TRAINING_ENEMY_COUNT, TRAINING_OPPONENTS, trainingEnemyCount, trainingOpponentSelection } from './training-settings.js';
+import { DEFAULT_TRAINING_DIFFICULTY, DEFAULT_TRAINING_MAP, TRAINING_RAGE_DEFAULT_VERSION, trainingInfiniteRagePreference, TRAINING_ENEMY_COUNT, TRAINING_OPPONENTS, trainingEnemyCount, trainingOpponentSelection } from './training-settings.js?v=touch-wheel-v1';
 import { battleMusic } from './battle-music.js';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -45,9 +46,9 @@ for(const [id,info] of Object.entries({
   'suchou-sn15':{name:'失落山谷',english:'ORIGINAL MAP · SUCHOU-SN15',poem:'故地重游，原样重逢。',available:true}
 }))maps[id]??=info;
 const weapons=NATIVE_WEAPON_MENU;
-let prefs={mouseSensitivity:MOUSE_SENSITIVITY.defaultValue,showFps:false,weapon:'sword',map:DEFAULT_TRAINING_MAP,character:0,characterAppearance:DEFAULT_CHARACTER_APPEARANCE,characterSelected:false,swordStyle:'original',spearStyle:'original',weaponAppearances:{...DEFAULT_NATIVE_WEAPON_APPEARANCES},mission:NATIVE_MISSIONS[0].id,completedMissions:[],difficulty:DEFAULT_TRAINING_DIFFICULTY,enemyCount:TRAINING_ENEMY_COUNT.defaultValue,enemyOpponents:[],trainingMusic:'',infiniteRage:false,muted:true,quality:mobileGraphics?'low':'high',showMobileQuality:true,best:0};
+let prefs={mouseSensitivity:MOUSE_SENSITIVITY.defaultValue,showFps:false,weapon:'sword',map:DEFAULT_TRAINING_MAP,character:0,characterAppearance:DEFAULT_CHARACTER_APPEARANCE,characterSelected:false,swordStyle:'original',spearStyle:'original',weaponAppearances:{...DEFAULT_NATIVE_WEAPON_APPEARANCES},mission:NATIVE_MISSIONS[0].id,completedMissions:[],difficulty:DEFAULT_TRAINING_DIFFICULTY,enemyCount:TRAINING_ENEMY_COUNT.defaultValue,enemyOpponents:[],trainingMusic:'',infiniteRage:true,muted:true,quality:mobileGraphics?'low':'high',showMobileQuality:true,best:0};
 let hasSavedWeaponAppearances=false;
-try{const p=JSON.parse(localStorage.getItem('meteor-web-original-v2')||'{}');hasSavedWeaponAppearances=!!p.weaponAppearances&&typeof p.weaponAppearances==='object';for(const k of ['mouseSensitivity','showFps','weapon','character','characterAppearance','characterSelected','swordStyle','spearStyle','weaponAppearances','mission','completedMissions','enemyCount','enemyOpponents','trainingMusic','infiniteRage','muted','quality','showMobileQuality','best'])if(p[k]!==undefined)prefs[k]=p[k];prefs.difficulty=p.trainingDifficulty??DEFAULT_TRAINING_DIFFICULTY;}catch{}
+try{const p=JSON.parse(localStorage.getItem('meteor-web-original-v2')||'{}');hasSavedWeaponAppearances=!!p.weaponAppearances&&typeof p.weaponAppearances==='object';for(const k of ['mouseSensitivity','showFps','weapon','character','characterAppearance','characterSelected','swordStyle','spearStyle','weaponAppearances','mission','completedMissions','enemyCount','enemyOpponents','trainingMusic','infiniteRage','muted','quality','showMobileQuality','best'])if(p[k]!==undefined)prefs[k]=p[k];prefs.difficulty=p.trainingDifficulty??DEFAULT_TRAINING_DIFFICULTY;prefs.infiniteRage=trainingInfiniteRagePreference(p);}catch{}
 
 if(typeof prefs.weapon !== 'string' || !Object.hasOwn(weapons,prefs.weapon))prefs.weapon='sword';if(!['normal','hard'].includes(prefs.difficulty))prefs.difficulty=DEFAULT_TRAINING_DIFFICULTY;if(!['low','high'].includes(prefs.quality))prefs.quality=mobileGraphics?'low':'high';
 prefs.showMobileQuality = prefs.showMobileQuality !== false;
@@ -67,7 +68,7 @@ if (linkedAppearance !== null) {
   appearanceURL.searchParams.delete('appearance');
   history.replaceState(null, '', appearanceURL.pathname + appearanceURL.search + appearanceURL.hash);
 }
-const save=()=>{prefs.swordStyle=prefs.weaponAppearances.sword;prefs.spearStyle=prefs.weaponAppearances.spear;try{const {map,difficulty,...savedPrefs}=prefs; localStorage.setItem('meteor-web-original-v2',JSON.stringify({...savedPrefs,trainingDifficulty:difficulty}));}catch{}};
+const save=()=>{prefs.swordStyle=prefs.weaponAppearances.sword;prefs.spearStyle=prefs.weaponAppearances.spear;try{const {map,difficulty,...savedPrefs}=prefs; localStorage.setItem('meteor-web-original-v2',JSON.stringify({...savedPrefs,trainingDifficulty:difficulty,trainingRageDefault:TRAINING_RAGE_DEFAULT_VERSION}));}catch{}};
 if(!getNativeMission(prefs.mission))prefs.mission=NATIVE_MISSIONS[0].id;
 prefs.completedMissions=NATIVE_MISSIONS.filter(m=>Array.isArray(prefs.completedMissions)&&prefs.completedMissions.includes(m.id)).map(m=>m.id);
 let currentMode='training',currentMissionId=prefs.mission,currentLowBandwidth=false;
@@ -75,6 +76,7 @@ let dialogueTimer=null,dialogueQueue=[];
 let loadingMatch=false,characterSelectionBusy=false;
 let game,running=false,paused=false,ended=false,modalKind='',toastTimer,announcementTimer,lockHintTimer,hitTimer,lastCombo=0,lastHp=100;
 let modelViewer=null;
+let touchControls;
 let nativeCombat=null,menuSnapshots,gamePromise;
 function displayScenery(id){
   const selected=canonicalMap(prefs.map),image=sceneryImage(id);
@@ -270,7 +272,7 @@ function nextDialogue(){
   dialogueTimer=setTimeout(nextDialogue,Math.max(2000,Math.min(10000,(Number(line.duration)||4)*1000)));
 }
 function showDialogue(line){dialogueQueue.push(line);if(!dialogueTimer)nextDialogue();}
-let matchLoadStartedAt = null, matchLoadTimer;
+let matchLoadStartedAt = null, matchLoadTimer, matchLoadGeneration = 0;
 function renderMatchLoadStep() {
   const progress = $('#load-progress');
   const step = Math.min(progress.value + 1, progress.max);
@@ -385,10 +387,10 @@ function trainingWeaponsHTML() {
   const equipped = selectedWeapon(game?.hero);
   const secondary = game?.weaponItems?.get(game.hero?.weapon2Id);
   const options = Object.entries(weapons).map(([id, weapon]) =>
-    `<button type="button" class="weapon-option${equipped === id ? ' selected' : ''}" data-training-weapon="${id}" aria-pressed="${equipped === id}"${equipped === id ? ' autofocus' : ''}><span class="weapon-glyph" aria-hidden="true">${weapon.glyph}</span><strong>${weapon.name}</strong></button>`);
-  if (secondary?.available) options.unshift(`<button type="button" class="weapon-option" data-training-secondary="${secondary.itemId}"><small>副兵器</small><strong>${secondary.name}</strong></button>`);
+    `<button type="button" class="weapon-option${equipped === id ? ' selected' : ''}" data-training-weapon="${id}" aria-pressed="${equipped === id}"${equipped === id ? ' autofocus' : ''}><span class="weapon-glyph" aria-hidden="true">${weapon.glyph}</span><strong>${weapon.name}</strong><span class="training-weapon-state">${equipped === id ? '已装备' : '装备'}</span></button>`);
+  if (secondary?.available) options.unshift(`<button type="button" class="weapon-option" data-training-secondary="${secondary.itemId}"><span class="weapon-glyph" aria-hidden="true">副</span><strong>${secondary.name}</strong><span class="training-weapon-state">切换</span></button>`);
   return '<h2 id="training-weapons-title">演武换兵器</h2>'
-    + `<div class="weapon-options" role="group" aria-labelledby="training-weapons-title">${options.join('')}</div><p id="training-equip-status" role="status"></p>`;
+    + `<div class="weapon-options training-weapon-list" role="group" aria-labelledby="training-weapons-title">${options.join('')}</div><p id="training-equip-status" role="status"></p>`;
 }
 async function selectTrainingWeapon(selection) {
   if (modalKind !== 'training-weapons' || !running || currentMode !== 'training') return;
@@ -441,7 +443,7 @@ function updateSelection(){
   const appearanceSelect=$('#character-appearance');if(appearanceSelect){appearanceSelect.value=prefs.characterAppearance;appearanceSelect.disabled=prefs.character!==0||$('#appearance-toggle').disabled;}
 }
 const header=(en,title,desc='')=>`<div class="modal-kicker">${en}</div><h2 class="modal-title">${title}</h2>${desc?`<p class="modal-desc">${desc}</p>`:''}`;
-function guideHTML(){return header('THE WAY OF THE WARRIOR','武学招式','方向接攻击，步法接刀锋。选一柄兵器，查看出招指令。')+`<div class="combo-legend"><p><kbd>A</kbd> 是攻击记号：按 <kbd>${keyHint('attack')}</kbd>。</p><p><span>↑ ↓ ← →</span> 对应 <kbd>${['forward','back','left','right'].map(keyHint).join('；')}</kbd>。连续按顺序输入，重复方向先松开再按。<br>跳跃：<kbd>${keyHint('jump')}</kbd>，点按小跳、按住大跳。空中招式需离地后输入，连段需衔接前一招。火铳普通射击先按攻击举枪，瞄准后再按攻击射击。防御或跳跃收枪，怒气招式可直接输入指令。<br>爆气：<kbd>${keyHint('burst')}</kbd>，消耗 ${RAGE_BURST.cost} 点怒气，震退近身敌人。命中未格挡的敌人会将其震倒。站立受击时也能释放。</p></div><div class="combo-weapon-filter" role="group" aria-label="查看兵器招式">${Object.keys(weapons).map(weapon=>`<button type="button" data-guide-weapon="${weapon}" aria-pressed="${guideWeapon===weapon}" aria-controls="guide-move-panel"${guideWeapon===weapon?' class="selected"':''}>${weapons[weapon].name}</button>`).join('')}</div><div id="guide-move-panel" aria-labelledby="guide-weapon-heading">${renderNativeMoveGuide(guideWeapon)}</div><details class="guide-controls"><summary>移动、防御与其他操作</summary><div class="controls-grid">${[[['forward','left','back','right'].map(keyHint).join('；'),'移动'],['移动鼠标（进入游戏后锁定）','转动视角'],[keyHint('attack'),'攻击（招式中的 A）'],[keyHint('guard'),'防御'],[keyHint('crouch'),'蹲下'],[keyHint('jump'),'跳跃'],[keyHint('lock'),'解除 / 重新锁定；近战起手自动选取前方对手'],[keyHint('switch'),'切换兵器'],['走近物品','自动拾取'],[keyHint('drop'),'丢弃副兵器'],['Esc','暂停 / 返回对战']].map(([k,v])=>`<div class="control-row"><span>${v}</span><kbd>${k}</kbd></div>`).join('')}</div><p class="modal-note">按住 ${keyHint('crouch')}，快速按两次同一方向（两次之间松开），可向前、后、左、右翻滚。触屏按住「蹲」后也可双击方向。<br>触屏使用方向键和「攻」依次输入，「跃」点按小跳，按住大跳，「爆」为爆气；起跳后可施展空中招式。上方兵器按钮只切换查看内容；实际换兵器请按 ${keyHint('switch')}。</p></details><div class="modal-actions"><button class="primary-button" data-do="${running?'resume':'play'}"><span>${running?'重返对决':'前往演武整装'}</span>${icon('arrow')}</button></div>`;}
+function guideHTML(){return header('THE WAY OF THE WARRIOR','武学招式','方向接攻击，步法接刀锋。选一柄兵器，查看出招指令。')+`<div class="combo-legend"><p><kbd>A</kbd> 是攻击记号：按 <kbd>${keyHint('attack')}</kbd>。</p><p><span>↑ ↓ ← →</span> 对应 <kbd>${['forward','back','left','right'].map(keyHint).join('；')}</kbd>。连续按顺序输入，重复方向先松开再按。<br>跳跃：<kbd>${keyHint('jump')}</kbd>，点按小跳、按住大跳。空中招式需离地后输入，连段需衔接前一招。火铳普通射击先按攻击举枪，瞄准后再按攻击射击。防御或跳跃收枪，怒气招式可直接输入指令。<br>爆气：<kbd>${keyHint('burst')}</kbd>，消耗 ${RAGE_BURST.cost} 点怒气，震退近身敌人。命中未格挡的敌人会将其震倒。站立受击时也能释放。</p></div><div class="combo-weapon-filter" role="group" aria-label="查看兵器招式">${Object.keys(weapons).map(weapon=>`<button type="button" data-guide-weapon="${weapon}" aria-pressed="${guideWeapon===weapon}" aria-controls="guide-move-panel"${guideWeapon===weapon?' class="selected"':''}>${weapons[weapon].name}</button>`).join('')}</div><div id="guide-move-panel" aria-labelledby="guide-weapon-heading">${renderNativeMoveGuide(guideWeapon)}</div><details class="guide-controls"><summary>移动、防御与其他操作</summary><div class="controls-grid">${[[['forward','left','back','right'].map(keyHint).join('；'),'移动'],['移动鼠标（进入游戏后锁定）','转动视角'],[keyHint('attack'),'攻击（招式中的 A）'],[keyHint('guard'),'防御'],[keyHint('crouch'),'蹲下'],[keyHint('jump'),'跳跃'],[keyHint('lock'),'解除 / 重新锁定；近战起手自动选取前方对手'],[keyHint('switch'),'切换兵器'],['走近物品','自动拾取'],[keyHint('drop'),'丢弃副兵器'],['Esc','暂停 / 返回对战']].map(([k,v])=>`<div class="control-row"><span>${v}</span><kbd>${k}</kbd></div>`).join('')}</div><p class="modal-note">按住 ${keyHint('crouch')}，快速按两次同一方向（两次之间松开），可向前、后、左、右翻滚。触屏按住「蹲」，同时推动轮盘两次（中间回中）可翻滚。<br>触屏拖动轮盘和点击「攻」依次输入，重复方向需先回中再推，「跃」点按小跳，按住大跳，「爆」为爆气；起跳后可施展空中招式。上方兵器按钮只切换查看内容；实际换兵器请按 ${keyHint('switch')}。</p></details><div class="modal-actions"><button class="primary-button" data-do="${running?'resume':'play'}"><span>${running?'重返对决':'前往演武整装'}</span>${icon('arrow')}</button></div>`;}
 function weaponsHTML(){const w=weapons[prefs.weapon];const moves=nativeCombat?.moves?.[prefs.weapon]||[];return header('THE ARMORY','兵器谱','兵无常势，水无常形。选一柄趁手兵器，再入江湖。')+`<div class="weapon-options">${Object.entries(weapons).map(([key,v])=>`<button class="weapon-option ${key===prefs.weapon?'selected':''}" data-weapon="${key}" aria-pressed="${key===prefs.weapon}"><span class="weapon-glyph">${v.glyph}</span><strong>${v.name}</strong><small>${v.motto}<br>${(isSuchouStyle(key)?'宿仇 · ':'原版 · ')+v.sourceName}</small></button>`).join('')}</div><p class="modal-desc" id="weapon-description">${w.desc}</p>${moves.length?`<div class="native-moves">${moves.map(move=>`<div><strong>${move.name||'第'+move.id+'式'}</strong><span>${move.frameCount} 帧 · ${move.duration.toFixed(2)} 秒</span></div>`).join('')}</div>`:''}<p class="modal-note">当前随身兵器：${w.name}。演武中按 ${keyHint('switch')} 打开兵器列表；单机任务按 ${keyHint('switch')} 切换原随身兵器。按 ${keyHint('attack')} 连击或投掷。</p><div class="modal-actions"><button class="primary-button" data-do="play"><span>返回战前整装</span>${icon('arrow')}</button></div>`;}
 
 function resourcesHTML(){return header('THE METEOR ARCHIVE','流星典藏','优先读取本地客户端的原始素材，流星资源网提供格式资料与缺失资源补充。')+`<div class="resource-list"><a class="resource-link" href="./assets/original/manifest.json" target="_blank" rel="noopener noreferrer"><span>本</span><div><strong>本地客户端原素材</strong><small>20 位人物 · 23 份地图 · 原始招式与配乐</small></div><span>↗</span></a><a class="resource-link" href="https://www.lxres.com/" target="_blank" rel="noopener noreferrer"><span>源</span><div><strong>流星资源网</strong><small>原版客户端 · 单机任务 · 人物兵器 · 地图资源</small></div><span>↗</span></a><a class="resource-link" href="https://www.lxres.com/LiuXingBiJi/1566.html" target="_blank" rel="noopener noreferrer"><span>图</span><div><strong>地图 GMC 结构笔记</strong><small>原生地图格式的 Web 解析依据</small></div><span>↗</span></a><a class="resource-link" href="./assets/SOURCES.md" target="_blank" rel="noopener noreferrer"><span>记</span><div><strong>本项目素材来源清单</strong><small>已使用的地图、贴图与转换记录</small></div><span>↗</span></a></div><p class="modal-note">这是《流星蝴蝶剑.net》的非官方 Web 实验重构。读取本地原版模型、骨骼、动画与招式表，在浏览器运行；剧情脚本与联网协议仍在逐项移植。原游戏与社区素材的权利归各自权利人所有。</p>`;}
@@ -801,6 +803,7 @@ const trainingAudioHTML = () => `
     <button class="primary-button" type="button" data-training-audio="enabled">开启声音并进入</button>
   </div>`;
 function openModal(kind){
+  touchControls?.reset();
   disposeKeySettings?.();disposeKeySettings=null;
   if(kind==='guide')guideWeapon=weapons[selectedWeapon(game?.hero)]?selectedWeapon(game.hero):prefs.weapon;
   const renderers={contact:contactHTML,'match-failed':matchFailureHTML,'mobile-quality':mobileQualityHTML,guide:guideHTML,weapons:weaponsHTML,'training-weapons':trainingWeaponsHTML,'training-audio':trainingAudioHTML,characters:charactersHTML,mission:missionHTML,maps:mapsHTML,network:()=>header('JIANGHU / MULTIPLAYER','江湖会武','同一游戏服务中的房间会出现在这里。')+'<div id="network-lobby"></div>',resources:resourcesHTML,settings:settingsHTML,guestbook:guestbookHTML,keys:()=>header('SETTINGS / CONTROLS','自定义按键','保存键位后生效；关闭返回设置。')+'<div id="key-settings"></div>',pause:pauseHTML};
@@ -834,7 +837,9 @@ function openModal(kind){
   if(!modal.open)modal.showModal();
   if (kind === 'training-weapons') {
     modal.setAttribute('aria-labelledby', 'training-weapons-title');
-    ($('[data-training-weapon][autofocus]') || $('[data-training-weapon]'))?.focus({ preventScroll: true });
+    const selected = $('[data-training-weapon][autofocus]') || $('[data-training-weapon]');
+    selected?.focus({ preventScroll: true });
+    selected?.scrollIntoView({ block: 'nearest' });
   }
   if (kind === 'characters') checkAppearanceOptions();
   if (kind === 'maps' && !originalManifest) loadMapList().catch(error => console.warn(error));
@@ -909,6 +914,8 @@ function showMatchFailure(error, mapName){
 
 async function startMatch(mode = 'training', missionId = currentMissionId, isCurrent = () => true, roomSelection, lowBandwidth = false) {
   if (loadingMatch || characterSelectionBusy) return;
+  const generation = ++matchLoadGeneration, originalIsCurrent = isCurrent;
+  isCurrent = () => generation === matchLoadGeneration && originalIsCurrent();
   window.gameAnalytics?.send('start_clicked', {mode});
   currentMode = mode === 'network' ? 'network' : mode === 'story' ? 'story' : 'training';
   currentLowBandwidth = currentMode === 'training' && lowBandwidth;
@@ -980,6 +987,7 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
     console.error(error);
     showMatchFailure(error, mapName);
   } finally {
+    if (generation !== matchLoadGeneration) return;
     markStarting(null);
     if (!isCurrent() && running) returnLobby();
     matchLoading(false);
@@ -987,7 +995,17 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
   }
 }
 
+$('#cancel-match-load').addEventListener('click', () => {
+  if (!loadingMatch) return;
+  ++matchLoadGeneration;
+  markStarting(null);
+  returnLobby();
+  matchLoading(false);
+  syncScenery();
+});
+
 function returnLobby() {
+  touchControls?.reset();
   if (networkLobby?.client) { networkLobby.leave(); return; }
   running = false; paused = false; ended = false;
   if (game) { game.menuIdle = true; game.exitToMenu(); }
@@ -1112,7 +1130,10 @@ $('#appearance-toggle').addEventListener('click',()=>{const appearances=Object.k
 $('#difficulty-toggle').addEventListener('click',()=>{prefs.difficulty=prefs.difficulty==='normal'?'hard':'normal';save();updateSelection();toast(prefs.difficulty==='hard'?'已切换：江湖高手':'已切换：江湖新手');});
 $('#fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('当前浏览器不支持全屏，可使用浏览器全屏模式');}catch{toast('当前浏览器暂不允许全屏');}});
 $('#pickup-hint').addEventListener('click',()=>{game?.action('pickup');$('#world').focus();});
-$$('[data-action]').filter(button=>button.id!=='pickup-hint').forEach(button=>{let pressed=false;button.addEventListener('pointerdown',e=>{e.preventDefault();if(!running||paused||loadingMatch)return;pressed=true;button.setPointerCapture(e.pointerId);game.action(button.dataset.action,true);});for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,e=>{e.preventDefault();if(!pressed)return;pressed=false;if(type!=='pointerup'&&button.dataset.action==='jump')game?.action('clear',false);game?.action(button.dataset.action,false);});});
+touchControls = mountTouchControls($('.touch-controls'), {
+  enabled: () => running && !paused && !loadingMatch,
+  action: (name, active) => game?.action(name, active)
+});
 
 networkLobby=new NetworkLobby({getGame:()=>game,getSelection:()=>({...battleCharacterSelection(prefs),weaponAppearances:prefs.weaponAppearances}),onStart:(isCurrent,selection)=>startMatch('network',undefined,isCurrent,selection),onNotice:text=>toast(text),onResult:()=>{window.gameAnalytics?.send('match_finished',{mode:'network',result:'ended'});openModal('network');},onStop:text=>{returnLobby();toast(text);}});
 window.gameAnalytics?.send('game_loaded', {duration_ms:window.gameAnalytics.elapsed(),webgl:window.gameAnalytics.webgl});

@@ -1,0 +1,107 @@
+/* Keep native tap feedback inside the round controls on Android and iOS. */
+.touch-controls, .touch-controls * {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.touch-controls {
+  inset: auto max(18px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  align-items: flex-end;
+}
+.touch-controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  touch-action: none;
+  font: 18px var(--serif);
+  box-shadow: inset 0 1px 0 #e5d4aa14, 0 2px 7px #0002;
+}
+.touch-controls button:focus:not(:focus-visible) { outline: none; }
+.touch-controls button:active, .touch-controls button.is-pressed {
+  background: #d4b579c9;
+  color: #12201e;
+  border-color: #efdbad;
+  box-shadow: inset 0 0 0 2px #f6e8be4d;
+}
+.touch-joystick {
+  --stick-x: 0px;
+  --stick-y: 0px;
+  position: relative;
+  width: 132px;
+  height: 132px;
+  flex: 0 0 auto;
+  pointer-events: auto;
+  touch-action: none;
+  border: 1px solid #c7ac7766;
+  border-radius: 50%;
+  background: radial-gradient(circle, #c7ac7712 0 36%, transparent 37% 65%, #c7ac7712 66% 67%, transparent 68%), #101a226b;
+}
+.touch-joystick.is-active { border-color: #e3c183c2; background-color: #101a2280; }
+.touch-stick-knob {
+  position: absolute;
+  width: 40%;
+  height: 40%;
+  top: 30%;
+  left: 30%;
+  border: 1px solid #decc9c9c;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 32%, #64706bc4, #24322ee6);
+  box-shadow: 0 3px 10px #0004;
+  transform: translate(var(--stick-x), var(--stick-y));
+  pointer-events: none;
+}
+.is-active > .touch-stick-knob { border-color: #f0d7a3; background: #b49b66c9; }
+.stick-direction { position: absolute; color: #dccba880; font-size: 15px; line-height: 18px; pointer-events: none; }
+.stick-up { top: 8px; left: calc(50% - 6px); }
+.stick-down { bottom: 8px; left: calc(50% - 6px); }
+.stick-left { left: 8px; top: calc(50% - 9px); }
+.stick-right { right: 8px; top: calc(50% - 9px); }
+.touch-action-panel { --arc-scale: 1; position: relative; width: calc(240px * var(--arc-scale)); height: calc(220px * var(--arc-scale)); }
+.touch-attacks { position: absolute; inset: 0; display: block; }
+.touch-attacks button { position: absolute; }
+.touch-attacks [data-action="attack"] { right: 0; bottom: 0; width: max(76px, calc(84px * var(--arc-scale))); height: max(76px, calc(84px * var(--arc-scale))); font-size: 31px; background: #b49661cc; border: 2px solid #e0c797b3; }
+.touch-attacks [data-action="guard"], .touch-attacks [data-action="jump"] { width: max(44px, calc(52px * var(--arc-scale))); height: max(44px, calc(52px * var(--arc-scale))); }
+.touch-attacks [data-action="guard"] { right: calc(100px * var(--arc-scale)); bottom: calc(60px * var(--arc-scale)); }
+.touch-attacks [data-action="jump"] { right: calc(88px * var(--arc-scale)); bottom: calc(126px * var(--arc-scale)); }
+.touch-attacks [data-action="lock"] { right: calc(4px * var(--arc-scale)); bottom: calc(112px * var(--arc-scale)); }
+.touch-utility-bar { position: fixed; display: flex; gap: 6px; right: calc(max(18px, env(safe-area-inset-right)) + 96px); bottom: max(6px, env(safe-area-inset-bottom)); }
+
+/* A short list replaces the large grid when changing weapons during training. */
+#modal[data-kind="training-weapons"] { width: min(400px, calc(100vw - 28px)); padding: 22px 18px 12px; max-height: calc(100svh - 28px); }
+#training-weapons-title { margin: 0 40px 14px 0; font: 23px var(--serif); letter-spacing: 2px; }
+#modal .training-weapon-list { display: flex; flex-direction: column; gap: 6px; max-height: min(55svh, 360px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; padding: 2px 5px 2px 2px; scrollbar-width: thin; scrollbar-color: #a38c5e #101a2240; }
+#modal .training-weapon-list .weapon-option { display: flex; align-items: center; flex: 0 0 auto; gap: 12px; width: 100%; min-height: 46px; padding: 8px 12px; text-align: left; -webkit-tap-highlight-color: transparent; }
+#modal .training-weapon-list .weapon-glyph { width: 28px; margin: 0; font-size: 25px; line-height: 1; flex: 0 0 auto; }
+#modal .training-weapon-list strong { font-size: 15px; letter-spacing: 1px; }
+.training-weapon-state { margin-left: auto; font-size: 11px; color: #b9b49f; white-space: nowrap; }
+.selected .training-weapon-state { color: #edcf92; }
+#training-equip-status { min-height: 18px; margin: 8px 0 0; font-size: 12px; }
+@media (max-height: 400px), (max-width: 360px) {
+  .touch-controls { bottom: max(14px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); }
+  .touch-joystick { width: 112px; height: 112px; }
+  .touch-action-panel { --arc-scale: .8; }
+  .touch-utility-bar { right: calc(max(12px, env(safe-area-inset-right)) + 88px); }
+  #modal[data-kind="training-weapons"] { padding-top: 16px; }
+  #training-weapons-title { font-size: 20px; margin-bottom: 10px; }
+}
+@media (max-width: 500px) {
+  .touch-action-panel { --arc-scale: .8; }
+  .touch-utility-bar { right: calc(max(18px, env(safe-area-inset-right)) + 88px); }
+}
+
+@media (max-width: 360px) {
+  .touch-joystick { width: 100px; height: 100px; }
+}
+
+@media (max-width: 500px) and (max-height: 400px), (max-width: 360px) {
+  .touch-utility-bar { right: calc(max(12px, env(safe-area-inset-right)) + 88px); }
+}
+@media (max-width: 500px) and (orientation: portrait) {
+  .touch-joystick { transform: translateY(-52px); }
+}

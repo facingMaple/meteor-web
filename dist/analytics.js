@@ -5,6 +5,12 @@
   crypto.getRandomValues(bytes);
   const session = [...bytes].map(x => x.toString(16).padStart(2, '0')).join('');
   const started = performance.now();
+  const ua = navigator.userAgent || '';
+  const app = ua.match(/\bMeteorWebAndroid\/([0-9][A-Za-z0-9.+_-]{0,39})(?=\s|$)/i);
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  const client = app ? {client_type:'android_app', app_version:app[1]}
+    : {client_type:/Android/i.test(ua) ? 'android_browser' : ios ? 'ios_browser'
+      : /Windows|Macintosh|X11|CrOS|Linux/i.test(ua) ? 'desktop_browser' : ua.trim() ? 'other' : 'unknown'};
   let visibleStart = document.hidden ? null : performance.now(), active = 0, interacted = false, errors = 0;
   const snapshot = () => Math.floor(active + (visibleStart === null ? 0 : (performance.now() - visibleStart) / 1000));
   const encoder = new TextEncoder();
@@ -36,7 +42,7 @@
   const send = (event, details = {}) => {
     encryptionKey().then(async ({key, wrapped}) => {
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const json = encoder.encode(JSON.stringify({session, event, details}));
+      const json = encoder.encode(JSON.stringify({session, event, details:{...details, ...client}}));
       const ciphertext = await crypto.subtle.encrypt({name:'AES-GCM', iv, additionalData}, key, json);
       const body = JSON.stringify({v:1, key:wrapped, iv:base64(iv), data:base64(ciphertext)});
       if (event === 'activity' && navigator.sendBeacon?.('/api/analytics', new Blob([body], {type:'application/json'}))) return;

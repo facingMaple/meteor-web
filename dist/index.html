@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./cold-ink.css?v=20261129-lock-hint">
   <link rel="stylesheet" href="./game-shell.css?v=20261216-asset-retry">
   <link rel="stylesheet" href="./disclaimer.css">
+  <link rel="stylesheet" href="./touch-controls.css?v=touch-bottom-row-v1">
 <style>
 .guestbook-message{padding:20px 0 22px;border-bottom:1px solid #d0bc9326}
 .guestbook-message>div:first-child{display:flex;align-items:center;gap:10px}
@@ -71,6 +72,7 @@
       <small>受服务器带宽(3M带宽，约360kb/s)影响，首次入场加载的资源约30M，大约需 80 - 100秒，请耐心等待。</small>
     </div>
     <small id="load-status" role="status">正在读取所选资源…</small>
+    <button id="cancel-match-load" class="secondary-button" type="button">取消加载，返回大厅</button>
   </div>
 
   <div id="lobby" class="screen">
@@ -151,7 +153,7 @@
         </div>
         <label class="rage-debug-toggle" for="infinite-rage">
           <span class="rage-debug-copy"><strong id="infinite-rage-title">无限怒气 <small>技能调试</small></strong><span id="infinite-rage-description">开启后入场怒气全满，施招不消耗怒气。</span></span>
-          <span class="rage-debug-control"><input type="checkbox" role="switch" id="infinite-rage" aria-labelledby="infinite-rage-title" aria-describedby="infinite-rage-description"><span id="infinite-rage-status" aria-hidden="true">已关闭</span></span>
+          <span class="rage-debug-control"><input type="checkbox" role="switch" id="infinite-rage" checked aria-labelledby="infinite-rage-title" aria-describedby="infinite-rage-description"><span id="infinite-rage-status" aria-hidden="true">已开启</span></span>
         </label>
         </div><p class="sword-wardrobe-note">单机任务的起始兵器由关卡决定。</p>
         <div class="loadout-settings"><span hidden><span id="character-label">孟星魂</span><button id="appearance-toggle"><span id="appearance-label">原版</span></button></span><button class="difficulty-control" id="difficulty-toggle">对手难度 <strong id="difficulty-label">江湖高手</strong><svg><use href="#i-chevron"/></svg></button></div>
@@ -187,7 +189,26 @@
     <div id="musket-reticle" class="hidden" aria-label="火铳瞄准准星"><span></span><small>移动鼠标瞄准 · 攻击射击 · 防御或跳跃收枪</small></div>
     <button id="pickup-hint" class="hidden" data-action="pickup" aria-label="拾取附近道具">拾取道具</button><div id="game-announcement" aria-live="polite"></div><div id="hit-feedback"></div><div id="combo-feedback"></div>
     <div class="hud-bottom"><span class="hud-shortcut">Esc 暂停 / 操作说明</span><span class="battle-hint"><i class="status-dot"></i> <span id="battle-hint-text">原版招式演武 · 鼠标左键出招</span></span><div class="key-guide" hidden><span><kbd>W A S D</kbd> 移动</span><span><kbd>鼠标左键</kbd> 出招</span><span><kbd>Space</kbd> 防御</span><span><kbd>鼠标右键</kbd> 跃起</span><span><kbd>Q</kbd> 锁定</span><span><kbd>E</kbd> 换兵器</span><span>靠近自动拾取</span><span><kbd>Esc</kbd> 暂停</span></div></div>
-    <div class="touch-controls"><div class="touch-dpad"><button data-action="forward" aria-label="前进">↑</button><button data-action="left" aria-label="左移">←</button><button data-action="back" aria-label="后退">↓</button><button data-action="right" aria-label="右移">→</button></div><div class="touch-attacks"><button data-action="jump">跃</button><button data-action="crouch">蹲</button><button data-action="guard">守</button><button data-action="attack" class="touch-main">攻</button><button data-action="switch">换</button><button data-action="drop" aria-label="丢弃副兵器">丢</button><button data-action="lock">锁</button><button data-action="burst" aria-label="爆气解围">爆</button></div></div>
+    <div class="touch-controls">
+      <div class="touch-joystick" role="group" aria-label="移动轮盘，拖动可向八个方向移动，松手停止">
+        <span class="stick-direction stick-up" aria-hidden="true">↑</span><span class="stick-direction stick-left" aria-hidden="true">←</span><span class="stick-direction stick-down" aria-hidden="true">↓</span><span class="stick-direction stick-right" aria-hidden="true">→</span>
+        <span class="touch-stick-knob" aria-hidden="true"></span>
+      </div>
+      <div class="touch-action-panel">
+        <div class="touch-attacks" role="group" aria-label="战斗操作">
+          <button type="button" data-action="lock" aria-label="锁定或解除锁定目标">锁</button>
+          <button type="button" data-action="guard" aria-label="按住防御">守</button>
+          <button type="button" data-action="jump" aria-label="跳跃，点按小跳、按住大跳">跃</button>
+          <button type="button" data-action="attack" class="touch-main" aria-label="攻击">攻</button>
+        </div>
+      </div>
+      <div class="touch-utility-bar" role="group" aria-label="底部战斗操作">
+        <button type="button" data-action="drop" aria-label="丢弃副兵器">丢</button>
+        <button type="button" data-action="switch" aria-label="换兵器">换</button>
+        <button type="button" data-action="burst" aria-label="爆气解围">爆</button>
+        <button type="button" data-action="crouch" aria-label="蹲下，按住并双推轮盘可翻滚">蹲</button>
+      </div>
+    </div>
   </div>
 
   <dialog id="modal"><button id="close-modal" class="icon-button modal-close" aria-label="关闭"><svg><use href="#i-close"/></svg></button><div id="modal-content"></div></dialog>
@@ -204,7 +225,7 @@
   <script>
     if((location.hostname==='linfengya.cn'||location.hostname==='www.linfengya.cn')&&location.pathname.startsWith('/lx'))fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:location.pathname}),keepalive:true}).catch(()=>{});
   </script>
-  <script src="./analytics.js?v=sealed-v1"></script>
+  <script src="./analytics.js?v=client-sources-v1"></script>
   <script type="importmap">
     {"imports":{
       "./game-assets.js":"./game-assets.js?v=20261216-asset-retry",
@@ -265,6 +286,6 @@
       "./network-projectiles.js":"./network-projectiles.js?v=20261215-yaodao-wheel"
     }}
   </script>
-  <script type="module" src="./app.js?v=20261216-asset-retry"></script>
+  <script type="module" src="./app.js?v=touch-wheel-v2"></script>
 </body>
 </html>

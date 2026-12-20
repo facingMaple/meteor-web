@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import { loadNativeEffectManifest, createEffectTransforms, setEffectTime, effectNodeMatrix, snapshotEffectAnchors } from './native-effect-transforms.js';
 import { NativeWeaponTrails } from './native-weapon-trails.js';
+import { SkillLight } from './skill-light.js';
 import { WeaponSkillAccents } from './weapon-skill-accents.js';
 export { sampleEffectKeys } from './native-effect-transforms.js';
 
@@ -96,15 +97,17 @@ export async function loadNativeRageVfx(scene, options = {}) {
 }
 
 export class NativeRageVfx {
-  constructor({ scene, manifest, textures = new Map(), weaponTrails = true }) {
+  constructor({ scene, manifest, textures = new Map(), weaponTrails = true, remaster = false, groundHeight = null }) {
     // Skin sockets resolve per model at query time (resolveWeaponSockets), so the
     // authored manifest is used as-is instead of copying blade grips up front.
     this.manifest = manifest; this.textures = textures;
     this.modelTemplates=new Map();
     this.active = []; this.actors = new Map(); this.deathCasts=new WeakMap();this.disposed = false;
+    this.lightFx = remaster ? new SkillLight(scene, groundHeight) : null;
     this.time = 0; this.trails = new NativeWeaponTrails(scene, manifest, weaponTrails); this.accents = new WeaponSkillAccents(scene, manifest);
     this.group = new THREE.Group(); this.group.name = '原版怒气技能特效'; scene.add(this.group);
   }
+  setQuality(value) { this.lightFx?.setQuality(value); }
   async addResourcePack(pack,models=new Map()) {
     const loaded=await Promise.all(Object.entries(pack.textures).filter(([,t])=>t.url).map(async([id,t])=>{
       if(this.textures.has(id))return [id,null];
@@ -150,7 +153,8 @@ export class NativeRageVfx {
         if (segment.blend && character.setPoseBlend) character.setPoseBlend(segment.blend.from, segment.blend.to, segment.blend.weight);
         else character.setPoseFrame?.(segment.source ?? segment.pose?.source, segment.frame);
         result = this._sampleSegment(actor, segment, fps, this.time + offset + (segment.consumed || 0));
-        this.accents.sample(actor, segment, offset);
+        this.lightFx?.sample(result, segment);
+        if (!result?.replaced) this.accents.sample(actor, segment, offset);
         this.trails.sample(actor, segment, offset);
         offset += Math.max(0, segment.consumed || 0);
       }
@@ -208,9 +212,14 @@ export class NativeRageVfx {
     const definition = this.manifest.effects[id], group = new THREE.Group(); group.name = `${id} · 怒气技`;
     this.group.add(group);
     const effect = { ...createEffectTransforms(actor, definition, this.manifest), id, serial: state.serial, castPoseId:state.context?.poseId, group, live: true, tail: 0, visualEnd: 0 };
+    this.lightFx?.setup(effect, state.pose);
     const hiddenNodes = HIDDEN_VISUAL_NODES[id];
     for (const node of effect.nodes) {
       const { source } = node; node.mesh = null;
+      if (effect.replaced) {
+        if (source.type !== 'AUDIO') effect.visualEnd = Math.max(effect.visualEnd, source.keys.at(-1)?.[0] || 0);
+        continue;
+      }
       // The native +dc display gate must not remove the graph node: hidden
       // helper shapes still parent other effects and can provide attack bounds.
       if (source.hidden || hiddenNodes?.has(source.name)) continue;
@@ -246,6 +255,7 @@ export class NativeRageVfx {
     this.active.push(effect); this.actors.set(actor, effect); return effect;
   }
   _retire(effect, at = this.time, followSerial = null) {
+    effect.retiredAt = effect.time;
     effect.live = false; effect.tail = Math.max(RAGE_VFX_ADAPTER.tail, effect.visualEnd - effect.time);
     effect.updatedAt = at;
     if (followSerial == null) effect.frozenAnchors = effect.anchorSnapshot || snapshotEffectAnchors(effect);
@@ -315,6 +325,7 @@ export class NativeRageVfx {
         mesh.visible = !node.alphaZeroInvisible || mesh.material.opacity > .001;
       }
     }
+    this.lightFx?.update(this.active, camera);
   }
   _remove(effect) {
     if (this.actors.get(effect.actor) === effect) this.actors.delete(effect.actor);
@@ -326,9 +337,9 @@ export class NativeRageVfx {
     }
   }
   clearActor(actor) { for (const effect of [...this.active]) if (effect.actor === actor) this._remove(effect); this.trails.clearActor(actor);this.accents.clearActor(actor);this.deathCasts.delete(actor); }
-  clear() { for (const effect of [...this.active]) this._remove(effect); this.trails.clear();this.accents.clear();this.deathCasts=new WeakMap(); }
+  clear() { for (const effect of [...this.active]) this._remove(effect); this.trails.clear();this.accents.clear();this.lightFx?.clear();this.deathCasts=new WeakMap(); }
   dispose() {
-    if (this.disposed) return; this.clear(); this.group.removeFromParent(); this.trails.dispose(); this.accents.dispose();
+    if (this.disposed) return; this.clear(); this.group.removeFromParent(); this.trails.dispose(); this.accents.dispose(); this.lightFx?.dispose();
     for (const texture of new Set(this.textures.values())) texture.dispose(); this.textures.clear(); this.disposed = true;
   }
 }

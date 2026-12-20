@@ -317,8 +317,11 @@ export class MeteorGame {
     const effectContactsReady = loadNativeEffectManifest().then(manifest => {
       if (!this.disposed) this._initializeEffectContacts(manifest);
     }).catch(error => console.warn('原技能攻击范围暂未能载入：', error));
-    const rageVfxReady = loadNativeRageVfx(this.scene, { weaponTrails: WEAPON_TRAIL_VFX }).then(vfx => {
-      if (this.disposed) vfx.dispose(); else this.rageVfx = vfx;
+    const rageVfxReady = loadNativeRageVfx(this.scene, {
+      weaponTrails: WEAPON_TRAIL_VFX, remaster: true,
+      groundHeight: (x,z,ceiling) => this._ground(x,z,ceiling)?.point.y
+    }).then(vfx => {
+      if (this.disposed) vfx.dispose(); else { this.rageVfx = vfx; vfx.setQuality(this.quality || 'high'); }
     }).catch(error => console.warn('怒气技能特效暂未能载入：', error));
     this._loadStatus('正在读取本地原版资源与动作表…');
     const [manifest, combat, weaponManifest] = await Promise.all([loadOriginalManifest(), loadNativeCombat(), readGameAsset(new URL('weapon-models/manifest.json', originalRoot))]);
@@ -1461,7 +1464,7 @@ export class MeteorGame {
     if (!this.muted && this.running) this._unlockAudio();
     if (this.master) this.master.gain.value = this.muted || this.paused ? 0 : .25;
   }
-  setQuality(value) { this.quality = value; this.meteorSwordVfx?.setQuality(value); this.butterflyVfx?.setQuality(value); this._applyMapPresentation(); this.renderScale.reset(Math.min(window.devicePixelRatio || 1, value === 'low' ? 1 : 2)); this.renderer.setPixelRatio(this.renderScale.ratio); this.resize(); }
+  setQuality(value) { this.quality = value; this.rageVfx?.setQuality(value); this.meteorSwordVfx?.setQuality(value); this.butterflyVfx?.setQuality(value); this._applyMapPresentation(); this.renderScale.reset(Math.min(window.devicePixelRatio || 1, value === 'low' ? 1 : 2)); this.renderer.setPixelRatio(this.renderScale.ratio); this.resize(); }
   setDamageResolver(resolver) { if (resolver !== null && typeof resolver !== 'function') throw new Error('Damage resolver must be a function or null'); this.damageResolver = resolver; }
   _beginJump(actor,{large=false}={}) {
     if (!actor.grounded || actor.combat.busy) return false;

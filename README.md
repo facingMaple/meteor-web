@@ -17,6 +17,10 @@
 
 **试玩地址：** [https://linfengya.cn/lx/](https://linfengya.cn/lx/)
 
+# 没带电脑？安卓版也有！
+
+**安卓版下载地址：** [android/apk/release/流星蝴蝶剑-base.apk](android/apk/release/流星蝴蝶剑-base.apk)
+
 <span style="color:red; font-style:italic;">(试玩地址的服务器带宽限制，首次加载较慢，下载源码本地启动秒加载)</span>
 
 

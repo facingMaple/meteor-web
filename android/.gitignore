@@ -1,0 +1,6 @@
+.local/
+build/
+apk/
+local.properties
+.gradle/
+!tests/

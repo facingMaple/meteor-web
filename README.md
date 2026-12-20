@@ -121,7 +121,9 @@ npm run dev
 
 ## 打包本地游戏
 
-执行 `npm run package`（打包时需要 Python 3），生成 `artifacts/meteor-web-v<版本>.zip`。压缩包包含整个 `dist/`、本地服务器和启动文件，各精选人物的转换网格和原贴图会一同打入。打包不依赖 Git 是否暂存这些资源。
+执行 `npm run package`（打包时需要 Python 3），生成 `artifacts/meteor-web-v<版本>.zip`。压缩包包含 `dist/` 中可公开的运行资源、本地服务器和启动文件，各精选人物的转换网格和运行贴图会一同打入。打包不依赖 Git 是否暂存这些资源。
+
+打包和预压缩共用 `scripts/private-runtime-files.json` 排除规则：原始 PMX/FBX/Blender 等模型与工程、源素材压缩包、工作记录、页面备份、系统目录信息及它们的 gzip/Brotli 副本不进入发布包。旧人物验证页面也不发布；大厅地图缩略图、人物运行网格、骨骼、贴图与动作数据保留。制作源文件和人物展示图放在非公开且被 Git 忽略的 `assets/source/`、`assets/model-previews/`，不要放入 `dist/`。
 
 打包后自动校验包内文件哈希、模块导入和精选人物的网格/贴图引用，并生成 `.verification.json` 与 `.zip.sha256`。完整解压后可双击对应平台的启动脚本或运行 `npm start`。游戏运行无需原始 PMX、Blender 或 Downloads 目录；角色运行资源已保存在项目内的 `dist/assets/enhanced/`。
 

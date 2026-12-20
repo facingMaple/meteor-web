@@ -18,6 +18,8 @@ tools/
 !/scripts/package-game.py
 !/scripts/convert_textures_webp.py
 !/scripts/precompress.mjs
+!/scripts/private-runtime-files.json
+!/scripts/release_files.py
 /docs/*
 !/docs/readme-media/
 /docs/readme-media/**/*.[mM][dD]

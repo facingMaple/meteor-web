@@ -3,13 +3,19 @@
 // Writes "<file>.br" (brotli q11) and "<file>.gz" next to each text asset.
 // Run after any asset rebuild:  node scripts/precompress.mjs
 import {readdir, stat, writeFile, readFile} from 'node:fs/promises';
-import {join, extname} from 'node:path';
+import {join, extname, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {brotliCompress, gzip, constants as C} from 'node:zlib';
 import {promisify} from 'node:util';
 
 const brotli = promisify(brotliCompress), gzipAsync = promisify(gzip);
 const ROOT = fileURLToPath(new URL('../dist/', import.meta.url));
+const privateRules = JSON.parse(await readFile(new URL('./private-runtime-files.json', import.meta.url), 'utf8'))
+  .excludePatterns.map(pattern => new RegExp(pattern, 'i'));
+function isPrivate(path) {
+  const name = relative(ROOT, path).split('\\').join('/').replace(/(?:\.(?:gz|br))+$/i, '');
+  return privateRules.some(pattern => pattern.test(name));
+}
 
 // Same policy as the server: never re-compress already-compressed formats.
 const SKIP = new Set(['.png', '.jpg', '.jpeg', '.webp', '.mp3', '.wav', '.bmp', '.gif', '.zip', '.br', '.gz', '.woff2']);
@@ -18,6 +24,7 @@ const MIN_BYTES = 4096;
 async function* walk(dir) {
   for (const entry of await readdir(dir, {withFileTypes: true})) {
     const path = join(dir, entry.name);
+    if (isPrivate(path)) continue;
     if (entry.isDirectory()) yield* walk(path);
     else if (entry.isFile()) yield path;
   }

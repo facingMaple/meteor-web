@@ -6,6 +6,7 @@ import posixpath
 import re
 import tempfile
 import zipfile
+from release_files import public_runtime_file
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -23,7 +24,7 @@ def main():
     runtime_files = {
         path.relative_to(ROOT).as_posix(): path
         for path in (ROOT / 'dist').rglob('*')
-        if path.is_file() and path.name != '.DS_Store' and (ROOT / 'dist' / 'debugger') not in path.parents
+        if path.is_file() and public_runtime_file(path.relative_to(ROOT / 'dist').as_posix())
     }
     for filename in ['server.mjs', 'network-server.mjs']:
         path = ROOT / filename

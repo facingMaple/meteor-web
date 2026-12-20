@@ -1,0 +1,9 @@
+{
+  "excludePatterns": [
+    "(^|/)(\\.DS_Store|Thumbs\\.db|desktop\\.ini)$",
+    "(^|/)(\\.git|\\.svn|work|evidence|source-models|authoring|debugger)(/|$)",
+    "\\.(pmx|pmd|blend[0-9]*|fbx|obj|mtl|max|ma|mb|c4d|psd|psb|kra|xcf|zip|7z|rar|tar|bak|backup|tap|log)$",
+    "\\.pre-[^/]+$|(~|\\.swp)$",
+    "^assets/original/characters/preview\\.html$"
+  ]
+}

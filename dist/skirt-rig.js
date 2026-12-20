@@ -9,7 +9,11 @@ export function validateSkirtRig(spec,nativeCount=30){
   const heel=spec.heelClearance;
   if(heel!==undefined&&(!Number.isFinite(heel?.limit)||!Array.isArray(heel.ankles)||heel.ankles.length!==2||
     heel.ankles.some(i=>!Number.isInteger(i)||i<0||i>=nativeCount)))throw new Error('Invalid heel clearance');
-  return spec.panels;
+  if(spec.returnTime!==undefined&&(!Number.isFinite(spec.returnTime)||spec.returnTime<=0||spec.returnTime>.4))throw new Error('Invalid skirt return time');
+  if(spec.sleeves!==undefined&&(!Array.isArray(spec.sleeves)||spec.sleeves.length!==2||
+    spec.sleeves.some(chain=>!Array.isArray(chain)||chain.length!==3||new Set(chain).size!==3||
+      chain.some(i=>!Number.isInteger(i)||i<0||i>=nativeCount))))throw new Error('Invalid sleeve anchors');
+  return spec.panels+(spec.sleeves?.length||0)*3;
 }
 // Keep the visible forearms outside the moving skirt. Work in the pelvis
 // frame so an identical pose gives the same correction at any world heading.
@@ -108,6 +112,77 @@ function createArmClearance(spec,bones,legs,baseSkeleton){
   };
 }
 
+// Each drape spans three anchors along the animated arm. Only the loose
+// fabric uses these frames. Cuffs, hands and weapon attachments keep their pose.
+function createSleeves(spec,bones,base,space){
+  const points=[],inverses=[],chains=[];
+  const inv=new THREE.Matrix4(),gravity=new THREE.Vector3(),out=new THREE.Vector3();
+  const chest=new THREE.Vector3(),drop=new THREE.Vector3(),down=new THREE.Vector3(0,0,-1);
+  const pelvisSide=new THREE.Vector3(),pelvis=new THREE.Matrix4();
+  const thighs=spec.legs.map(()=>new THREE.Line3());
+  const point=new THREE.Vector3(),closest=new THREE.Vector3(),push=new THREE.Vector3();
+  for(const indices of spec.sleeves){
+    const joints=indices.map(i=>bones[i]);
+    const rest=indices.map(i=>new THREE.Vector3().setFromMatrixPosition(base.boneInverses[i].clone().invert()));
+    const anchors=[];
+    for(let j=0;j<3;j++){
+      const t=[.54,1,1.80][j],a=Math.min(1,Math.floor(t)),f=t-a;
+      const origin=rest[a].clone().lerp(rest[a+1],f);
+      const bone=new THREE.Bone();
+      bone.name='sleeve_'+indices[0]+'_'+j;
+      space.add(bone);
+      points.push(bone);
+      inverses.push(new THREE.Matrix4().makeTranslation(-origin.x,-origin.y,-origin.z));
+      anchors.push({origin,bone,a,f});
+    }
+    chains.push({anchors,joints,side:Math.sign(rest[0].x),positions:rest.map(()=>new THREE.Vector3())});
+  }
+  function sync(rest){
+    inv.copy(space.matrixWorld).invert();
+    gravity.set(0,-1,0).transformDirection(inv);
+    pelvis.multiplyMatrices(inv,bones[spec.pelvis].matrixWorld).multiply(base.boneInverses[spec.pelvis]);
+    pelvisSide.set(1,0,0).transformDirection(pelvis);
+    spec.legs.forEach(([hip,knee],i)=>{
+      bones[hip].getWorldPosition(thighs[i].start).applyMatrix4(inv);
+      bones[knee].getWorldPosition(thighs[i].end).applyMatrix4(inv);
+    });
+    for(const {anchors,joints,positions,side} of chains){
+      joints.forEach((joint,j)=>joint.getWorldPosition(positions[j]).applyMatrix4(inv));
+      chest.copy(positions[0]).addScaledVector(pelvisSide,-side*2.7);
+      for(const {origin,bone,a,f} of anchors){
+        if(rest){
+          bone.position.copy(origin);
+          bone.quaternion.identity();
+        }else{
+          bone.position.copy(positions[a]).lerp(positions[a+1],f);
+          // Push away from the torso when a bent elbow approaches the waist.
+          out.subVectors(bone.position,chest);
+          out.addScaledVector(gravity,-out.dot(gravity));
+          const near=1-THREE.MathUtils.smoothstep(out.length(),3.5,7);
+          out.addScaledVector(pelvisSide,side*1.5).normalize();
+          drop.copy(gravity).addScaledVector(out,.29+.92*near).normalize();
+          bone.quaternion.setFromUnitVectors(down,drop);
+          bone.position.addScaledVector(out,.18+near*.55);
+          // Steer the hanging fold clear of a raised knee without moving the wrist.
+          push.set(0,0,0);
+          for(const leg of thighs){
+            for(let d=1;d<=8;d++){
+              point.copy(bone.position).addScaledVector(drop,d);
+              const t=leg.closestPointToPointParameter(point,true);
+              point.sub(leg.at(t,closest));
+              const distance=point.length(),gap=3.8-.4*t-distance;
+              if(gap>0&&distance>1e-5)push.addScaledVector(point,gap/(distance*5.4));
+            }
+          }
+          bone.position.add(push.clampLength(0,1.15));
+        }
+        bone.updateMatrixWorld(true);
+      }
+    }
+  }
+  return {points,inverses,sync,dispose(){for(const p of points)p.removeFromParent();}};
+}
+
 // A small set of display bones lifts the skirt panels with each thigh. The
 // original combat skeleton is never altered and source-rest viewing is exact.
 export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>false}){
@@ -115,12 +190,17 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
   const pivot=new THREE.Vector3().fromArray(spec.pivot),restWorld=new THREE.Matrix4().makeTranslation(...spec.pivot),panels=[],restLocal=new THREE.Matrix4().multiplyMatrices(baseSkeleton.boneInverses[spec.pelvis],restWorld);
   const baseRotation=new THREE.Quaternion(),position=new THREE.Vector3(),scale=new THREE.Vector3();restLocal.decompose(position,baseRotation,scale);
   for(let i=0;i<spec.panels;i++){const b=new THREE.Bone();b.name='skirt-panel_'+i;b.position.copy(position);b.quaternion.copy(baseRotation);bones[spec.pelvis].add(b);panels.push(b);}
-  const skeleton=new THREE.Skeleton([...bones,...panels],[...baseSkeleton.boneInverses.map(m=>m.clone()),...panels.map(()=>restWorld.clone().invert())]);
+  const sleeves=spec.sleeves?createSleeves(spec,bones,baseSkeleton,meshSpace):null;
+  const skeleton=new THREE.Skeleton([...bones,...panels,...(sleeves?.points||[])],
+    [...baseSkeleton.boneInverses.map(m=>m.clone()),...panels.map(()=>restWorld.clone().invert()),...(sleeves?.inverses||[])]);
+  const held=new Float64Array(panels.length);
+  function reset(){held.fill(0);}
   const delta=new THREE.Matrix4(),inverse=new THREE.Matrix4(),a=new THREE.Vector3(),b=new THREE.Vector3(),axis=new THREE.Vector3(),rotation=new THREE.Quaternion();
   const legs=spec.legs.map(()=>new THREE.Vector3());let disposed=false;
   const clearArms=createArmClearance(spec,bones,legs,baseSkeleton);
-  function sync(){
+  function sync(dt=0){
     if(disposed)return;
+    if(restPose()||dt>.25)reset();
     delta.copy(meshSpace.matrixWorld).invert().multiply(bones[spec.pelvis].matrixWorld).multiply(baseSkeleton.boneInverses[spec.pelvis]);inverse.copy(delta).invert().multiply(meshSpace.matrixWorld.clone().invert());
     // Retarget deep knee tucks to this short skirt: limit only the display
     // thigh swing. Native action bones, root motion and weapon sockets stay intact.
@@ -155,10 +235,21 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
     for(let i=0;i<panels.length;i++){
       const theta=i*Math.PI*2/panels.length,x=Math.cos(theta),y=Math.sin(theta);let angle=0;
       if(!restPose())for(const leg of legs){const radial=leg.x*x+leg.y*y;const lateral=Math.hypot(leg.x,leg.y);if(radial>0&&lateral>1e-5)angle=Math.max(angle,(Math.atan2(lateral,-leg.z)-spec.restFlare)*Math.pow(radial/lateral,1.5));}
-      angle=THREE.MathUtils.clamp(angle,0,spec.maxAngle);axis.set(y,-x,0);rotation.setFromAxisAngle(axis,angle);panels[i].quaternion.copy(baseRotation).multiply(rotation);panels[i].updateMatrixWorld(true);
+      angle=THREE.MathUtils.clamp(angle,0,spec.maxAngle);
+      // Clear a rising leg immediately. On release, ease the hem back down.
+      // Pose sampling and attachment queries must never advance the simulation.
+      if(spec.returnTime&&!restPose()){
+        if(dt>0){
+          const lag=Math.min(.145,Math.max(0,held[i]-angle));
+          held[i]=angle+lag*Math.exp(-dt/spec.returnTime);
+        }
+        angle=Math.max(angle,Math.min(held[i],angle+.145));
+      }
+      axis.set(y,-x,0);rotation.setFromAxisAngle(axis,angle);panels[i].quaternion.copy(baseRotation).multiply(rotation);panels[i].updateMatrixWorld(true);
     }
     if(clearArms&&!restPose())clearArms(inverse);
+    sleeves?.sync(restPose());
     skeleton.update();
   }
-  sync();return{skeleton,bones:[...bones,...panels],sync,dispose(){if(disposed)return;disposed=true;for(const p of panels)p.removeFromParent();skeleton.dispose();}};
+  sync();return{skeleton,bones:skeleton.bones,sync,reset,dispose(){if(disposed)return;disposed=true;sleeves?.dispose();for(const p of panels)p.removeFromParent();skeleton.dispose();}};
 }

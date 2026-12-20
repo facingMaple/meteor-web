@@ -4,10 +4,10 @@ import { unpackNativeAnimation } from './native-animation-pack.js';
 import * as THREE from './vendor/three.module.js';
 import { parsePos } from './native-combat.js';
 import { createHairSprings, validateHairRig } from './hair-springs.js';
-import {createProportionalRig,validateProportionalRig} from './proportional-rig.js';
-import {configureSourceMaterial} from './character-materials.js?v=20261213-doubao-detail';
-import {createSkirtRig,validateSkirtRig} from './skirt-rig.js?v=20261213-doubao-clearance';
-import {createSkirtCollision,validateSkirtCollision} from './skirt-collision.js?v=20261206-short-hem-limit';
+import {createProportionalRig,validateProportionalRig} from './proportional-rig.js?v=20261219-stride';
+import {configureSourceMaterial} from './character-materials.js?v=20261219-liumu-dbabb2a92dd0';
+import {createSkirtRig,validateSkirtRig} from './skirt-rig.js?v=20261219-drapes';
+import {createSkirtCollision,validateSkirtCollision} from './skirt-collision.js?v=20261219-panel-weights';
 
 // Original SKC skin + BNC rest skeleton + BANIM frame data. No procedural body.
 // All input assets are read-only copies extracted by scripts/extract-character-assets.py.
@@ -455,7 +455,13 @@ export function createNativeCharacter(data,options={}){
   let secondaryMotionEnabled=options.secondaryMotion!==false;
   const visualAttachments=new Map(),visualSockets=new Map();
   const socketMatrix=new THREE.Matrix4(),socketTarget=new THREE.Matrix4(),socketOffset=new THREE.Vector3(),socketPosition=new THREE.Vector3();
-  function syncDisplayRig(){const visual=visuals.get(appearance);visual?.proportionalRig?.sync();visual?.skirtRig?.sync();visual?.skirtCollision?.sync();}
+  const runPose=data.poses[NATIVE_POSES.run];
+  let runWeight=0;
+  function strideWeight(pose){
+    if(pose.snapshot)return pose.snapshot.runWeight??0;
+    return runPose&&Number(pose.source)===runPose.source&&pose.frame>=runPose.start&&pose.frame<=runPose.end?1:0;
+  }
+  function syncDisplayRig(dt=0){const visual=visuals.get(appearance);visual?.proportionalRig?.sync(runWeight);visual?.skirtRig?.sync(dt);visual?.skirtCollision?.sync();}
   function getVisualAttachmentMatrix(name,target=new THREE.Matrix4()){
     const host=resolve(name);if(!host)return null;
     target.copy(host.matrixWorld);
@@ -523,6 +529,8 @@ export function createNativeCharacter(data,options={}){
   };
   function readQ(v,o,q){q.set(v.getFloat32(o+4,true),v.getFloat32(o+8,true),v.getFloat32(o+12,true),v.getFloat32(o,true)).normalize();}
   function syncPosePresentation(pose) {
+    const blend=pose.blend;
+    runWeight=blend?THREE.MathUtils.lerp(strideWeight(blend.from),strideWeight(blend.to),blend.weight):strideWeight(pose);
     syncDisplayRig();
     for (const listener of poseListeners) listener(pose);
     syncVisualAttachments();
@@ -579,7 +587,7 @@ export function createNativeCharacter(data,options={}){
       return {position:node.position.clone(),quaternion:node.quaternion.clone(),parent:node.parent.name,nativePosition,nativeRotation};
     });
   }
-  function capturePose(){return{source:api.source,frame:api.frame,snapshot:{id:++poseSnapshotSerial,transforms:snapshotTransforms()}};}
+  function capturePose(){return{source:api.source,frame:api.frame,snapshot:{id:++poseSnapshotSerial,runWeight,transforms:snapshotTransforms()}};}
   function snapshotFrame(descriptor,frameOptions){
     if(descriptor.snapshot)return descriptor.snapshot.transforms;
     setPoseFrame(descriptor.source,descriptor.frame,frameOptions);
@@ -625,9 +633,13 @@ export function createNativeCharacter(data,options={}){
     setPoseFrame(pose.source,frame,{managed:true});
     updateSecondaryMotion(dt);
   }
-  function updateSecondaryMotion(dt,settings={}){syncDisplayRig();visuals.get(appearance)?.secondaryMotion?.update(dt,settings);syncVisualAttachments();}
-  function resetSecondaryMotion(){visuals.get(appearance)?.secondaryMotion?.reset();}
-  function setSecondaryMotionEnabled(enabled){secondaryMotionEnabled=!!enabled;const visual=visuals.get(appearance);visual?.secondaryMotion?.setEnabled(secondaryMotionEnabled&&!visual.proportionalRig?.restPose);}
+  function updateSecondaryMotion(dt,settings={}){syncDisplayRig(secondaryMotionEnabled?dt:0);visuals.get(appearance)?.secondaryMotion?.update(dt,settings);syncVisualAttachments();}
+  function resetSecondaryMotion(){
+    const visual=visuals.get(appearance);
+    visual?.secondaryMotion?.reset();
+    if(visual?.skirtRig){visual.skirtRig.reset();syncDisplayRig();syncVisualAttachments();}
+  }
+  function setSecondaryMotionEnabled(enabled){secondaryMotionEnabled=!!enabled;if(!secondaryMotionEnabled)resetSecondaryMotion();const visual=visuals.get(appearance);visual?.secondaryMotion?.setEnabled(secondaryMotionEnabled&&!visual.proportionalRig?.restPose);}
   function applyVisual(key){
     const previous=appearance;
     const next=visuals.get(key).mesh;if(next!==mesh){mesh.removeFromParent();mesh=next;nativeSpace.add(mesh);group.updateMatrixWorld(true);skeleton.update();}
@@ -636,6 +648,7 @@ export function createNativeCharacter(data,options={}){
       visuals.delete(previous);
     }
     appearance=key;group.userData.appearance=key;group.userData.sourceFormat=key!=='original'?'Blender JSON+BNC+AMB+POS':'SKC+BNC+AMB+POS';group.name=key==='original'?`原版${characterName}`:(visuals.get(key).manifest.label??NATIVE_APPEARANCES[key].label);
+    if(key!==previous)visuals.get(key).skirtRig?.reset();
     syncDisplayRig();syncVisualAttachments();
     const visual=visuals.get(key);visual.secondaryMotion?.setEnabled(secondaryMotionEnabled&&!visual.proportionalRig?.restPose);
   }

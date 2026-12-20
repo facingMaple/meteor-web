@@ -10,6 +10,8 @@ export function validateSkirtCollision(spec,vertices,bones=30,materials=Infinity
   for(const c of spec.capsules)if(![c.fromBone,c.toBone].every(i=>Number.isInteger(i)&&i>=0&&i<bones)||![c.radius,c.tipRadius].every(r=>Number.isFinite(r)&&r>0&&r<5)||!Number.isFinite(c.start)||!Number.isFinite(c.end)||c.start<0||c.start>=c.end||c.end>1)throw new Error('Invalid skirt collision capsule');
   if(spec.hemStart!==undefined||spec.hemEnd!==undefined)if(!Number.isFinite(spec.hemStart)||!Number.isFinite(spec.hemEnd)||spec.hemEnd<=spec.hemStart)throw new Error('Invalid skirt hem range');
   if(spec.hip&&(!Number.isInteger(spec.hip.bone)||spec.hip.bone<0||spec.hip.bone>=bones||!vector(spec.hip.center)||!vector(spec.hip.radii)||spec.hip.radii.some(r=>r<=0||r>5)))throw new Error('Invalid skirt hip envelope');
+  if(spec.clearanceWeights!==undefined&&(!Array.isArray(spec.clearanceWeights)||spec.clearanceWeights.length!==spec.vertexCount||
+    spec.clearanceWeights.some(w=>!Number.isFinite(w)||w<0||w>1)))throw new Error('Invalid skirt clearance weights');
   if(spec.maxOffset!==undefined&&(!Number.isFinite(spec.maxOffset)||spec.maxOffset<=0))throw new Error('Invalid skirt clearance limit');
 }
 const hipPoint=new THREE.Vector3();
@@ -176,7 +178,7 @@ export function createSkirtCollision({spec,mesh,bones,restPose=()=>false}){
   for(let i=spec.vertexStart;i<spec.vertexStart+spec.vertexCount;i++){
     directions[i*3]=positions.getX(i)/(3.7*3.7);directions[i*3+1]=(positions.getY(i)+.38)/(2.7*2.7);
     layers[i]=.04+.015*(positions.getX(i)**2+(positions.getY(i)+.38)**2);
-    weights[i]=1-smooth(spec.pinStart,spec.pinEnd,positions.getZ(i));
+    weights[i]=(1-smooth(spec.pinStart,spec.pinEnd,positions.getZ(i)))*(spec.clearanceWeights?.[i-spec.vertexStart]??1);
     hemWeights[i]=spec.hemStart===undefined?1:1-smooth(spec.hemStart,spec.hemEnd,positions.getZ(i));
   }
   mesh.geometry.setAttribute('skirtLayerOffset',new THREE.BufferAttribute(layers,1));

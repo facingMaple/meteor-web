@@ -445,6 +445,7 @@ function guideHTML(){return header('THE WAY OF THE WARRIOR','武学招式','方�
 function weaponsHTML(){const w=weapons[prefs.weapon];const moves=nativeCombat?.moves?.[prefs.weapon]||[];return header('THE ARMORY','兵器谱','兵无常势，水无常形。选一柄趁手兵器，再入江湖。')+`<div class="weapon-options">${Object.entries(weapons).map(([key,v])=>`<button class="weapon-option ${key===prefs.weapon?'selected':''}" data-weapon="${key}" aria-pressed="${key===prefs.weapon}"><span class="weapon-glyph">${v.glyph}</span><strong>${v.name}</strong><small>${v.motto}<br>${(isSuchouStyle(key)?'宿仇 · ':'原版 · ')+v.sourceName}</small></button>`).join('')}</div><p class="modal-desc" id="weapon-description">${w.desc}</p>${moves.length?`<div class="native-moves">${moves.map(move=>`<div><strong>${move.name||'第'+move.id+'式'}</strong><span>${move.frameCount} 帧 · ${move.duration.toFixed(2)} 秒</span></div>`).join('')}</div>`:''}<p class="modal-note">当前随身兵器：${w.name}。演武中按 ${keyHint('switch')} 打开兵器列表；单机任务按 ${keyHint('switch')} 切换原随身兵器。按 ${keyHint('attack')} 连击或投掷。</p><div class="modal-actions"><button class="primary-button" data-do="play"><span>返回战前整装</span>${icon('arrow')}</button></div>`;}
 
 function resourcesHTML(){return header('THE METEOR ARCHIVE','流星典藏','优先读取本地客户端的原始素材，流星资源网提供格式资料与缺失资源补充。')+`<div class="resource-list"><a class="resource-link" href="./assets/original/manifest.json" target="_blank" rel="noopener noreferrer"><span>本</span><div><strong>本地客户端原素材</strong><small>20 位人物 · 23 份地图 · 原始招式与配乐</small></div><span>↗</span></a><a class="resource-link" href="https://www.lxres.com/" target="_blank" rel="noopener noreferrer"><span>源</span><div><strong>流星资源网</strong><small>原版客户端 · 单机任务 · 人物兵器 · 地图资源</small></div><span>↗</span></a><a class="resource-link" href="https://www.lxres.com/LiuXingBiJi/1566.html" target="_blank" rel="noopener noreferrer"><span>图</span><div><strong>地图 GMC 结构笔记</strong><small>原生地图格式的 Web 解析依据</small></div><span>↗</span></a><a class="resource-link" href="./assets/SOURCES.md" target="_blank" rel="noopener noreferrer"><span>记</span><div><strong>本项目素材来源清单</strong><small>已使用的地图、贴图与转换记录</small></div><span>↗</span></a></div><p class="modal-note">这是《流星蝴蝶剑.net》的非官方 Web 实验重构。读取本地原版模型、骨骼、动画与招式表，在浏览器运行；剧情脚本与联网协议仍在逐项移植。原游戏与社区素材的权利归各自权利人所有。</p>`;}
+function contactHTML(){return `<h2 class="modal-title">如需联系维护者</h2><section class="contact-panel"><div class="contact-copy"><p>这个项目完全出于对流星蝴蝶剑的热爱，平时利用业余时间以及多余的token通过AI协助持续更新。欢迎大家分享体验和建议。</p><p>有好点子，请优先在首页 <button class="contact-inline" data-open="guestbook">留言</button> 告诉我。遇到其他紧急问题，也可以关注抖音后私信我。</p><button class="contact-inline" id="copy-douyin" type="button">抖音号 489163 · 点击复制</button><span id="contact-status" role="status" aria-live="polite"></span></div><figure><img src="./assets/douyin-contact.jpg" alt="抖音号 489163 的扫码图片"><figcaption>保存图片后，可在抖音中扫码识别。</figcaption></figure></section>`;}
 function guestbookHTML(){return header('MESSAGES FROM THE JIANGHU','江湖留言','留下你的只言片语，来去皆可匿名。')+`<form id="guestbook-form" class="guestbook-form"><label for="guestbook-message">写给江湖</label><textarea id="guestbook-message" name="message" maxlength="300" rows="3" required placeholder="最多 300 字，文明交流"></textarea><div class="guestbook-form-footer"><small>留言经管理员审核后公开显示为「匿名侠客」。</small><button class="primary-button" type="submit">落笔留言 →</button></div><p id="guestbook-status" class="guestbook-status" role="status" aria-live="polite"></p></form><section class="guestbook-list" aria-label="近期江湖留言"><h3>近来留言 <span id="guestbook-count"></span></h3><div id="guestbook-messages" aria-live="polite"><p class="modal-note">正在听取江湖消息…</p></div></section>`;}
 function guestbookEscape(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 function guestbookTime(value) {
@@ -547,7 +548,7 @@ const rotationHint = `<div class="rotation-hint" role="status">${icon('rotate')}
 function mobileQualityHTML(){
   return `<form id="mobile-quality-form">
     <h2 class="modal-title" id="quality-title">选择画质</h2>
-    <p id="quality-help">${interruptedMode ? '上次加载中断，建议先用流畅画质重试。' : '可随时在「设置 · 画面」中调整。'}</p>
+    <p id="quality-help">检测到您正在使用手机访问，为了您的体验，请选择画质模型。${interruptedMode ? '上次加载中断，建议先用流畅画质重试。' : '可随时在「设置 · 画面」中调整。'}</p>
     ${rotationHint}
     <div class="quality-options" role="radiogroup" aria-labelledby="quality-title">
       ${[['low','流畅','内存占用更低','推荐大多数手机'],['high','高清','人物与场景更清晰','适合高配置手机']].map(([value,name,detail,hint])=>`
@@ -802,7 +803,7 @@ const trainingAudioHTML = () => `
 function openModal(kind){
   disposeKeySettings?.();disposeKeySettings=null;
   if(kind==='guide')guideWeapon=weapons[selectedWeapon(game?.hero)]?selectedWeapon(game.hero):prefs.weapon;
-  const renderers={'match-failed':matchFailureHTML,'mobile-quality':mobileQualityHTML,guide:guideHTML,weapons:weaponsHTML,'training-weapons':trainingWeaponsHTML,'training-audio':trainingAudioHTML,characters:charactersHTML,mission:missionHTML,maps:mapsHTML,network:()=>header('JIANGHU / MULTIPLAYER','江湖会武','同一游戏服务中的房间会出现在这里。')+'<div id="network-lobby"></div>',resources:resourcesHTML,settings:settingsHTML,guestbook:guestbookHTML,keys:()=>header('SETTINGS / CONTROLS','自定义按键','保存键位后生效；关闭返回设置。')+'<div id="key-settings"></div>',pause:pauseHTML};
+  const renderers={contact:contactHTML,'match-failed':matchFailureHTML,'mobile-quality':mobileQualityHTML,guide:guideHTML,weapons:weaponsHTML,'training-weapons':trainingWeaponsHTML,'training-audio':trainingAudioHTML,characters:charactersHTML,mission:missionHTML,maps:mapsHTML,network:()=>header('JIANGHU / MULTIPLAYER','江湖会武','同一游戏服务中的房间会出现在这里。')+'<div id="network-lobby"></div>',resources:resourcesHTML,settings:settingsHTML,guestbook:guestbookHTML,keys:()=>header('SETTINGS / CONTROLS','自定义按键','保存键位后生效；关闭返回设置。')+'<div id="key-settings"></div>',pause:pauseHTML};
   if(!running&&!ended&&pageKinds.has(kind)){
     showLobbyPage(kind);$('#page-content').innerHTML='<button class="game-back" data-route="home" aria-label="返回游戏大厅">← 返回大厅</button>'+(renderers[kind]||guideHTML)();
     if(kind==='network')networkLobby.mount($('#network-lobby'));
@@ -1135,3 +1136,22 @@ if (mobileGraphics) {
 window.addEventListener('pagehide', () => { scenery.stop(); menuSnapshots?.clear(); });
 document.addEventListener('visibilitychange', syncScenery);
 window.addEventListener('pageshow', event => { if (event.persisted && !running) syncScenery(); });
+
+document.addEventListener('click', async event => {
+  if (!event.target.closest('#copy-douyin')) return;
+  const message = '0- 长按复制此条消息，打开抖音搜索，查看TA的更多作品。 https://v.douyin.com/GkeIIWi4TXk/ 4@2.com :7pm';
+  const status = document.querySelector('#contact-status');
+  try {
+    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(message);
+    else {
+      const field = document.createElement('textarea'); field.value = message;
+      field.style.position = 'fixed'; field.style.opacity = '0';
+      document.querySelector('#modal').append(field); field.select();
+      const copied = document.execCommand('copy'); field.remove();
+      if (!copied) throw new Error('Copy failed');
+    }
+    if (status) status.textContent = '已复制完成，请打开抖音即可。';
+  } catch {
+    if (status) status.textContent = '复制失败，请长按二维码图片保存后在抖音中识别。';
+  }
+});

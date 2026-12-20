@@ -166,3 +166,6 @@ dialog[data-kind="training-audio"] { max-width: 500px; }
 .training-opponent-choice input { flex: none; margin: 0; accent-color: #edce8b; }
 .training-opponent-choice:has(input:checked) { border-color: #edce8b; background: #b99c6024; }
 .training-opponent-choice:has(input:disabled) { opacity: .59; cursor: default; }
+
+.contact-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,220px);align-items:start;gap:24px;color:#c5c7b9;line-height:1.8}.contact-copy{display:grid;gap:12px;min-width:0}.contact-copy p{margin:0}.contact-panel figure{margin:0;min-width:0}.contact-panel img{width:100%;max-width:220px;height:auto;display:block}.contact-panel figcaption,.contact-panel #contact-status{color:#a7afa1;font-size:11px}.contact-inline{font:inherit;color:#e1c696;background:#b8976118;border:1px solid #b8976155;border-radius:3px;padding:2px 8px;cursor:pointer}.contact-copy>button{justify-self:start}@media(max-width:560px){.contact-panel{grid-template-columns:minmax(0,1fr) minmax(90px,35%);gap:12px;font-size:12px}}
+.contact-icon{color:#e1c696}.contact-icon svg{width:21px;height:21px}.contact-icon:hover{color:#ffe5af}

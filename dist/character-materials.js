@@ -1,6 +1,16 @@
 import * as THREE from './vendor/three.module.js';
 
 export function configureSourceMaterial(material,spec){
+  if(spec.hairFinish==='pearl'){
+    material.customProgramCacheKey=()=> 'xingling-hair-pearl';
+    material.onBeforeCompile=shader=>{
+      addHairLighting(shader);
+      shader.fragmentShader=shader.fragmentShader
+        .replace('#include <color_fragment>',lockColor)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.23; diffuseColor.rgb*=.79;');
+    };
+    return;
+  }
   if(spec.shadowSide==='front')material.shadowSide=THREE.FrontSide;
   if(spec.hairSurface){material.anisotropy=spec.anisotropy??.35;material.specularIntensity=.4;}
   else if(spec.skinSurface&&material.isMeshPhysicalMaterial){material.specularIntensity=.35;material.roughness=spec.roughnessMap?1:(spec.roughness??.6);}
@@ -14,6 +24,17 @@ export function configureSourceMaterial(material,spec){
   const localTint=material.vertexColors&&Array.isArray(tint)&&tint.length===3&&tint.every(Number.isFinite);
   // One attribute can carry several independent Blender masks; the descriptor
   // names which channel this slot reads (R by default, G for the neck rim).
+  const softSkin=localTint&&spec.softSkin===true;
+  const satin=softSkin&&material.isMeshPhysicalMaterial&&spec.fabricProfile==='xingling-satin'&&spec.hemDistanceChannel==='b';
+  const portrait=satin&&spec.portrait==='xingling';
+  const lilac=portrait&&spec.hairFinish==='pearl-base';
+  const violet=softSkin&&material.isMeshPhysicalMaterial&&spec.portrait==='liumu'&&spec.fabricProfile==='liumu-cotton';
+  if(satin||violet){
+    material.sheen=1;
+    material.sheenColor.setRGB(.45,.29,.54);
+    material.sheenRoughness=.51;
+  }
+  const softCloth=softSkin&&Array.isArray(spec.fabricTint)&&spec.fabricTint.length===3&&spec.fabricTint.every(Number.isFinite);
   const preserveDark=localTint&&spec.preserveDarkDetail===true;
   const tintChannel=['r','g','b'].includes(spec.vertexColorChannel)?spec.vertexColorChannel:'r';
   // A Blender Mix Shader between the Principled surface and an Emission of the
@@ -25,7 +46,7 @@ export function configureSourceMaterial(material,spec){
     material.emissiveIntensity=Number.isFinite(spec.emissiveIntensity)?Math.max(0,spec.emissiveIntensity):1;
   }
   if(spec.normalEncoding!=='unity-rg-or-ag'&&spec.roughnessChannel!=='r'&&!localTint&&!maskedEmission)return;
-  material.customProgramCacheKey=()=>`source-material:${spec.normalEncoding||'rgb'}:${spec.roughnessChannel||'g'}:${localTint?`tint-${tintChannel}${preserveDark?'-detail':''}`:'color'}:${maskedEmission?`emit-${tintChannel}`:'solid'}`;
+  material.customProgramCacheKey=()=>`source-material:${violet?'liumu-cotton:violet-bob:':''}${lilac?'lilac:body-skin:':''}${portrait?'portrait:':''}${satin?'xingling-satin:':''}${softSkin?(softCloth?'soft-cloth:':'soft-skin:'):''}${spec.normalEncoding||'rgb'}:${spec.roughnessChannel||'g'}:${localTint?`tint-${tintChannel}${preserveDark?'-detail':''}`:'color'}:${maskedEmission?`emit-${tintChannel}`:'solid'}`;
   material.onBeforeCompile=shader=>{
     if(maskedEmission){
       shader.fragmentShader=shader.fragmentShader.replace(
@@ -38,7 +59,8 @@ export function configureSourceMaterial(material,spec){
       // keep the attribute purely as a gate for the emission above.
       if(!localTint)shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','');
     }
-    if(localTint){
+    if(violet)addLiumuFinish(shader);
+    else if(localTint){
       // Blend the local skin tone after sampling the unmodified source map. The
       // channel stores the original Blender attribute weight for this slot.
       shader.uniforms.sourceLocalTint={value:new THREE.Vector3().fromArray(tint)};
@@ -47,10 +69,50 @@ export function configureSourceMaterial(material,spec){
       const amount=preserveDark
         ? 'vColor.r * mix(1.0, smoothstep(0.15, 0.64, diffuseColor.r), vColor.g)'
         : 'vColor.'+tintChannel;
-      shader.fragmentShader='uniform vec3 sourceLocalTint;\n'+shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `diffuseColor.rgb = mix( diffuseColor.rgb, sourceLocalTint, ${amount} );`,
-      );
+      const tintCode=softSkin?`
+        ${portrait?'vec3 rawDye = diffuseColor.rgb;':''}
+        float skinTexel = smoothstep(-0.036,0.075,diffuseColor.r-diffuseColor.b);
+        float skinMask = vColor.g * skinTexel;
+        diffuseColor.rgb = mix(diffuseColor.rgb,sourceLocalTint,vColor.r*skinTexel);
+        ${softCloth?`
+          float clothMask = vColor.b * smoothstep(.28,.62,diffuseColor.b);
+          diffuseColor.rgb = mix(diffuseColor.rgb,sourceFabricTint,.59*clothMask*(1.0-skinTexel));
+        `:''}
+      `:`diffuseColor.rgb = mix( diffuseColor.rgb, sourceLocalTint, ${amount} );`;
+      if(softCloth)shader.uniforms.sourceFabricTint={value:new THREE.Vector3().fromArray(spec.fabricTint)};
+      const uniforms='uniform vec3 sourceLocalTint;\n'+(softCloth?'uniform vec3 sourceFabricTint;\n':'');
+      shader.fragmentShader=uniforms+shader.fragmentShader.replace('#include <color_fragment>',tintCode);
+    }
+    if(softSkin&&!violet){
+      // For Xingling the blue channel below the waist measures distance to the hem.
+      // Rest coordinates keep the weave attached to the fabric as the skirt moves.
+      if(satin){
+        const varying='varying vec3 restPoint;\n';
+        shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nrestPoint=position;');
+        shader.fragmentShader=varying+shader.fragmentShader.replace('#include <alphamap_fragment>',xinglingDye+'\n#include <alphamap_fragment>');
+      }
+      if(lilac)addHairLighting(shader);
+      if(portrait){
+        shader.fragmentShader=portraitFunctions+'\n'+shader.fragmentShader.replace('#include <alphamap_fragment>',portraitColor(lilac)+(lilac?bodyColor:'')+'\n#include <alphamap_fragment>');
+      }
+      const relief=satin?'mix(.59,.36,textile)+(.985-mix(.59,.36,textile))*skinMask':'max(.97*skinMask,.86*vColor.b)';
+      const fill=satin?'.023*vColor.b*step(23.,h)':'.035*vColor.b';
+      shader.fragmentShader=shader.fragmentShader
+        .replace('#include <normal_fragment_maps>',`
+          vec3 softSurfaceNormal = normal;
+          #include <normal_fragment_maps>
+          normal = normalize(mix(normal,softSurfaceNormal,${relief}));
+          ${portrait?`normal = normalize(mix(normal,softSurfaceNormal,${lilac?'max(headMask,bodySkin)':'headMask'}));`:''}
+          ${lilac?'if(!gl_FrontFacing && visage>.96 && h>35.36 && h<37.3)normal=-normal;':''}
+        `)
+        .replace('#include <lights_physical_fragment>',`
+          metalnessFactor *= 1.0-skinMask;
+          roughnessFactor = mix(roughnessFactor,.68,skinMask);
+          totalEmissiveRadiance += diffuseColor.rgb * (.075*skinMask+${fill});
+          ${portrait?portraitLight:''}
+          ${lilac?bodyLight:''}
+          ${satin?xinglingLight:'#include <lights_physical_fragment>'}
+        `);
     }
     if(spec.normalEncoding==='unity-rg-or-ag'){
       const chunk=THREE.ShaderChunk.normal_fragment_maps.replace(
@@ -62,3 +124,328 @@ export function configureSourceMaterial(material,spec){
     if(spec.roughnessChannel==='r')shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',THREE.ShaderChunk.roughnessmap_fragment.replace('texelRoughness.g','texelRoughness.r'));
   };
 }
+
+// Local dye and lighting masks keep the gold buckle, satin and skin on the shared atlas.
+const xinglingDye=`
+    vec3 dye=diffuseColor.rgb;
+    float h=restPoint.z;
+    float purple=smoothstep(.018,.085,dye.b-dye.g);
+    float deep=1.-smoothstep(.10,.34,dye.g);
+    float waistband=smoothstep(25.73,25.84,h)*(1.-smoothstep(26.73,26.91,h));
+    float skirt=deep*purple*smoothstep(18.92,19.48,h)*(1.-smoothstep(26.70,27.0,h));
+    float blouse=purple*(1.-deep)*smoothstep(27.03,27.60,h)*(1.-smoothstep(31.48,31.96,h));
+    float bow=purple*deep*smoothstep(26.78,27.38,h)*(1.-smoothstep(29.02,29.84,h));
+    float gold=(1.-smoothstep(.33,.40,length(restPoint.xz-vec2(1.41,25.93))))*(1.-smoothstep(-2.30,-2.21,restPoint.y))*smoothstep(.11,.36,dye.r-dye.b)*smoothstep(.22,.57,dye.g);
+    float textile=clamp(blouse+skirt+bow,0.,1.);
+    // Fine diagonal twill in rest space. Fade unresolved threads before aliasing.
+    vec2 xy=vec2(restPoint.x+.13*restPoint.y,h);
+    vec2 phase=mat2(.866,-.5,.5,.866)*xy*vec2(222.,263.);
+    vec2 thread=sin(phase)*(1.-smoothstep(vec2(1.25),vec2(3.14),fwidth(phase)));
+    float grain=.68*thread.x+.32*thread.y;
+    vec3 lilac=mix(dye,vec3(.557,.336,.595),.21)*vec3(.935,.91,1.015);
+    diffuseColor.rgb=mix(dye,lilac,blouse);
+    diffuseColor.rgb=mix(diffuseColor.rgb,dye*vec3(1.14,1.26,1.37)+vec3(.015,.004,.014),skirt);
+    diffuseColor.rgb*=1.+textile*grain*.028;
+    float edge=h<22.6?vColor.b:1.;
+    float piping=1.-smoothstep(.009,.033,abs(edge-.246));
+    float stitch=(1.-smoothstep(.006,.021,abs(edge-.318)))*smoothstep(-.45,-.15,sin(atan(restPoint.y,restPoint.x)*271.));
+    float finish=(1.-smoothstep(.03,.25,edge));
+    diffuseColor.rgb+=skirt*(vec3(.049,.017,.038)*piping+vec3(.067,.033,.054)*stitch+vec3(.014,.004,.008)*finish);
+    float trim=1.-smoothstep(.007,.023,abs(h-27.454));
+    diffuseColor.rgb+=blouse*trim*(1.-smoothstep(1.7,2.05,abs(restPoint.x)))* vec3(.092,.083,.093);
+`;
+const xinglingLight=`
+    float gloss=roughnessFactor;
+    roughnessFactor=mix(roughnessFactor,.354+.095*gloss,blouse);
+    roughnessFactor=mix(roughnessFactor,.47+.09*gloss-.10*waistband,skirt);
+    roughnessFactor=mix(roughnessFactor,.365,bow);
+    roughnessFactor=mix(roughnessFactor,.24,gold);
+    roughnessFactor=clamp(roughnessFactor+.018*grain*textile,.19,1.);
+    metalnessFactor=mix(metalnessFactor,0.,textile);
+    metalnessFactor=mix(metalnessFactor,.68,gold);
+    totalEmissiveRadiance+=gold*vec3(.14,.069,.018);
+    #include <lights_physical_fragment>
+    material.sheenColor=blouse*vec3(.48,.36,.62)+skirt*vec3(.128,.047,.145)+bow*vec3(.32,.14,.32);
+    material.specularColor*=1.+blouse*1.43+skirt*.29+bow*.65;
+`;
+
+// Rest-space linework follows the skinned face. Size transitions by projected
+// pixel footprint, including small on-screen eyes at normal play distance.
+const portraitFunctions=`
+float lingSpot(vec2 p,vec2 r){
+  vec2 uv=p/r;
+  return exp(-dot(uv,uv));
+}
+float lingInk(float d,float px){
+  return 1.0-smoothstep(-px,px,d);
+}
+const float lingSkinFill=.273;
+const float lingSkinAttenuation=.295;
+const vec3 lingComplexion=vec3(1.,.743,.693);
+vec3 lingFace(vec2 p,float px,bool rose){
+  float x=abs(p.x);
+  float z=p.y;
+  vec2 cheek=vec2(x-1.00,z-35.06);
+  float blush=lingSpot(cheek,vec2(.46,.245));
+  float temple=smoothstep(1.0,1.67,x);
+  vec3 skin=mix(lingComplexion,vec3(.997,.421,.436),blush*.64+temple*.25);
+  skin*=1.-.072*smoothstep(35.80,36.56,z);
+  skin+=vec3(.066,.043,.046)*lingSpot(cheek-vec2(.04,.045),vec2(.105,.036));
+  // Soft bridge, a tiny warm nose shadow, and a tapered smile.
+  skin=mix(skin,vec3(.73,.22,.208),.38*lingSpot(vec2(x,z-34.78),vec2(.082,.042)));
+  skin+=vec3(.18,.17,.135)*lingSpot(vec2(x,z-34.877),vec2(.049,.046));
+  float lip=z-34.303-.062*pow(min(1.,x/.383),1.86);
+  skin=mix(skin,vec3(.96,.335,.404),.66*lingSpot(vec2(x,lip+.016),vec2(.276,.047)));
+  skin=mix(skin,vec3(.332,.067,.109),lingInk(abs(lip)-(.012-.007*smoothstep(.25,.385,x)),px)*lingInk(x-.38,px+.009));
+  skin+=vec3(.132,.126,.112)*lingSpot(vec2(x,lip+.046),vec2(.081,.013));
+  // Curves are dimensioned for this face, in the same units as the bind pose.
+  float t=clamp((x-.46)/.987,0.,1.);
+  float arch=pow(max(4.*t*(1.-t),0.),.76);
+  float base=35.465+.122*t;
+  float lid=base+.274*arch;
+  float low=base-.219*pow(max(4.*t*(1.-t),0.),.62);
+  float bounds=max(.459-x,x-1.447);
+  float opening=max(bounds,max(z-lid,low-z));
+  skin=mix(skin,vec3(.719,.331,.372),.47*lingInk(opening-.032,.09));
+  float lidFold=lingInk(abs(z-lid-.139)-.008,px+.004)*smoothstep(.02,.22,t)*(1.-smoothstep(.64,.89,t));
+  skin=mix(skin,vec3(.504,.208,.248),lidFold*.66);
+  vec3 white=mix(vec3(1.,.975,.948),vec3(.713,.627,.723),smoothstep(-.22,.012,z-lid));
+  vec2 eye=vec2(x-.893,z-35.583)/vec2(.265,.305);
+  float d=length(eye);
+  float edge=px/.27;
+  vec3 jade=mix(vec3(.13,.628,.291),vec3(.007,.076,.068),smoothstep(-.84,.40,eye.y));
+  jade+=vec3(.315,.334,.221)*lingSpot(eye-vec2(0.,-.72),vec2(.67,.26));
+  jade=mix(jade,vec3(.005,.026,.056),smoothstep(.28,.82,eye.y)*.9);
+  jade+=vec3(.065,.11,.080)*lingInk(abs(d-.78)-.016,edge+.01)*smoothstep(-.09,.48,-eye.y);
+  jade=mix(jade,vec3(.013,.043,.060),smoothstep(.84-edge,.975+edge,d));
+  if(rose){
+    jade=mix(vec3(.825,.194,.334),vec3(.115,.018,.090),smoothstep(-.84,.48,eye.y));
+    jade+=vec3(.295,.212,.123)*lingSpot(eye-vec2(0.,-.69),vec2(.69,.30));
+    jade=mix(jade,vec3(.056,.012,.063),smoothstep(.82-edge,.98+edge,d));
+  }
+  float pupil=length((eye-vec2(0.,.048))/vec2(.35,.425));
+  jade=mix(jade,rose?vec3(.055,.009,.039):vec3(.004,.022,.042),lingInk(pupil-1.,edge*3.));
+  jade+=(rose?vec3(.218,.049,.085):vec3(.018,.184,.143))*lingSpot(eye-vec2(.11,-.37),vec2(.13,.093));
+  vec2 offset=vec2(sign(p.x)*eye.x,eye.y);
+  jade+=vec3(1.67,1.78,1.76)*lingInk(length((offset-vec2(-.334,.32))*vec2(.83,1.1))-.145,edge);
+  jade+=vec3(.78,1.,.85)*lingInk(length(offset-vec2(.397,-.521))-.076,edge);
+  jade+=vec3(.26,.53,.5)*lingSpot(eye-vec2(.62,.162),vec2(.125,.12));
+  vec3 result=mix(skin,mix(white,jade,lingInk(d-1.,edge)),lingInk(opening,px));
+  vec3 ink=vec3(.037,.009,.029);
+  float width=.008+.033*arch+.022*t;
+  float crest=mix(lid+.009+width,35.729+.95*pow(abs(x-1.445),2.),smoothstep(1.19,1.382,x));
+  float turn=clamp((x-1.404)/.131,0.,1.);
+  float wingLow=mix(lid+.009-width,35.549+.19*turn,smoothstep(1.357,1.453,x));
+  float eyeliner=lingInk(max(max(.46-x,x-1.535),max(z-crest,wingLow-z)),px);
+  float lash=lingInk(max(abs(z-35.75-.42*(x-1.329))-.018+.122*(x-1.329),abs(x-1.376)-.080),px);
+  float lower=lingInk(abs(z-low+.001)-.007,px)*smoothstep(.33,.87,t)*lingInk(bounds,px);
+  float tip=lingInk(max(abs(z-35.419+.62*(x-1.339))-.009+.105*(x-1.339),abs(x-1.361)-.045),px);
+  result=mix(result,vec3(.395,.128,.14),max(lower*.85,tip*.70));
+  result=mix(result,ink,max(eyeliner,lash));
+  float brow=36.175+.067*(1.-pow(abs(x-.89)/.59,2.));
+  float archWidth=.032*(1.-smoothstep(.86,1.41,x));
+  result=mix(result,vec3(.296,.158,.254),lingInk(abs(z-brow)-archWidth,px+.005)*smoothstep(.31,.55,x)*(1.-smoothstep(1.29,1.44,x)));
+  return result;
+}
+`;
+const portraitColor=lilac=>`
+    // The face mask ends just above the collar. Bridge that boundary with a
+    // smooth neck band, excluding the purple ribbon and surrounding hair.
+    float neckBand=(1.-smoothstep(.65,.87,length(restPoint.xy)))*
+                   smoothstep(33.31,33.45,h)*(1.-smoothstep(33.85,34.13,h));
+    float headMask=max(neckBand,smoothstep(33.62,34.02,h));
+    ${lilac?`
+    // Continue the base colour down to the nape without tinting the choker.
+    float nape=smoothstep(32.38,32.73,h)*smoothstep(.94,1.26,restPoint.y);
+    float sides=smoothstep(32.41,32.94,h)*smoothstep(1.11,1.69,abs(restPoint.x));
+    float flowing=max(nape,sides);
+    headMask=max(headMask,flowing);
+    `:''}
+    float px=clamp(.65*max(length(dFdx(restPoint.xz)),length(dFdy(restPoint.xz))),.001,.105);
+    float visage=max(neckBand,smoothstep(.14,.74,vColor.g)*headMask);
+    ${lilac?'visage*=1.-flowing*(1.-smoothstep(33.65,34.15,h));':''}
+    vec3 portraitDye=rawDye;
+    if(headMask>0.){
+      ${lilac?'portraitDye=lingHair(.53,.38,.66,true);':`
+      float hairValue=dot(rawDye,vec3(.36,.42,.22));
+      vec3 hair=mix(vec3(.30,.208,.343),vec3(.82,.696,.831),smoothstep(.19,.82,hairValue));
+      hair=mix(hair,vec3(.53,.426,.62),.41);
+      float glint=lingSpot(vec2(0.,h-37.67+.054*restPoint.x*restPoint.x),vec2(1.,.26));
+      hair+=vec3(.165,.136,.17)*glint;
+      hair*=1.-.17*smoothstep(37.2,38.85,h);
+      portraitDye=hair;
+      `}
+      float skinZone=smoothstep(-.01,.12,rawDye.r-rawDye.b)*(1.-smoothstep(34.03,34.75,h));
+      ${lilac?'skinZone*=1.-flowing;':''}
+      portraitDye=mix(portraitDye,rawDye,skinZone);
+      if(visage>0.)portraitDye=mix(portraitDye,lingFace(restPoint.xz,px,false),visage);
+      portraitDye*=1.-visage*.062*(1.-smoothstep(33.83,34.68,h));
+      diffuseColor.rgb=mix(dye,portraitDye,headMask);
+      skinMask*=1.-headMask;
+    }
+`;
+const portraitLight=`
+    metalnessFactor*=1.-headMask;
+    roughnessFactor=mix(roughnessFactor,.72,headMask);
+    totalEmissiveRadiance+=portraitDye*headMask*mix(.17,lingSkinFill,visage)+portraitDye*.035*neckBand;
+    diffuseColor.rgb*=1.-headMask*mix(.213,lingSkinAttenuation,visage);
+`;
+
+// Shared atlas: retain the fabric and hair treatments where they meet the skin.
+// Rest-space coordinates avoid any dependence on animated limb positions.
+const bodyColor=`
+    float lateral=abs(restPoint.x);
+    // The baked green skin weights end partway down the calves. Fill the
+    // exposed limbs, but use the atlas again around sandals and cuffs.
+    float bareLeg=smoothstep(3.67,3.93,h)*(1.-smoothstep(18.66,19.07,h));
+    float bareArm=smoothstep(5.46,5.78,lateral)*smoothstep(29.55,30.0,h);
+    float warmth=rawDye.r-rawDye.b;
+    float cleanTexel=smoothstep(.073,.161,warmth);
+    float mapped=smoothstep(.08,.72,vColor.g)*cleanTexel;
+    float feet=(1.-smoothstep(3.66,3.92,h))*smoothstep(.38,.68,rawDye.r)*cleanTexel;
+    float bodySkin=max(max(bareArm,bareLeg),max(mapped,feet));
+    bodySkin*=1.-headMask;
+    bodySkin*=1.-gold;
+    // Keep the original toe separations and the buckles on both sandals.
+    bodySkin*=mix(.46,1.,smoothstep(.93,1.62,h));
+    bodySkin*=1.-smoothstep(1.41,1.50,lateral)*(1.-smoothstep(.26,.39,abs(h-3.5)));
+    float joint=lingSpot(vec2(h-13.89,0.),vec2(1.14,1.))+
+                lingSpot(vec2(lateral-7.94,h-30.94),vec2(.92,1.13))+
+                lingSpot(vec2(lateral-3.12,h-32.07),vec2(1.05,.89));
+    float fingers=smoothstep(12.87,15.74,lateral);
+    float flush=.103*joint+.094*fingers+.044*(1.-smoothstep(1.5,4.,h));
+    vec3 bodyDye=mix(lingComplexion,vec3(.997,.421,.436),flush);
+    diffuseColor.rgb=mix(diffuseColor.rgb,bodyDye,bodySkin);
+    skinMask*=1.-bodySkin;
+    blouse*=1.-bodySkin;
+    textile*=1.-bodySkin;
+`;
+const bodyLight=`
+    metalnessFactor*=1.-bodySkin;
+    roughnessFactor=mix(roughnessFactor,.72,bodySkin);
+    totalEmissiveRadiance+=bodyDye*bodySkin*lingSkinFill;
+    diffuseColor.rgb*=1.-bodySkin*lingSkinAttenuation;
+`;
+
+// Liumu has one UV atlas. The head uses RGB for the pin, face, and smoothed
+// lock shading. Below the neck G marks skin, except at the printed motif.
+function addLiumuFinish(shader){
+  const rest='varying vec3 muPoint;\n';
+  shader.vertexShader=rest+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nmuPoint=position;');
+  shader.fragmentShader=rest+portraitFunctions+'\n'+shader.fragmentShader
+    .replace('#include <color_fragment>',muColor)
+    .replace('#include <normal_fragment_maps>',`
+      vec3 muSmooth=normal;
+      #include <normal_fragment_maps>
+      normal=normalize(mix(normal,muSmooth,max(muHead,muSkin)+.78*muCloth*(1.-max(muHead,muSkin))));
+      if(!gl_FrontFacing && muFace>.96 && muPoint.z>35.05 && muPoint.z<36.12)normal=-normal;
+    `)
+    .replace('#include <lights_physical_fragment>',muLight);
+}
+const muColor=`
+  vec3 muSource=diffuseColor.rgb;
+  float h=muPoint.z, x=abs(muPoint.x);
+  float muHead=smoothstep(32.88,33.18,h);
+  float muFace=smoothstep(.18,.75,vColor.g)*muHead;
+  float muPin=smoothstep(.18,.78,vColor.r)*smoothstep(35.45,35.77,h);
+  float muHair=max(0.,muHead-muPin-muFace);
+  float muWarm=smoothstep(.067,.185,muSource.r-muSource.b);
+  float muLimbs=max(smoothstep(1.88,2.3,h)*(1.-smoothstep(18.46,19.1,h)),
+                    smoothstep(5.05,5.29,x)*smoothstep(29.38,29.9,h));
+  float muNeck=(1.-smoothstep(1.,1.35,length(muPoint.xy-vec2(0.,.26))))*smoothstep(32.31,32.92,h);
+  float muFeet=(1.-smoothstep(1.8,2.4,h))*muWarm*smoothstep(.37,.68,muSource.r)*.74;
+  float muSkin=max(max(muNeck,muFeet),max(muLimbs,smoothstep(.1,.73,vColor.g)*muWarm))*(1.-muHead);
+  float muSkirt=smoothstep(18.73,19.38,h)*(1.-smoothstep(24.71,25.01,h));
+  float muShirt=smoothstep(26.36,26.77,h)*(1.-smoothstep(32.36,32.7,h))*(1.-smoothstep(4.92,5.22,x));
+  float muCloth=(muShirt+muSkirt)*(1.-muSkin);
+  float muPixel=clamp(.68*max(length(dFdx(muPoint.xz)),length(dFdy(muPoint.xz))),.001,.12);
+  float muBlush=.092*lingSpot(vec2(h-13.70,0.),vec2(1.17,1.))
+                +.104*lingSpot(vec2(x-8.09,h-30.56),vec2(.96,1.19))+.082*smoothstep(12.86,15.37,x);
+  vec3 muDye=mix(lingComplexion,vec3(.997,.421,.436),muBlush);
+  diffuseColor.rgb=mix(muSource,muDye,muSkin);
+  if(muFace>0.){
+    vec2 point=vec2(muPoint.x*.95,35.58+(h-35.36)*mix(.998,.839,smoothstep(34.42,35.08,h)*(1.-smoothstep(35.70,36.27,h))));
+    vec3 skin=lingFace(point,muPixel,true);
+    skin*=1.-.053*(1.-smoothstep(33.67,34.44,h));
+    diffuseColor.rgb=mix(diffuseColor.rgb,skin,muFace);
+  }
+  // Follow the original side part, including the swept fringe and short ends.
+  float sweep=muPoint.x-.47+.27*(38.4-h);
+  float comb=atan(sweep, max(.48,39.86-h))+.037*sin(2.55*h+.31*muPoint.y);
+  float glint=h-37.65+.086*sweep*sweep+.085*sin(15.*comb);
+  float silk=exp(-glint*glint*3.76);
+  float fiber=(.56*sin(107.*comb)+.35*cos(168.*comb))*(1.-smoothstep(.007,.026,fwidth(comb)));
+  if(muHair>0.){
+    float shade=.29+.43*vColor.b+.12*smoothstep(33.72,36.32,h)-.12*smoothstep(38.1,39.7,h);
+    vec3 bob=mix(vec3(.179,.081,.208),vec3(.690,.475,.745),shade);
+    bob+=vec3(.135,.119,.163)*silk+vec3(.105,.087,.12)*(1.-smoothstep(.035,.137,abs(glint)))*(.55+.45*sin(28.*comb));
+    bob*=1.+.032*fiber;
+    diffuseColor.rgb=mix(diffuseColor.rgb,bob,muHair);
+  }
+  // The line art and the pink cheek marks are printed on the source shirt.
+  vec2 thread=muPoint.xz*vec2(181.,213.);
+  vec2 weave=cos(thread)*(1.-smoothstep(vec2(1.1),vec2(3.14),fwidth(thread)));
+  float printZone=(1.-smoothstep(1.46,1.74,x))*smoothstep(27.36,27.83,h)*(1.-smoothstep(31.04,31.41,h))*(1.-smoothstep(-1.6,-1.1,muPoint.y));
+  float printInk=max(1.-smoothstep(.36,.68,muSource.g),smoothstep(.102,.26,muSource.r-muSource.g));
+  vec3 cotton=mix(muSource,vec3(.934,.873,.881),.75*(1.-printZone*printInk));
+  vec3 fabric=mix(cotton,mix(muSource,vec3(.898,.815,.867),.78),muSkirt);
+  fabric*=1.+.012*(weave.x+weave.y);
+  float cuff=1.-smoothstep(.025,.063,abs(x-4.79));
+  float hem=1.-smoothstep(.025,.067,abs(h-26.87));
+  fabric*=1.-muShirt*(.081*cuff+.066*hem);
+  float piping=1.-smoothstep(.013,.038,abs(h-24.54));
+  fabric+=muSkirt*piping*vec3(.055,.049,.064);
+  diffuseColor.rgb=mix(diffuseColor.rgb,fabric,muCloth);
+`;
+const muLight=`
+  float muSurface=min(1.,muSkin+muFace);
+  metalnessFactor*=1.-max(muSurface,max(muHair,muCloth));
+  roughnessFactor=mix(roughnessFactor,.72,muSurface);
+  roughnessFactor=mix(roughnessFactor,.60,muHair);
+  roughnessFactor=mix(roughnessFactor,mix(.76,.52,muSkirt)+.081*roughnessFactor,muCloth);
+  totalEmissiveRadiance+=diffuseColor.rgb*(lingSkinFill*muSurface+.193*muHair+.114*muCloth+.105*muPin);
+  diffuseColor.rgb*=1.-lingSkinAttenuation*muSurface-.215*muHair-.126*muCloth;
+  #include <lights_physical_fragment>
+  material.sheenColor=muCloth*mix(vec3(.087,.072,.09),vec3(.27,.216,.311),muSkirt);
+`;
+
+// Colour coordinates run across and along each lock, independent of atlas UVs.
+// Both layers use the same rest-space band so it moves with the head.
+function addHairLighting(shader){
+  const point='varying vec3 hairPoint;\n';
+  shader.vertexShader=point+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nhairPoint=position;');
+  shader.fragmentShader=point+hairFunctions+'\n'+shader.fragmentShader;
+}
+const lockColor='diffuseColor.rgb=lingHair(vColor.r,vColor.g,vColor.b,false);';
+const hairFunctions=`
+vec3 lingHair(float u,float t,float value,bool baseLayer){
+  float x=hairPoint.x, h=hairPoint.z;
+  float edge=abs(u*2.-1.);
+  float fringe=1.-smoothstep(36.0,38.96,h);
+  float shade=.28+.62*value-.27*smoothstep(.52,1.,edge);
+  shade-=.10*smoothstep(.55,.94,t);
+  shade-=.14*smoothstep(38.0,39.80,h);
+  shade-=.22*(1.-smoothstep(33.34,35.94,h));
+  if(baseLayer)shade-=.028;
+  vec3 lilac=mix(vec3(.225,.169,.30),vec3(.826,.777,.91),shade);
+  lilac=mix(lilac,vec3(.66,.55,.734),.15*fringe);
+  float band=h-37.69+.061*x*x+.072*sin(3.*x+.2*hairPoint.y);
+  float silk=exp(-band*band*4.2);
+  float patchWidth=.107-.06*edge+.05*sin(11.*u+5.*value);
+  float reflection=1.-smoothstep(patchWidth-.032,patchWidth+.042,abs(band-.073*(u-.5)));
+  float center=1.-smoothstep(.14,.92,edge);
+  float glint=baseLayer?.12:mix(.16,.96,center)*smoothstep(.56,.91,value);
+  lilac+=vec3(.117,.112,.132)*silk+vec3(.16,.14,.16)*reflection*glint;
+  if(!baseLayer){
+    // Fine comb lines and broader strand glints follow the sweep of each lock.
+    float comb=u+.026*sin(t*6.3+value*4.)+.018*cos(11.*t+u*3.);
+    float strand=sin(51.*comb)+.6*sin(95.*comb+.45)+.34*cos(139.*comb);
+    lilac*=1.+.019*strand*(1.-smoothstep(.009,.038,fwidth(comb)));
+    lilac*=1.-.21*exp(-27.*t*t);
+    float streak=1.-smoothstep(.018,.05,abs(u-.31-.064*sin(5.*t)));
+    lilac+=vec3(.08,.074,.082)*streak*smoothstep(.18,.43,t)*(1.-smoothstep(.61,.85,t));
+    lilac*=1.-.23*smoothstep(.90,1.,edge);
+  }
+  return lilac;
+}
+`;

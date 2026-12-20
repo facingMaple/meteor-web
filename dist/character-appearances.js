@@ -3,6 +3,9 @@ import { DEFAULT_CHARACTER_APPEARANCE, NATIVE_APPEARANCES, NATIVE_CHARACTERS, re
 // Shared presentation for the lobby, HUD and workshop. Native story identities
 // and character IDs remain in the original character data.
 const details = Object.freeze({
+  liumu: { name: '琉暮', seal: '暮', shortLabel: '琉暮', title: '琉暮', kind: 'scan', note: '紫色短发、猫咪短袖与白色百褶裙。高清版使用四张 4K 贴图。由琉暮-紫发短发短袖短裙.fbx 的 A-pose 适配原生 30 骨，短袖随上臂转动，裙摆随腿部避让。' },
+  liuxingling: { name: '琉星苓', seal: '苓', shortLabel: '琉星苓', title: '琉星苓', kind: 'scan', note: '浅紫缎面上衣、金属腰扣与深紫伞裙。高清版使用四张 4K 贴图，保留原生动作和裙摆避让。' },
+  liutaojian: { name: '琉桃笺', seal: '笺', shortLabel: '琉桃笺', title: '琉桃笺', kind: 'scan', note: '桃色长发与层叠花裙。长袖与裙身分开绑定，适配原生 30 骨动作和裙摆避让。' },
   'liuxi-one': { name: '琉汐-一', seal: '汐', shortLabel: '琉汐-一', title: '琉汐-一', kind: 'pmx', note: '原创角色琉汐，搭配粉色卷发、海纹吊带、短裤和凉鞋，沿用《流星》动作。' },
   original: { name: '原版人物', shortLabel: '原版', title: '原版人物', kind: 'original' },
   'liuchao-mint': { name: '琉潮-二', seal: '琉', shortLabel: '琉潮-二', title: '琉潮-二', kind: 'pmx', note: '薇斯纳薄荷色泳装适配到琉潮底模 X，保留镂空荷叶边、短裙与凉鞋。' },

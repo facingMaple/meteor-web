@@ -1,6 +1,9 @@
 export const DEFAULT_CHARACTER_APPEARANCE = 'liuxi-one';
 export const resolveCharacterAppearance = id => id === 'liuchao-body-trial' ? 'liuchao-yuzuha' : id === 'doujie-clipping' ? 'doubao' : id;
 export const NATIVE_APPEARANCES=Object.freeze({
+  liumu:Object.freeze({id:'liumu',label:'琉暮',characterId:0,assetPath:'./assets/enhanced/liumu/',assetRevision:'liumu-dbabb2a92dd0'}),
+  liuxingling:Object.freeze({id:'liuxingling',label:'琉星苓',characterId:0,assetPath:'./assets/enhanced/liuxingling/',assetRevision:'liuxingling-23126b5af095'}),
+  liutaojian:Object.freeze({id:'liutaojian',label:'琉桃笺',characterId:0,assetPath:'./assets/enhanced/liutaojian/',assetRevision:'liutaojian-aa6145f07d3a'}),
   'liuxi-one':Object.freeze({id:'liuxi-one',label:'琉汐-一',characterId:0,assetPath:'./assets/enhanced/liuxi-one/',assetRevision:'liuxi-one-70b59de83e1c'}),
   'liuchao-mint':Object.freeze({id:'liuchao-mint',label:'琉潮-二',characterId:0,assetPath:'./assets/enhanced/liuchao-mint/',assetRevision:'wardrobe-b688f117ce7d'}),
   'liuchao-wedding':Object.freeze({id:'liuchao-wedding',label:'琉潮-三',characterId:0,assetPath:'./assets/enhanced/liuchao-wedding/',assetRevision:'wardrobe-8bcd42861c45'}),

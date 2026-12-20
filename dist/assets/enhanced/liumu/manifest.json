@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "liumu",
+  "label": "琉暮",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false
+  },
+  "stats": {
+    "sourceVertices": 1167073,
+    "sourceTriangles": 1999148,
+    "vertices": 123405,
+    "triangles": 184074,
+    "sourceBones": 0,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 12,
+    "materials": 1,
+    "textures": 4,
+    "omittedTriangles": 0
+  },
+  "retarget": {
+    "method": "Fitted shoulders, wrists, hips and legs. Tapered lower face and softened chin tip, smoothed connected facial normals. Separate thigh and fabric weights, damped skirt return and masked surface smoothing. Local surface refinement, reshaped shoulder caps and sleeve weights, portrait and bob shading, four original 4K maps.",
+    "provisional": true,
+    "sourceSkeletonMissing": true,
+    "sourcePose": "A-pose",
+    "armAnglesFromVertical": {
+      "L": 27.26,
+      "R": 27.26
+    },
+    "hairPhysics": false,
+    "clothPhysics": false,
+    "skirtClearance": true,
+    "splitSleeves": false
+  },
+  "provenance": {
+    "sourceArchive": "local",
+    "sourceModel": "琉暮-紫发短发短袖短裙.fbx",
+    "upstreamSha256": "74441cd36164e9a9c4df030f390cb89efac2f3363e2ea2928b79edc9f0c2bc32",
+    "modelAuthor": "未知",
+    "rigAuthor": "本地拟合原生 30 骨骨架",
+    "credit": "琉暮由用户提供的静态 FBX 适配，版权归原权利人。",
+    "limits": [
+      "静态模型无独立表情和布料解算，极端动作仍可能有局部穿插。"
+    ]
+  },
+  "sourceFiles": [
+    {
+      "file": "琉暮-紫发短发短袖短裙.fbx",
+      "bytes": 165748172,
+      "sha256": "74441cd36164e9a9c4df030f390cb89efac2f3363e2ea2928b79edc9f0c2bc32"
+    }
+  ]
+}

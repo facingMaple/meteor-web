@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "liutaojian",
+  "label": "琉桃笺",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false
+  },
+  "stats": {
+    "sourceVertices": 1306398,
+    "sourceTriangles": 1981600,
+    "vertices": 115974,
+    "triangles": 135958,
+    "sourceBones": 0,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 18,
+    "materials": 1,
+    "textures": 4,
+    "omittedTriangles": 76
+  },
+  "retarget": {
+    "method": "Fitted shoulders, wrists, hips and legs. Tapered lower face and softened chin tip, smoothed connected facial normals. Separate thigh and fabric weights, damped skirt return and masked surface smoothing.",
+    "provisional": true,
+    "sourceSkeletonMissing": true,
+    "sourcePose": "A-pose",
+    "armAnglesFromVertical": {
+      "L": 34.19,
+      "R": 34.19
+    },
+    "hairPhysics": false,
+    "clothPhysics": false,
+    "skirtClearance": true,
+    "splitSleeves": true
+  },
+  "provenance": {
+    "sourceArchive": "local",
+    "sourceModel": "琉桃笺.fbx",
+    "upstreamSha256": "db2d6a7d3062675493d6e08ce89699e7de82a1b010be343975fc99fe6a90e486",
+    "modelAuthor": "未知",
+    "rigAuthor": "本地拟合原生 30 骨骨架",
+    "credit": "琉桃笺由用户提供的静态 FBX 适配，版权归原权利人。",
+    "limits": [
+      "静态模型无独立表情和布料解算，极端动作仍可能有局部穿插。"
+    ]
+  },
+  "sourceFiles": [
+    {
+      "file": "琉桃笺.fbx",
+      "bytes": 166553756,
+      "sha256": "db2d6a7d3062675493d6e08ce89699e7de82a1b010be343975fc99fe6a90e486"
+    }
+  ]
+}

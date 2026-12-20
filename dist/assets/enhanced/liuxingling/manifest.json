@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "liuxingling",
+  "label": "琉星苓",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false
+  },
+  "stats": {
+    "sourceVertices": 1188233,
+    "sourceTriangles": 1992770,
+    "vertices": 191078,
+    "triangles": 288902,
+    "sourceBones": 0,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 12,
+    "materials": 2,
+    "textures": 4,
+    "omittedTriangles": 2
+  },
+  "retarget": {
+    "method": "Fitted shoulders, wrists, hips and legs. Tapered lower face and softened chin tip, smoothed connected facial normals. Separate thigh and fabric weights, damped skirt return and masked surface smoothing. Sculpted tapered hair locks with separate shading and head binding. Rounded crown and swept back layers towards the side braid.",
+    "provisional": true,
+    "sourceSkeletonMissing": true,
+    "sourcePose": "A-pose",
+    "armAnglesFromVertical": {
+      "L": 19.33,
+      "R": 19.33
+    },
+    "hairPhysics": false,
+    "clothPhysics": false,
+    "skirtClearance": true,
+    "splitSleeves": false
+  },
+  "provenance": {
+    "sourceArchive": "local",
+    "sourceModel": "琉星苓.fbx",
+    "upstreamSha256": "bd9078e43bc68f930f24c0b5a570c50883bc47fdb4ccf44e5bd55dbfcb7a4f91",
+    "modelAuthor": "未知",
+    "rigAuthor": "本地拟合原生 30 骨骨架",
+    "credit": "琉星苓由用户提供的静态 FBX 适配，版权归原权利人。",
+    "limits": [
+      "静态模型无独立表情和布料解算，极端动作仍可能有局部穿插。"
+    ]
+  },
+  "sourceFiles": [
+    {
+      "file": "琉星苓.fbx",
+      "bytes": 167339052,
+      "sha256": "bd9078e43bc68f930f24c0b5a570c50883bc47fdb4ccf44e5bd55dbfcb7a4f91"
+    }
+  ]
+}

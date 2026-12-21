@@ -70,8 +70,8 @@ function effectGeometry(node) {
 export async function loadNativeRageVfx(scene, options = {}) {
   const base=await loadNativeEffectManifest();
   const itemEffects=await fetch(new URL('./assets/original/item-vfx.json?v=20261201-native-audio-loops',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
-  const combatEffects=await fetch(new URL('./assets/original/combat-vfx.json?v=20261201-native-audio-loops',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
-  const enhanced=await fetch(new URL('./assets/enhanced/skill-vfx/manifest.json?v=20261202',import.meta.url)).then(r=>r.ok?r.json():{textures:{}}).catch(()=>({textures:{}}));
+  const combatEffects=await fetch(new URL('./assets/original/combat-vfx.json?v=sword-light-v1',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
+  const enhanced=await fetch(new URL('./assets/enhanced/skill-vfx/manifest.json?v=sword-light-v1',import.meta.url)).then(r=>r.ok?r.json():{textures:{}}).catch(()=>({textures:{}}));
   const manifest={...base,effects:{...combatEffects.effects,...base.effects,...itemEffects.effects}}, textures = new Map(), loader = new THREE.TextureLoader();
   // A contact definition can share the exact EF with an ordinary visual.
   // Preserve its bounded particle presentation when promoting it to the
@@ -100,10 +100,13 @@ export class NativeRageVfx {
   constructor({ scene, manifest, textures = new Map(), weaponTrails = true, remaster = false, groundHeight = null }) {
     // Skin sockets resolve per model at query time (resolveWeaponSockets), so the
     // authored manifest is used as-is instead of copying blade grips up front.
+    // 轻行、正楷 originally have audio only. Give their strokes a clock,
+    // without registering any extra nodes in the combat/contact manifest.
+    if (remaster) manifest = {...manifest, effects:{pos260:{nodes:[]}, pos261:{nodes:[]}, ...manifest.effects}};
     this.manifest = manifest; this.textures = textures;
     this.modelTemplates=new Map();
     this.active = []; this.actors = new Map(); this.deathCasts=new WeakMap();this.disposed = false;
-    this.lightFx = remaster ? new SkillLight(scene, groundHeight, textures) : null;
+    this.lightFx = remaster ? new SkillLight(scene, groundHeight) : null;
     this.time = 0; this.trails = new NativeWeaponTrails(scene, manifest, weaponTrails); this.accents = new WeaponSkillAccents(scene, manifest);
     this.group = new THREE.Group(); this.group.name = '原版怒气技能特效'; scene.add(this.group);
   }
@@ -155,7 +158,7 @@ export class NativeRageVfx {
         result = this._sampleSegment(actor, segment, fps, this.time + offset + (segment.consumed || 0));
         this.lightFx?.sample(result, segment);
         if (!result?.replaced) this.accents.sample(actor, segment, offset);
-        this.trails.sample(actor, segment, offset);
+        if (!result?.swordLight) this.trails.sample(actor, segment, offset);
         offset += Math.max(0, segment.consumed || 0);
       }
     } finally {
@@ -217,11 +220,7 @@ export class NativeRageVfx {
     const hiddenNodes = HIDDEN_VISUAL_NODES[id];
     for (const node of effect.nodes) {
       const { source } = node; node.mesh = null;
-      // 凤凰雏 keeps the original textured slash surfaces and faint skirt
-      // around the feet. Omit the large central flash and luminous billboard.
-      if(effect.replaced && id==='pos561' && (source.name.startsWith('AttackSlash')||source.name==='Cylinder_15')){
-        node.danceGain=source.name==='Cylinder_15' ? .33 : .58;
-      } else if (effect.replaced) {
+      if (effect.replaced) {
         if (source.type !== 'AUDIO') effect.visualEnd = Math.max(effect.visualEnd, source.keys.at(-1)?.[0] || 0);
         continue;
       }
@@ -326,7 +325,7 @@ export class NativeRageVfx {
           node.uvOffset.set((source.uvSpeed[0] * age * uGain) % 1, (source.uvSpeed[1] * age) % 1);
         }
         mesh.material.color.setRGB(...node.key.slice(11, 14).map(v => THREE.MathUtils.clamp(v, 0, 1) * RAGE_VFX_ADAPTER.colorGain));
-        mesh.material.opacity = THREE.MathUtils.clamp(node.key[24], 0, 1) * RAGE_VFX_ADAPTER.brightness * (node.danceGain ?? 1);
+        mesh.material.opacity = THREE.MathUtils.clamp(node.key[24], 0, 1) * RAGE_VFX_ADAPTER.brightness;
         mesh.visible = !node.alphaZeroInvisible || mesh.material.opacity > .001;
       }
     }

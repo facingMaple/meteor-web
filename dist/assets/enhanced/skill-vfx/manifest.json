@@ -74,14 +74,6 @@
       "width": 64,
       "height": 64
     },
-    "ball0b001.bmp": {
-      "url": "ball0b001_bmp.png",
-      "source": "ETexture/Ball0b001.bmp",
-      "sha256": "daded44e9df97fa405e64d133c397de2e03b5999df19e7700619492658696950",
-      "originalSha256": "f08a3098361b9081b6b22c133f0ef56e8cce8c0845b56e23d57dc047634e16d8",
-      "width": 64,
-      "height": 64
-    },
     "ff80100.bmp": {
       "url": "ff80100_bmp.png",
       "source": "ETexture/FF80100.BMP",

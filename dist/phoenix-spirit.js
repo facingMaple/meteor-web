@@ -19,13 +19,10 @@ function swordGeometry(){
   return geometry;
 }
 
-function spiritMaterial(textures) {
+function spiritMaterial() {
   return new THREE.ShaderMaterial({
     transparent:true,side:THREE.DoubleSide,forceSinglePass:true,depthWrite:false,toneMapped:false,
     blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
-    uniforms:{
-      light:{value:textures.get('fire2.bmp')||null},wind:{value:textures.get('kangj00.bmp')||null}
-    },
     vertexShader:`
       attribute vec4 flight;
       attribute float launch;
@@ -57,7 +54,6 @@ function spiritMaterial(textures) {
         gl_Position=projectionMatrix*p;
       }`,
     fragmentShader:`
-      uniform sampler2D light,wind;
       varying vec2 st;
       varying vec4 state;
       varying float tier,tail;
@@ -71,8 +67,10 @@ function spiritMaterial(textures) {
           gl_FragColor=vec4(hue*wake,.21*wake)*state.w;
           return;
         }
-        float mist=texture2D(wind,fract(st*vec2(.32,1.25)+vec2(.46,-t*.62))).r;
-        float spark=texture2D(light,fract(st*vec2(.45,1.55)+vec2(.51,-t*.84))).r;
+        // Flowing filaments along the fuller, offset on each tier.
+        float flow=y*13.-t*8.+tier*1.7;
+        float mist=.5+.5*sin(14.*st.x+flow+1.3*sin(flow*.62-st.x*5.));
+        float spark=pow(max(0.,cos(flow*2.4-9.*x+mist)),6.);
         float pulse=exp(-12.*abs(y-1.27*(t-.45-.093*tier)));
         // Twin gold edges enclose a translucent jade fuller. A diamond and
         // two swept quillons catch the light where the blade meets the hilt.
@@ -104,9 +102,8 @@ function spiritMaterial(textures) {
 }
 
 export class PhoenixSpirit {
-  constructor(scene,textures) {
+  constructor(scene) {
     this.scene=scene;
-    this.textures=textures;
     this.params=new THREE.InstancedBufferAttribute(new Float32Array(12*4),4).setUsage(THREE.DynamicDrawUsage);
     this.launch=new THREE.InstancedBufferAttribute(new Float32Array(this.params.count),1).setUsage(THREE.DynamicDrawUsage);
     this.transform=new THREE.Matrix4();
@@ -117,7 +114,7 @@ export class PhoenixSpirit {
     const geometry=swordGeometry();
     geometry.setAttribute('flight',this.params);
     geometry.setAttribute('launch',this.launch);
-    this.mesh=new THREE.InstancedMesh(geometry,spiritMaterial(this.textures),this.params.count);
+    this.mesh=new THREE.InstancedMesh(geometry,spiritMaterial(),this.params.count);
     this.mesh.name='凤凰羽 · 悬剑';
     this.mesh.renderOrder=5;this.mesh.frustumCulled=false;this.mesh.count=0;
     this.scene.add(this.mesh);

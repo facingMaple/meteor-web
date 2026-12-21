@@ -433,9 +433,16 @@ export function createNativeCharacter(data,options={}){
   const {scale=.08,inPlace=true,interpolate=true,loadTextures=true}=options;
   // Actor-local override: never mutate cached animations shared by opponents.
   let activeAnimations=data.animations;
+  // Additional clips have their own source indices, independent of weapon
+  // overrides of common and personal tracks. Never edit the shared array.
+  const registerCombatClip=build=>{
+    const clip=build(data.animations[0],parseNativeAnimation);
+    activeAnimations=[...activeAnimations,clip];
+    return activeAnimations.length-1;
+  };
   const setCombatAnimations=(common=null,personal=null)=>{
     for(const [animation,index]of [[common,0],[personal,1]])if(animation&&(animation.boneCount!==data.animations[index].boneCount||animation.dummyCount!==data.animations[index].dummyCount))throw new Error('Combat animation skeleton mismatch');
-    activeAnimations=common||personal?[common||data.animations[0],personal||data.animations[1]]:data.animations;
+    activeAnimations=[common||data.animations[0],personal||data.animations[1],...activeAnimations.slice(2)];
   };
   const setCommonAnimation=animation=>setCombatAnimations(animation,null);
   const characterName=NATIVE_CHARACTERS.find(c=>c.id===data.id)?.name??`角色${data.id}`;
@@ -528,17 +535,17 @@ export function createNativeCharacter(data,options={}){
     return {x:THREE.MathUtils.lerp(v.getFloat32(o,true),v.getFloat32(p,true),t),y:THREE.MathUtils.lerp(v.getFloat32(o+4,true),v.getFloat32(p+4,true),t),z:THREE.MathUtils.lerp(v.getFloat32(o+8,true),v.getFloat32(p+8,true),t)};
   };
   function readQ(v,o,q){q.set(v.getFloat32(o+4,true),v.getFloat32(o+8,true),v.getFloat32(o+12,true),v.getFloat32(o,true)).normalize();}
-  function syncPosePresentation(pose) {
+  function syncPosePresentation(pose, strideOverride) {
     const blend=pose.blend;
-    runWeight=blend?THREE.MathUtils.lerp(strideWeight(blend.from),strideWeight(blend.to),blend.weight):strideWeight(pose);
+    runWeight=strideOverride??(blend?THREE.MathUtils.lerp(strideWeight(blend.from),strideWeight(blend.to),blend.weight):strideWeight(pose));
     syncDisplayRig();
     for (const listener of poseListeners) listener(pose);
     syncVisualAttachments();
   }
-  function refreshRenderPose() {
+  function refreshRenderPose(strideOverride) {
     group.updateMatrixWorld(true);
     skeleton.update();
-    syncPosePresentation({source:api.source,frame:api.frame});
+    syncPosePresentation({source:api.source,frame:api.frame},strideOverride);
   }
   function setPoseFrame(source,frame,frameOptions={}){
     if(!frameOptions.managed)animationState.external=true;
@@ -699,8 +706,9 @@ export function createNativeCharacter(data,options={}){
     }
     return {...appearanceState};
   }
-  const api={nativeCharacterId:data.id,group,get mesh(){return mesh;},skeleton,bones:boneNodes,dummies:dummyNodes,nativeSpace,poses:data.poses,combatPoses:data.combatPoses,animations:data.animations,setCommonAnimation,setCombatAnimations,source:1,frame:1,onPoseUpdate(listener){poseListeners.add(listener);return()=>poseListeners.delete(listener);},update,updateSecondaryMotion,resetSecondaryMotion,setSecondaryMotionEnabled,get secondaryMotionStatus(){return visuals.get(appearance)?.secondaryMotion?.status||{available:false,enabled:false};},getSecondaryMotionSnapshot(){return visuals.get(appearance)?.secondaryMotion?.snapshot()||[];},playPose,setPoseFrame,setPoseBlend,capturePose,sampleRoot,sampleSceneMotion,setAppearance,get appearance(){return appearance;},get appearanceStatus(){return {...appearanceState};},getAttachment:name=>byName.get(name)||resolve(name),getVisualAttachmentMatrix,registerVisualAttachment,setSourceRestPose(value){const visual=visuals.get(appearance),rig=visual?.proportionalRig;if(!rig)return false;rig.setRestPose(value);visual.skirtRig?.sync();visual.skirtCollision?.sync();visual.secondaryMotion?.setEnabled(!value&&secondaryMotionEnabled);syncVisualAttachments();return true;},get sourceRestAvailable(){return !!visuals.get(appearance)?.proportionalRig;},get sourceRestPose(){return visuals.get(appearance)?.proportionalRig?.restPose||false;},getSkirtCollisionSnapshot(){return visuals.get(appearance)?.skirtCollision?.snapshot()||[];},getVisualVertexPosition(index,target=new THREE.Vector3()){target.fromBufferAttribute(mesh.geometry.attributes.position,index);mesh.applyBoneTransform(index,target);visuals.get(appearance)?.skirtCollision?.project(index,target);return target;},get finished(){return animationState.finished;},get currentPose(){return animationState.pose?.id??null;},getAttachmentPosition(name,target=new THREE.Vector3()){return resolve(name)?.getWorldPosition(target)||null;},dispose(){if(disposed)return;disposed=true;++appearanceRequest;blendCache=null;poseListeners.clear();for(const visual of visuals.values())visual.dispose();visuals.clear();visualAttachments.clear();visualSockets.clear();skeleton.dispose();group.removeFromParent();}};
+  const api={nativeCharacterId:data.id,group,get mesh(){return mesh;},skeleton,bones:boneNodes,dummies:dummyNodes,nativeSpace,poses:data.poses,combatPoses:data.combatPoses,animations:data.animations,registerCombatClip,setCommonAnimation,setCombatAnimations,source:1,frame:1,onPoseUpdate(listener){poseListeners.add(listener);return()=>poseListeners.delete(listener);},update,updateSecondaryMotion,resetSecondaryMotion,setSecondaryMotionEnabled,get secondaryMotionStatus(){return visuals.get(appearance)?.secondaryMotion?.status||{available:false,enabled:false};},getSecondaryMotionSnapshot(){return visuals.get(appearance)?.secondaryMotion?.snapshot()||[];},playPose,setPoseFrame,setPoseBlend,capturePose,sampleRoot,sampleSceneMotion,setAppearance,get appearance(){return appearance;},get appearanceStatus(){return {...appearanceState};},getAttachment:name=>byName.get(name)||resolve(name),getVisualAttachmentMatrix,registerVisualAttachment,setSourceRestPose(value){const visual=visuals.get(appearance),rig=visual?.proportionalRig;if(!rig)return false;rig.setRestPose(value);visual.skirtRig?.sync();visual.skirtCollision?.sync();visual.secondaryMotion?.setEnabled(!value&&secondaryMotionEnabled);syncVisualAttachments();return true;},get sourceRestAvailable(){return !!visuals.get(appearance)?.proportionalRig;},get sourceRestPose(){return visuals.get(appearance)?.proportionalRig?.restPose||false;},getSkirtCollisionSnapshot(){return visuals.get(appearance)?.skirtCollision?.snapshot()||[];},getVisualVertexPosition(index,target=new THREE.Vector3()){target.fromBufferAttribute(mesh.geometry.attributes.position,index);mesh.applyBoneTransform(index,target);visuals.get(appearance)?.skirtCollision?.project(index,target);return target;},get finished(){return animationState.finished;},get currentPose(){return animationState.pose?.id??null;},getAttachmentPosition(name,target=new THREE.Vector3()){return resolve(name)?.getWorldPosition(target)||null;},dispose(){if(disposed)return;disposed=true;++appearanceRequest;blendCache=null;poseListeners.clear();for(const visual of visuals.values())visual.dispose();visuals.clear();visualAttachments.clear();visualSockets.clear();skeleton.dispose();group.removeFromParent();}};
   api.refreshRenderPose = refreshRenderPose;
+  Object.defineProperty(api,'renderStride',{get:()=>runWeight});
   api.ready=originalVisual.ready.then(async()=>{if(options.appearance&&options.appearance!=='original'&&appearanceRequest===0)await setAppearance(options.appearance);});
   playPose(0,{loop:true});return api;
 }

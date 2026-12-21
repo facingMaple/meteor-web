@@ -24,7 +24,7 @@ const validMovementTiming=state=>
   (state.moveVelocity===undefined||Array.isArray(state.moveVelocity)&&state.moveVelocity.length===3&&state.moveVelocity.every(v=>finite(v)&&Math.abs(v)<5000));
 const validReactionPhase=phase=>phase==null||['hit','guard','down','recover'].includes(phase);
 const validWeaponMode=mode=>mode==null||['blade','spear','sheath'].includes(mode);
-const validPoseBlend=(b,source,frame)=>b==null||b&&[b.from,b.to].every(d=>d&&Number.isInteger(d.source)&&d.source>=0&&d.source<=1&&finite(d.frame)&&d.frame>=0&&d.frame<=200000)&&b.to.source===source&&b.to.frame===frame&&finite(b.weight)&&b.weight>=0&&b.weight<=1&&finite(b.duration)&&b.duration>0&&b.duration<=2&&(b.fromSnapshot===undefined||typeof b.fromSnapshot==='boolean');
+const validPoseBlend=(b,source,frame)=>b==null||b&&[b.from,b.to].every(d=>d&&Number.isInteger(d.source)&&d.source>=0&&(d.source<=1||d.source===2&&d.frame<=86)&&finite(d.frame)&&d.frame>=0&&d.frame<=200000)&&b.to.source===source&&b.to.frame===frame&&finite(b.weight)&&b.weight>=0&&b.weight<=1&&finite(b.duration)&&b.duration>0&&b.duration<=2&&(b.fromSnapshot===undefined||typeof b.fromSnapshot==='boolean');
 const validDeathContext=(s,time)=>s.context?.deathEffectTime===undefined||s.dead===true&&s.pose===469&&s.context.poseId===468&&finite(s.context.deathEffectTime)&&s.context.deathEffectTime>=0&&s.context.deathEffectTime<=30&&finite(s.context.deathEffectAt)&&s.context.deathEffectAt>=0&&s.context.deathEffectAt<=time+.001;
 const weaponId=id=>Number.isInteger(id)&&id>0&&id<1000;
 const validProjectileIdentity=(s,players)=>s&&['dart','wheel'].includes(s.kind)&&Number.isSafeInteger(s.id)&&s.id>0&&s.id<1e9&&players.some(p=>p.id===s.ownerId)&&weaponId(s.weaponId);

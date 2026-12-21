@@ -129,17 +129,18 @@ async function ensureGame() {
     game = gamePromise = null;
     setMobileTextureQuality(prefs.quality);
   }
-  gamePromise ||= import('./engine.js').then(async ({ MeteorGame }) => {
+  gamePromise ||= import('./engine.js?v=snow-clock-r4').then(async ({ MeteorGame }) => {
     if (loadingMatch) updateMatchLoad('正在准备资源清单和战斗数据…', 1);
     const instance = new MeteorGame($('#world'), { onUpdate: updateHUD, onEvent: handleEvent, onEnd: handleEnd, deferWorld: true });
     try {
       await instance.ready;
       if (new URLSearchParams(location.search).get('debugger') === 'true') {
         try {
-          const tools = new URL('./debugger/tools.js?v=20261215-pause-vfx', import.meta.url);
+          const tools = new URL('./debugger/tools.js?v=move-clock-1', import.meta.url);
           const { installDebugger } = await import(tools.href);
           installDebugger?.(instance, {
             active: () => running && !loadingMatch && currentMode !== 'network' && !modal.open,
+            pauseKeyAvailable: () => !Object.values(keyBindings).some(keys=>keys.includes('KeyP')),
             pause(value, keepMouse) { paused = value; instance.pause(value, {keepMouse}); },
             toast
           });

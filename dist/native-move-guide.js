@@ -19,7 +19,7 @@ const moveHelp = {
   'dagger-343': '向后刺击，再接推开动作；两段可独立命中。',
   'dagger-559': '近身攻击可用，远端破空弹效果待补。',
   'sword-277': '连续多次突刺，可多段命中。',
-  'sword-560': '剑刃与两道剑气可独立命中，需60怒气。',
+  'sword-560': '剑刃与两道剑气可独立命中。赤金剑气射程17米，冰青剑气射程18米。',
   'sword-368': '剑气可远程命中，后段两道剑光与剑气盒各自结算；后续招式自动衔接；起手命中削减10怒气。',
   'sword-265': '下插后自动衔接刺击。',
   'spear-562': '后续招式自动衔接。',
@@ -39,13 +39,12 @@ function commandHTML(move) {
 function moveHTML(move, moves) {
   const previousNames = (move.continuationOf || []).map(id => moves.find(previous => previous.poseId === id)?.name).filter(Boolean);
   const help = [move.weaponMode ? `${QIANKUN_MODE_NAMES[move.weaponMode]}下施展。` : '', previousNames.length ? `衔接「${previousNames.join('」或「')}」。` : '', move.help || moveHelp[move.id], move.pending].filter(Boolean).join(' ');
-  return `<li data-move-id="${escapeText(move.id)}"${move.pending ? ' class="combo-pending"' : ''}><div class="combo-move-title"><strong>${escapeText(move.name)}</strong>${move.rage ? `<span class="combo-rage">怒气 ${move.rage}</span>` : ''}${move.pending ? '<span class="combo-status">暂不可用</span>' : ''}</div>${commandHTML(move)}${help ? `<p>${escapeText(help)}</p>` : ''}</li>`;
+  return `<li data-move-id="${escapeText(move.id)}"${move.pending ? ' class="combo-pending"' : ''}><div class="combo-move-title"><strong>${escapeText(move.name)}</strong>${move.rage ? `<span class="combo-rage">怒气 ${move.rage}${move.ragePercent?'%':''}</span>` : ''}${move.pending ? '<span class="combo-status">暂不可用</span>' : ''}</div>${commandHTML(move)}${help ? `<p>${escapeText(help)}</p>` : ''}</li>`;
 }
 
 export function renderNativeMoveGuide(weapon) {
   const family = isSuchouStyle(weapon) ? {name:SUCHOU_STYLE_CATALOG[weapon]?.name||'双剑'} : NATIVE_WEAPON_FAMILIES.find(family => family.id === weapon && family.available);
   if (!family) throw new Error(`No move guide for ${weapon}`);
-  // 长枪多列一条自研招式「立棍劈棍」（动作包见 dist/spear-pillar-smash.js）。
   const moves = isSuchouStyle(weapon) ? styleMoves(weapon,getNativeMoves('dual')) : [...getNativeMoves(weapon), ...AUTHORED_MOVES.filter(move => move.weapon === weapon)], available = moves.filter(move => !move.pending).length;
   const groups = [
     ['ground', '地面招式', '按顺序连续输入', moves.filter(move => move.stance === 'ground' && !move.rage)],

@@ -66,6 +66,36 @@ export function nativeEffectBounds(source) {
   else return null;
   return { center, half };
 }
+// Web tuning for 血残气丧. Keep the lateral footprint of each cut. Distances
+// are measured to its forward support, in metres from the current caster.
+const swordFlights = new Map([
+  ['AttackWave01', { start: .37, end: 15/30, range: 17 }],
+  ['AttackWave02', { start: 23/30, end: 27/30, range: 18 }]
+]);
+export function attackMatrix(graph,node){
+  const matrix=effectNodeMatrix(graph,node);
+  if(!matrix||graph.id!=='pos560')return matrix;
+  const flight=swordFlights.get(node.source.name);
+  if(!flight)return matrix;
+  const root=graph.actor.root.matrixWorld;
+  const axis=new THREE.Vector3().setFromMatrixColumn(root,2).normalize();
+  // Square the leading edge to the direction of travel. A tilted corner
+  // reaching 17 m would otherwise leave the target straight ahead untouched.
+  const {center,half}=nativeEffectBounds(node.source);
+  const projected=matrix.clone();
+  for(const column of [0,1]){
+    const tangent=new THREE.Vector3().setFromMatrixColumn(matrix,column).projectOnPlane(axis);
+    tangent.toArray(projected.elements,4*column);
+  }
+  const depth=half.z*Math.abs(new THREE.Vector3().setFromMatrixColumn(projected,2).dot(axis));
+  const front=center.applyMatrix4(projected).sub(new THREE.Vector3().setFromMatrixPosition(root)).dot(axis)+depth;
+  const u=THREE.MathUtils.clamp((graph.time-flight.start)/(flight.end-flight.start),0,1);
+  // Keep the opening cut close. Ease into the last metre so even sparse
+  // presentation ticks see the full travel without extending the hit window.
+  const offset=(flight.range-front)*u*(2-u);
+  return projected.setPosition(new THREE.Vector3().setFromMatrixPosition(matrix).addScaledVector(axis,offset));
+}
+
 function worldBounds(local, matrix) {
   const e = matrix.elements, center = local.center.clone().applyMatrix4(matrix);
   const edges = [new THREE.Vector3(e[0], e[1], e[2]).multiplyScalar(local.half.x),
@@ -218,7 +248,9 @@ export class NativeEffectContacts {
     const split = NATIVE_SPLIT_STRIKES.get(poseId);
     try {
       for (const range of activeIntervals(state, attack, fps)) {
-        const count = Math.min(NATIVE_EFFECT_CONTACT_ADAPTER.maxSamplesPerInterval, Math.max(1, Math.ceil((range.end - range.start) / NATIVE_EFFECT_CONTACT_ADAPTER.sampleStep)));
+        // A fast, thin sword plane can otherwise step over a nearby body.
+        const step = id === 'pos560' ? 1/360 : NATIVE_EFFECT_CONTACT_ADAPTER.sampleStep;
+        const count = Math.min(NATIVE_EFFECT_CONTACT_ADAPTER.maxSamplesPerInterval, Math.max(1, Math.ceil((range.end - range.start) / step)));
         const times = new Set(Array.from({ length: count + 1 }, (_, i) => THREE.MathUtils.lerp(range.start, range.end, i / count)));
         // Include authored discontinuities as well as regular host samples.
         for (const node of graph.attackNodes) for (const key of node.source.keys) if (key[0] >= range.start && key[0] <= range.end) times.add(key[0]);
@@ -229,7 +261,7 @@ export class NativeEffectContacts {
           for (const node of graph.attackNodes) {
             const { source } = node;
             if (time < source.keys[0][0] || time > source.keys.at(-1)[0]) continue;
-            const matrix = effectNodeMatrix(graph, node); if (!matrix) continue;
+            const matrix = attackMatrix(graph, node); if (!matrix) continue;
             const bounds = nativeEffectBounds(source);
             const strike = split?.includes(source.name) ? source.name : null;
             if (strike && thunder) {

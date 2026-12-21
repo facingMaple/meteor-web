@@ -103,7 +103,7 @@ export class NativeRageVfx {
     this.manifest = manifest; this.textures = textures;
     this.modelTemplates=new Map();
     this.active = []; this.actors = new Map(); this.deathCasts=new WeakMap();this.disposed = false;
-    this.lightFx = remaster ? new SkillLight(scene, groundHeight) : null;
+    this.lightFx = remaster ? new SkillLight(scene, groundHeight, textures) : null;
     this.time = 0; this.trails = new NativeWeaponTrails(scene, manifest, weaponTrails); this.accents = new WeaponSkillAccents(scene, manifest);
     this.group = new THREE.Group(); this.group.name = '原版怒气技能特效'; scene.add(this.group);
   }
@@ -201,6 +201,7 @@ export class NativeRageVfx {
         this._retire(effect, at - (state.consumed || 0), followsSpin ? state.serial : null);
       }
       effect = this._create(actor, state, id);
+      if(current?.id==='pos368' && id==='pos369') effect.phoenixHead=current.phoenixHead;
     }
     // 005663e0 advances the EF clock in seconds, independently of POS speed.
     effect.time = Math.max(0, state.effectTime ?? (state.frame - state.pose.start) / fps);
@@ -216,7 +217,11 @@ export class NativeRageVfx {
     const hiddenNodes = HIDDEN_VISUAL_NODES[id];
     for (const node of effect.nodes) {
       const { source } = node; node.mesh = null;
-      if (effect.replaced) {
+      // 凤凰雏 keeps the original textured slash surfaces and faint skirt
+      // around the feet. Omit the large central flash and luminous billboard.
+      if(effect.replaced && id==='pos561' && (source.name.startsWith('AttackSlash')||source.name==='Cylinder_15')){
+        node.danceGain=source.name==='Cylinder_15' ? .33 : .58;
+      } else if (effect.replaced) {
         if (source.type !== 'AUDIO') effect.visualEnd = Math.max(effect.visualEnd, source.keys.at(-1)?.[0] || 0);
         continue;
       }
@@ -321,7 +326,7 @@ export class NativeRageVfx {
           node.uvOffset.set((source.uvSpeed[0] * age * uGain) % 1, (source.uvSpeed[1] * age) % 1);
         }
         mesh.material.color.setRGB(...node.key.slice(11, 14).map(v => THREE.MathUtils.clamp(v, 0, 1) * RAGE_VFX_ADAPTER.colorGain));
-        mesh.material.opacity = THREE.MathUtils.clamp(node.key[24], 0, 1) * RAGE_VFX_ADAPTER.brightness;
+        mesh.material.opacity = THREE.MathUtils.clamp(node.key[24], 0, 1) * RAGE_VFX_ADAPTER.brightness * (node.danceGain ?? 1);
         mesh.visible = !node.alphaZeroInvisible || mesh.material.opacity > .001;
       }
     }

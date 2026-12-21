@@ -73,7 +73,7 @@ move('sword', 275, 'UUA', '忌夏日');
 move('sword', 276, 'UUA', '忌秋风', { continuationOf: [275], command: '↑↑A↑↑A' });
 move('sword', 277, 'DUUA', '忌冬雨', { notes: '原版狂刺的多个独立攻击窗' });
 move('sword', 561, 'LRA', '凤凰雏', { rage: 60 });
-move('sword', 560, 'RLA', '血残气丧', { rage: 60, notes: '原动作、骨骼与PLANE攻击窗；原平面攻击盒参与剑气命中，完整粒子仍待恢复' });
+move('sword', 560, 'RLA', '血残气丧', { rage: 60, notes: '赤金与冰青剑气分别推进至17米和18米。' });
 move('sword', 368, 'LRUA', '凤凰羽', { rage: 100, notes: '原368→369自动衔接；后段两道剑光面与推进剑气盒是三个独立原EF攻击节点，各自可命中一次（同帧不重复扣血）；起手命中削减10怒气。完整粒子仍待恢复' });
 move('sword', 260, 'A', '轻行', { stance: 'air' });
 move('sword', 261, 'A', '正楷', { stance: 'air', continuationOf: [260], command: '空中 AA' });
@@ -245,8 +245,10 @@ move('ninja', 465, 'DA', '空中下踏', { stance: 'air' });
 
 // 本作自研招式。不进 NATIVE_MOVE_CATALOG：那份只收录能在原版 POS/ACT/RES 里逐条核对的指令，
 // 测试与 NPC 指令识别都以它为准。这里的条目在角色装好自研动作包后才进入可选招式表
-// （见 dist/spear-pillar-smash.js），所以未装包时输入指令不会得到替代招式。
+// （见 sword-snow.js 和 spear-pillar-smash.js），所以未装包时输入指令不会得到替代招式。
 export const AUTHORED_MOVES = Object.freeze([
+  Object.freeze({ id:'sword-691', weapon:'sword', poseId:691, input:Object.freeze(decode('DLRA')), name:'踏雪归锋', stance:'ground', rage:80, ragePercent:true, command:'↓←→A', authored:true,
+    help:'凝霜突进，回身旋斩，再以交错剑弧震倒前方敌人。' }),
   Object.freeze({ id: 'spear-690', weapon: 'spear', poseId: 690, input: Object.freeze(decode('UUDA')), name: '立棍劈棍', stance: 'ground', rage: 0, command: '↑↑↓A', authored: true,
     help: '撑枪腾起，飞踢击倒近敌，收腿后接「伏龙翔天破」的空中持枪、抡枪下坠和向前下劈。下劈可破防。' }),
 ]);

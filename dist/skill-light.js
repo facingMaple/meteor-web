@@ -1,6 +1,9 @@
 // A single translucent batch for brush strokes. All paths are in metres in the
 // caster's X/right, Y/up, Z/forward frame. The middle of each brush stroke
 // stays sharp; the broad luminous skirts share its silhouette and depth test.
+import { attackMatrix, nativeEffectBounds } from './native-effect-contacts.js';
+import { SNOW_POSE, SNOW_FADE_FRAME, snowTravel } from './sword-snow.js';
+import { PhoenixSpirit } from './phoenix-spirit.js';
 import { SkillAuras } from './skill-aura.js';
 import { RAGE_BURST } from './rage-burst.js';
 import * as THREE from './vendor/three.module.js';
@@ -13,13 +16,13 @@ const ease = x => 1 - (1-clamp(x))**3;
 const pulse = u => u<0 || u>1 ? 0 : Math.min(1,u*10) * (1-u*u);
 const noise = i => { const n=sin(i*137.51+19.13)*4157.71; return n-Math.floor(n); };
 const ember=0xff4819, gold=0xffac31, jade=0x11e8c3, ice=0x56bcff, violet=0x9564ff, red=0xff1336;
-const replacements = new Set([293,294,325,326,327,328,367,368,369,416,560,561,562,563,565,566,567,571,331]);
-// Other moves keep their original effects. A short accent fires at each real
-// attack window, including the separate thrusts of 忌冬雨.
+const swordArts = new Map([[267,.37],[268,.66],[275,.49],[276,.31],[277,.35]]);
+const replacements = new Set([...swordArts.keys(),SNOW_POSE,293,294,325,326,327,328,367,368,369,416,560,561,562,563,565,566,567,571,331]);
+// Other moves keep their original effects and receive a short accent per hit.
 const strokes = new Map();
 for (const [ids,style,color] of [
   [[262,263,264,266,269,270,272,273,274],'cut',jade],
-  [[271,275,276,277,279,280,281,286],'thrust',ice],
+  [[271,279,280,281,286],'thrust',ice],
   [[295,296,299,301,302,309,312,313,374,375,572,573],'cut',ember],
   [[297,300,304,321,323,291],'crush',gold],
   [[244,350,351,352,353,354,355,356,357,358,359,360,361,362,363],'cut',violet],
@@ -40,11 +43,29 @@ function brushMaterial(){
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
+      vec3 jian(float x,float y){
+        float edge=.168-.063*y-.117*smoothstep(.78,.975,y);
+        float blade=max(x-edge,max(.295-y,y-.975)*3.);
+        float guard=max(x-.64,abs(y-.286-.051*x*x*2.)*4.-.083);
+        float grip=max(x-.082,abs(y-.189)*3.-.29);
+        float pommel=x+abs(y-.081)*3.-.15;
+        float d=min(min(blade,guard),min(grip,pommel));
+        float body=1.-smoothstep(-.018,.029,d);
+        float spine=exp(-x*30.)*step(.3,y);
+        float halo=exp(-max(0.,d)*5.);
+        return vec3(body,spine,halo)*smoothstep(.0,.04,y)*(1.-smoothstep(.96,1.,y));
+      }
       varying vec4 ink;
       varying vec2 st;
       void main(){
-        // The shock band reserves the UV range above the stroke atlas.
-        if(st.y>1.5) {
+        // Below the brush atlas: a luminous double-edged jian silhouette.
+        if(st.y < -1.5) {
+          float x=abs(st.x), y=st.y+3.;
+          vec3 mask=jian(x,y);
+          float body=mask.x,spine=mask.y,halo=mask.z;
+          vec3 hue=mix(ink.rgb,vec3(1.,.99,.86),.36*body+.62*spine);
+          gl_FragColor=vec4(hue,ink.a*(.24*halo+.76*body));
+        } else if(st.y>1.5) {
           float u=st.x;
           float billow=.5+.5*sin(23.*st.y+5.*sin(11.*st.y)+u*6.);
           float d=abs(u-.72);
@@ -74,7 +95,8 @@ function brushMaterial(){
 }
 
 export class SkillLight {
-  constructor(scene,groundHeight=null){
+  constructor(scene,groundHeight=null,textures=new Map()){
+    this.phoenix=new PhoenixSpirit(scene,textures);
     this.groundHeight=groundHeight;
     this.auras=new SkillAuras(scene);
     this.geometry=new THREE.BufferGeometry();
@@ -94,16 +116,17 @@ export class SkillLight {
     this.world=new THREE.Matrix4(); this.inverse=new THREE.Matrix4();
     this.socket=new THREE.Matrix4();this.eye=new THREE.Vector3(); this.origin=new THREE.Vector3(); this.focus=new THREE.Vector3();
     this.point=new THREE.Vector3();this.side=new THREE.Vector3();this.tangent=new THREE.Vector3();
+    this.sweep=[];
     this.path=Array.from({length:65},()=>new THREE.Vector3());
     this.setQuality('high');this.clear();scene.add(this.mesh,this.light);
   }
   setQuality(quality){this.low=quality==='low';this.light.visible=!this.low;}
   clear(){
-    this.auras.clear();
+    this.auras.clear();this.phoenix.clear();
     this.count=0;this.n=0;this.peak=0;this.light.intensity=0;
     this.geometry.setDrawRange(0,0);this.mesh.visible=false;
   }
-  dispose(){this.clear();this.auras.dispose();this.mesh.removeFromParent();this.light.removeFromParent();this.geometry.dispose();this.mesh.material.dispose();}
+  dispose(){this.clear();this.auras.dispose();this.phoenix.dispose();this.mesh.removeFromParent();this.light.removeFromParent();this.geometry.dispose();this.mesh.material.dispose();}
   setup(effect,pose){
     if(!replacements.has(pose?.id)&&!strokes.has(pose?.id))return;
     if(effect.id!=='pos'+(pose.id===567?489:pose.id))return;
@@ -116,22 +139,29 @@ export class SkillLight {
     effect.replaced=replacements.has(pose.id);
   }
   sample(effect,state){
+    // The animation clock can change speed independently of the effect clock.
+    if(effect?.brushPose?.id===560){
+      effect.waveFrame=state.blend||state.pose?.id!==560 ? undefined : state.frame;
+    }
     if(!effect?.brushPose||effect.brushPose.id!==state.pose?.id||state.blend)return;
     effect.actor.root.updateWorldMatrix(true,false);
     effect.brushTransform.copy(effect.actor.root.matrixWorld);
     if(effect.brushPose.id===368){
-      const m=effect.actor.character.getVisualAttachmentMatrix?.('bau_Spine1',this.socket);
+      const m=effect.actor.character.getVisualAttachmentMatrix?.('bau_Head',this.socket);
       if(m){
-        effect.shoulder??=new THREE.Vector3();
-        effect.shoulder.setFromMatrixPosition(m).applyMatrix4(this.inverse.copy(effect.brushTransform).invert());
+        effect.phoenixHead??=new THREE.Vector3();
+        effect.phoenixHead.setFromMatrixPosition(m).applyMatrix4(this.inverse.copy(effect.brushTransform).invert());
       }
     }
-    if(effect.replaced)return;
+    const id=effect.brushPose.id;
+    if(effect.replaced&&!swordArts.has(id))return;
+    const trackCut=id===267||id===268||id===276;
     // Track the actual blade across simulation ticks, even on a slow display.
     // Skip dedicated skin effects and never bridge a teleport or a new cast.
     const model=effect.actor.weaponModel;
-    if(model?.visible&&!model.userData?.frozen&&!model.userData?.butterflyBlade?.polishedFbx&&
-      strokes.get(effect.brushPose.id).style==='cut'){
+    if(model&&(trackCut||(
+      model.visible&&!model.userData?.frozen&&!model.userData?.butterflyBlade?.polishedFbx&&
+      strokes.get(id)?.style==='cut'))){
       const sockets=resolveWeaponSockets(effect.manifest,model.name,effect.actor);
       const end=sockets?.d_wpnre||sockets?.d_wpnle;
       const path=effect.tipPath;
@@ -139,7 +169,7 @@ export class SkillLight {
         model.updateWorldMatrix(true,false);
         const point=new THREE.Vector3(...end.position).applyMatrix4(nativeToModel).applyMatrix4(model.matrixWorld);
         if(path.length&&point.distanceToSquared(path.at(-1).point)>9)path.length=0;
-        while(path.length&&effect.time-path[0].time>.17)path.shift();
+        while(path.length&&effect.time-path[0].time>(trackCut ? .72 : .17))path.shift();
         path.push({point,time:effect.time});
       }
     }
@@ -147,10 +177,14 @@ export class SkillLight {
       if(effect.brushHits[i]!=null)return;
       const range=state.frameIntervals?.find(r=>r.from<=start&&r.to>=start&&r.to>r.from);
       if(range)effect.brushHits[i]=effect.time-(range.to-start)/(range.to-range.from)*((range.timeTo-range.timeFrom)||0);
+      else if(swordArts.has(id)&&!state.frameIntervals?.length&&state.frame>=start)
+        effect.brushHits[i]=effect.time-(state.frame-start)/(effect.actor.combat?.fps||30);
     });
   }
   update(effects,camera){
     this.clear();
+    let casters=0;
+    for(const e of effects)if((e.brushPose?.id===368||e.brushPose?.id===369)&&e.live)casters++;
     // Draw the player's casts first so the crowd budget always protects them.
     for(const hero of [true,false])for(const e of effects){
       if(!e.brushPose||!!e.actor.hero!==hero||e.actor.dead||e.actor.disposed||e.actor.scriptRemoved)continue;
@@ -172,7 +206,8 @@ export class SkillLight {
         if(!this.gain)continue;
       }
       this.auras.add(e,this.world,this.eye,this.gain,this.detail);
-      this.paint(e,e.time);
+      if(e.brushPose.id===368&&e.live)this.phoenix.add(e,this.world,camera,this.gain,casters);
+      this.paint(e,e.time,camera,casters);
     }
     this.auras.flush();
     if(!this.n)return;
@@ -410,39 +445,264 @@ export class SkillLight {
     }
     this.sparks(0,.32,0,(t*1.7)%1,accent,a,r,24);
   }
-  wings(t,shoulder){
-    // Paired pinions unfurl from the shoulder blades, then fold into the cast.
-    const u=clamp((t-.12)/2.04),a=pulse(u),fan=ease(u*3.3)*(1-.66*ease((u-.85)*6.7));
-    if(!a)return;
-    const lift=.3*sin(6*t), fire=0xff264a;
-    const x=shoulder?.x??0,y=shoulder?.y??1.76,z=(shoulder?.z??0)-.16;
-    this.glow(0,1,-.42,ember,a);
-    this.ring(0,.12,0,1.38*fan,gold,.85*a,t*3,.07);
-    for(const sign of [-1,1]){
-      const n=this.detail?10:7;
-      for(let i=0;i<n;i++){
-        const f=i/(n-1), length=fan*(3.25-1.5*f+.19*sin(f*5));
-        const h=(1.59-3.15*f+lift+.13*sin(7*t+f*4))*fan;
-        if(i%2===0)this.flare(x+sign*length,y+h,z-.65-.53*f,gold,.75*a,.27);
-        for(let j=0;j<(this.detail?3:2);j++){
-          this.line(j===1?gold:fire,a*(j===2 ? .7 : 1.2),[.32,.109,.057][j],22,(p,s)=>{
-            const b=sin(s*Math.PI);
-            const bend=b*(.57+.24*sin(6*s+t*3)-j*.14);
-            p.set(x+sign*(.12+s*length+.15*b),y+s*h+bend,
-              z-s*(.65+.53*f)+.26*b+.19*s*cos(t*5+f*4));
-          });
-        }
+  // The two original cylinders set the formation's radius and lifetime.
+  // Individual blades share the brush batch and face out along the ring.
+  swordFormation(e,t){
+    const inner=e.names.get('cylinder_11')?.source;
+    const outer=e.names.get('cylinder_12')?.source;
+    if(!inner||!outer)return;
+    const start=inner.keys[0][0],end=outer.keys.at(-1)[0];
+    if(t<=start||t>=end||(!e.live&&e.retiredAt<start))return;
+    const fade=clamp((end-t)/.55),rise=clamp((t-start)/.63);
+    const a=rise*rise*(3-2*rise)*fade*fade*(3-2*fade);
+    const phase=(t-start)*1.23,r=inner.dimensions[0]*.08+.19*rise;
+    const amber=0xffbe6c,peach=0xff866c;
+    this.glow(0,.72,0,peach,.45*a,2.9);
+    this.ring(0,.085,0,r-.22,peach,a,-phase,0,.13);
+    this.ring(0,.088,0,r+.23,amber,1.19*a,phase,0,.19);
+    const count=12;
+    for(let i=0;i<count;i++){
+      const angle=i*TAU/count+phase,dx=cos(angle),dz=sin(angle);
+      const light=.81+.19*cos(3*angle+t*2);
+      const h=(i%2?1.12:1.44)*(.69+.31*rise),y=.12+.052*sin(t*4+i*TAU/3);
+      if(this.count+4>this.xyz.count)return;
+      // Turn slightly toward the viewer so the edge-on swords stay legible.
+      let sx=-dz,sz=dx;
+      const viewLength=Math.hypot(this.eye.x,this.eye.z)||1;
+      const facing=(sx*this.eye.z-sz*this.eye.x)/viewLength;
+      // A continuous tangent bias keeps the guard from flipping at the sides.
+      sx=.56*facing*sx+this.eye.z/viewLength;
+      sz=.56*facing*sz-this.eye.x/viewLength;
+      const w=.396/(Math.hypot(sx,sz)||1);
+      for(const v of [0,1])for(const u of [-1,1]){
+        const radius=r+.16*v;
+        this.vertex(dx*radius+sx*w*u,y+v*h,dz*radius+sz*w*u,u,v-3,
+          i%2?peach:amber,a*light);
       }
-      // Floating paired vanes break away from each wing.
-      for(let i=0;i<(this.detail?15:6);i++){
-        const v=(t*.77+noise(i+4))%1, f=noise(31+i);
-        this.line(i%3?gold:fire,pulse(v)*a,.084,5,(p,s)=>{
-          const w=v+.095*s;
-          p.set(x+sign*fan*(.52+2.92*w),y+.8-2.1*f+1.08*sin(w*4+f)+.075*sin(s*3),z-.58-.7*w);
+      this.join();
+      this.line(amber,.96*a,.075,4,(p,s)=>{
+        const d=r-.35+.66*s;
+        p.set(d*dx,.104,d*dz);
+      });
+      if(this.detail){
+        this.flare(dx*r,y+h*.29,dz*r,amber,.38*a*light,.34);
+        this.line(peach,.68*a,.062,12,(p,s)=>{
+          const v=angle-s*.43;
+          p.set(r*cos(v),y+.22*h-.13*s,r*sin(v));
         });
       }
-      this.flare(x+.45*sign,y+.24,z-.1,fire,a*.55,1.39);
     }
+  }
+  // Project the same oriented volume used for contact onto the caster's
+  // right and forward axes, including scale and rotation inherited from EF.
+  waveBounds(e,node){
+    const matrix=attackMatrix(e,node);
+    const bounds=nativeEffectBounds(node.source);
+    if(!matrix||!bounds)return null;
+    const local=this.socket.multiplyMatrices(this.inverse,matrix);
+    const {center,half}=bounds;
+    center.applyMatrix4(local);
+    const m=local.elements;
+    const span=axis=>Math.abs(m[axis])*half.x+Math.abs(m[axis+4])*half.y+Math.abs(m[axis+8])*half.z;
+    const depth=span(2);
+    return {center,depth,width:span(0),front:center.z+depth};
+  }
+  // 血残气丧 has two independent PLANE contacts. The EF tracks outlive
+  // their POS attack frames, so neither clock alone defines a live blade.
+  twinSwordWave(e,t){
+    if(!e.live||!Number.isFinite(e.waveFrame))return;
+    for(let i=0;i<2;i++){
+      const hit=e.brushPose.attacks[i],node=e.names.get('attackwave0'+(i+1));
+      if(!hit?.bones.includes('effect')||!node)continue;
+      const keys=node.source.keys;
+      if(t<keys[0][0]||t>keys.at(-1)[0]||e.waveFrame<hit.start||e.waveFrame>hit.end+1)continue;
+      const bounds=this.waveBounds(e,node);
+      if(!bounds)continue;
+      const {center,depth,width,front}=bounds;
+      const color=i?0x06baff:0xff3212,light=i?0x8bfffe:0xffbc43;
+      const u=clamp((e.waveFrame-hit.start)/(hit.end+1-hit.start));
+      const gain=.86+.23*sin(Math.PI*u);
+      const tilt=(i?1:-1)*width*.235;
+      const thickness=Math.min(.62,depth*.63);
+      // The bright apex touches the forward support plane. Both tips
+      // reach the lateral limits. Fine traces trail inside that envelope.
+      const point=(p,q,lag)=>p.set(center.x+width*q,center.y+tilt*q,
+        front-depth*(1.12*q*q+lag*(1-.52*q*q)));
+      this.line(color,1.34*gain,thickness,48,(p,s)=>point(p,2*s-1,0));
+      this.line(light,.99*gain,thickness*.21,48,(p,s)=>point(p,2*s-1,.086));
+      this.line(color,.65*gain,thickness*.61,48,(p,s)=>point(p,2*s-1,.39));
+      if(this.detail){
+        for(let k=0;k<14;k++){
+          const q=noise(k+19)*1.88-.94;
+          const lag=.48+noise(k+4)*1.08;
+          this.line(k%3?color:light,.88*gain,thickness*.13,8,(p,s)=>
+            point(p,q*(1-.13*s),.08+s*lag));
+        }
+      }
+      this.glow(center.x,center.y,front,color,.81*gain,Math.min(3.1,width));
+      this.flare(center.x,center.y,front,light,.84*gain,thickness*2.12);
+    }
+  }
+  // 凤凰雏: draw only a fine edge on the far side of each native slash.
+  // The unlit centre leaves the dancer and the real weapon trail visible.
+  phoenixDance(e,t){
+    if(!e.live)return;
+    for(let i=0;i<3;i++){
+      const node=e.names.get('attackslash0'+(i+1));
+      if(!node)continue;
+      const keys=node.source.keys,start=keys[0][0],end=keys.at(-1)[0];
+      if(t<start||t>=end)continue;
+      const matrix=effectNodeMatrix(e,node);
+      if(!matrix)continue;
+      const local=this.socket.multiplyMatrices(this.inverse,matrix);
+      const u=(t-start)/(end-start),a=sin(u*Math.PI);
+      const radius=node.source.dimensions[0];
+      const edge=(p,s,r)=>{
+        const angle=(i%2?-1:1)*((s-.5)*3.7+(u-.5)*2.4)-i*1.26;
+        const v=p.set(radius*r*cos(angle),radius*r*sin(angle),0).applyMatrix4(local);
+        v.y+=.13*sin(s*4+u*3);
+        return v;
+      };
+      this.line(0xff8979,.49*a,.087,40,(p,s)=>edge(p,s,1));
+      if(this.detail)this.line(0xffdcac,.43*a,.045,40,(p,s)=>edge(p,s,.94));
+    }
+  }
+  snowSword(e,t){
+    if(!e.live)return;
+    const f=t*30, frost=0x87cbff,white=0xe2f7ff;
+    // Fine edge and broad translucent wash follow the same moving cut.
+    const silk=(a,w,path)=>{
+      this.line(frost,.49*a,w,38,path);
+      this.line(white,.91*a,w*.19,38,path);
+    };
+    // Draw the opening glint at the real grip.
+    if(f<20){
+      const m=e.actor.character.getVisualAttachmentMatrix?.('d_wpnR',this.socket);
+      const p=m?this.focus.setFromMatrixPosition(m).applyMatrix4(this.inverse):this.focus.set(-.65,1.5,.5);
+      const u=f/20,a=sin(Math.PI*u);
+      this.flare(p.x,p.y,p.z,white,a*.92,.96);
+      this.line(white,a,.048,12,(v,s)=>v.set(p.x+3.5*(s-.5),p.y,p.z));
+      this.sparks(p.x,p.y,p.z,u,frost,.55,1.4,18);
+    }
+    // Flash step, with a tapering trace back toward the take-off point.
+    if(f>=19&&f<35){
+      const u=(f-19)/16,a=pulse(u),d=snowTravel(f);
+      this.flare(0,1.42,0,white,.7*a,1.94);
+      this.pool(0,.075,-d,2.7,frost,.54*a);
+      for(const side of [-1,1]){
+        silk(a*.64,.42,(p,s)=>{
+          const phi=s*3.61+u*3.6;
+          p.set(side*sin(phi)*(.4+s),.14+3.9*s,cos(phi)-d*(1-s));
+        });
+      }
+      this.glow(0,.46,0,frost,a,2.85);
+      for(let i=0;i<(this.detail?13:6);i++){
+        const angle=i*2.4+u*4;
+        this.line(i%3?frost:white,a*(.43+.42*noise(i)),.08+.18*noise(i+7),18,(p,s)=>{
+          const r=(.4+noise(i+14))*(1-.55*s);
+          p.set(r*cos(angle+s*1.4),1.37+r*sin(angle+s*1.4),.63-s*(d+.91));
+        });
+      }
+      this.sparks(0,.44,-d,u,white,.87,2.4);
+    }
+    // Returning stroke sweeps up into a vertical hoop, then breaks open.
+    if(f>=30&&f<46){
+      const u=(f-30)/16,a=sin(Math.PI*u)**.6;
+      for(let i=0;i<2;i++)silk(a*(i?.58:1),.58,(p,s)=>{
+        const v=2.1+u*6.3-s*(1.16+u*3.36)+i*2.87;
+        const r=1.78+.84*sin(u*Math.PI)+.17*i+.41*s;
+        p.set(cos(v)*r+.6*(1-u),2.1+sin(v)*r,.65+1.17*cos(v)+s*2.8);
+      });
+      this.ring(0,.1,1,1.1+1.9*u,frost,.54*a,u*4,.19,.21);
+      this.sparks(0,.27,1.2,u,white,.65,3.4);
+    }
+    // Crossed domes crest on frames 49–52, then shatter into snow.
+    if(f>=46&&f<66){
+      const u=(f-46)/20,a=clamp((f-46)/3)*clamp((57-f)/5);
+      const z=this.anchor(e,'AttackSnow')?.z??5.2;
+      this.pool(0,.08,z,6.5,frost,.32*pulse(u));
+      this.glow(0,.84,z,white,.78*a,5.2);
+      this.ring(0,.12,z,2.6+2.35*ease(u*2),white,.76*pulse(u),u*4,0,.22);
+      if(a>0)for(let i=0;i<(this.detail?6:4);i++){
+        // Tilt each sweep about its own chord. The crests pass one
+        // another rather than all converging on a single bright pole.
+        const side=i%2?1:-1,phi=side*(.38+.39*Math.floor(i/2))+.54*u;
+        const radius=4.95-.17*i;
+        const tilt=[.94,.82,-.48,-.59,.72,-.93][i];
+        const delay=.39*i,head=clamp((f-46-delay)/3.8),tail=clamp((f-50-delay)/6);
+        const arc=(p,s,offset)=>{
+          const v=Math.PI*(tail+(head-tail)*s);
+          const rise=sin(v),lateral=side*cos(v)*radius;
+          const twist=rise*radius*sin(tilt)+offset+.38*sin(2*v+i)*rise;
+          p.set(lateral*cos(phi)-twist*sin(phi),.16+rise*(radius*cos(tilt)+.72+.54*offset),
+            z+lateral*sin(phi)+twist*cos(phi));
+        };
+        silk(a,.88,(p,s)=>arc(p,s,0));
+        if(this.detail)for(let j=1;j<=4;j++)
+          this.line(white,.41*a,.04+.043*noise(i+j),32,(p,s)=>arc(p,s,.089*j+.12*sin(8*s+i+j)));
+      }
+      this.sparks(0,1.4,z,u,white,.95,5.1,50);
+    }
+    if(f>=54&&f<SNOW_FADE_FRAME){
+      const u=(f-54)/(SNOW_FADE_FRAME-54);
+      this.glow(0,.44,0,0xff244b,.64*pulse(u),2.1);
+      this.sparks(0,.32,0,u,0xff657b,.47,1.1,12);
+    }
+  }
+  phoenixWave(e,t,camera,casters){
+    const box=e.names.get('attackwavebox');
+    if(!box)return;
+    const keys=box.source.keys,start=keys[0][0],end=keys.at(-1)[0];
+    if(t>end+.15||(!e.live&&e.retiredAt<start))return;
+    const bounds=this.waveBounds(e,box);
+    if(!bounds)return;
+    const {center,depth,width,front}=bounds;
+    const a=clamp(.42+(t-start)*24)*clamp(1-(t-end)/.15);
+    const progress=clamp((t-start)/(end-start));
+    const height=center.y-.61;
+    if(e.live)this.phoenix.add(e,this.world,camera,this.gain,casters,{front,height,start,end});
+    if(t<start)return;
+    for(let i=0;i<2;i++){
+      const sign=i?-1:1,c=i?0xff785b:0xffb74f;
+      // Preserve the near sweep of each attack plane as the tail of its
+      // own crescent. The two bright centres share the box's leading edge.
+      const node=e.names.get('attackwave0'+(i+1));
+      const plane=node&&effectNodeMatrix(e,node);
+      const rear=plane?this.focus.setFromMatrixPosition(plane).applyMatrix4(this.inverse).z:front-depth;
+      const reach=Math.max(0,front-rear);
+      const tilt=sign*(1.38+1.54*progress);
+      for(let j=0;j<(this.detail?4:2);j++){
+        const offset=[0,.32,.86,1.49][j];
+        this.line(j===1?0xffefc2:c,a*[1.35,1.04,.71,.46][j],[.78,.17,.38,.1][j],48,(p,s)=>{
+          const q=2*s-1;
+          p.set(center.x+q*width,height+q*tilt+.09*j,
+            front-q*q*reach*.32-offset*(1-q*q));
+        });
+      }
+      // Breaking streaks follow each blade back toward the moving plane.
+      // Stagger the fragments so they never form a solid wall across the view.
+      const trails=this.detail?19:8;
+      for(let k=0;k<trails;k++){
+        const seed=i*trails+k, q=noise(seed+21)*2-1;
+        const travel=(progress*2+noise(seed+47))%1;
+        const fade=a*(1-travel)*(.44+.68*noise(seed));
+        this.line(c,fade,.075+.11*noise(seed+6),8,(p,s)=>{
+          const f=travel+(.12+.33*noise(seed+8))*s*(1-travel);
+          const d=reach*(.32*q*q+f*(1-.32*q*q));
+          p.set(center.x+width*q*(1-.58*f),height+q*tilt*(1-f)+.29*sin(4*f+seed),front-d);
+        });
+      }
+      if(plane&&t<=node.source.keys.at(-1)[0]){
+        const v=this.focus;
+        this.line(c,a*.59*(1-progress),.32,28,(p,s)=>{
+          const q=2*s-1;
+          p.set(v.x+q*width*.68,v.y+q*tilt*.73,rear-.92*q*q);
+        });
+      }
+    }
+    this.glow(center.x,height,front,ember,a,3.2);
+    this.flare(center.x,height,front,gold,a,2.36);
+    this.sparks(0,1.25,1,t*1.65,gold,1,2.8);
   }
   // Crescent centred on the authored travelling contact, with a receding wake.
   blade(x,y,z,slope,r,c,a){
@@ -542,6 +802,134 @@ export class SkillLight {
       p.set(cos(v)*d,.1+1.46*s,sin(v)*d+.55);
     });
   }
+  // Slice the measured tip track by attack window. A late render may see
+  // several strokes together, but no line connects two separate cuts.
+  swordCut(e,u,start,life,c){
+    const a=pulse(u), autumn=e.brushPose.id===276;
+    const points=this.sweep;
+    points.length=0;
+    for(const sample of e.tipPath){
+      if(sample.time<start-.036||sample.time>start+life*.58)continue;
+      if(!points.length||points.at(-1).distanceToSquared(sample.point)>.018)points.push(sample.point);
+    }
+    const n=points.length;
+    if(n<3)return;
+    // Quadratic B-spline across measured samples. The original poses advance
+    // in discrete frames and straight joins would make a polygon at speed.
+    for(let j=0;j<(this.detail?3:2);j++){
+      const offset=.077*j+.096*u;
+      this.line(j===1?0xffed9b:c,a*(j===0?1.28:.76),j===0 ? .34 : .072,Math.min(52,n*4),(p,s)=>{
+        const at=s*n, k=Math.min(n-1,Math.floor(at)),f=at-k;
+        const left=.5*(1-f)**2,right=.5*f*f;
+        p.copy(points[k]).multiplyScalar(1-left-right)
+          .addScaledVector(points[Math.max(k-1,0)],left)
+          .addScaledVector(points[Math.min(k+1,n-1)],right).applyMatrix4(this.inverse);
+        p.set(p.x*(1+offset),p.y+offset*(autumn?1:-1),p.z*(1+offset));
+      });
+    }
+  }
+  leaves(u,seed,c,autumn){
+    const count=this.detail?19:8;
+    for(let k=0;k<count;k++){
+      const m=k+seed*13, age=u-.18*noise(m+7);
+      if(age<0||age>=1)continue;
+      const angle=k*2.4+seed+age*2.8;
+      const reach=.6+noise(m)*1.55, height=.62+noise(31+m)*1.49;
+      this.line(k%3?c:0xffdf72,1.42*pulse(age),.103+.084*noise(m+4),6,(p,s)=>{
+        const v=age+.127*s,theta=angle+.28*s,r=.84+reach*v;
+        p.set(r*cos(theta),.43+height*v+.58*sin(v*Math.PI)+.069*sin(s*Math.PI),
+          (autumn?1.65:0)+r*sin(theta)*(autumn ? .48:1));
+      });
+    }
+  }
+  swordArt(e,t){
+    const id=e.brushPose.id;
+    // Light gathers at the hand before the first thrust.
+    if(e.live&&(id===275||id===277)&&!e.brushHits.length){
+      const c=id===275?gold:ice;
+      this.charge((t-(id===275?0:.35))/(id===275 ? .45:.57),c);
+    }
+    const life=swordArts.get(id);
+    if(id===277&&e.brushHits[0]!=null){
+      // The rain continues between thrusts, while individual needles fire
+      // only when their own attack window is crossed.
+      const rain=pulse((t-e.brushHits[0])/1.75);
+      for(let j=0;j<(this.detail?36:16);j++){
+        const v=(t*2.6+noise(j*13))%1;
+        const x=noise(j+41)*4.2-2.1,h=4.1-v*4.35;
+        this.line(0x75cfff,rain*pulse(v)*1.18,.063,3,(p,s)=>
+          p.set(x-.08*s,h-.78*s,.31+noise(j+8)*3.15+.44*s));
+      }
+    }
+    e.brushHits.forEach((when,i)=>{
+      const u=(t-when)/life,a=pulse(u);
+      if(!a)return;
+      if(id===267||id===268){
+        // 残泉回春 → 风残草尽. Two spring cuts feed the airborne whirl.
+        const spin=id===268,c=spin?0x58ff8a:jade;
+        this.swordCut(e,u,when,life,c);
+        if(spin){
+          for(let j=0;j<3;j++){
+            const base=j*TAU/3+u*5;
+            this.line(j===0?gold:jade,a,j===0 ? .093:.34,36,(p,s)=>{
+              const theta=base+s*3.58,r=1.15+u*1.22+s*.38;
+              p.set(cos(theta)*r,.14+1.84*s+.41*sin(theta),sin(theta)*r);
+            });
+          }
+          this.leaves(u,i,c,false);
+        }else{
+          this.ring(0,.15,0,.68+1.14*ease(u),c,a*.76,t*4,.09);
+          this.sparks(0,.18,0,u,c,.9,1.88,15);
+        }
+        this.glow(0,1,0,c,a*.67,2.45);
+      }else if(id===275){
+        // 忌夏日. Sun disk at the point of the extended blade.
+        const z=1.42+1.84*ease(u*2),y=1.84;
+        this.glow(0,y,z,ember,a,2.32);
+        for(let k=0;k<12;k++){
+          const theta=k*TAU/12+.68*u;
+          this.line(k%2?gold:ember,a,.083,7,(p,s)=>{
+            const r=.32+(.55+.31*noise(k))*s+.47*u;
+            p.set(r*cos(theta),y+r*sin(theta),z-.45*s);
+          });
+        }
+        this.flare(0,y,z,gold,a*1.28,1.21);
+        this.line(gold,a*1.35,.36,12,(p,s)=>p.set(.11,y-.21*s,z+.61-s*2.32));
+        for(let j=0;j<3;j++){
+          this.line(j===1?gold:ember,a*1.14,j===1 ? .12:.26,26,(p,s)=>{
+            const theta=j*TAU/3+u*4+s*2.81,r=(.42+.52*u)*(.78+.3*s);
+            p.set(cos(theta)*r,y+sin(theta)*r,z-.47+.53*s);
+          });
+        }
+        this.sparks(.1,y,z,u,gold,1,1.51,22);
+      }else if(id===276){
+        // 忌秋风. Six alternating rising strokes, amber and russet.
+        const sign=i%2?-1:1;
+        this.swordCut(e,u,when,life,ember);
+        this.line(gold,a,.189,24,(p,s)=>{
+          const q=s*2-1;
+          p.set(sign*1.72*q,1.95+q*1.17+u*.43,2.35-1.47*q*q+.36*u);
+        });
+        this.leaves(u,i,ember,true);
+        this.glow(.47*sign,1.4,1.64,ember,.45*a);
+      }else{
+        // 忌冬雨. Each actual thrust launches a short burst of ice needles.
+        const y=[2,2.08,1.94,1.46,1.7][i]??1.8, z=1.66+1.56*ease(u*2);
+        this.flare(.12,y,z,ice,a,1.02);
+        this.glow(.12,y,z,ice,.67*a,2);
+        this.sparks(.12,y,z,u,ice,.94,1.09,12);
+        const count=this.detail?8:5;
+        for(let j=0;j<count;j++){
+          const theta=j*2.4+i, reach=j ? .52+noise(i*9+j)*.64:0;
+          const x=.12+reach*cos(theta),dy=reach*sin(theta);
+          this.line(j%2?0xbdfaff:ice,a*(j ? .95:1.55),j ? .12:.37,9,(p,s)=>{
+            const r=.43+.58*s;
+            p.set(x*r,y+dy*r+.5*(1-s)-u*.4,z-2.13+s*3.04-.65*reach);
+          });
+        }
+      }
+    });
+  }
   accent(e,t){
     const {style,color}=strokes.get(e.brushPose.id);
     e.brushHits.forEach((when,i)=>{
@@ -572,8 +960,9 @@ export class SkillLight {
       this.glow(0,1,1.55,color,.46*a,1.7);
     });
   }
-  paint(e,t){
+  paint(e,t,camera,casters){
     if(!e.replaced)return this.accent(e,t);
+    if(swordArts.has(e.brushPose.id))return this.swordArt(e,t);
     // POS links each own an independent EF clock. A retired wind-up can
     // finish fading, but may never fire a new impact after interruption.
     const fired=start=>e.live||e.retiredAt>=start;
@@ -582,32 +971,11 @@ export class SkillLight {
       case 367: // 爆气
         this.blast(0,0,t/RAGE_BURST.effectTime,RAGE_BURST.radius,red);
         break;
-      case 368: this.wings(t,e.shoulder);break; // 凤凰羽
-      case 369:
-      case 560: { // 凤凰羽 / 血残气丧
-        const phoenix=id===369;
-        for(let i=0;i<2;i++){
-          const start=phoenix ? .04 : (i ? .737 : .37);
-          const v=this.anchor(e,'AttackWave0'+(i+1));
-          if(v&&fired(start))this.blade(v.x,v.y,v.z,(i?-1:1)*(phoenix?1.75:.8),
-            phoenix?2.35:2.02,phoenix?ember:red,pulse((t-start)/(phoenix ? .47 : .27)));
-        }
-        if(phoenix){
-          const v=this.anchor(e,'AttackWaveBox');
-          if(v&&fired(.044))this.flare(v.x,v.y,v.z,gold,pulse((t-.044)/.46),1.84);
-          this.sparks(0,1.25,1,t*1.65,gold,1,2.8);
-        }
-        break;
-      }
-      case 561: // 凤凰雏
-        this.charge(t*4,ember);
-        for(let i=0;i<3;i++){
-          const start=.27+i*.267,u=(t-start)/.32;
-          if(!fired(start)||!pulse(u))continue;
-          this.ring(0,1.32+.35*i-.46*u,0,1.52+u,gold,pulse(u),t*11,i%2 ? .71 : -.71,.37);
-          this.sparks(0,1.3,.64,u,ember,1,2.1,14);
-        }
-        break;
+      case 368: this.swordFormation(e,t);break;
+      case 369: this.phoenixWave(e,t,camera,casters);break;
+      case SNOW_POSE: this.snowSword(e,t);break;
+      case 560: this.twinSwordWave(e,t);break;
+      case 561: this.phoenixDance(e,t);break;
       case 293: // 万圣龙王破
         if(t<3.44)this.vortex(t,2.43*(.45+.55*ease(t*2.8)),jade,ice,Math.min(1,t*12,(3.44-t)*5));
         break;

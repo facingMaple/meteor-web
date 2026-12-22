@@ -98,14 +98,6 @@
       "width": 64,
       "height": 64
     },
-    "ff807001.bmp": {
-      "url": "ff807001_bmp.png",
-      "source": "ETexture/Ff807001.bmp",
-      "sha256": "a4b150d9098d40b091e7e996604eebe03291875f4a125d89cd54d9b2d841f7ad",
-      "originalSha256": "3615fdf43fb201898690adf7d625e741054f1c25329fccae444fba51c2d9f250",
-      "width": 64,
-      "height": 64
-    },
     "firc6200.bmp": {
       "url": "firc6200_bmp.png",
       "source": "ETexture/FIRC6200.BMP",

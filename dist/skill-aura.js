@@ -107,16 +107,27 @@ function auraMaterial(cloud) {
         vec3 sun=mix(vec3(1.,.83,.26),vec3(1.,.39,.63),ribbon);
         vec3 bright=mix(frost,sun,hot);
         bright=mix(bright,vec3(.72,.46,1.),opal*.85);
-        // The spear's authored white -> yellow -> red keyframes warm the
-        // travelling highlights without filling the sphere with solid red.
-        vec3 accent=mix(vec3(1.,.89,.44),vec3(1.,.39,.34),charge.y);
-        bright=mix(bright,accent,charge.x*(.16+.64*silk));
         vec3 pearl=mix(bright,vec3(1.),.66);
         float density=.022+.25*edge+.067*silk+.19*rim;
         float line=.51*lip+seam*(.13+.37*silk)+.24*sheen;
         float thread=(.14*vein+.21*silk+.12*sweep)*(.08+1.08*edge);
         vec3 color=bright*(density*(.58+.33*silk)+thread+.23*rim)+pearl*line;
         color+=pearl*glints*(.18+edge);
+        if(hot<.5) {
+          // Staggered scallops, strongest near the silhouette. Keep the
+          // front of the field transparent enough to read the spinning pole.
+          vec3 tide=mix(vec3(.12,.94,.94),vec3(.72,.52,1.),charge.x*opal);
+          tide=mix(tide,vec3(1.,.79,.36),charge.y*(.19+.78*ribbon));
+          float rows=n.y*11.+t*.82;
+          float col=atan(q.y,q.x)*5.092958+floor(rows)*.5;
+          float dx=fract(col)-.5;
+          float scale=1.-smoothstep(.018,.071,abs(fract(rows)-.35-1.37*dx*dx));
+          float facets=scale*smoothstep(.24,.76,edge)*(.14+.46*silk)*(1.-smoothstep(.78,.97,abs(n.y)));
+          density=.014+.18*rim+.04*silk;
+          bright=tide;
+          pearl=mix(tide,vec3(1.),.71);
+          color=tide*(density+thread*.58+facets)+pearl*(line*.81+glints*edge);
+        }
         if(abs(altitude)<.28) {
           float base=1.-smoothstep(.0,.28,abs(altitude));
           color+=bright*base*(.14+.27*silk);
@@ -211,6 +222,7 @@ export class SkillAuras {
         break;
       default: return;
     }
+    if(heat===0)e.spearRadius=radius;
     // Ease out near the camera before its near plane can slice through the skin.
     const distance=Math.hypot(eye.x,eye.y-height,eye.z);
     strength*=gain*smooth((distance-radius)/1.45);
@@ -219,7 +231,7 @@ export class SkillAuras {
     this.transform.makeTranslation(0,height,0).scale(this.scale.setScalar(radius)).premultiply(world);
     this.mesh.setMatrixAt(slot,this.transform);
     this.params.setXYZW(slot,clock,heat,strength,detail?1:0);
-    if(heat===0)this.warmth.setXY(slot,clamp(1-this.key[13]),clamp(1-this.key[12]));
+    if(heat===0)this.warmth.setXY(slot,smooth((clock-.42)/1.44),smooth((clock-2.08)/1.15));
     else this.warmth.setXY(slot,0,0);
     // Outside the sphere for airborne casts, so no false floor is visible.
     this.groundOffset.setX(slot,e.actor.grounded ? height : radius+1);

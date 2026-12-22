@@ -11,6 +11,12 @@
 
 启动后访问 [http://localhost:4173](http://localhost:4173)。`npm start` 和 sh 脚本会尝试自动打开浏览器。游戏运行时请保持终端窗口打开；按 Ctrl+C 停止游戏。
 
+
+
+
+### **bilibili演示** [https://www.bilibili.com/video/BV1GvURzmEp3/](bilibili演示)
+
+
 # 不想下载？试玩地址⬇️
 
 **试玩地址：** [http://43.142.241.129/lx/](http://43.142.241.129/lx/)

@@ -11,10 +11,6 @@ export { sampleEffectKeys } from './native-effect-transforms.js';
 const ROOT = new URL('./assets/original/rage-vfx/', import.meta.url);
 const FORMATS = new Set(['PLANE', 'BILLBOARD', 'CYLINDER', 'SPHERE', 'BOX']);
 export const RAGE_VFX_ADAPTER = Object.freeze({ brightness: 1, colorGain: 1.15, tail: .18, maxActive: 12, scale: .08 });
-// Web 侧隐藏的原版视觉节点（只影响建 mesh，节点本身仍保留，攻击判定与音效不变）。
-// Pos290「蛟龙海覆波」原版那片向前推的青绿色波面（Rectangle_7 / wavea000.bmp）
-// 会和枪尖贴地扫出的光弧叠成两层，这里只留枪尖轨迹；两团白烟（zs2.tga）照旧。
-const HIDDEN_VISUAL_NODES = Object.freeze({ pos290: new Set(['Rectangle_7']) });
 // 0058e6d0 maps original file indices to the factors named by 00475840.
 const NATIVE_BLEND_FACTORS = Object.freeze([THREE.OneFactor, THREE.ZeroFactor, THREE.SrcColorFactor,
   THREE.OneMinusSrcColorFactor, THREE.SrcAlphaFactor, THREE.OneMinusSrcAlphaFactor,
@@ -70,8 +66,8 @@ function effectGeometry(node) {
 export async function loadNativeRageVfx(scene, options = {}) {
   const base=await loadNativeEffectManifest();
   const itemEffects=await fetch(new URL('./assets/original/item-vfx.json?v=20261201-native-audio-loops',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
-  const combatEffects=await fetch(new URL('./assets/original/combat-vfx.json?v=sword-light-v1',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
-  const enhanced=await fetch(new URL('./assets/enhanced/skill-vfx/manifest.json?v=sword-light-v1',import.meta.url)).then(r=>r.ok?r.json():{textures:{}}).catch(()=>({textures:{}}));
+  const combatEffects=await fetch(new URL('./assets/original/combat-vfx.json?v=spear-light-v1',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
+  const enhanced=await fetch(new URL('./assets/enhanced/skill-vfx/manifest.json?v=spear-light-v1',import.meta.url)).then(r=>r.ok?r.json():{textures:{}}).catch(()=>({textures:{}}));
   const manifest={...base,effects:{...combatEffects.effects,...base.effects,...itemEffects.effects}}, textures = new Map(), loader = new THREE.TextureLoader();
   // A contact definition can share the exact EF with an ordinary visual.
   // Preserve its bounded particle presentation when promoting it to the
@@ -100,9 +96,9 @@ export class NativeRageVfx {
   constructor({ scene, manifest, textures = new Map(), weaponTrails = true, remaster = false, groundHeight = null }) {
     // Skin sockets resolve per model at query time (resolveWeaponSockets), so the
     // authored manifest is used as-is instead of copying blade grips up front.
-    // 轻行、正楷 originally have audio only. Give their strokes a clock,
-    // without registering any extra nodes in the combat/contact manifest.
-    if (remaster) manifest = {...manifest, effects:{pos260:{nodes:[]}, pos261:{nodes:[]}, ...manifest.effects}};
+    // Give moves without an EF graph a display clock. The contact manifest
+    // has no synthetic nodes, and shared 空踢 is gated by weapon in _effectId.
+    if (remaster) manifest = {...manifest, effects:{pos260:{nodes:[]}, pos261:{nodes:[]}, pos338:{nodes:[]}, pos690:{nodes:[]}, ...manifest.effects}};
     this.manifest = manifest; this.textures = textures;
     this.modelTemplates=new Map();
     this.active = []; this.actors = new Map(); this.deathCasts=new WeakMap();this.disposed = false;
@@ -144,7 +140,7 @@ export class NativeRageVfx {
       this.trails.clearActor(actor); this.accents.clearActor(actor); return null;
     }
     const segments = state.segments?.length ? state.segments : [state], character = actor.character;
-    const hasEffect = this.actors.has(actor) || segments.some(s => this.manifest.effects[String(s.pose?.raw?.fields.effectid || '').toLowerCase()]);
+    const hasEffect = this.actors.has(actor) || segments.some(s => this.manifest.effects[this._effectId(actor,s.pose)]);
     const hasDrag = segments.some(s => !s.blend && s.pose?.drags?.some(d => s.frameIntervals?.some(r => r.to >= d.start && r.from < d.end + 1)));
     if (!hasEffect && !hasDrag && !segments.some(segment => this.accents.hasCue(segment))) return null;
     const saved = { source: character.source, frame: character.frame, facing: actor.root.rotation.y }; let offset = 0, result = null;
@@ -158,7 +154,7 @@ export class NativeRageVfx {
         result = this._sampleSegment(actor, segment, fps, this.time + offset + (segment.consumed || 0));
         this.lightFx?.sample(result, segment);
         if (!result?.replaced) this.accents.sample(actor, segment, offset);
-        if (!result?.swordLight) this.trails.sample(actor, segment, offset);
+        if (!result?.swordLight && !result?.spearLight) this.trails.sample(actor, segment, offset);
         offset += Math.max(0, segment.consumed || 0);
       }
     } finally {
@@ -181,13 +177,21 @@ export class NativeRageVfx {
     const effect=this.actors.get(actor);if(!effect)return;
     effect.persistAfterDeath=true;this._retire(effect);this.trails.clearActor(actor);
   }
+  _effectId(actor, pose) {
+    // 立棍劈棍 has no EF. 空踢 has no graph on takeoff and shares its landing.
+    if (this.lightFx && pose?.id === 690) return 'pos690';
+    const id = String(pose?.raw?.fields.effectid || '').toLowerCase();
+    if (id === 'pos338' && !this.manifest.effects[id]?.nodes.length &&
+        (pose.id !== 338 || (actor.weapon ?? actor.combat?.weapon) !== 'spear')) return '';
+    return id;
+  }
   _sampleSegment(actor, state, fps, at) {
     const current = this.actors.get(actor), context = state.context;
     if(state.blend){
       if(current){current.time+=Math.max(0,state.consumed||0);current.anchorSnapshot=snapshotEffectAnchors(current);}
       return current||null;
     }
-    const id = String(state.pose?.raw?.fields.effectid || '').toLowerCase();
+    const id = this._effectId(actor,state.pose);
     if (!this.manifest.effects[id]) {
       if(current&&Number.isInteger(context?.poseId)&&current.castPoseId===context.poseId&&state.pose?.raw?.fields.effectid===0){
         current.time+=Math.max(0,state.consumed||0);current.anchorSnapshot=snapshotEffectAnchors(current);return current;
@@ -217,7 +221,6 @@ export class NativeRageVfx {
     this.group.add(group);
     const effect = { ...createEffectTransforms(actor, definition, this.manifest), id, serial: state.serial, castPoseId:state.context?.poseId, group, live: true, tail: 0, visualEnd: 0 };
     this.lightFx?.setup(effect, state.pose);
-    const hiddenNodes = HIDDEN_VISUAL_NODES[id];
     for (const node of effect.nodes) {
       const { source } = node; node.mesh = null;
       if (effect.replaced) {
@@ -226,7 +229,7 @@ export class NativeRageVfx {
       }
       // The native +dc display gate must not remove the graph node: hidden
       // helper shapes still parent other effects and can provide attack bounds.
-      if (source.hidden || hiddenNodes?.has(source.name)) continue;
+      if (source.hidden) continue;
       if(source.type==='MODEL'){
         const template=this.modelTemplates.get(source.model);if(!template)continue;
         const model=node.mesh=template.clone(true);

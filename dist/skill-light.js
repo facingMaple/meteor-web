@@ -4,6 +4,7 @@
 import { attackMatrix, nativeEffectBounds } from './native-effect-contacts.js';
 import { SNOW_POSE, SNOW_FADE_FRAME, snowTravel } from './sword-snow.js';
 import { PhoenixSpirit } from './phoenix-spirit.js';
+import { isSpearPose, sampleSpear, paintSpear } from './spear-light.js';
 import { SkillAuras } from './skill-aura.js';
 import { RAGE_BURST } from './rage-burst.js';
 import * as THREE from './vendor/three.module.js';
@@ -23,13 +24,12 @@ const swordCuts = new Map([
 ]);
 const swordBasics = new Set([...swordCuts.keys(),265,271,340,341,342]);
 const swordLights = new Set([...swordBasics,...swordArts.keys(),SNOW_POSE,368,369,560,561]);
-const replacements = new Set([...swordLights,293,294,325,326,327,328,367,416,562,563,565,566,567,571,331]);
+const replacements = new Set([...swordLights,325,326,327,328,367,416,565,566,567,331]);
 // Other moves keep their original effects and receive a short accent per hit.
 const strokes = new Map();
 for (const [ids,style,color] of [
-  [[279,280,281,286],'thrust',ice],
   [[295,296,299,301,302,309,312,313,374,375,572,573],'cut',ember],
-  [[297,300,304,321,323,291],'crush',gold],
+  [[297,300,304,321,323],'crush',gold],
   [[244,350,351,352,353,354,355,356,357,358,359,360,361,362,363],'cut',violet],
   [[259,343,558,559,568,569,570],'cut',red],
   [[421,422,423,424,425,426],'thrust',gold]
@@ -133,7 +133,8 @@ export class SkillLight {
   }
   dispose(){this.clear();this.auras.dispose();this.phoenix.dispose();this.mesh.removeFromParent();this.light.removeFromParent();this.geometry.dispose();this.mesh.material.dispose();}
   setup(effect,pose){
-    if(!replacements.has(pose?.id)&&!strokes.has(pose?.id))return;
+    const spear=isSpearPose(pose?.id,effect.actor);
+    if(!spear&&!replacements.has(pose?.id)&&!strokes.has(pose?.id))return;
     if(effect.id!=='pos'+(pose.id===567?489:pose.id))return;
     effect.brushPose=pose;
     effect.brushTransform=new THREE.Matrix4();
@@ -142,7 +143,8 @@ export class SkillLight {
     effect.swordLight=swordLights.has(pose.id);
     // Keep the original graph and its attack anchors intact for both visual
     // attachment and gameplay. Replaced meshes are never submitted to WebGL.
-    effect.replaced=replacements.has(pose.id);
+    effect.spearLight=spear;
+    effect.replaced=spear||replacements.has(pose.id);
   }
   sample(effect,state){
     // The animation clock can change speed independently of the effect clock.
@@ -160,6 +162,10 @@ export class SkillLight {
       }
     }
     const id=effect.brushPose.id;
+    if(effect.spearLight){
+      sampleSpear(effect,state,this.socket);
+      return this.sampleHits(effect,state);
+    }
     if(effect.replaced&&!swordArts.has(id)&&!swordBasics.has(id))return;
     // All three air attacks hold the first frame of their follow-up
     // until ground contact. Don't release the ripple during that hold.
@@ -199,6 +205,9 @@ export class SkillLight {
         path.push({point,time:effect.time});
       }
     }
+    this.sampleHits(effect,state);
+  }
+  sampleHits(effect,state){
     effect.brushPose.attacks?.forEach(({start},i)=>{
       if(effect.brushHits[i]!=null)return;
       const range=state.frameIntervals?.find(r=>r.from<=start&&r.to>=start&&r.to>r.from);
@@ -448,28 +457,6 @@ export class SkillLight {
       });
     }
     this.sparks(x,.23,z,u,c,1.3,r*1.16,44);
-  }
-  vortex(t,r,c,accent,a){
-    const phase=t*7.6;
-    this.glow(0,1,.1,c,.68*a,r*1.3);
-    this.ring(0,.13,0,r,c,a,phase,.08);
-    for(let i=0;i<3;i++){
-      const base=phase+i*TAU/3;
-      for(let j=0;j<(this.detail?3:2);j++){
-        this.line(j===1?accent:c,a*(j ? .78 : 1.19),j ? .078 : .36,32,(p,s)=>{
-          const v=base+s*4.9-j*.35,rad=r*(.73+.27*sin(s*3.7)+.08*sin(v*2)+.05*j);
-          p.set(cos(v)*rad,.13+s*(1.8+.52*cos(base))+.17*j+.19*sin(v),sin(v)*rad);
-        });
-      }
-    }
-    for(let i=0;i<(this.detail?24:9);i++){
-      const v=(noise(i+6)+t*.91)%1,theta=phase*.53+i*2.4;
-      this.line(i%3?c:accent,a*pulse(v),.078,7,(p,s)=>{
-        const angle=theta+.22*s,rad=r*(1+.14*sin(angle*3))*1.09;
-        p.set(cos(angle)*rad,.12+v*2.35+.28*s,sin(angle)*rad);
-      });
-    }
-    this.sparks(0,.32,0,(t*1.7)%1,accent,a,r,24);
   }
   // The two original cylinders set the formation's radius and lifetime.
   // Individual blades share the brush batch and face out along the ring.
@@ -1043,6 +1030,7 @@ export class SkillLight {
     });
   }
   paint(e,t,camera,casters){
+    if(e.spearLight)return paintSpear(this,e,t);
     if(!e.replaced)return this.accent(e,t);
     if(swordBasics.has(e.brushPose.id))return this.swordBasic(e,t);
     if(swordArts.has(e.brushPose.id))return this.swordArt(e,t);
@@ -1059,32 +1047,10 @@ export class SkillLight {
       case SNOW_POSE: this.snowSword(e,t);break;
       case 560: this.twinSwordWave(e,t);break;
       case 561: this.phoenixDance(e,t);break;
-      case 293: // 万圣龙王破
-        if(t<3.44)this.vortex(t,2.43*(.45+.55*ease(t*2.8)),jade,ice,Math.min(1,t*12,(3.44-t)*5));
-        break;
-      case 294: {
-        if(t<.34)this.vortex(t,2.33-t*4,jade,gold,1-t/.34);
-        const v=this.anchor(e,'AttackShock');
-        if(v&&fired(.237)){
-          const u=(t-.2367)/.77;
-          v.z+=6*ease(u*1.64);
-          this.lance(v,t,jade,pulse(u));
-        }
-        break;
-      }
-      case 562: this.vortex(t,1.4+ease(t),ice,jade,pulse((t-.16)/.75));break;
-      case 563: {
+      case 416: { // 虎啸波
+        this.charge(t/1.04,gold);
         const v=this.anchor(e,'AttackBox');
-        if(v&&fired(.577))this.blade(v.x,v.y,v.z,1.28,.54,jade,pulse((t-.577)/.165));
-        if(fired(.72))this.blast(0,4.8,(t-.72)/.61,3.2,ice);
-        break;
-      }
-      case 416: // 虎啸波
-      case 571: {
-        const tiger=id===416,c=tiger?gold:jade,start=tiger?1.04:.646;
-        this.charge(t/start,c);
-        const v=this.anchor(e,tiger?'AttackBox':'AttackWave02');
-        if(v&&fired(start))this.lance(v,t,c,pulse((t-start)/(tiger ? .47 : .23)));
+        if(v&&fired(1.04))this.lance(v,t,gold,pulse((t-1.04)/.47));
         break;
       }
       case 325: // 俯爆压头灯

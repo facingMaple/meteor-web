@@ -1,6 +1,6 @@
 // 顺序即首页背景轮换顺序：默认战场（太极盘变体）与三张精选图排最前。
 export const SCENERY_MAPS = [
-  {id:'sn06bg',name:'四方阵-八卦',image:'./assets/menu/maps/sn06bg.webp'},
+  {id:'sn06bg',name:'四方阵-八卦',image:'./assets/menu/maps/sn06bg.webp?v=peak-v1'},
   {id:'qiyun',name:'栖云古庭',image:'./assets/enhanced/maps/qiyun/preview.webp'},
   {id:'suchou-sn04',name:'大漠寻宝',image:'./assets/menu/maps/suchou-sn04.webp'},
   {id:'suchou-sn15',name:'失落山谷',image:'./assets/menu/maps/suchou-sn15.webp'},

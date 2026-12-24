@@ -37,11 +37,12 @@ maps[QIYUN_MAP.id] = QIYUN_MAP;
 maps[ZHAOXUAN_MAP.id] = ZHAOXUAN_MAP;
 for(const mission of NATIVE_MISSIONS)maps[mission.mapId]={name:mission.name,english:'ORIGINAL MISSION · '+mission.id.toUpperCase(),poem:'原版单机任务'};
 // 首页轮换与演武战场列表共用的置顶顺序：默认战场（太极盘变体）+ 栖云古庭 + 两张宿仇图。
+const BAGUA_DETAIL='云海晨光 · 玄玉八卦台';
 const FEATURED_MAP_IDS=['sn06bg',QIYUN_MAP.id,'suchou-sn04','suchou-sn15'];
 // 清单（original-manifest.js）是异步读的：先给置顶战场一份兜底文案，清单就绪后会被覆盖，
 // 这样默认战场在首页/演武一打开就能选中，不至于点不动。
 for(const [id,info] of Object.entries({
-  'sn06bg':{name:'四方阵-八卦',english:'ORIGINAL MAP · TAICHI STONE RING',poem:'一阴一阳，阵在其中。',detail:'原版场景 · 太极石阵',available:true,variant:true},
+  'sn06bg':{name:'四方阵-八卦',english:'ORIGINAL MAP · TAICHI STONE RING',poem:'一阴一阳，阵在其中。',detail:BAGUA_DETAIL,available:true,variant:true},
   'suchou-sn04':{name:'大漠寻宝',english:'ORIGINAL MAP · SUCHOU-SN04',poem:'故地重游，原样重逢。',available:true},
   'suchou-sn15':{name:'失落山谷',english:'ORIGINAL MAP · SUCHOU-SN15',poem:'故地重游，原样重逢。',available:true}
 }))maps[id]??=info;
@@ -190,7 +191,7 @@ function checkAppearanceOptions() {
 
 // Variants reuse a retail scene; the manifest states what was actually changed
 // so a card never advertises a texture rework the map does not ship.
-const variantDetail = map => map.variantPresentation?.label || '原版场景 · 复用原图';
+const variantDetail = map => map.materialPreset === 'bagua' ? BAGUA_DETAIL : map.variantPresentation?.label || '原版场景 · 复用原图';
 
 function loadMapList() {
   mapListPromise ||= import('./original-manifest.js').then(({ loadOriginalManifest }) => loadOriginalManifest()).then(data => {

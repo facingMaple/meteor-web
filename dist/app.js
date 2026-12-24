@@ -27,7 +27,7 @@ import { DEFAULT_NATIVE_WEAPON_APPEARANCES, NATIVE_WEAPON_APPEARANCES, nativeWea
 import { renderNativeMoveGuide } from './native-move-guide.js';
 import { QIYUN_MAP } from './qiyun-map.js';
 import { ZHAOXUAN_MAP } from './zhaoxuan-map.js';
-import { DEFAULT_TRAINING_DIFFICULTY, DEFAULT_TRAINING_MAP, TRAINING_RAGE_DEFAULT_VERSION, trainingInfiniteRagePreference, TRAINING_ENEMY_COUNT, TRAINING_OPPONENTS, trainingEnemyCount, trainingOpponentSelection } from './training-settings.js?v=touch-wheel-v1';
+import { DEFAULT_TRAINING_DIFFICULTY, DEFAULT_TRAINING_MAP, TRAINING_RAGE_DEFAULT_VERSION, trainingInfiniteRagePreference, TRAINING_ENEMY_COUNT, TRAINING_OPPONENTS, trainingEnemyCount, trainingOpponentSelection } from './training-settings.js?v=solo-debug-v2';
 import { battleMusic } from './battle-music.js';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -130,14 +130,14 @@ async function ensureGame() {
     game = gamePromise = null;
     setMobileTextureQuality(prefs.quality);
   }
-  gamePromise ||= import('./engine.js?v=snow-clock-r4').then(async ({ MeteorGame }) => {
+  gamePromise ||= import('./engine.js?v=solo-debug-v2').then(async ({ MeteorGame }) => {
     if (loadingMatch) updateMatchLoad('正在准备资源清单和战斗数据…', 1);
     const instance = new MeteorGame($('#world'), { onUpdate: updateHUD, onEvent: handleEvent, onEnd: handleEnd, deferWorld: true });
     try {
       await instance.ready;
       if (new URLSearchParams(location.search).get('debugger') === 'true') {
         try {
-          const tools = new URL('./debugger/tools.js?v=move-clock-1', import.meta.url);
+          const tools = new URL('./debugger/tools.js?v=orbit-1', import.meta.url);
           const { installDebugger } = await import(tools.href);
           installDebugger?.(instance, {
             active: () => running && !loadingMatch && currentMode !== 'network' && !modal.open,
@@ -342,7 +342,7 @@ function renderTrainingOpponents() {
 function updateTrainingOpponents() {
   const selected = new Set(prefs.enemyOpponents.slice(0, prefs.enemyCount));
   const remaining = prefs.enemyCount - selected.size;
-  $('#training-opponent-summary').textContent = selected.size ? `已选 ${selected.size} 名 · 随机 ${remaining} 名` : `全部随机 · ${remaining} 名`;
+  $('#training-opponent-summary').textContent = !prefs.enemyCount ? '独自演武 · 无对手' : selected.size ? `已选 ${selected.size} 名 · 随机 ${remaining} 名` : `全部随机 · ${remaining} 名`;
   for (const input of $$('#training-opponents input')) {
     const available = readyAppearances.has(input.dataset.appearance);
     input.checked = selected.has(input.value);

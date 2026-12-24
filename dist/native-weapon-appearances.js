@@ -23,6 +23,7 @@ const entries = {
   spear: [
     { id: 'original', name: '原版长枪', glyph: '枪', detail: '霜魄 · 寒气流转 · 冰晶拖尾', animated: true },
     { id: 'butterfly-fbx-spear', name: '蝴蝶枪', glyph: '蝶', detail: '蓝紫流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-spear'] },
+    { id: 'butterfly-fbx-liuli-spear', name: '碎光琉璃蝶枪', glyph: '璃', detail: '游鱼逐浪 · 琉璃水光 · 振翅蝶影', animated: true, modelIds: ['collection-butterfly-liuli-spear'] },
     { id: 'butterfly-fbx-staff', name: '蝴蝶棍', glyph: '棍', detail: '金箍缠纹 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-staff'] },
     { id: 'phoenix', name: '霜翎凤鸣枪', glyph: '凤', detail: '冰蓝双尖 · 银金凤翼' },
     { id: 'snow-shovel', name: '雪地铲', glyph: '铲', detail: '原版圣诞外观 · 雪地长兵', festive: true, modelIds: ['w7_4'] },

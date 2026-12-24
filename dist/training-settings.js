@@ -1,7 +1,7 @@
 import { FEATURED_APPEARANCES } from './character-appearances.js';
 import { NATIVE_APPEARANCES, NATIVE_CHARACTERS, resolveCharacterAppearance } from './character-catalog.js';
 
-export const TRAINING_ENEMY_COUNT = Object.freeze({ min: 1, max: 6, defaultValue: 2 });
+export const TRAINING_ENEMY_COUNT = Object.freeze({ min: 0, max: 6, defaultValue: 2 });
 // 默认战场：四方阵的太极盘材质变体（sn06bg），清单加载后由 app.js 覆盖展示文案。
 export const DEFAULT_TRAINING_MAP = 'sn06bg';
 export const DEFAULT_TRAINING_DIFFICULTY = 'hard';

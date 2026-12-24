@@ -46,6 +46,7 @@ import { QIANKUN_MODE_NAMES } from './native-weapon-menu.js';
 import { DEFAULT_NATIVE_WEAPON_APPEARANCES, nativeWeaponAppearance } from './native-weapon-appearances.js';
 import { COLLECTION_MODEL_PREFIX } from './weapon-collection-catalog.js';
 import { ButterflySweep } from './butterfly-sweep.js';
+import { LIULI_SPEAR, LiuliSpearVfx } from './liuli-spear-vfx.js';
 import { FrostVfx } from './frost-vfx.js';
 import { applyFrost } from './frost-material.js';
 import { WeaponCollectionAssets } from './weapon-collection-assets.js';
@@ -1149,6 +1150,7 @@ export class MeteorGame {
     });
   }
   async _spawnTrainingOpponents(request, lowBandwidth, count, enemyOpponents) {
+    if (count === 0) return;
     const spawns = this._trainingSpawnPoints(count);
     const selected = trainingOpponentSelection(enemyOpponents, count).filter(option => !lowBandwidth || option.characterAppearance === 'original');
     const selectedKeys = new Set(selected.map(option => option.key));
@@ -1197,6 +1199,7 @@ export class MeteorGame {
   }
   exitToMenu() {
     this.butterflySweep?.clear();
+    this.liuliSpearVfx?.clear();
     this.frostVfx?.clear();
     this.meteorSwordVfx?.clear();
     this.trainingBreakables = null;
@@ -1601,7 +1604,7 @@ export class MeteorGame {
       const hit = nativeHitSelection(attack, nativeHitAngle(origin, target.root.position, target.root.rotation.y));
       const guarded = !!target.guard;
       const reaction = guarded ? nativeGuardPose(target.weapon, hit.direction, this.combatRandom || Math.random) : hit.poseId;
-      if (!target.combat.react(reaction, { guarded, ...nativeReactionParameters(attack, { guarded }), fromPose: target.character?.capturePose?.() })) continue;
+      if (this.debugTools?.armor?.(target) || !target.combat.react(reaction, { guarded, ...nativeReactionParameters(attack, { guarded }), fromPose: target.character?.capturePose?.() })) continue;
       cast.targets.add(target);
       this._stopSounds(target);
       target.hitstop = 0;
@@ -2098,7 +2101,7 @@ export class MeteorGame {
     const reactionPose = selection.poseId;
     Object.assign(raw, { selectedTargetPose: reactionPose, hitDirection: selection.direction, hitAngle: selection.angle });
     const training = this.mode === 'training' && !this.networkCombat;
-    const armored = training && protectsTrainingCast(target);
+    const armored = this.debugTools?.armor?.(target) ?? (training && protectsTrainingCast(target));
     const knockdown = !guarded && !armored && [112, 113].includes(this.combatData.poses?.get(reactionPose)?.link);
     const damageContext = { attack, raw, attacker, target, weapon: attacker.weapon, guarded, poseId: state.poseId };
     const damage = extra.trainingRepelOnly ? 0 : this.damageResolver?.(damageContext);let confirmedDamage=0;
@@ -2161,7 +2164,7 @@ export class MeteorGame {
     this._soundDefinition(`${prefix}${guarded ? 'GD' : 'BL'}${String(reactionPose).padStart(3, '0')}`); this._hud(); return true;
   }
   _reactFighter(actor, pose, { guarded = false, keepTrainingField = false, ...params } = {}) {
-    if (actor.dead || pose == null || !actor.combat?.react(pose, {
+    if (actor.dead || pose == null || this.debugTools?.armor?.(actor) || !actor.combat?.react(pose, {
       ...params, guarded, fromPose: actor.character?.capturePose?.()
     })) return false;
     this._stopSounds(actor);
@@ -2458,11 +2461,10 @@ export class MeteorGame {
       this.poisonFeedback?.update(feedbackStep,[this.hero,...this.enemies]);
       this.slowFeedback?.update(feedbackStep,[this.hero,...this.enemies]);
       this.rageVfx?.update(feedbackStep, this.camera);
-      this._updateWeaponVisuals(feedbackStep, this.elapsed);
+      this._updateWeaponVisuals(feedbackStep, this.elapsed + (this.debugTools?.visualOffset || 0));
   }
-  _updateWeaponVisuals(dt, time) {
-      // Local debugger builds can call this directly while the camera is flying.
-      if (this.paused) return;
+  _updateWeaponVisuals(dt, time, allowPaused = false) {
+      if (this.paused && !allowPaused) return;
       this.collectionWeapons?.update(time);
       if (!this.frostVfx && this.frostMaterials?.size) {
         this.frostVfx = new FrostVfx();
@@ -2482,6 +2484,7 @@ export class MeteorGame {
           darts.some(shot=>shot.visual?.userData?.butterflyBlade) ||
           wheels.some(shot=>shot.visual?.userData?.butterflyBlade))) this.butterflySweep = new ButterflySweep(this.scene);
       const ice = this.frostVfx, butterflies = this.butterflySweep;
+      const liuliModels = [];
       if (ice || butterflies) {
         ice?.begin(time, this.quality === 'low');
         butterflies?.begin(time, this.quality === 'low');
@@ -2495,6 +2498,7 @@ export class MeteorGame {
           const swinging = !!(attacking || actor.musketAim || sweeping) && !reacting;
           for (const model of actor.weaponModels || []) {
             if (actor.weapon==='qiankun' && model===actor.weaponModel && actor.qiankunSheathWeight>.82) continue;
+            if (model.visible && model.name===LIULI_SPEAR) liuliModels.push(model);
             if (visual.frozen) ice?.emit(model, model.id, swinging);
             else butterflies?.emit(model, swinging);
           }
@@ -2507,6 +2511,8 @@ export class MeteorGame {
         ice?.end();
         butterflies?.end();
       }
+      if (liuliModels.length) this.liuliSpearVfx ??= new LiuliSpearVfx();
+      this.liuliSpearVfx?.update(this.scene, liuliModels, time, this.quality==='low');
       // Cosmetic only: scene siblings follow the rendered hand matrices without
       // touching mesh bounds, original sockets, reach or damage/hitbox records.
       const meteorActors = actors.filter(actor => actor && !actor.disposed && !nativeIsInvisible(actor) && (actor !== this.hero || isMeteorSwordAppearance(this.swordStyle)));
@@ -2661,6 +2667,7 @@ export class MeteorGame {
     this.weather?.dispose();
     this.rageVfx?.dispose(); this.effectContacts?.dispose(); this.projectiles?.dispose(); this.muskets?.dispose(); this.wheels?.dispose(); this.stealthFeedback?.dispose(); this.impactFeedback?.dispose(); this.bloodFeedback?.dispose(); this.poisonFeedback?.dispose(); this.slowFeedback?.dispose(); this.items?.dispose(); this._clearDroppedWeapons(); this.missionHost?.dispose(); this.disposed = true; cancelAnimationFrame(this.raf); this._listeners.forEach(fn => fn()); this.hero?.character.dispose(); this.enemies.forEach(f => { this._disposeNameplate(f); f.character.dispose(); });
     for (const data of this.mapData.values()) this._disposeMap(data); this.mapData.clear(); this.mapCache.clear();
+    this.liuliSpearVfx?.dispose();
     const geometries = new Set(), materials = new Set(), textures = new Set(); this.scene.traverse(o => { if (o.geometry) geometries.add(o.geometry); for (const m of o.material ? Array.isArray(o.material) ? o.material : [o.material] : []) { materials.add(m); if (m.map) textures.add(m.map); } });
     this.butterflySweep?.dispose();
     this.frostVfx?.dispose();

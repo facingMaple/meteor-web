@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import { FrostVfx } from './frost-vfx.js';
+import { LIULI_SPEAR, LiuliSpearVfx } from './liuli-spear-vfx.js';
 import { MeteorSwordVfx } from './meteor-sword-vfx.js';
 
 // Bounded object-URL ownership, including jobs that finish after leaving menus.
@@ -45,7 +46,12 @@ export function previewCamera(box,aspect,{yaw=0,pitch=0,zoom=1}={}){
 export class MenuSnapshots {
   constructor(game){this.game=game;this.maps=new SnapshotCache(3);this.weapons=new SnapshotCache(6);this.characters=new SnapshotCache(1);}
   allowed(){return !this.game.disposed&&this.game.menuIdle&&!this.game.running;}
-  showFrost(scene, models) {
+  showWeaponEffects(scene, models) {
+    const spear=models?.find(model=>model.visible && model.name===LIULI_SPEAR);
+    if (spear) {
+      this.liuli ??= new LiuliSpearVfx();
+      this.liuli.update(scene,[spear],performance.now()/1000,this.game.quality==='low');
+    }
     if (!models?.some(model=>model.visible && model.userData.frozen)) return;
     const ice=this.ice ||= new FrostVfx(96);
     ice.begin(performance.now()/1000, this.game.quality==='low');
@@ -53,7 +59,7 @@ export class MenuSnapshots {
     ice.end();
     scene.add(ice.mesh);
   }
-  clear(){this.ice?.dispose();this.ice=null;this.maps.clear();this.weapons.clear();this.characters.clear();this.characterBoundsKey=null;this.characterBounds=null;}
+  clear(){this.liuli?.dispose();this.liuli=null;this.ice?.dispose();this.ice=null;this.maps.clear();this.weapons.clear();this.characters.clear();this.characterBoundsKey=null;this.characterBounds=null;}
   async map(key){
     if(!this.allowed())return null;
     return this.maps.get(key,async()=>{
@@ -81,7 +87,7 @@ export class MenuSnapshots {
       const box=this.characterBounds.isEmpty()?new THREE.Box3(root.position.clone(),root.position.clone().add(new THREE.Vector3(1,3,1))):this.characterBounds;
       const width=canvas?.width||360,height=canvas?.height||480,camera=previewCamera(box,width/height,view);
       const meteorVfx=new MeteorSwordVfx(scene,{quality:this.game.quality});
-      try{scene.add(root);this.showFrost(scene,this.game.hero.weaponModels);meteorVfx.update(1/60,{actors:[this.game.hero],camera});return canvas?this.capture(scene,camera,width,height,canvas):this.render(scene,camera,width,height);}
+      try{scene.add(root);this.showWeaponEffects(scene,this.game.hero.weaponModels);meteorVfx.update(1/60,{actors:[this.game.hero],camera});return canvas?this.capture(scene,camera,width,height,canvas):this.render(scene,camera,width,height);}
       finally{meteorVfx.dispose();scene.remove(root);if(parent){parent.add(root);parent.children.splice(parent.children.indexOf(root),1);parent.children.splice(index,0,root);}scene.clear();}
     };
     return canvas?create():this.characters.get(key,create);
@@ -127,7 +133,7 @@ export class MenuSnapshots {
       const meteorVfx=new MeteorSwordVfx(scene,{quality:this.game.quality});
       const weaponModel=group.children[0];
       // 单帧预览：给一个很小的 dt，避免绝对时钟直接喂进噪声着色器。
-      try{this.showFrost(scene,group.children);meteorVfx.update(1/60,{actors:[{root:group,weapon:'sword',weaponAppearance:source.style,weaponModel}],camera});return canvas?this.capture(scene,camera,width,height,canvas):await this.render(scene,camera,width,height);}finally{meteorVfx.dispose();scene.clear();}
+      try{this.showWeaponEffects(scene,group.children);meteorVfx.update(1/60,{actors:[{root:group,weapon:'sword',weaponAppearance:source.style,weaponModel}],camera});return canvas?this.capture(scene,camera,width,height,canvas):await this.render(scene,camera,width,height);}finally{meteorVfx.dispose();scene.clear();}
     };
     const url=canvas?await create():await this.weapons.get(key+':'+source.style,create);
     return canvas?url:url?{url,style:source.style}:null;

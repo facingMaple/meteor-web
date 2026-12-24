@@ -440,6 +440,28 @@
       },
       "gripHeight": 0,
       "triangleCount": 43999
+    },
+    "collection-butterfly-liuli-spear": {
+      "url": "butterfly/liuli-spear.gmb",
+      "source": "NxbmT9eH-R-8zAaQvw7rM.fbx",
+      "sourceSha256": "a286cb79b8d3b4015f9a73efe4403f3f5b87f8d124086501f79bf2585b91303a",
+      "textures": [
+        "collection-butterfly-liuli-spear-color",
+        "collection-butterfly-liuli-spear-normal",
+        "collection-butterfly-liuli-spear-surface",
+        "collection-butterfly-liuli-spear-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-liuli-spear-normal",
+        "surface": "collection-butterfly-liuli-spear-surface",
+        "metal": "collection-butterfly-liuli-spear-metal",
+        "roughness": 0.9,
+        "metalness": 0.42,
+        "emissive": 0.26,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.501,
+      "triangleCount": 53998
     }
   },
   "textures": {
@@ -628,6 +650,21 @@
     },
     "collection-butterfly-wheel-metal": {
       "url": "butterfly/wheel-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-spear-color": {
+      "url": "butterfly/liuli-spear-color.webp"
+    },
+    "collection-butterfly-liuli-spear-normal": {
+      "url": "butterfly/liuli-spear-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-spear-surface": {
+      "url": "butterfly/liuli-spear-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-spear-metal": {
+      "url": "butterfly/liuli-spear-metal.webp",
       "linear": true
     }
   }

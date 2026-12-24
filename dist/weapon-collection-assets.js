@@ -29,6 +29,10 @@ const butterflyLightning = {
     shaft: [-20, 22.4, .36, 1.34],
     wings: [19.2, 20.7, 23.5, 24.4]
   },
+  'collection-butterfly-liuli-spear': {
+    base: 24.8, tip: 31.978, grip: [-2.4, 2.4, .5], shaft: [-22, 23, .52, .85],
+    wings: [11.6, 14.2, 24.6, 26.8], spread: 1.1, radius: 1.25, size: .88, trail: .5
+  },
   // 蝴蝶棍整根都是杆、没有刃面：刃光与杆身螺旋一起铺满全长（和蝴蝶枪一样两套叠着走），
   // 只在底端留一段不发光；wings 推到模型之外（棍没有蝶翼），把翼膜呼吸光关掉。
   'collection-butterfly-staff': {

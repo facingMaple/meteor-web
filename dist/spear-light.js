@@ -1,5 +1,6 @@
 // 龙吟 · 沧海. Draw into SkillLight's shared batch in caster-local metres.
 // Pose frames drive the shaft and feet. Only travelling waves use the EF clock.
+import { SPEAR_PIERCE_ARRIVAL } from './native-effect-contacts.js';
 import { Vector3 } from './vendor/three.module.js';
 import { SPEAR_PILLAR_TIP, SPEAR_PILLAR_PLANT_FRAME, SPEAR_PILLAR_POSE_ID } from './spear-pillar-smash.js';
 
@@ -226,6 +227,42 @@ function whirlwind(fx,e,t,v){
   fx.sparks(0,base+.1,0,(t*2)%1,water,a,r,22);
 }
 
+// Release one crest per sustained contact beat, alternating a high short
+// gust with a broad low one. These waves do not expand the damage field.
+function surge(fx,clock,r,a){
+  const beat=(clock-.085)/.45;
+  for(let i=Math.floor(beat);i>=Math.max(0,Math.floor(beat)-1);i--){
+    const u=(beat-i)/1.82;
+    if(u>=1)continue;
+    const high=i%2===1,phase=i*2.4+u*1.08;
+    const radius=r*(.28+(high ? .88:1.24)*(1-(1-u)**2));
+    const gain=a*sin(PI*u)**.77*(high ? .76:1);
+    const tint=high?0x90bcff:i>=4?gold:water;
+    const height=.1+(high ? .87:.35)*(1-u)+.18*sin(u*PI);
+    for(let j=0;j<3;j++){
+      const arc=(p,s)=>{
+        const q=phase+2.0944*j+s*1.98;
+        const d=radius+.078*sin(q*4+clock*6);
+        p.set(d*cos(q),height+.12*sin(q*3+phase)+.06*cos(q*7),d*sin(q));
+      };
+      fx.line(tint,gain,.28,24,arc);
+      fx.line(pearl,gain*.71,.045,24,arc);
+      if(fx.detail)fx.line(tint,gain*.68,.062,21,(p,s)=>{
+        arc(p,s*.81);p.x*=.94;p.z*=.94;p.y+=.095+.085*sin(s*PI);
+      });
+    }
+    if(fx.detail&&!high){
+      for(let j=0;j<15;j++){
+        const q=j*2.4+phase;
+        fx.line(j%4?tint:pearl,gain*.85,.043,4,(p,s)=>{
+          const d=radius+.38*s+.26*noise(j);
+          p.set(d*cos(q),height+s*s*(.13+.36*noise(j+4)),d*sin(q));
+        });
+      }
+    }
+  }
+}
+
 // 龙鳞罩. Two inclined great circles counter-rotate on the same surface
 // as the opal film. On release their loose ends pull into the moving tip.
 function mantle(fx,e,t,v,release){
@@ -234,24 +271,28 @@ function mantle(fx,e,t,v,release){
   const clock=release?t+3.47:t;
   const a=release?1-(t/.34)**2:ease(t/.29);
   const pull=release?clamp(t/.265):0;
+  const breath=.5-.5*cos(2*PI*clock/.45);
+  surge(fx,clock,r,a*(1-pull));
+  const orbit=r*(.87+.13*breath);
+  const silk=a*(.49+.27*breath+.23*pull);
   for(const side of [-1,1]){
     const c=side===1?water:clock<1.5?pearl:clock<2.7?0xb499ff:gold;
     const angle=side*clock*2.34,tilt=.66+.17*cos(clock*3);
     const curve=(p,s)=>{
-      const phase=PI*(1.71*s+.13)+side*clock*3.15;
-      const x=cos(phase)*r,z=sin(phase)*r;
+      const phase=PI*(1.26*s+.13)+side*clock*3.15;
+      const x=cos(phase)*orbit,z=sin(phase)*orbit;
       p.set(x*cos(angle)-z*sin(angle)*cos(tilt),1.06+z*sin(tilt),x*sin(angle)+z*cos(angle)*cos(tilt));
       if(pull)p.lerp(v,ease(pull*s));
     };
-    fx.line(c,a*.81,.21,56,curve);
-    fx.line(pearl,a*.83,.042,56,curve);
-    if(fx.detail)fx.line(c,a*.61,.033,44,(p,s)=>{
+    fx.line(c,silk*.91,.188,44,curve);
+    fx.line(pearl,silk*.7,.036,44,curve);
+    if(fx.detail)fx.line(c,silk*.61,.033,36,(p,s)=>{
       curve(p,s*.78);p.x*=1.035;p.z*=1.035;p.y+=.082;
     });
   }
   const floor=Math.sqrt(Math.max(0,r*r-1.06**2));
-  if(floor>.1)fx.ring(0,.074,0,floor,gold,a*.53,clock*2,0,.061);
-  fx.glow(0,1,0,water,.36*a,r);
+
+  fx.glow(0,1,0,water,(.16+.21*breath)*a,r);
   for(let i=0;i<(fx.detail?26:10);i++){
     const u=(t*1.6+noise(i))%1,angle=i*2.4+t*1.63;
     fx.line(i%2?gold:water,a*pulse(u),.034,3,(p,s)=>{
@@ -262,47 +303,140 @@ function mantle(fx,e,t,v,release){
   }
 }
 
-// Both thrusts follow their own transformed attack volumes, including the
-// growth of AttackShock. The decorative wake never defines damage or reach.
-function dragon(fx,e,t,v,royal){
-  const key=royal?'attackshock':'attackwave02';
-  const keys=e.names.get(key)?.source.keys;
-  if(!keys?.length)return;
-  const start=keys[0][0],end=keys.at(-1)[0];
-  if(!royal&&t<start){
+// A pair of swept antlers, a long snout and trailing whiskers. All strokes
+// share the spear batch. The nose sits at the contact plane, facing +Z.
+function dragonHead(fx,x,y,z,size,t,a){
+  const stroke=(side,c,gain,w,points)=>{
+    const n=points.length/3-1;
+    fx.line(c,a*gain,w*size,n*3,(p,s)=>{
+      const i=Math.min(n-1,Math.floor(s*n)),k=i*3,u=s*n-i;
+      const at=j=>points[k+j]*(1-u)+points[k+j+3]*u;
+      p.set(x+side*size*at(0),y+size*at(1),z+size*at(2));
+    });
+  };
+  for(const side of [-1,1]){
+    // Forehead, nose bridge and open lower jaw
+    stroke(side,amber,1.1,.25,[.57,.39,-2.15, .44,.52,-1.52, .33,.17,-.93, .23,.14,-.32, .17,.21,-.12, .07,.04,0]);
+    stroke(side,gold,1.15,.15,[.49,.15,-1.82, .38,-.16,-1.32, .28,-.52,-.48, .15,-.46,-.12]);
+    stroke(side,amber,.97,.13,[.1,.08,0, .22,-.05,-.16, .31,-.02,-.37, .27,-.24,-.43, .34,-.04,-.48, .45,.06,-1.06]);
+    stroke(side,red,.92,.16,[.14,-.47,-.12, .19,-.71,-.39, .16,-.75,-.96, .13,-.98,-1.46]);
+    stroke(side,red,.9,.33,[.28,-.27,-.42, .51,-.18,-1.26, .66,.06,-1.72, .96,-.08,-2.85]);
+    stroke(side,red,1.05,.23,[.29,.21,-.72, .52,.36,-1.29, .95,.66,-1.97]);
+    stroke(side,pearl,1.2,.083,[.42,.15,-.89, .57,.215,-1.15, .69,.34,-1.42]);
+    stroke(side,amber,.91,.18,[.45,.12,-1.07, .71,-.09,-1.67, 1.19,-.47,-2.62]);
+    fx.flare(x+side*size*.46,y+.2*size,z-1.13*size,0x58eeff,a,.33*size);
+    stroke(side,gold,1.13,.14,[.3,.34,-1.28, .48,.88,-1.95, .81,.91,-2.49, 1.05,1.46,-3.24]);
+    stroke(side,amber,.97,.095,[.68,.91,-2.27, .76,1.25,-2.41, .74,1.57,-2.78]);
+    fx.line(gold,a,.098*size,24,(p,s)=>{
+      const q=7.5*s-12*t+side*.6;
+      p.set(x+side*size*(.16+1.46*s+.48*sin(5*s)),y+size*(.1+.69*sin(q)*s),z-size*(.38+4.7*s));
+    });
+    if(!fx.detail)continue;
+    for(let i=0;i<6;i++)fx.line(i%2?amber:red,a*.94,.26*size,14,(p,s)=>{
+      const q=i*1.06+.53*sin(6*s-15*t);
+      p.set(x+side*size*(.48+s*(.66+.38*cos(q))),y+size*(.1+s*1.13*sin(q)),z-size*(1.31+(2.67+.43*i)*s));
+    });
+  }
+}
+
+function pierce(fx,e,t,v){
+  const node=e.names.get('attackwave02');
+  if(!node)return;
+  const start=node.source.keys[0][0];
+  if(t<start){
     const a=ease(t/start);
-    for(const side of [-1,1])fx.line(red,a,.084,26,(p,s)=>{
+    for(const side of [-1,1])fx.line(red,a,.112,26,(p,s)=>{
       const q=side*PI*.5+s*10-15*t,d=(1-s)*(.53-.34*a);
       p.set(v.x*s+d*cos(q),1.26+(v.y-1.26)*s+d*sin(q),v.z*s);
     });
-    fx.flare(v.x,v.y,v.z,red,a,.37);
+    fx.flare(v.x,v.y,v.z,amber,a,.46);
+    return;
   }
+  if(!e.live&&e.retiredAt<start)return;
+  // Draw the penetrating flash over the same span used by collision. The
+  // luminous spine then streams into the head, leaving no second hit window.
+  const age=t-start;
+  if(age>.51)return;
+  const wave=e.pierceBounds||fx.waveBounds(e,node);
+  if(!wave)return;
+  // Freeze the afterimage at impact, even if the fighter steps or pivots.
+  if(t>=SPEAR_PIERCE_ARRIVAL&&!e.pierceBounds){
+    e.pierceBounds=wave;
+    e.pierceTransform=fx.world.clone();
+  }
+  const {x,y}=wave.center,z=wave.front;
+  const tail=clamp((age-.15)/.36),a=1-tail*tail;
+  const back=wave.center.z-wave.depth;
+  const span=(z-back)*(1-.85*tail**2);
+  const size=Math.min(1,(z-back)/11)*(1.04+.05*sin(age*16));
+  const axis=(p,s)=>p.set(x,y,back+s*(z-back));
+  const flash=clamp(1-age/.23);
+  fx.line(red,flash,.31,28,axis);
+  fx.line(pearl,flash,.053,28,axis);
+  fx.glow(x,y,back+1,amber,flash*.78,2.7);
+  fx.sparks(x,y,back,age/.42,amber,a,1.55,23);
+  // Define every stroke in distance behind the nose so the scales move
+  // forward with the dragon as the tail thins into sparks.
+  function spine(p,s){
+    const d=(1-s)*Math.max(.1,span-1.62*size);
+    const envelope=Math.min(1,d*.41)*Math.sin(PI*(.03+.79*s));
+    p.set(x+.68*envelope*sin(.62*d+age*13),y+.89*envelope*sin(.69*d+age*16+.4*sin(d*.41)),z-d-1.62*size);
+  }
+  fx.line(0xff310e,a*1.03,1.05*size,60,spine);
+  fx.line(amber,a*.91,.42*size,60,spine);
+  for(const side of [-1,1]){
+    fx.line(side===1?gold:red,a,.193*size,58,(p,s)=>{
+      spine(p,s);
+      p.x+=side*.36*size*s;p.y+=side*size*Math.sqrt(s)*(.42+.13*sin(13*s-age*17));
+    });
+    if(fx.detail)fx.line(red,a*.83,.11,52,(p,s)=>{
+      spine(p,s);p.y+=side*size*(.44+.36*sin(12*s-age*26));p.x+=side*.54;
+    });
+  }
+  const count=Math.floor(span/(fx.detail?1.08:2.1));
+  for(let i=1;i<count-1;i++){
+    const f=i/count;
+    fx.line(i%3?gold:amber,a*f,.088,8,(p,s)=>{
+      spine(p,f);
+      p.x+=(2*s-1)*size*.53*f;p.y+=size*f*(.32+.26*sin(PI*s));
+      p.z+=size*(.68*sin(PI*s)-.37);
+    });
+    if(fx.detail)fx.line(red,a*Math.sqrt(f),.23,5,(p,s)=>{
+      spine(p,f);p.y+=size*f*(.28+s*.82);p.z-=s*.95;
+    });
+  }
+  dragonHead(fx,x,y,z,1.33*size,t,a);
+}
+
+function royalThrust(fx,e,t){
+  const key='attackshock',keys=e.names.get(key)?.source.keys;
+  if(!keys?.length)return;
+  const start=keys[0][0],end=keys.at(-1)[0];
   if(!e.live&&e.retiredAt<start)return;
   const b=bounds(fx,e,key);
   if(!b)return;
   const u=clamp((t-start)/(end-start)),a=Math.min(1,(1-u)*3);
   const z0=Math.max(.7,b.center.z-b.depth),span=b.front-z0;
   const {x,y}=b.center,r=b.width;
-  const c=royal?gold:red;
+  const c=gold;
   const axis=(p,s)=>p.set(x,y,z0+s*span);
-  fx.line(c,a*.92,royal ? .61:.2,28,axis);
-  if(royal)fx.line(gold,a*.85,.27,32,(p,s)=>p.set(x,y,z0+span*s*.71));
-  fx.line(pearl,a,royal ? .084:.041,28,axis);
-  fx.flare(x,y,b.front,c,a,royal?1.36:.48);
-  if(royal)fx.flare(x,y,z0+1.8,pearl,a*(1-u),.86);
+  fx.line(c,a*.92,.61,28,axis);
+  fx.line(gold,a*.85,.27,32,(p,s)=>p.set(x,y,z0+span*s*.71));
+  fx.line(pearl,a,.084,28,axis);
+  fx.flare(x,y,b.front,c,a,1.36);
+  fx.flare(x,y,z0+1.8,pearl,a*(1-u),.86);
   fx.glow(x,y,z0+2,c,a*.77,3.5);
   for(const side of [-1,1]){
-    const hue=royal&&side===1?water:c;
+    const hue=side===1?water:c;
     const braid=(p,s)=>{
-      const q=s*(royal?14:9)-t*13+.71*sin(7*s+side);
+      const q=s*14-t*13+.71*sin(7*s+side);
       const d=side*r*(.13+.86*sin(PI*s))*(1-s**7);
       p.set(x+d*cos(q),y+d*(.68*sin(q)+.22*cos(s*17+t*10)),z0+span*s);
     };
-    fx.line(hue,a,royal ? .33:.128,56,braid);
+    fx.line(hue,a,.33,56,braid);
     if(fx.detail)fx.line(hue,a*.92,.081,52,(p,s)=>{
       braid(p,s);p.x+=side*r*.21*sin(PI*s);p.y+=r*.19*sin(11*s);
     });
-    if(!royal)continue;
     // Swept whiskers and isolated flecks of foam, never a closed ground ring.
     fx.line(gold,a*.95,.13,32,(p,s)=>{
       const d=r*s*(1.5+.45*sin(s*7+t*14));
@@ -316,7 +450,7 @@ function dragon(fx,e,t,v,royal){
       });
     }
   }
-  fx.sparks(x,y,z0+1.4,u,c,a,royal?2.5:.96,22);
+  fx.sparks(x,y,z0+1.4,u,c,a,2.5,22);
 }
 
 export function paintSpear(fx,e,t){
@@ -325,8 +459,8 @@ export function paintSpear(fx,e,t){
   const v=tip?fx.focus.copy(tip).applyMatrix4(fx.inverse):fx.focus.set(0,1.19,3.1);
   switch(id){
     case 293: return mantle(fx,e,t,v,false);
-    case 294: mantle(fx,e,t,v,true);return dragon(fx,e,t,v,true);
-    case 571: return dragon(fx,e,t,v,false);
+    case 294: mantle(fx,e,t,v,true);return royalThrust(fx,e,t);
+    case 571: return pierce(fx,e,t,v);
     case 562: case 563: return whirlwind(fx,e,t,v);
     default: technique(fx,e,t,v);
   }

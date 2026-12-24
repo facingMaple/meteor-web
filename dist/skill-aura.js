@@ -133,6 +133,14 @@ function auraMaterial(cloud) {
           color+=bright*base*(.14+.27*silk);
           color+=pearl*.23*base*base*base;
         }
+        if(hot<.5) {
+          // Break up the continuous rim. Let the outward crests carry the
+          // pulse, with just a few moving glints left on the transparent skin.
+          float breath=.5-.5*cos(13.962634*t);
+          float gaps=smoothstep(.12,.84,.58*silk+.42*ribbon);
+          color*=.095+gaps*(.19+.28*breath);
+          density*=.16;
+        }
         gl_FragColor=vec4(color, density)*params.z;
       }`
   });

@@ -137,7 +137,7 @@ async function ensureGame() {
       await instance.ready;
       if (new URLSearchParams(location.search).get('debugger') === 'true') {
         try {
-          const tools = new URL('./debugger/tools.js?v=orbit-1', import.meta.url);
+          const tools = new URL('./debugger/tools.js?v=combo-2', import.meta.url);
           const { installDebugger } = await import(tools.href);
           installDebugger?.(instance, {
             active: () => running && !loadingMatch && currentMode !== 'network' && !modal.open,

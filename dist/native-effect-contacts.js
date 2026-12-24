@@ -72,8 +72,29 @@ const swordFlights = new Map([
   ['AttackWave01', { start: .37, end: 15/30, range: 17 }],
   ['AttackWave02', { start: 23/30, end: 27/30, range: 18 }]
 ]);
+// 万圣龙王破's central AttackShock ends 0.8 m + 40 m forward.
+// 狂龙穿心破 has a much shorter hit window (frames 19..21). Keep its
+// near end at the release point and finish the thrust by the last tick.
+export const SPEAR_PIERCE_RANGE = 40.8 * 2/3;
+export const SPEAR_PIERCE_ARRIVAL = 21.75/30;
+function spearPierceMatrix(graph,node,matrix){
+  const axis=new THREE.Vector3().setFromMatrixColumn(graph.actor.root.matrixWorld,2).normalize();
+  const origin=new THREE.Vector3().setFromMatrixPosition(graph.actor.root.matrixWorld);
+  const center=new THREE.Vector3().setFromMatrixPosition(matrix);
+  const start=node.source.keys[0][0];
+  const u=THREE.MathUtils.clamp((graph.time-start)/(SPEAR_PIERCE_ARRIVAL-start),0,1);
+  const back=2.4, front=THREE.MathUtils.lerp(6.4,SPEAR_PIERCE_RANGE,u*(2-u));
+  const along=center.clone().sub(origin).dot(axis);
+  center.addScaledVector(axis,(back+front)/2-along);
+  // Only stretch the local depth column. Preserve both transverse radii,
+  // the authored height and the original weapon-bound AttackWave01.
+  const projected=matrix.clone().setPosition(center);
+  axis.multiplyScalar(-(front-back)/node.source.dimensions[2]).toArray(projected.elements,8);
+  return projected;
+}
 export function attackMatrix(graph,node){
   const matrix=effectNodeMatrix(graph,node);
+  if(matrix&&graph.id==='pos571'&&node.source.name==='AttackWave02')return spearPierceMatrix(graph,node,matrix);
   if(!matrix||graph.id!=='pos560')return matrix;
   const flight=swordFlights.get(node.source.name);
   if(!flight)return matrix;

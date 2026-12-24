@@ -224,7 +224,7 @@ export class SkillLight {
     for(const hero of [true,false])for(const e of effects){
       if(!e.brushPose||!!e.actor.hero!==hero||e.actor.dead||e.actor.disposed||e.actor.scriptRemoved)continue;
       if(e.live){e.actor.root.updateWorldMatrix(true,false);e.brushTransform.copy(e.actor.root.matrixWorld);}
-      this.world.copy(e.brushTransform);
+      this.world.copy(e.pierceTransform??e.brushTransform);
       this.inverse.copy(this.world).invert();
       this.origin.setFromMatrixPosition(this.world);
       if(camera)camera.getWorldPosition(this.eye);

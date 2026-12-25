@@ -69,7 +69,7 @@ export async function applyBaguaPreset(model){
   const cap=model.userData.shaderTextures.indexOf('sn06mian5.jpg');
   const step=model.userData.shaderTextures.indexOf('sn06zf.jpg');
   const platform=model.getObjectByName('Box02');
-  if(!platform||cap<0||step<0)throw new Error('四方阵-八卦缺少中央石台或台面分组');
+  if(!platform||cap<0||step<0)throw new Error('云海晨光 · 玄玉八卦台缺少中央石台或台面分组');
   const low=mobileGraphics&&mobileTextureQuality==='low';
   const loader=new THREE.TextureLoader(),clock={value:0};
   async function load(file,limit,repeat=true){

@@ -22314,7 +22314,7 @@
     },
     {
       "id": "sn06bg",
-      "name": "四方阵-八卦",
+      "name": "云海晨光 · 玄玉八卦台",
       "available": true,
       "variantOf": "sn06",
       "materialPreset": "bagua",
@@ -24546,7 +24546,7 @@
     },
     {
       "id": "sn06bg",
-      "name": "四方阵-八卦",
+      "name": "云海晨光 · 玄玉八卦台",
       "variantOf": "sn06",
       "materialPreset": "bagua",
       "nameEvidence": [
@@ -24556,7 +24556,7 @@
           },
           "field": "render preset",
           "encoding": "utf-8",
-          "value": "四方阵-八卦"
+          "value": "云海晨光 · 玄玉八卦台"
         }
       ],
       "provenance": "Material variant of the retail 四方阵; not a separate scene"
@@ -103546,8 +103546,8 @@
     },
     {
       "url": "maps/sn06bg/metadata.json",
-      "bytes": 156076,
-      "sha256": "7fecf8b11b6e88f9baf71903c2ebbab1e28d9cad67803fca68af3478837304a4",
+      "bytes": 156106,
+      "sha256": "38e2504e0546dc9ecf4f964848fe92a65a06b603c9dda85577fcedd72bf25290",
       "transform": "parsed metadata JSON",
       "source": {
         "path": "maps/sn06/metadata.json"

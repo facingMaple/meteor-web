@@ -27,7 +27,7 @@ import { DEFAULT_NATIVE_WEAPON_APPEARANCES, NATIVE_WEAPON_APPEARANCES, nativeWea
 import { renderNativeMoveGuide } from './native-move-guide.js';
 import { QIYUN_MAP } from './qiyun-map.js';
 import { ZHAOXUAN_MAP } from './zhaoxuan-map.js';
-import { DEFAULT_TRAINING_DIFFICULTY, DEFAULT_TRAINING_MAP, TRAINING_RAGE_DEFAULT_VERSION, trainingInfiniteRagePreference, TRAINING_ENEMY_COUNT, TRAINING_OPPONENTS, trainingEnemyCount, trainingOpponentSelection } from './training-settings.js?v=solo-debug-v2';
+import { DEFAULT_TRAINING_DIFFICULTY, DEFAULT_TRAINING_MAP, TRAINING_RAGE_DEFAULT_VERSION, trainingInfiniteRagePreference, TRAINING_ENEMY_COUNT, TRAINING_OPPONENTS, trainingEnemyCount, trainingOpponentSelection, trainingOpponentWeapons, trainingOpponentWeaponAppearances } from './training-settings.js?v=opponents-loadout-v2';
 import { battleMusic } from './battle-music.js';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -47,9 +47,9 @@ for(const [id,info] of Object.entries({
   'suchou-sn15':{name:'失落山谷',english:'ORIGINAL MAP · SUCHOU-SN15',poem:'故地重游，原样重逢。',available:true}
 }))maps[id]??=info;
 const weapons=NATIVE_WEAPON_MENU;
-let prefs={mouseSensitivity:MOUSE_SENSITIVITY.defaultValue,showFps:false,weapon:'sword',map:DEFAULT_TRAINING_MAP,character:0,characterAppearance:DEFAULT_CHARACTER_APPEARANCE,characterSelected:false,swordStyle:'original',spearStyle:'original',weaponAppearances:{...DEFAULT_NATIVE_WEAPON_APPEARANCES},mission:NATIVE_MISSIONS[0].id,completedMissions:[],difficulty:DEFAULT_TRAINING_DIFFICULTY,enemyCount:TRAINING_ENEMY_COUNT.defaultValue,enemyOpponents:[],trainingMusic:'',infiniteRage:true,muted:true,quality:mobileGraphics?'low':'high',showMobileQuality:true,best:0};
+let prefs={mouseSensitivity:MOUSE_SENSITIVITY.defaultValue,showFps:false,weapon:'sword',map:DEFAULT_TRAINING_MAP,character:0,characterAppearance:DEFAULT_CHARACTER_APPEARANCE,characterSelected:false,swordStyle:'original',spearStyle:'original',weaponAppearances:{...DEFAULT_NATIVE_WEAPON_APPEARANCES},mission:NATIVE_MISSIONS[0].id,missionWeapon:'',completedMissions:[],difficulty:DEFAULT_TRAINING_DIFFICULTY,enemyCount:TRAINING_ENEMY_COUNT.defaultValue,enemyOpponents:[],enemyWeapons:{},enemyWeaponAppearances:{},trainingMusic:'',infiniteRage:true,muted:true,quality:mobileGraphics?'low':'high',showMobileQuality:true,best:0};
 let hasSavedWeaponAppearances=false;
-try{const p=JSON.parse(localStorage.getItem('meteor-web-original-v2')||'{}');hasSavedWeaponAppearances=!!p.weaponAppearances&&typeof p.weaponAppearances==='object';for(const k of ['mouseSensitivity','showFps','weapon','character','characterAppearance','characterSelected','swordStyle','spearStyle','weaponAppearances','mission','completedMissions','enemyCount','enemyOpponents','trainingMusic','infiniteRage','muted','quality','showMobileQuality','best'])if(p[k]!==undefined)prefs[k]=p[k];prefs.difficulty=p.trainingDifficulty??DEFAULT_TRAINING_DIFFICULTY;prefs.infiniteRage=trainingInfiniteRagePreference(p);}catch{}
+try{const p=JSON.parse(localStorage.getItem('meteor-web-original-v2')||'{}');hasSavedWeaponAppearances=!!p.weaponAppearances&&typeof p.weaponAppearances==='object';for(const k of ['mouseSensitivity','showFps','weapon','character','characterAppearance','characterSelected','swordStyle','spearStyle','weaponAppearances','mission','missionWeapon','completedMissions','enemyCount','enemyOpponents','enemyWeapons','enemyWeaponAppearances','trainingMusic','infiniteRage','muted','quality','showMobileQuality','best'])if(p[k]!==undefined)prefs[k]=p[k];prefs.difficulty=p.trainingDifficulty??DEFAULT_TRAINING_DIFFICULTY;prefs.infiniteRage=trainingInfiniteRagePreference(p);}catch{}
 
 if(typeof prefs.weapon !== 'string' || !Object.hasOwn(weapons,prefs.weapon))prefs.weapon='sword';if(!['normal','hard'].includes(prefs.difficulty))prefs.difficulty=DEFAULT_TRAINING_DIFFICULTY;if(!['low','high'].includes(prefs.quality))prefs.quality=mobileGraphics?'low':'high';
 prefs.showMobileQuality = prefs.showMobileQuality !== false;
@@ -60,6 +60,9 @@ prefs.infiniteRage=prefs.infiniteRage===true;
 prefs.mouseSensitivity=mouseSensitivity(prefs.mouseSensitivity);
 prefs.enemyCount = trainingEnemyCount(prefs.enemyCount);
 prefs.enemyOpponents = trainingOpponentSelection(prefs.enemyOpponents, prefs.enemyCount).map(option => option.key);
+prefs.enemyWeapons = trainingOpponentWeapons(prefs.enemyWeapons, prefs.enemyOpponents);
+prefs.enemyWeaponAppearances = trainingOpponentWeaponAppearances(prefs.enemyWeaponAppearances, prefs.enemyOpponents, prefs.enemyWeapons);
+if(typeof prefs.missionWeapon!=='string'||!Object.hasOwn(weapons,prefs.missionWeapon))prefs.missionWeapon='';
 const appearanceURL = new URL(location.href);
 const linkedAppearance = resolveCharacterAppearance(appearanceURL.searchParams.get('appearance'));
 if (linkedAppearance !== null) {
@@ -130,7 +133,7 @@ async function ensureGame() {
     game = gamePromise = null;
     setMobileTextureQuality(prefs.quality);
   }
-  gamePromise ||= import('./engine.js?v=solo-debug-v2').then(async ({ MeteorGame }) => {
+  gamePromise ||= import('./engine.js?v=opponents-loadout-v2').then(async ({ MeteorGame }) => {
     if (loadingMatch) updateMatchLoad('正在准备资源清单和战斗数据…', 1);
     const instance = new MeteorGame($('#world'), { onUpdate: updateHUD, onEvent: handleEvent, onEnd: handleEnd, deferWorld: true });
     try {
@@ -322,32 +325,68 @@ function updateEnemyCount() {
   $('#training-enemy-value').value = label;
   updateTrainingOpponents();
 }
+let opponentTab='featured',opponentQuery='';
+const opponentOptionsByKey=new Map([...TRAINING_OPPONENTS.featured,...TRAINING_OPPONENTS.original].map(option=>[option.key,option]));
+const trainingOpponentName=option=>appearanceCharacterName(option.character,option.characterAppearance);
 function renderTrainingOpponents() {
   for (const [group, options] of Object.entries(TRAINING_OPPONENTS)) {
-    const grid = $(`#training-${group}-opponents`);
-    for (const { key, character, characterAppearance } of options) {
-      const label = document.createElement('label');
-      label.className = 'training-opponent-choice';
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.value = key;
-      input.dataset.appearance = characterAppearance;
-      const name = document.createElement('span');
-      name.textContent = appearanceCharacterName(character, characterAppearance);
-      label.append(input, name);
-      grid.append(label);
-    }
+    const count = $(`[data-opponent-count="${group}"]`);
+    if (count) count.textContent = String(options.length);
   }
+  for (const tab of $$('[data-opponent-tab]')) tab.setAttribute('aria-pressed', String(tab.dataset.opponentTab === opponentTab));
+  const grid = $('#training-opponent-grid');
+  if (!grid) return;
+  const query = opponentQuery.trim().toLowerCase();
+  const visible = (TRAINING_OPPONENTS[opponentTab] || []).filter(option => !query || trainingOpponentName(option).toLowerCase().includes(query));
+  grid.innerHTML = visible.length
+    ? visible.map(option => `<button type="button" class="opponent-card" data-opponent-key="${option.key}" data-appearance="${option.characterAppearance}" aria-pressed="false"><span class="opponent-seal" aria-hidden="true">${appearanceCharacterSeal(option.character, option.characterAppearance)}</span><span class="opponent-name">${trainingOpponentName(option)}</span><span class="opponent-check" aria-hidden="true">✓</span></button>`).join('')
+    : '<p class="opponent-empty">未找到匹配的对手</p>';
+  updateTrainingOpponents();
+}
+function opponentAppearanceOptionsHTML(weapon, chosen) {
+  if (!weapon || !Object.hasOwn(weapons, weapon)) return '<option value="original">默认皮肤</option>';
+  return NATIVE_WEAPON_APPEARANCES[weapon].map(option =>
+    `<option value="${option.id}"${chosen === option.id ? ' selected' : ''}>${option.name}</option>`).join('');
+}
+function trainingOpponentRosterHTML(keys) {
+  if (!keys.length) return `<p class="opponent-roster-empty">${prefs.enemyCount ? '尚未指定对手，空余名额将随机抽取。' : '敌人数为 0，本轮独自演武。'}</p>`;
+  return keys.map(key => {
+    const option = opponentOptionsByKey.get(key);
+    if (!option) return '';
+    const name = trainingOpponentName(option), chosen = prefs.enemyWeapons[key] || '';
+    const chosenAppearance = chosen ? (prefs.enemyWeaponAppearances[key] || 'original') : 'original';
+    const choices = '<option value="">默认兵器</option>' + Object.entries(weapons).map(([id, item]) => `<option value="${id}"${chosen === id ? ' selected' : ''}>${item.name}</option>`).join('');
+    return `<div class="opponent-slot" data-opponent-slot="${key}">
+      <span class="opponent-slot-seal" aria-hidden="true">${appearanceCharacterSeal(option.character, option.characterAppearance)}</span>
+      <div class="opponent-slot-head"><span class="opponent-slot-name">${name}</span><button type="button" class="opponent-remove" data-remove-opponent="${key}" aria-label="移除对手 ${name}">×</button></div>
+      <div class="opponent-slot-loadout">
+        <select class="opponent-weapon-select" data-opponent-weapon="${key}" aria-label="为 ${name} 选择兵器">${choices}</select>
+        <select class="opponent-appearance-select" data-opponent-appearance="${key}" aria-label="为 ${name} 的${chosen ? weapons[chosen].name : '兵器'}选择皮肤"${chosen ? '' : ' disabled'}>${opponentAppearanceOptionsHTML(chosen, chosenAppearance)}</select>
+      </div>
+    </div>`;
+  }).join('');
+}
+function pruneTrainingOpponentLoadout() {
+  prefs.enemyWeapons = trainingOpponentWeapons(prefs.enemyWeapons, prefs.enemyOpponents);
+  prefs.enemyWeaponAppearances = trainingOpponentWeaponAppearances(prefs.enemyWeaponAppearances, prefs.enemyOpponents, prefs.enemyWeapons);
 }
 function updateTrainingOpponents() {
-  const selected = new Set(prefs.enemyOpponents.slice(0, prefs.enemyCount));
+  const selectedKeys = prefs.enemyOpponents.slice(0, prefs.enemyCount);
+  const selected = new Set(selectedKeys);
   const remaining = prefs.enemyCount - selected.size;
   $('#training-opponent-summary').textContent = !prefs.enemyCount ? '独自演武 · 无对手' : selected.size ? `已选 ${selected.size} 名 · 随机 ${remaining} 名` : `全部随机 · ${remaining} 名`;
-  for (const input of $$('#training-opponents input')) {
-    const available = readyAppearances.has(input.dataset.appearance);
-    input.checked = selected.has(input.value);
-    input.disabled = !input.checked && (!available || remaining === 0);
-    input.parentElement.title = !available ? '人物资源未就绪' : input.disabled ? '对手名额已满' : '';
+  const counter = $('#training-opponent-counter');
+  if (counter) counter.textContent = `${selected.size} / ${prefs.enemyCount}`;
+  const roster = $('#training-opponent-roster');
+  if (roster) roster.innerHTML = trainingOpponentRosterHTML(selectedKeys);
+  for (const card of $$('#training-opponent-grid .opponent-card')) {
+    const key = card.dataset.opponentKey;
+    const available = readyAppearances.has(card.dataset.appearance);
+    const checked = selected.has(key);
+    card.classList.toggle('selected', checked);
+    card.setAttribute('aria-pressed', String(checked));
+    card.disabled = !checked && (prefs.enemyCount === 0 || !available || remaining === 0);
+    card.title = prefs.enemyCount === 0 ? '敌人数为 0' : !available ? '人物资源未就绪' : card.disabled ? '对手名额已满' : '';
   }
 }
 let renderedAppearanceWeapon;
@@ -585,9 +624,36 @@ function settingsHTML(){
 }
 function pauseHTML(){if(networkLobby?.session)return header('MULTIPLAYER','联机对战','打开菜单不会暂停其他玩家的战斗。')+'<div class="pause-actions"><button class="primary-button" data-do="resume">继续对战</button><button class="secondary-button" data-open="guide">查看招式</button><button class="secondary-button" data-open="settings">游戏设置</button><button class="secondary-button" data-do="lobby">退出房间</button></div>';return `<div class="pause-title">${header('A MOMENT OF STILLNESS','且歇片刻','刀剑暂收，江湖还在。')}</div><div class="pause-actions"><button class="primary-button" data-do="resume"><span>继续对决</span>${icon('arrow')}</button><button class="secondary-button" data-open="guide">查看招式</button><button class="secondary-button" data-open="settings">游戏设置</button><button class="secondary-button" data-do="restart">重新论剑</button><button class="secondary-button" data-do="prepare">重新整装</button><button class="secondary-button" data-do="lobby">返回江湖首页</button></div>`;}
 const missionStageNumber = new Intl.NumberFormat('zh-CN-u-nu-hanidec');
+function missionEffectiveWeapon(mission) {
+  if (prefs.missionWeapon && Object.hasOwn(weapons, prefs.missionWeapon)) return prefs.missionWeapon;
+  if (mission?.weaponKey && Object.hasOwn(weapons, mission.weaponKey)) return mission.weaponKey;
+  return 'sword';
+}
+function missionWeaponOptionsHTML(mission) {
+  const override = prefs.missionWeapon && Object.hasOwn(weapons, prefs.missionWeapon) ? prefs.missionWeapon : '';
+  return `<option value=""${override ? '' : ' selected'}>关卡原版 · ${mission.weapon}</option>`
+    + Object.entries(weapons).map(([id, item]) => `<option value="${id}"${override === id ? ' selected' : ''}>${item.name} · ${item.motto}</option>`).join('');
+}
+function missionAppearanceOptionsHTML(weapon) {
+  const chosen = prefs.weaponAppearances[weapon] || 'original';
+  return (NATIVE_WEAPON_APPEARANCES[weapon] || []).map(option => `<option value="${option.id}"${chosen === option.id ? ' selected' : ''}>${option.name}</option>`).join('');
+}
+function refreshMissionLoadout() {
+  const mission = getNativeMission(currentMissionId) || NATIVE_MISSIONS[0];
+  const weapon = missionEffectiveWeapon(mission);
+  const select = $('#mission-appearance-select');
+  if (select) {
+    select.dataset.weapon = weapon;
+    select.innerHTML = missionAppearanceOptionsHTML(weapon);
+    select.setAttribute('aria-label', `${weapons[weapon].name}皮肤`);
+  }
+  const label = $('#mission-appearance-label');
+  if (label) label.textContent = `${weapons[weapon].name}皮肤`;
+}
 function missionHTML() {
   const chosen = getNativeMission(currentMissionId) || NATIVE_MISSIONS[0];
   const playerName = appearanceCharacterName(prefs.character, prefs.characterAppearance);
+  const effectiveWeapon = missionEffectiveWeapon(chosen);
   const cards = NATIVE_MISSIONS.map(mission => {
     const selected = mission.id === chosen.id, completed = prefs.completedMissions.includes(mission.id);
     return `<button class="mission-card ${selected ? 'mission-selected' : ''}" data-select-mission="${mission.id}" aria-pressed="${selected}">
@@ -607,8 +673,14 @@ function missionHTML() {
           <dt>出战人物</dt><dd class="mission-player"><span id="mission-player-name">${playerName}</span>
             <button type="button" class="secondary-button" data-open="characters">选择人物</button>
           </dd>
+          <dt>出战兵器</dt><dd class="mission-loadout-field">
+            <select id="mission-weapon-select" class="setting-select" aria-label="出战兵器">${missionWeaponOptionsHTML(chosen)}</select>
+          </dd>
+          <dt id="mission-appearance-label">${weapons[effectiveWeapon].name}皮肤</dt><dd class="mission-loadout-field">
+            <select id="mission-appearance-select" class="setting-select" data-weapon="${effectiveWeapon}" aria-label="${weapons[effectiveWeapon].name}皮肤">${missionAppearanceOptionsHTML(effectiveWeapon)}</select>
+          </dd>
         </dl>
-        <p class="modal-note">剧情身份仍是孟星魂，敌人与起始兵器由关卡决定。</p>
+        <p class="modal-note">剧情身份仍是孟星魂；敌人与关卡流程由关卡决定，出战兵器与兵器皮肤可自由选择。</p>
         <div class="page-dock"><button class="primary-button" data-do="story" data-mission="${chosen.id}">开始任务 →</button></div>
       </section>
     </div>`;
@@ -929,7 +1001,8 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
   const map = mission?.mapId ?? (currentMode === 'network' ? 'sifang' : prefs.map);
   const mapName = mission?.name || maps[map]?.name || map;
   const selection = battleCharacterSelection(currentMode === 'network' ? roomSelection : prefs);
-  const weapon = currentMode === 'network' ? 'sword' : prefs.weapon;
+  const missionWeapon = currentMode === 'story' && prefs.missionWeapon && Object.hasOwn(weapons, prefs.missionWeapon) ? prefs.missionWeapon : '';
+  const weapon = currentMode === 'network' ? 'sword' : currentMode === 'story' ? missionWeapon : prefs.weapon;
   const canLock = !matchMedia('(pointer:coarse)').matches;
   if (canLock && navigator.userActivation?.isActive) game?.requestMouseLock();
   if (modal.open) modal.close();
@@ -960,7 +1033,7 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
     $('#battle-hint-text').textContent = '原版招式演武 · 按 ' + keyHint('attack') + ' 出招';
     updateMatchLoad(`正在载入${mapName}与出战人物…`, 2);
     await instance.start({ map, weapon, difficulty: currentMode === 'training' ? prefs.difficulty : undefined, ...selection, mode: currentMode,
-      lowBandwidth: currentLowBandwidth, enemyCount: prefs.enemyCount, enemyOpponents: prefs.enemyOpponents });
+      lowBandwidth: currentLowBandwidth, enemyCount: prefs.enemyCount, enemyOpponents: prefs.enemyOpponents, enemyWeapons: prefs.enemyWeapons, enemyWeaponAppearances: prefs.enemyWeaponAppearances });
     if (!isCurrent()) return;
     instance.menuIdle = false;
     // The first render uploads the scene textures. Keep the load screen and
@@ -1106,19 +1179,57 @@ $('#training-enemy-count').addEventListener('input', event => {
 });
 $('#training-enemy-count').addEventListener('change', () => {
   prefs.enemyOpponents = prefs.enemyOpponents.slice(0, prefs.enemyCount);
+  pruneTrainingOpponentLoadout();
   updateTrainingOpponents();
   save();
 });
 $('#training-opponents').addEventListener('toggle', event => {
-  if (event.currentTarget.open) checkAppearanceOptions().then(updateTrainingOpponents);
+  if (event.currentTarget.open) checkAppearanceOptions().then(() => renderTrainingOpponents());
+});
+$('#training-opponents').addEventListener('click', event => {
+  const tab = event.target.closest('[data-opponent-tab]');
+  if (tab) { opponentTab = tab.dataset.opponentTab === 'original' ? 'original' : 'featured'; renderTrainingOpponents(); return; }
+  const remove = event.target.closest('[data-remove-opponent]');
+  if (remove) {
+    prefs.enemyOpponents = trainingOpponentSelection(prefs.enemyOpponents.filter(key => key !== remove.dataset.removeOpponent), prefs.enemyCount).map(option => option.key);
+    pruneTrainingOpponentLoadout();
+    updateTrainingOpponents(); save(); return;
+  }
+  const card = event.target.closest('[data-opponent-key]');
+  if (card) {
+    const key = card.dataset.opponentKey;
+    const selection = prefs.enemyOpponents.filter(item => item !== key);
+    if (!card.classList.contains('selected')) selection.push(key);
+    prefs.enemyOpponents = trainingOpponentSelection(selection, prefs.enemyCount).map(option => option.key);
+    pruneTrainingOpponentLoadout();
+    updateTrainingOpponents(); save();
+  }
 });
 $('#training-opponents').addEventListener('change', event => {
-  const { checked, value } = event.target;
-  const selection = prefs.enemyOpponents.filter(key => key !== value);
-  if (checked) selection.push(value);
-  prefs.enemyOpponents = trainingOpponentSelection(selection, prefs.enemyCount).map(option => option.key);
-  updateTrainingOpponents();
+  const weaponSelect = event.target.closest('[data-opponent-weapon]');
+  if (weaponSelect) {
+    const key = weaponSelect.dataset.opponentWeapon;
+    if (weaponSelect.value && Object.hasOwn(weapons, weaponSelect.value) && prefs.enemyOpponents.includes(key)) prefs.enemyWeapons[key] = weaponSelect.value;
+    else delete prefs.enemyWeapons[key];
+    // 换兵器后旧皮肤通常不再属于新兵器，回到原版皮肤并重绘皮肤下拉。
+    delete prefs.enemyWeaponAppearances[key];
+    pruneTrainingOpponentLoadout();
+    updateTrainingOpponents();
+    save();
+    return;
+  }
+  const appearanceSelect = event.target.closest('[data-opponent-appearance]');
+  if (!appearanceSelect) return;
+  const key = appearanceSelect.dataset.opponentAppearance, weapon = prefs.enemyWeapons[key];
+  if (weapon && prefs.enemyOpponents.includes(key) && appearanceSelect.value !== 'original' && nativeWeaponAppearance(weapon, appearanceSelect.value)) prefs.enemyWeaponAppearances[key] = appearanceSelect.value;
+  else delete prefs.enemyWeaponAppearances[key];
+  pruneTrainingOpponentLoadout();
+  appearanceSelect.value = prefs.enemyWeaponAppearances[key] || 'original';
   save();
+});
+$('#training-opponent-search').addEventListener('input', event => {
+  opponentQuery = event.currentTarget.value;
+  renderTrainingOpponents();
 });
 $('#start-low-bandwidth').addEventListener('click', () => startMatch('training', undefined, undefined, undefined, true));$('#close-modal').addEventListener('click',closeModal);$('#pause-button').addEventListener('click',()=>openModal('pause'));
 modal.addEventListener('cancel',e=>{e.preventDefault();closeModal();});modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal();}});
@@ -1126,7 +1237,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||modal.open||loading
 document.addEventListener('input',e=>{if(e.target.id==='mouse-sensitivity'){setMouseSensitivity(e.target.valueAsNumber);return;}if(e.target.id==='map-search'){const query=e.target.value.trim().toLowerCase();$$('.original-map-option').forEach(button=>button.hidden=!button.textContent.toLowerCase().includes(query));}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused&&!loadingMatch)openModal('pause');syncMusic();});
 window.addEventListener('blur',()=>{if(running&&!paused&&!loadingMatch)openModal('pause');});
-document.addEventListener('change',e=>{if(e.target.id==='show-fps'){prefs.showFps=e.target.checked;game?.frameOverlay?.setVisible(prefs.showFps);save();return;}if(e.target.id==='infinite-rage'){prefs.infiniteRage=e.target.checked;game?.setInfiniteRage(currentMode==='training'&&prefs.infiniteRage);save();updateSelection();return;}if(e.target.id==='quality'){setPictureQuality(e.target.value);return;}if(e.target.id==='show-mobile-quality'){prefs.showMobileQuality=e.target.checked;save();return;}if(e.target.id==='character-appearance'){selectCharacter(0,e.target.value);return;}if(e.target.id==='difficulty'){prefs.difficulty=e.target.value;save();updateSelection();}});
+document.addEventListener('change',e=>{if(e.target.id==='show-fps'){prefs.showFps=e.target.checked;game?.frameOverlay?.setVisible(prefs.showFps);save();return;}if(e.target.id==='infinite-rage'){prefs.infiniteRage=e.target.checked;game?.setInfiniteRage(currentMode==='training'&&prefs.infiniteRage);save();updateSelection();return;}if(e.target.id==='quality'){setPictureQuality(e.target.value);return;}if(e.target.id==='show-mobile-quality'){prefs.showMobileQuality=e.target.checked;save();return;}if(e.target.id==='character-appearance'){selectCharacter(0,e.target.value);return;}if(e.target.id==='mission-weapon-select'){const value=e.target.value;prefs.missionWeapon=Object.hasOwn(weapons,value)?value:'';save();refreshMissionLoadout();return;}if(e.target.id==='mission-appearance-select'){const weapon=e.target.dataset.weapon;if(Object.hasOwn(weapons,weapon)&&nativeWeaponAppearance(weapon,e.target.value)){prefs.weaponAppearances[weapon]=e.target.value;save();updateSelection();}return;}if(e.target.id==='difficulty'){prefs.difficulty=e.target.value;save();updateSelection();}});
 $('#appearance-toggle').addEventListener('click',()=>{const appearances=Object.keys(NATIVE_APPEARANCES).filter(id=>readyAppearances.has(id));selectCharacter(0,appearances[(appearances.indexOf(prefs.characterAppearance)+1)%appearances.length]);});
 
 $('#difficulty-toggle').addEventListener('click',()=>{prefs.difficulty=prefs.difficulty==='normal'?'hard':'normal';save();updateSelection();toast(prefs.difficulty==='hard'?'已切换：江湖高手':'已切换：江湖新手');});

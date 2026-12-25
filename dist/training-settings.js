@@ -1,5 +1,7 @@
 import { FEATURED_APPEARANCES } from './character-appearances.js';
 import { NATIVE_APPEARANCES, NATIVE_CHARACTERS, resolveCharacterAppearance } from './character-catalog.js';
+import { NATIVE_WEAPON_MENU } from './native-weapon-menu.js';
+import { nativeWeaponAppearance } from './native-weapon-appearances.js';
 
 export const TRAINING_ENEMY_COUNT = Object.freeze({ min: 0, max: 6, defaultValue: 2 });
 // 默认战场：四方阵的太极盘材质变体（sn06bg），清单加载后由 app.js 覆盖展示文案。
@@ -32,4 +34,24 @@ export function trainingOpponentSelection(keys, count) {
   if (!Array.isArray(keys)) return [];
   const distinct = new Set(keys.map(resolveCharacterAppearance));
   return [...distinct].map(key => opponentsByKey.get(key)).filter(Boolean).slice(0, trainingEnemyCount(count));
+}
+
+// 只为已指定的对手保留有效兵器；未指定或兵器无效时仍按默认轮换。
+export function trainingOpponentWeapons(saved, keys) {
+  const selected = new Set(Array.isArray(keys) ? keys : []);
+  return Object.fromEntries(Object.entries(saved && typeof saved === 'object' ? saved : {})
+    .filter(([key, weapon]) => selected.has(key) && typeof weapon === 'string' && Object.hasOwn(NATIVE_WEAPON_MENU, weapon)));
+}
+
+// 皮肤依附于已指定的兵器：没有指定兵器、兵器无效或皮肤不属于该兵器时一律丢弃。
+// 原版皮肤是默认值，不单独落盘。
+export function trainingOpponentWeaponAppearances(saved, keys, weapons) {
+  const selected = new Set(Array.isArray(keys) ? keys : []);
+  return Object.fromEntries(Object.entries(saved && typeof saved === 'object' ? saved : {})
+    .filter(([key, appearance]) => {
+      const weapon = weapons && typeof weapons === 'object' ? weapons[key] : undefined;
+      return selected.has(key) && typeof appearance === 'string' && appearance !== 'original'
+        && typeof weapon === 'string' && Object.hasOwn(NATIVE_WEAPON_MENU, weapon)
+        && !!nativeWeaponAppearance(weapon, appearance);
+    }));
 }

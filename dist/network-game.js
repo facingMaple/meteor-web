@@ -101,7 +101,7 @@ export class NetworkGame{
     if(!valid())return null;
     game.pause(true);
     game.projectiles?.clear('network-start');game.muskets?.clear();game.wheels?.clear();
-    for(const f of game.enemies){game._disposeNameplate(f);f.character.dispose();f.root.removeFromParent();}
+    for(const f of game.enemies){game._disposeNameplate(f);game._disposeActorWeaponVisuals?.(f);f.character.dispose();f.root.removeFromParent();}
     game.enemies=[];await game._equip(game.hero,'sword');if(!valid())return null;game.setInfiniteRage(false);
     const self=room.players.find(p=>p.id===client.playerId),created=[];let retained=false,previousSpawns,matchSpawns;
     game.hero.name=self.name;game.hero.networkId=self.id;
@@ -120,7 +120,7 @@ export class NetworkGame{
       }
       if(game.localControl){game.localControl.locked=null;game.localControl.autoLockEnabled=true;}
       const session=new NetworkGame(game,client,room);session.previousSpawns=previousSpawns;session.matchSpawns=matchSpawns;retained=true;return session;
-    }finally{if(!retained&&previousSpawns&&game.currentMap.spawns===matchSpawns)game.currentMap.spawns=previousSpawns;if(!retained)for(const peer of created){game.enemies=game.enemies.filter(actor=>actor!==peer);game._disposeNameplate(peer);peer.disposed=true;peer.character.dispose();peer.root.removeFromParent();}}
+    }finally{if(!retained&&previousSpawns&&game.currentMap.spawns===matchSpawns)game.currentMap.spawns=previousSpawns;if(!retained)for(const peer of created){game.enemies=game.enemies.filter(actor=>actor!==peer);game._disposeNameplate(peer);game._disposeActorWeaponVisuals?.(peer);peer.disposed=true;peer.character.dispose();peer.root.removeFromParent();}}
   }
 
   constructor(game,client,room){

@@ -27,7 +27,7 @@ import { loadGmb, loadGmc } from './gmc-loader.js';
 import { DEFAULT_CHARACTER_APPEARANCE, loadNativeCharacter, NATIVE_APPEARANCES } from './native-character.js';
 import { resolveCharacterAppearance } from './character-catalog.js';
 import { appearanceCharacterName } from './character-appearances.js';
-import { DEFAULT_TRAINING_DIFFICULTY, DEFAULT_TRAINING_MAP, TRAINING_OPPONENTS, trainingEnemyCount, trainingOpponentSelection } from './training-settings.js';
+import { DEFAULT_TRAINING_DIFFICULTY, DEFAULT_TRAINING_MAP, TRAINING_OPPONENTS, trainingEnemyCount, trainingOpponentSelection, trainingOpponentWeapons, trainingOpponentWeaponAppearances } from './training-settings.js';
 import { loadNativeCombat, NativeCombatController, NATIVE_WEAPONS, NATIVE_LOCOMOTION, createNativeDamageResolver, createNativeSceneDamageResolver, nativeReactionParameters, nativeHitAngle, nativeHitSelection, nativeGuardPose, nativeAttackFrames } from './native-combat.js';
 import { NATIVE_MOVE_CATALOG } from './native-move-catalog.js';
 import { resolveWeaponSockets } from './native-effect-transforms.js';
@@ -589,11 +589,12 @@ export class MeteorGame {
     const profile=isSuchouStyle(item.combatProfile)?await this._loadSuchouStyleResources(item.combatProfile):null;
     if(name==='spear')await this._loadSpearPillarPack();
     if(this.disposed||f.disposed||request!==f.equipRequest)return false;
-    const appearanceSet = f.hero ? this.weaponAppearances : f.networkWeaponAppearances;
+    const appearanceSet = f.hero ? this.weaponAppearances : (f.weaponAppearances || f.networkWeaponAppearances);
     // 宿仇流派自带模型，但外观表同样按流派 id 存（dual-sword）：只换网格、
     // 动作与连段仍走 profile；没配 modelIds 的 'original' 条目保持流派原模型。
     const appearanceKey = profile ? item.combatProfile : name;
-    const appearance = !refinement && this.mode !== 'story' && appearanceSet ? nativeWeaponAppearance(appearanceKey, appearanceSet[appearanceKey] || 'original') : null;
+    // 剧情任务的出战皮肤由任务页自选；强化/精炼得到的兵器仍保持各阶段原模型。
+    const appearance = !refinement && (this.mode !== 'story' || f.hero) && appearanceSet ? nativeWeaponAppearance(appearanceKey, appearanceSet[appearanceKey] || 'original') : null;
     const visualModelIds = appearance?.modelIds?.length ? appearance.modelIds : item.modelIds;
     const retained=preserveCombat?{weapon:f.weapon,weaponId:f.weaponId,weaponName:f.weaponName,weaponRecord:f.weaponRecord,weaponReach:f.weaponReach,
       mode:f.combat.weaponMode,refinement:f.weaponRefined,selection:f.weaponSelection,profile:f.weaponProfile,combat:f.combat,models:(f.weaponModels||[]).map(model=>({model,parent:model.parent}))}:null;
@@ -614,9 +615,10 @@ export class MeteorGame {
     if(preserveCombat){f.combat.weapon=name;f.combat.weaponMode='blade';}
     else{f.combat.setWeapon(name);f.combat.play(NATIVE_WEAPONS[name].stance,{loop:true,force:true});f.heldPose=NATIVE_WEAPONS[name].stance;}
     if (f.hero) { this.directionBuffer = []; this.recoveryAttack = null; }
-    if (f.hero && this.butterflyVfx) {
-      this.butterflyVfx.setVisible(false);
-      this.butterflyVfx.bind(null);
+    const previousButterfly = this._butterflyVfxFor(f);
+    if (previousButterfly) {
+      previousButterfly.setVisible(false);
+      previousButterfly.bind(null);
     }
     this.meteorSwordVfx?.clearActor(f);
     disposePhoenixSpear(f.phoenixSpear); f.phoenixSpear = null;
@@ -655,15 +657,18 @@ export class MeteorGame {
       f.weaponReach = clamp(new THREE.Box3().setFromObject(reachTemplate).getSize(v3()).length() * .65, 1.8, 4.8);
       if (name === 'wheel') f.weaponReach = 14;
       if (name === 'musket') f.weaponReach = 18; // Web NPC firing distance, not a recovered EXE constant.
-      if (f.hero && name === 'sword') this._syncSwordStyle(f);
-      if (f.hero && name === 'spear') {
-        if (!this.butterflyEnvironment) { try { this.butterflyEnvironment = createSwordEnvironment(this.renderer); } catch (error) { console.warn('兵器环境贴图不可用：', error); } }
-        const variant = createPhoenixSpear({ environment: this.butterflyEnvironment });
-        variant.rotation.x = Math.PI / 2;
-        f.character.getAttachment('d_wpnR').add(variant); f.character.registerVisualAttachment?.(variant,'d_wpnR'); f.phoenixSpear = variant;
+      if (name === 'sword') this._syncSwordStyle(f);
+      if (name === 'spear') {
+        // 凤鸣枪本体只在英雄或对手确实选了「霜翎凤鸣枪」时创建，避免给每个长枪角色都造一份重模型。
+        if (f.hero || f.weaponAppearance === 'phoenix') {
+          if (!this.butterflyEnvironment) { try { this.butterflyEnvironment = createSwordEnvironment(this.renderer); } catch (error) { console.warn('兵器环境贴图不可用：', error); } }
+          const variant = createPhoenixSpear({ environment: this.butterflyEnvironment });
+          variant.rotation.x = Math.PI / 2;
+          f.character.getAttachment('d_wpnR').add(variant); f.character.registerVisualAttachment?.(variant,'d_wpnR'); f.phoenixSpear = variant;
+        }
         this._syncSpearStyle(f);
       }
-      if (f.hero && name !== 'sword' && name !== 'spear') this._syncMountStyle(f);
+      if (name !== 'sword' && name !== 'spear') this._syncMountStyle(f);
     } catch (error) {
       if(retained&&!this.disposed&&!f.disposed&&request===f.equipRequest){
         Object.assign(f,{weapon:retained.weapon,weaponId:retained.weaponId,weaponName:retained.weaponName,weaponRecord:retained.weaponRecord,weaponReach:retained.weaponReach,weaponRefined:retained.refinement,weaponSelection:retained.selection,weaponProfile:retained.profile});
@@ -970,7 +975,7 @@ export class MeteorGame {
   }
   removeScriptActor(actor) {
     this._stopSounds(actor);
-    actor.scriptRemoved = true; actor.disposed = true; this._disposeNameplate(actor); actor.character.dispose(); actor.root.removeFromParent();
+    actor.scriptRemoved = true; actor.disposed = true; this._disposeNameplate(actor); this._disposeActorWeaponVisuals(actor); actor.character.dispose(); actor.root.removeFromParent();
     this.enemies = this.enemies.filter(f => f !== actor); if (this.locked === actor) this.locked = null;
   }
   hasScriptLineOfSight(actor, target) {
@@ -1029,9 +1034,9 @@ export class MeteorGame {
     this.scene.add(this.hero.root);
     this._placeFighter(this.hero, this.currentMap.spawns[0]);
   }
-  async start({ map, weapon = 'sword', difficulty, mode = 'training', character = 0,
+  async start({ map, weapon, difficulty, mode = 'training', character = 0,
     characterAppearance = mode !== 'story' && Number(character) === 0 ? DEFAULT_CHARACTER_APPEARANCE : 'original',
-    lowBandwidth = false, enemyCount, enemyOpponents } = {}) {
+    lowBandwidth = false, enemyCount, enemyOpponents, enemyWeapons, enemyWeaponAppearances } = {}) {
     map ??= DEFAULT_TRAINING_MAP;
     characterAppearance = resolveCharacterAppearance(characterAppearance);
     if (mode === 'story') {
@@ -1051,25 +1056,29 @@ export class MeteorGame {
     this.currentMap.props?.reset?.();
     this.trainingBreakables = mode === 'training' ? new TrainingBreakables(this.currentMap.props?.instances) : null;
     this.difficulty = difficulty ?? (mode === 'training' ? DEFAULT_TRAINING_DIFFICULTY : 'normal');
-    for (const f of this.enemies) { f.disposed = true; this._disposeNameplate(f); f.character.dispose(); f.root.removeFromParent(); } this.enemies = [];
+    for (const f of this.enemies) { f.disposed = true; this._disposeNameplate(f); this._disposeActorWeaponVisuals(f); f.character.dispose(); f.root.removeFromParent(); } this.enemies = [];
     this.hero.scriptConfig = null; this.hero.scriptControl = null; this.hero.scriptInputBlocked = false; this.hero.team = this.hero.teamMask = 1;
     this.kills = 0; this.deaths = 0; this.totalDamage = 0; this.contactHits = 0; this.matchElapsed = 0; this.time = 0; this.locked = null;if(this.localControl)this.localControl.autoLockEnabled=true;
     if (this.mode === 'story') {
       this._loadStatus('正在读取关卡剧本…', 4);
-      const host = await NativeMissionHost.create(this, { mapId: this.currentMap.id });
+      // 任务页自选兵器：将玩家主兵器替换为所选流派，未选时沿用关卡脚本 PlayerWeapon。
+      const requested = typeof weapon === 'string' && weapon ? weapon : null;
+      const selectedItemId = requested ? (styleItemId(requested) ?? NATIVE_WEAPONS[nativeWeaponFamily(requested)]?.weaponId) : null;
+      const host = await NativeMissionHost.create(this, { mapId: this.currentMap.id, playerWeaponId: selectedItemId });
       if (request !== this.sessionRequest || this.disposed) { host.dispose(); return; }
       this._loadStatus('正在布置剧情人物和道具…', 5);
       this.missionHost = host; await host.start();
       if (request !== this.sessionRequest || this.disposed) { host.dispose(); return; }
     } else {
       this._loadStatus(mode === 'network' ? '正在准备联机装备…' : '正在载入所选兵器…', 4);
-      this.weapon = NATIVE_WEAPONS[nativeWeaponFamily(weapon)] ? weapon : 'sword';
+      const requested = typeof weapon === 'string' && weapon ? weapon : 'sword';
+      this.weapon = NATIVE_WEAPONS[nativeWeaponFamily(requested)] ? requested : 'sword';
       await this._equip(this.hero, this.weapon);
       if (request !== this.sessionRequest || this.disposed) return;
       this._loadStatus(mode === 'network' ? '正在安排联机出战位置…' : '正在准备演武对手…', 5);
       this._placeFighter(this.hero, this.currentMap.spawns[0]);
       if (mode !== 'network') {
-        await this._spawnTrainingOpponents(request, lowBandwidth, trainingEnemyCount(enemyCount), enemyOpponents);
+        await this._spawnTrainingOpponents(request, lowBandwidth, trainingEnemyCount(enemyCount), enemyOpponents, enemyWeapons, enemyWeaponAppearances);
       }
     }
     if (request !== this.sessionRequest || this.disposed) return;
@@ -1149,11 +1158,13 @@ export class MeteorGame {
       ...spawn, yaw: i === 0 ? 0 : Math.atan2(spawn.position.x - hero.x, spawn.position.z - hero.z)
     });
   }
-  async _spawnTrainingOpponents(request, lowBandwidth, count, enemyOpponents) {
+  async _spawnTrainingOpponents(request, lowBandwidth, count, enemyOpponents, enemyWeapons, enemyWeaponAppearances) {
     if (count === 0) return;
     const spawns = this._trainingSpawnPoints(count);
     const selected = trainingOpponentSelection(enemyOpponents, count).filter(option => !lowBandwidth || option.characterAppearance === 'original');
     const selectedKeys = new Set(selected.map(option => option.key));
+    const chosenWeapons = trainingOpponentWeapons(enemyWeapons, [...selectedKeys]);
+    const chosenAppearances = trainingOpponentWeaponAppearances(enemyWeaponAppearances, [...selectedKeys], chosenWeapons);
     const originals = sampleOpponents(TRAINING_OPPONENTS.original.filter(option =>
       option.character !== this.hero.modelId && !selectedKeys.has(option.key)), count - selected.length);
     const featured = lowBandwidth ? [] : sampleOpponents(TRAINING_OPPONENTS.featured.filter(option =>
@@ -1183,14 +1194,18 @@ export class MeteorGame {
       actor.spawnIndex = spawn.index;
       actor.slot = i;
       this._placeFighter(actor, spawn);
-      if (await this._equip(actor, TRAINING_WEAPONS[i % TRAINING_WEAPONS.length]) === false && isCurrent()) {
+      const weapon = (fixed && chosenWeapons[fixed.key]) || TRAINING_WEAPONS[i % TRAINING_WEAPONS.length];
+      const appearance = fixed ? chosenAppearances[fixed.key] : null;
+      // 指定对手的皮肤随兵器一起挂在人物自己的外观表上，_equip 按外观 id 取模型与特效。
+      if (appearance) actor.weaponAppearances = { [weapon]: appearance };
+      if (await this._equip(actor, weapon) === false && isCurrent()) {
         throw new Error('演武对手兵器未能载入');
       }
       return actor;
     }));
     const failure = results.find(result => result.status === 'rejected');
     if (failure || !isCurrent()) {
-      for (const actor of actors) { actor.disposed = true; this._disposeNameplate(actor); actor.character.dispose(); }
+      for (const actor of actors) { actor.disposed = true; this._disposeNameplate(actor); this._disposeActorWeaponVisuals(actor); actor.character.dispose(); }
       if (failure && isCurrent()) throw failure.reason;
       return;
     }
@@ -1211,7 +1226,7 @@ export class MeteorGame {
     this.projectiles?.clear('menu'); this.projectiles?.pause(false); this.muskets?.clear(); this.wheels?.clear(); this.muskets?.pause(false); this.wheels?.pause(false); this.impactFeedback?.clear(); this.rageVfx?.clear(); this.stealthFeedback?.clear(); this.effectContacts?.clear(); this.items?.reset(); this._clearDroppedWeapons(); this.missionHost?.dispose(); this.missionHost = null; this.missionState = null; this.mode = 'training';
 
     this.running = false; this.paused = false; this.keys.clear(); this.traversalTap=null; this.pointer = null; this.locked = null; this.directionBuffer = [];
-    for (const f of this.enemies) { f.disposed = true; this._disposeNameplate(f); f.character.dispose(); } this.enemies = [];
+    for (const f of this.enemies) { f.disposed = true; this._disposeNameplate(f); this._disposeActorWeaponVisuals(f); f.character.dispose(); } this.enemies = [];
     if (this.hero) { this.hero.guard = false; this.hero.scriptConfig = null; this.hero.scriptInputBlocked = false; }
     return request;
   }
@@ -1247,7 +1262,7 @@ export class MeteorGame {
     const actor = await this._createFighter(id, null, true, null, appearance);
     if (this.disposed || request !== this.characterRequest || session !== this.sessionRequest) { actor.disposed = true; actor.character.dispose(); return; }
     this.characterAppearance = appearance;
-    if (this.hero) { this.meteorSwordVfx?.clearActor(this.hero); this._stopSounds(this.hero); this.stealthFeedback?.clearActor(this.hero); this.rageVfx?.clearActor(this.hero); this.effectContacts?.clearActor(this.hero); disposePhoenixSpear(this.hero.phoenixSpear); this.hero.disposed = true; this.hero.character.dispose(); } this.hero = actor; this.characterId = id; this.scene.add(actor.root); if (this.currentMap) this._placeFighter(actor, this.currentMap.spawns[0]); await this._equip(actor, this.weapon); this._hud();
+    if (this.hero) { this._disposeActorWeaponVisuals(this.hero); this._stopSounds(this.hero); this.stealthFeedback?.clearActor(this.hero); this.rageVfx?.clearActor(this.hero); this.effectContacts?.clearActor(this.hero); this.hero.disposed = true; this.hero.character.dispose(); } this.hero = actor; this.characterId = id; this.scene.add(actor.root); if (this.currentMap) this._placeFighter(actor, this.currentMap.spawns[0]); await this._equip(actor, this.weapon); this._hud();
 
   }
   async setCharacterAppearance(mode = 'original') {
@@ -1262,23 +1277,37 @@ export class MeteorGame {
     this.onEvent?.({ type: 'appearance', text: status.available ? `${status.label} · 已切换` : `外观保持不变：${status.reason}`, ...status }); this._hud();
     return status;
   }
+  _butterflyVfxFor(actor) {
+    return actor?.hero ? this.butterflyVfx : actor?.butterflyVfx;
+  }
+  _disposeActorWeaponVisuals(actor) {
+    if (!actor) return;
+    this.meteorSwordVfx?.clearActor(actor);
+    disposePhoenixSpear(actor.phoenixSpear); actor.phoenixSpear = null;
+    const vfx = this._butterflyVfxFor(actor);
+    if (!vfx) return;
+    vfx.dispose();
+    if (vfx === this.butterflyVfx) this.butterflyVfx = null;
+    if (actor.butterflyVfx === vfx) actor.butterflyVfx = null;
+  }
   _syncSwordStyle(actor) {
     if (!actor?.weaponModel || (actor.weapon && actor.weapon !== 'sword')) return;
-    const style = this.mode === 'story' || actor.weaponRefined ? 'original' : this.swordStyle;
+    const style = actor.weaponRefined ? 'original' : (actor.weaponAppearance || 'original');
     actor.weaponModel.visible = true;
     const mounted = style === 'butterfly-fbx-sword' && actor.weaponModel.userData.butterflyBlade ? actor.weaponModel : null;
     this._syncButterflyVfx(actor, mounted);
   }
   setSwordStyle(style) {
     if (!nativeWeaponAppearance('sword', style)) throw new Error('Unknown sword style');
-    if (this.hero?.weapon === 'sword') this.hero.weaponRefined = false;
+    if (this.hero?.weapon === 'sword') { this.hero.weaponRefined = false; this.hero.weaponAppearance = style; }
     this.swordStyle=style; this.weaponAppearances.sword=style; this._syncSwordStyle(this.hero);
   }
   _syncSpearStyle(actor) {
-    if (!actor?.phoenixSpear || !actor.weaponModel) return;
-    const style = this.mode === 'story' || actor.weaponRefined ? 'original' : this.spearStyle;
-    const enhanced = style === 'phoenix';
-    actor.weaponModel.visible = !enhanced; actor.phoenixSpear.visible = enhanced;
+    if (!actor?.weaponModel) return;
+    const style = actor.weaponRefined ? 'original' : (actor.weaponAppearance || 'original');
+    const enhanced = style === 'phoenix' && !!actor.phoenixSpear;
+    actor.weaponModel.visible = !enhanced;
+    if (actor.phoenixSpear) actor.phoenixSpear.visible = enhanced;
     // 蝴蝶枪／蝴蝶棍都走这条：外观 id 以 butterfly-fbx- 开头且模型带蝶刃标记才挂特效。
     const mounted = /^butterfly-fbx-/.test(style) && actor.weaponModel.userData.butterflyBlade ? actor.weaponModel : null;
     this._syncButterflyVfx(actor, mounted);
@@ -1292,23 +1321,28 @@ export class MeteorGame {
     this._syncButterflyVfx(actor, mounted);
   }
   _syncButterflyVfx(actor, mounted) {
-    if (!actor.hero) return;
+    if (!actor) return;
     const list = (Array.isArray(mounted) ? mounted : [mounted]).filter(Boolean);
-    if (list.length) this.butterflyVfx ||= new ButterflySwordVfx(this.scene, { quality: this.quality || 'high', glowTrail: WEAPON_TRAIL_VFX });
-    if (!this.butterflyVfx) return;
+    // 英雄沿用引擎级实例（旧代码与调试面板都读 this.butterflyVfx）；对手按人物各持一套。
+    let vfx = this._butterflyVfxFor(actor);
+    if (!vfx && list.length) {
+      vfx = new ButterflySwordVfx(this.scene, { quality: this.quality || 'high', glowTrail: WEAPON_TRAIL_VFX });
+      if (actor.hero) this.butterflyVfx = vfx; else actor.butterflyVfx = vfx;
+    }
+    if (!vfx) return;
     // 比较整组模型而不是第一个：双刺左右手互换或重装外观时都要重新绑定。
     // 签名挂在特效实例上，重建实例后天然失效，不会漏绑。
     const signature = list.map(model => model.uuid).join('|');
-    if (this.butterflyVfx.bindSignature !== signature) {
+    if (vfx.bindSignature !== signature) {
       // 按模型逐个给参数：乾坤刀的刀身与刀鞘几何完全不同，不能共用一份。
-      this.butterflyVfx.bind(list.length ? list : null, list.map(model => model.userData.butterflyBlade));
-      this.butterflyVfx.bindSignature = signature;
+      vfx.bind(list.length ? list : null, list.map(model => model.userData.butterflyBlade));
+      vfx.bindSignature = signature;
     }
-    this.butterflyVfx.setVisible(list.length > 0);
+    vfx.setVisible(list.length > 0);
   }
   setSpearStyle(style) {
     if (!nativeWeaponAppearance('spear', style)) throw new Error('Unknown spear style');
-    if (this.hero?.weapon === 'spear') this.hero.weaponRefined = false;
+    if (this.hero?.weapon === 'spear') { this.hero.weaponRefined = false; this.hero.weaponAppearance = style; }
     this.spearStyle = style; this.weaponAppearances.spear=style; this._syncSpearStyle(this.hero);
   }
   setWeaponAppearance(weapon, appearance) {
@@ -1470,7 +1504,7 @@ export class MeteorGame {
     if (!this.muted && this.running) this._unlockAudio();
     if (this.master) this.master.gain.value = this.muted || this.paused ? 0 : .25;
   }
-  setQuality(value) { this.quality = value; this.rageVfx?.setQuality(value); this.meteorSwordVfx?.setQuality(value); this.butterflyVfx?.setQuality(value); this._applyMapPresentation(); this.renderScale.reset(Math.min(window.devicePixelRatio || 1, value === 'low' ? 1 : 2)); this.pendingRenderRatio = this.renderScale.ratio; this.resize(); }
+  setQuality(value) { this.quality = value; this.rageVfx?.setQuality(value); this.meteorSwordVfx?.setQuality(value); for (const actor of [this.hero, ...(this.enemies || [])]) this._butterflyVfxFor(actor)?.setQuality(value); this._applyMapPresentation(); this.renderScale.reset(Math.min(window.devicePixelRatio || 1, value === 'low' ? 1 : 2)); this.pendingRenderRatio = this.renderScale.ratio; this.resize(); }
   setDamageResolver(resolver) { if (resolver !== null && typeof resolver !== 'function') throw new Error('Damage resolver must be a function or null'); this.damageResolver = resolver; }
   _beginJump(actor,{large=false}={}) {
     if (!actor.grounded || actor.combat.busy) return false;
@@ -2154,8 +2188,8 @@ export class MeteorGame {
     const actors=[this.hero,...(this.enemies||[])];
     this._recordCombatFeedback({point:contact.toArray(),direction:direction.normalize().toArray(),guarded,knockdown,blood:!guarded&&confirmedDamage>0,bloodStyle:!guarded&&confirmedDamage>0?bloodStyle:undefined,
       attackerId:actors.find(actor=>actor?.root===attacker.root)?.networkId,targetId:target.networkId,projectile:Number.isInteger(extra.projectileId)?{kind:'dart',id:extra.projectileId}:Number.isInteger(extra.wheelId)?{kind:'wheel',id:extra.wheelId}:undefined,sound:prefix&&Number.isInteger(reactionPose)?`${prefix}${guarded?'GD':'BL'}${String(reactionPose).padStart(3,'0')}`:null});
-    if (attacker.hero && ['sword', 'spear', 'blade', 'dagger', 'dual', 'hammer', 'ninja', 'wheel'].includes(attacker.weapon) && !nativeIsInvisible(attacker)) {
-      this.butterflyVfx?.burst(contact, { guarded, knockdown, camera: this.camera });
+    if (['sword', 'spear', 'blade', 'dagger', 'dual', 'hammer', 'ninja', 'wheel'].includes(attacker.weapon) && !nativeIsInvisible(attacker)) {
+      this._butterflyVfxFor(attacker)?.burst(contact, { guarded, knockdown, camera: this.camera });
     }
     if (feedback) {
       if (attacker.combat && !attacker.dead && !extra.trainingField) attacker.hitstop = Math.max(attacker.hitstop || 0, feedback.hitstop);
@@ -2474,11 +2508,13 @@ export class MeteorGame {
       const darts = this.projectiles?.active || [];
       const wheels = this.replicaProjectiles?.butterflyWheels() ?? this.wheels?.active ?? [];
       // 飞轮离手时手模隐藏，电弧与环绕蝶群跟随飞行副本，回收后再挂回手模。
-      const held = this.hero?.weaponModel;
-      if (this.hero?.weapon === 'wheel' && held?.userData?.butterflyBlade) {
-        const flight = wheels.find(shot => shot.owner === this.hero && shot.visual?.userData?.butterflyBlade);
+      // 指定对手也可能带蝴蝶飞轮皮肤，所以每个角色各自检查。
+      for (const actor of actors) {
+        const held = actor?.weaponModel;
+        if (actor?.weapon !== 'wheel' || !held?.userData?.butterflyBlade) continue;
+        const flight = wheels.find(shot => shot.owner === actor && shot.visual?.userData?.butterflyBlade);
         const target = flight?.visual ?? (held.visible ? held : null);
-        if (target !== this.butterflyVfx?.sword) this._syncButterflyVfx(this.hero, target);
+        if (target !== this._butterflyVfxFor(actor)?.sword) this._syncButterflyVfx(actor, target);
       }
       if (!this.butterflySweep && (actors.some(a=>a?.weaponModel?.userData?.butterflyBlade) ||
           darts.some(shot=>shot.visual?.userData?.butterflyBlade) ||
@@ -2515,18 +2551,22 @@ export class MeteorGame {
       this.liuliSpearVfx?.update(this.scene, liuliModels, time, this.quality==='low');
       // Cosmetic only: scene siblings follow the rendered hand matrices without
       // touching mesh bounds, original sockets, reach or damage/hitbox records.
-      const meteorActors = actors.filter(actor => actor && !actor.disposed && !nativeIsInvisible(actor) && (actor !== this.hero || isMeteorSwordAppearance(this.swordStyle)));
+      const meteorActors = actors.filter(actor => actor && !actor.disposed && !nativeIsInvisible(actor));
       if (meteorActors.some(actor => actor.weaponModel?.userData.meteorBlade)) this.meteorSwordVfx ||= new MeteorSwordVfx(this.scene,{quality:this.quality});
       this.meteorSwordVfx?.update(dt,{actors:meteorActors,camera:this.camera});
-      this.butterflyVfx?.update(dt, {
-        attacking: !!this.hero?.combat?.attacking,
-        visible: this.hero?.root.visible && !this.hero.dead && !nativeIsInvisible(this.hero),
-        camera: this.camera,
-        // 主手实例驱动的是刀身：乾坤刀入鞘后刀身整根在鞘里，特效要收掉，
-        // 副手实例（刀鞘）不受影响，继续通电。
-        sheathed: this.hero?.weapon === 'qiankun' ? this.hero.qiankunSheathWeight || 0 : 0
-      });
-      if (this.hero?.phoenixSpear?.visible) this.hero.phoenixSpear.userData.update(time);
+      for (const actor of actors) {
+        const vfx = this._butterflyVfxFor(actor);
+        if (!vfx) continue;
+        vfx.update(dt, {
+          attacking: !!actor.combat?.attacking,
+          visible: !!actor.root?.visible && !actor.dead && !nativeIsInvisible(actor),
+          camera: this.camera,
+          // 主手实例驱动的是刀身：乾坤刀入鞘后刀身整根在鞘里，特效要收掉，
+          // 副手实例（刀鞘）不受影响，继续通电。
+          sheathed: actor.weapon === 'qiankun' ? actor.qiankunSheathWeight || 0 : 0
+        });
+      }
+      for (const actor of actors) if (actor?.phoenixSpear?.visible) actor.phoenixSpear.userData.update(time);
   }
   _tryPickupActor(actor){if(this.running&&!this.paused&&!this.lootReplica&&actor&&actor.grounded!==false&&!actor.dead&&!actor.combat.busy&&!actor.guard)return this.items?.tryPickup(actor);}
   _updateLoot(){if(this.running&&!this.paused&&!this.lootReplica)for(const actor of [this.hero,...this.enemies])if(actor&&this._controlFor(actor)&&actor.grounded)this._tryPickupActor(actor);}
@@ -2672,8 +2712,8 @@ export class MeteorGame {
     this.butterflySweep?.dispose();
     this.frostVfx?.dispose();
     this.meteorSwordVfx?.dispose(); this.meteorSwordVfx = null;
-    this.butterflyVfx?.dispose(); this.butterflyVfx = null;
-    disposePhoenixSpear(this.hero?.phoenixSpear);
+    this._disposeActorWeaponVisuals(this.hero);
+    for (const f of this.enemies || []) this._disposeActorWeaponVisuals(f);
     this.collectionWeapons?.dispose();
     for (const material of this.frostMaterials?.values() || []) {
       materials.add(material);

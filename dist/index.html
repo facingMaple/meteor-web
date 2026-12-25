@@ -6,7 +6,7 @@
   <meta name="description" content="刀剑相逢，江湖再启。流星蝴蝶剑 Web 实验重构，浏览器中的 3D 武侠对战。">
   <title>流星蝴蝶剑 · 江湖再启 web版</title>
   <link rel="icon" href="./assets/emblem.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=20261207-character-weapon-cleanup">
+  <link rel="stylesheet" href="./style.css?v=opponents-loadout-v2">
   <link rel="stylesheet" href="./keybindings.css?v=20261210-recovery-mouse-v1">
   <link rel="stylesheet" href="./cold-ink.css?v=20261129-lock-hint">
   <link rel="stylesheet" href="./game-shell.css?v=20261216-asset-retry">
@@ -131,17 +131,29 @@
         <div class="training-enemy-setting">
           <div class="training-enemy-label"><label for="training-enemy-count">演武敌人数</label><output id="training-enemy-value" for="training-enemy-count" aria-hidden="true">2 名</output></div>
           <input type="range" id="training-enemy-count" min="0" max="6" step="1" value="2">
-          <details id="training-opponents">
-            <summary><span>指定对手</span> <span id="training-opponent-summary" aria-live="polite">全部随机</span></summary>
-            <p id="training-opponent-help">未指定的名额会随机补齐。轻量演武只使用原版人物。</p>
-            <fieldset aria-describedby="training-opponent-help">
-              <legend>精选外观</legend>
-              <div class="training-opponent-grid" id="training-featured-opponents"></div>
-            </fieldset>
-            <fieldset aria-describedby="training-opponent-help">
-              <legend>原版人物</legend>
-              <div class="training-opponent-grid" id="training-original-opponents"></div>
-            </fieldset>
+          <details id="training-opponents" class="opponent-picker">
+            <summary>
+              <span class="opponent-summary-label">指定对手</span>
+              <span id="training-opponent-summary" class="opponent-summary-value" aria-live="polite">全部随机 · 2 名</span>
+              <span class="opponent-summary-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="opponent-picker-body">
+              <p id="training-opponent-help">未指定的名额会随机补齐；已选对手可指定兵器与对应皮肤。轻量演武只使用原版人物。</p>
+              <section class="opponent-roster-section" aria-labelledby="training-roster-title">
+                <div class="opponent-section-head"><h4 id="training-roster-title">已指定对手</h4><span id="training-opponent-counter">0 / 2</span></div>
+                <div id="training-opponent-roster" class="opponent-roster"></div>
+              </section>
+              <div class="opponent-browser">
+                <div class="opponent-browser-bar">
+                  <div class="opponent-tabs" role="group" aria-label="对手人物类别">
+                    <button type="button" class="opponent-tab" data-opponent-tab="featured" aria-pressed="true">精选外观 <span data-opponent-count="featured">16</span></button>
+                    <button type="button" class="opponent-tab" data-opponent-tab="original" aria-pressed="false">原版人物 <span data-opponent-count="original">20</span></button>
+                  </div>
+                  <input id="training-opponent-search" class="opponent-search" type="search" placeholder="搜索对手" aria-label="搜索对手名称" autocomplete="off">
+                </div>
+                <div class="training-opponent-grid" id="training-opponent-grid" role="group" aria-label="可选对手"></div>
+              </div>
+            </div>
           </details>
         </div>
         <div class="training-music-setting">
@@ -239,7 +251,7 @@
       "./frost-vfx.js":"./frost-vfx.js?v=20261215-butterfly-sweep",
       "./frost-material.js":"./frost-material.js?v=20261215-icefx",
       "./menu-snapshots.js":"./menu-snapshots.js?v=liuli-blade-v1",
-      "./engine.js":"./engine.js?v=liuli-blade-v1",
+      "./engine.js":"./engine.js?v=opponents-loadout-v2",
       "./liuli-spear-vfx.js":"./liuli-spear-vfx.js?v=liuli-blade-v1",
       "./spear-pillar-smash.js":"./spear-pillar-smash.js?v=20261214-pillar-kick",
       "./native-move-catalog.js":"./native-move-catalog.js?v=snow-clock-r4",
@@ -249,13 +261,13 @@
       "./player-control.js":"./player-control.js?v=20261203-camera-guard-v1",
       "./native-camera.js":"./native-camera.js?v=20261203-camera-guard-v1",
       "./native-audio.js":"./native-audio.js?v=20261201-native-audio-loops",
-      "./native-missions.js":"./native-missions.js?v=20261129-complete-campaign",
-      "./native-mission-host.js":"./native-mission-host.js?v=20261129-complete-campaign",
+      "./native-missions.js":"./native-missions.js?v=opponents-loadout-v2",
+      "./native-mission-host.js":"./native-mission-host.js?v=opponents-loadout-v2",
       "./native-mission-treasure.js":"./native-mission-treasure.js?v=20261129-complete-campaign",
       "./native-scene-models.js":"./native-scene-models.js?v=20261216-asset-retry",
       "./original-manifest.js":"./original-manifest.js?v=20261216-asset-retry",
       "./battle-music.js":"./battle-music.js?v=20261206-zhaoxuan",
-      "./training-settings.js":"./training-settings.js?v=solo-debug-v2",
+      "./training-settings.js":"./training-settings.js?v=opponents-loadout-v2",
       "./network-lobby.js":"./network-lobby.js?v=20261125-network-prediction",
       "./network-game.js":"./network-game.js?v=20261201-native-audio-loops",
       "./network-client.js":"./network-client.js?v=20261126-melee-history",
@@ -293,6 +305,6 @@
       "./network-projectiles.js":"./network-projectiles.js?v=20261215-yaodao-wheel"
     }}
   </script>
-  <script type="module" src="./app.js?v=solo-debug-v2-peak-combo-2"></script>
+  <script type="module" src="./app.js?v=opponents-loadout-v2"></script>
 </body>
 </html>

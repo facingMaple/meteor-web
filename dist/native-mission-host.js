@@ -23,8 +23,11 @@ export class NativeMissionHost {
     const host = new NativeMissionHost(game, options); await host.initialize(); return host;
   }
   constructor(game, { mapId = game.currentMap?.id, sources = null, fetcher = globalThis.fetch,
-    compatibility = true, onEvent = null, scriptCadence = .05, completionDelay = 1.2, random = Math.random } = {}) {
+    compatibility = true, onEvent = null, scriptCadence = .05, completionDelay = 1.2, random = Math.random,
+    playerWeaponId = null } = {}) {
     this.game = game; this.mapId = mapId; this.manifest = game.manifest;
+    // 任务页自选的出战兵器：只替换玩家起始主兵器，关卡 NPC、气血与流程仍读原脚本。
+    this.playerWeaponId = Number.isFinite(Number(playerWeaponId)) && Number(playerWeaponId) > 0 ? Number(playerWeaponId) : null;
     // Window.fetch requires Window as its receiver in some browsers. Keep that
     // receiver when storing the native function on this host (or injecting it).
     this.fetcher = (...args) => Reflect.apply(fetcher, globalThis, args);
@@ -140,7 +143,7 @@ export class NativeMissionHost {
     hero.scriptId = 0; hero.scriptControlled = false; hero.team = this.level.PlayerTeam ?? 1;
     hero.maxHp = hero.hp = this.level.PlayerHP ?? 1000; hero.hpSourceVerified = true;
     hero.scriptConfig = { ...this.level, sourceFile: `Level/${this.mapId}_.pst`, scriptId: 0 };
-    hero.weaponId = this.level.PlayerWeapon; hero.weapon2Id = this.level.PlayerWeapon2;
+    hero.weaponId = this.playerWeaponId ?? this.level.PlayerWeapon; hero.weapon2Id = this.level.PlayerWeapon2;
     const playerSpawn = this.points.get(this.level.PlayerSpawn);
     if (!playerSpawn) throw new Error(`Original player waypoint ${this.level.PlayerSpawn} is absent`);
     if (this.game.placeScriptPlayer) await this.game.placeScriptPlayer({ ...hero.scriptConfig, spawn: playerSpawn, hp: hero.maxHp, weaponId: hero.weaponId, weapon2Id: hero.weapon2Id });

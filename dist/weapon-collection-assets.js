@@ -56,6 +56,10 @@ const butterflyLightning = {
     size: 2.6,
     trail: .55
   },
+  'collection-butterfly-liuli-blade': {
+    base: 8.4, grip: [-3.5, 2.5, .48], wings: [3.1, 4.5, 7.1, 10.4],
+    spread: 2.6, radius: 2.4, size: 1.65, trail: .55
+  },
   // 蝴蝶匕首按原版 w1_0 的朝向来装：刃尖在 -Z，光效参数跟着取负。
   'collection-butterfly-dagger': {
     base: -5.3,

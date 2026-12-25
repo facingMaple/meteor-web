@@ -18,6 +18,7 @@ const entries = {
   blade: [
     { id: 'original', name: '原版大刀', glyph: '刀', detail: '霜魄 · 寒气流转 · 冰晶拖尾', animated: true },
     { id: 'butterfly-fbx-blade', name: '蝴蝶巨剑', glyph: '蝶', detail: '蓝紫流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-blade'] },
+    { id: 'butterfly-fbx-liuli-blade', name: '碎光琉璃蝶巨剑', glyph: '璃', detail: '游鱼逐浪 · 琉璃水光 · 振翅蝶影', animated: true, modelIds: ['collection-butterfly-liuli-blade'] },
     { id: 'back-scratcher', name: '抓扒子', glyph: '扒', detail: '原版圣诞外观 · 趣味大刀', festive: true, modelIds: ['w5_4'] }
   ],
   spear: [

@@ -462,6 +462,28 @@
       },
       "gripHeight": 0.501,
       "triangleCount": 53998
+    },
+    "collection-butterfly-liuli-blade": {
+      "url": "butterfly/liuli-blade.gmb",
+      "source": "琉璃蝶-双手剑.fbx",
+      "sourceSha256": "c2ca13715905c1397ff70d06fa1fad175f0787e96448cdced755dbd5e6b8d9f3",
+      "textures": [
+        "collection-butterfly-liuli-blade-color",
+        "collection-butterfly-liuli-blade-normal",
+        "collection-butterfly-liuli-blade-surface",
+        "collection-butterfly-liuli-blade-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-liuli-blade-normal",
+        "surface": "collection-butterfly-liuli-blade-surface",
+        "metal": "collection-butterfly-liuli-blade-metal",
+        "roughness": 0.9,
+        "metalness": 0.42,
+        "emissive": 0.26,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.2153,
+      "triangleCount": 59998
     }
   },
   "textures": {
@@ -665,6 +687,21 @@
     },
     "collection-butterfly-liuli-spear-metal": {
       "url": "butterfly/liuli-spear-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-blade-color": {
+      "url": "butterfly/liuli-blade-color.webp"
+    },
+    "collection-butterfly-liuli-blade-normal": {
+      "url": "butterfly/liuli-blade-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-blade-surface": {
+      "url": "butterfly/liuli-blade-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-blade-metal": {
+      "url": "butterfly/liuli-blade-metal.webp",
       "linear": true
     }
   }

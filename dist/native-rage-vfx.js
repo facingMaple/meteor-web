@@ -66,8 +66,8 @@ function effectGeometry(node) {
 export async function loadNativeRageVfx(scene, options = {}) {
   const base=await loadNativeEffectManifest();
   const itemEffects=await fetch(new URL('./assets/original/item-vfx.json?v=20261201-native-audio-loops',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
-  const combatEffects=await fetch(new URL('./assets/original/combat-vfx.json?v=spear-light-v1',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
-  const enhanced=await fetch(new URL('./assets/enhanced/skill-vfx/manifest.json?v=spear-light-v1',import.meta.url)).then(r=>r.ok?r.json():{textures:{}}).catch(()=>({textures:{}}));
+  const combatEffects=await fetch(new URL('./assets/original/combat-vfx.json?v=blade-light-v1',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
+  const enhanced=await fetch(new URL('./assets/enhanced/skill-vfx/manifest.json?v=blade-light-v1',import.meta.url)).then(r=>r.ok?r.json():{textures:{}}).catch(()=>({textures:{}}));
   const manifest={...base,effects:{...combatEffects.effects,...base.effects,...itemEffects.effects}}, textures = new Map(), loader = new THREE.TextureLoader();
   // A contact definition can share the exact EF with an ordinary visual.
   // Preserve its bounded particle presentation when promoting it to the
@@ -154,7 +154,7 @@ export class NativeRageVfx {
         result = this._sampleSegment(actor, segment, fps, this.time + offset + (segment.consumed || 0));
         this.lightFx?.sample(result, segment);
         if (!result?.replaced) this.accents.sample(actor, segment, offset);
-        if (!result?.swordLight && !result?.spearLight) this.trails.sample(actor, segment, offset);
+        if (!result?.swordLight && !result?.spearLight && !result?.bladeLight) this.trails.sample(actor, segment, offset);
         offset += Math.max(0, segment.consumed || 0);
       }
     } finally {
@@ -182,7 +182,7 @@ export class NativeRageVfx {
     if (this.lightFx && pose?.id === 690) return 'pos690';
     const id = String(pose?.raw?.fields.effectid || '').toLowerCase();
     if (id === 'pos338' && !this.manifest.effects[id]?.nodes.length &&
-        (pose.id !== 338 || (actor.weapon ?? actor.combat?.weapon) !== 'spear')) return '';
+        (pose.id !== 338 || !['spear','blade'].includes(actor.weapon ?? actor.combat?.weapon))) return '';
     return id;
   }
   _sampleSegment(actor, state, fps, at) {
@@ -203,7 +203,7 @@ export class NativeRageVfx {
     if (!effect || effect.serial !== state.serial || effect.id !== id) {
       if (effect) {
         // The Character-bound flash in pos311 first lights up during pos312.
-        const followsSpin = effect.id === 'pos311' && id === 'pos312' &&
+        const followsSpin = !effect.bladeLight && effect.id === 'pos311' && id === 'pos312' &&
           effect.serial + 1 === state.serial && effect.castPoseId === context?.poseId;
         this._retire(effect, at - (state.consumed || 0), followsSpin ? state.serial : null);
       }

@@ -1,3 +1,4 @@
+import { isBladePose, sampleBlade, paintBlade } from './blade-light.js';
 // A single translucent batch for brush strokes. All paths are in metres in the
 // caster's X/right, Y/up, Z/forward frame. The middle of each brush stroke
 // stays sharp; the broad luminous skirts share its silhouette and depth test.
@@ -24,12 +25,11 @@ const swordCuts = new Map([
 ]);
 const swordBasics = new Set([...swordCuts.keys(),265,271,340,341,342]);
 const swordLights = new Set([...swordBasics,...swordArts.keys(),SNOW_POSE,368,369,560,561]);
-const replacements = new Set([...swordLights,325,326,327,328,367,416,565,566,567,331]);
+const replacements = new Set([...swordLights,325,326,327,328,367,416,566,567]);
 // Other moves keep their original effects and receive a short accent per hit.
 const strokes = new Map();
 for (const [ids,style,color] of [
-  [[295,296,299,301,302,309,312,313,374,375,572,573],'cut',ember],
-  [[297,300,304,321,323],'crush',gold],
+  [[321,323],'crush',gold],
   [[244,350,351,352,353,354,355,356,357,358,359,360,361,362,363],'cut',violet],
   [[259,343,558,559,568,569,570],'cut',red],
   [[421,422,423,424,425,426],'thrust',gold]
@@ -63,8 +63,62 @@ function brushMaterial(){
       varying vec4 ink;
       varying vec2 st;
       void main(){
-        // Below the brush atlas: a luminous double-edged jian silhouette.
-        if(st.y < -1.5) {
+        if(st.y < -18.) {
+          // 旋风. The hot lip cools into irregular tongues of amber mist.
+          float u=st.y+20., v=st.x;
+          float curl=sin(20.*u+3.*v+sin(31.*u))*.13;
+          float wave=.5+.5*sin(43.*u+v*6.+2.*sin(22.*u-3.*v));
+          float eddy=.5+.5*sin(96.*u+v*11.+wave*4.);
+          float d=v-.18+curl*v;
+          float flame=.22+.36*wave+.17*eddy;
+          float mask=smoothstep(-.18,.0,d)*(1.-smoothstep(.04,flame,d));
+          float rim=exp(-abs(d)*28.);
+          vec3 rgb=mix(ink.rgb,vec3(1.,.19,.018),smoothstep(0.,.29,d));
+          gl_FragColor=vec4(mix(rgb,vec3(1.,.98,.71),rim),
+            ink.a*(mask*(.46+.32*wave+.18*eddy)+rim*.81));
+        } else if(st.y < -14.) {
+          // A fractured fan of light, biased upwards from the point of impact.
+          vec2 p=vec2(st.x,st.y+16.);
+          float r=length(p);
+          float angle=atan(p.y,p.x+.0001);
+          float sector=angle*3.82+.27*sin(angle*7.);
+          float shard=abs(fract(sector)-.5);
+          float reach=.48+.47*fract(sin(floor(sector)*71.73)*148.49);
+          float burst=(1.-smoothstep(.04,.36,shard+.23*r))*(1.-smoothstep(.12,reach,r));
+          float flare=exp(-6.*r*r);
+          float light=(.96*burst+.47*flare)*smoothstep(-.13,.08,p.y);
+          gl_FragColor=vec4(mix(ink.rgb,vec3(1.,.94,.63),flare),ink.a*light);
+        } else if(st.y < -10.) {
+          // A cool, feathered mist behind the individual sparks.
+          vec2 p=vec2(st.x,st.y+12.);
+          float cloud=.5+.5*sin(9.*p.x+2.*cos(7.*p.y))*cos(8.*p.y-1.2*sin(5.*p.x));
+          gl_FragColor=vec4(ink.rgb,ink.a*(.23+.38*cloud)*pow(max(0.,1.-dot(p,p)),3.));
+        } else if(st.y < -6.) {
+          vec2 q=abs(vec2(st.x,st.y+8.));
+          float r2=dot(q,q);
+          float halo=exp(-5.*r2)*(1.-smoothstep(.45,1.,r2));
+          float spark=exp(-6.*(q.x+q.y)-88.*q.x*q.y);
+          float core=exp(-73.*r2);
+          gl_FragColor=vec4(mix(ink.rgb,vec3(1.,.97,.79),core),
+            ink.a*(.36*halo+.88*spark+.68*core));
+        } else if(st.y < -3.5) {
+          // A forged single edge. Sparse temper lines follow the length of
+          // the cut, dissolving towards the inner curve of the blade.
+          float d=st.x, q=st.y+5.;
+          float curl=d+.064*sin(14.*q+3.*d)+.032*sin(q*31.+d*9.);
+          float grain=.5+.5*cos(51.*curl+4.*sin(q*12.));
+          float chip=fract(11.*q+2.*curl+.26*sin(33.*q));
+          float back=.52+.16*sin(q*17.)+.17*chip+.12*grain;
+          float cut=1.-smoothstep(back-.16,back,d);
+          float temper=exp(-abs(curl-.27)*16.);
+          float body=(.59+.3*grain)*exp(-d*1.4)+.31*temper;
+          float shine=exp(-d*11.);
+          float fleck=step(.8,chip)*step(.87,grain)*(1.-smoothstep(.7,1.,d));
+          vec3 tint=mix(ink.rgb*.46,ink.rgb,smoothstep(.19,.85,q));
+          gl_FragColor=vec4(mix(tint,vec3(1.,.98,.81),shine),
+            ink.a*((body+.56*shine)*cut+.22*fleck));
+        } else if(st.y < -1.5) {
+          // A luminous double-edged jian silhouette.
           float x=abs(st.x), y=st.y+3.;
           vec3 mask=jian(x,y);
           float body=mask.x,spine=mask.y,halo=mask.z;
@@ -134,7 +188,8 @@ export class SkillLight {
   dispose(){this.clear();this.auras.dispose();this.phoenix.dispose();this.mesh.removeFromParent();this.light.removeFromParent();this.geometry.dispose();this.mesh.material.dispose();}
   setup(effect,pose){
     const spear=isSpearPose(pose?.id,effect.actor);
-    if(!spear&&!replacements.has(pose?.id)&&!strokes.has(pose?.id))return;
+    const blade=isBladePose(pose?.id,effect.actor);
+    if(!blade&&!spear&&!replacements.has(pose?.id)&&!strokes.has(pose?.id))return;
     if(effect.id!=='pos'+(pose.id===567?489:pose.id))return;
     effect.brushPose=pose;
     effect.brushTransform=new THREE.Matrix4();
@@ -144,7 +199,8 @@ export class SkillLight {
     // Keep the original graph and its attack anchors intact for both visual
     // attachment and gameplay. Replaced meshes are never submitted to WebGL.
     effect.spearLight=spear;
-    effect.replaced=spear||replacements.has(pose.id);
+    effect.bladeLight=blade;
+    effect.replaced=blade||spear||replacements.has(pose.id);
   }
   sample(effect,state){
     // The animation clock can change speed independently of the effect clock.
@@ -162,6 +218,10 @@ export class SkillLight {
       }
     }
     const id=effect.brushPose.id;
+    if(effect.bladeLight){
+      sampleBlade(effect,state,this.socket);
+      return this.sampleHits(effect,state);
+    }
     if(effect.spearLight){
       sampleSpear(effect,state,this.socket);
       return this.sampleHits(effect,state);
@@ -725,22 +785,6 @@ export class SkillLight {
     this.flare(center.x,height,front,gold,a,2.36);
     this.sparks(0,1.25,1,t*1.65,gold,1,2.8);
   }
-  // Crescent centred on the authored travelling contact, with a receding wake.
-  blade(x,y,z,slope,r,c,a){
-    for(let i=0;i<(this.detail?4:2);i++){
-      this.line(i===1?gold:c,a*(i>1 ? .6 : 1.25),[.48,.124,.22,.058][i],32,(p,s)=>{
-        const q=2*s-1;
-        p.set(x+q*r,y+q*slope+.06*i,z-q*q*r*.74-i*(.14+.04*sin(q*5)));
-      });
-    }
-    this.glow(x,y,z,c,a*.82);
-    this.flare(x,y,z,c,a,1.22);
-    if(this.detail)for(let i=0;i<10;i++){
-      const q=2*noise(i+37)-1;
-      this.line(i%2?c:gold,a*.92,.063,6,(p,s)=>p.set(x+q*(r+.26*s),y+q*slope+.1*sin(s*7+i),
-        z-q*q*r*.74-s*(.33+noise(i)*2.1)));
-    }
-  }
   lance(v,t,c,a){
     const {x,y,z}=v;
     const length=Math.min(5,Math.max(1,z));
@@ -791,28 +835,6 @@ export class SkillLight {
       this.flare(head.x,head.y,head.z,gold,a,.86);
     }
     this.sparks(0,.15,0,t*1.4%1,ember,a,r*1.22,40);
-  }
-  thunder(x,z,t,seed){
-    if(t<=0||t>=.55)return;
-    const a=pulse(t/.55),flicker=Math.floor(t*19)+seed;
-    this.glow(x,1,z,violet,a*1.5);
-    this.flare(x,.36,z,violet,a,2.86);
-    const bolt=(p,s)=>{
-      const jitter=(noise(Math.round(s*21)+flicker)-.5)*.82*clamp(s*6);
-      return p.set(x+s*.92+jitter,.09+s*7,z-jitter*.65+.33*sin(s*15));
-    };
-    this.line(violet,a*1.72,.68,21,bolt);
-    for(let i=0;i<(this.detail?6:3);i++){
-      const angle=i*2.4+seed;
-      const start=(6+i*2)/21;
-      const {x:bx,y:by,z:bz}=bolt(this.focus,start);
-      this.line(i%2?ice:violet,a,.173,11,(p,s)=>{
-        const jitter=(noise(i*47+Math.round(s*11)+flicker)-.5)*s;
-        p.set(bx+cos(angle)*2.15*s+jitter,by*(1-s)+.14*s,bz+sin(angle)*2.15*s-jitter);
-      });
-    }
-    this.ring(x,.15,z,1.55*ease(t*2.4),violet,a,t*5,.09,.31);
-    this.sparks(x,.28,z,t/.55,ice,1,2);
   }
   charge(t,c){
     const a=pulse(t);
@@ -1030,6 +1052,7 @@ export class SkillLight {
     });
   }
   paint(e,t,camera,casters){
+    if(e.bladeLight)return paintBlade(this,e,t);
     if(e.spearLight)return paintSpear(this,e,t);
     if(!e.replaced)return this.accent(e,t);
     if(swordBasics.has(e.brushPose.id))return this.swordBasic(e,t);
@@ -1092,16 +1115,6 @@ export class SkillLight {
           }
         }
         break;
-      case 565: { // 雷斩
-        this.charge(t/.82,violet);
-        if(fired(.8))this.blade(0,1.92,3.6,1.95,.55,ice,pulse((t-.8)/.24));
-        for(let i=0;i<3;i++){
-          const v=this.anchor(e,'AttackLight0'+(i+1)),start=[.907,1.013,1.14][i];
-          if(v&&fired(start))this.thunder(v.x,v.z,(t-start)*1.65,i*7);
-        }
-        break;
-      }
-      case 331: this.thunder(0,3.4,t,37);break;
     }
   }
 }

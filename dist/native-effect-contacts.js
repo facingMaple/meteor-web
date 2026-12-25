@@ -92,8 +92,22 @@ function spearPierceMatrix(graph,node,matrix){
   axis.multiplyScalar(-(front-back)/node.source.dimensions[2]).toArray(projected.elements,8);
   return projected;
 }
+// 雷斩. Extend each footprint only at the far end (9.6 / 15.6 / 27.2 m).
+// Native -Y points forward. Keep the near face fixed for close-range combos.
+const thunderExtension = [.8,2,8.8];
 export function attackMatrix(graph,node){
   const matrix=effectNodeMatrix(graph,node);
+  if(matrix&&graph.id==='pos565'){
+    const index=BLADE_THUNDER_STRIKES.indexOf(node.source.name);
+    if(index>=0){
+      const forward=new THREE.Vector3().setFromMatrixColumn(matrix,1).normalize().negate();
+      const extra=thunderExtension[index], projected=matrix.clone();
+      const center=new THREE.Vector3().setFromMatrixPosition(matrix).addScaledVector(forward,extra/2);
+      const depth=new THREE.Vector3().setFromMatrixColumn(matrix,1);
+      depth.addScaledVector(forward,-extra/node.source.dimensions[1]).toArray(projected.elements,4);
+      return projected.setPosition(center);
+    }
+  }
   if(matrix&&graph.id==='pos571'&&node.source.name==='AttackWave02')return spearPierceMatrix(graph,node,matrix);
   if(!matrix||graph.id!=='pos560')return matrix;
   const flight=swordFlights.get(node.source.name);

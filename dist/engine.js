@@ -46,7 +46,7 @@ import { QIANKUN_MODE_NAMES } from './native-weapon-menu.js';
 import { DEFAULT_NATIVE_WEAPON_APPEARANCES, nativeWeaponAppearance } from './native-weapon-appearances.js';
 import { COLLECTION_MODEL_PREFIX } from './weapon-collection-catalog.js';
 import { ButterflySweep } from './butterfly-sweep.js';
-import { LIULI_SPEAR, LiuliSpearVfx } from './liuli-spear-vfx.js';
+import { hasLiuliEffect, LiuliSpearVfx } from './liuli-spear-vfx.js';
 import { FrostVfx } from './frost-vfx.js';
 import { applyFrost } from './frost-material.js';
 import { WeaponCollectionAssets } from './weapon-collection-assets.js';
@@ -2498,7 +2498,7 @@ export class MeteorGame {
           const swinging = !!(attacking || actor.musketAim || sweeping) && !reacting;
           for (const model of actor.weaponModels || []) {
             if (actor.weapon==='qiankun' && model===actor.weaponModel && actor.qiankunSheathWeight>.82) continue;
-            if (model.visible && model.name===LIULI_SPEAR) liuliModels.push(model);
+            if (hasLiuliEffect(model)) liuliModels.push(model);
             if (visual.frozen) ice?.emit(model, model.id, swinging);
             else butterflies?.emit(model, swinging);
           }

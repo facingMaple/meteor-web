@@ -2,22 +2,6 @@
   "source": "七夜听雪(光影增强版)/ETexture.pak",
   "archiveSha256": "2d6827b0d55b656fdfaae6130c07df9730cf8533580f21730729e619b61faee0",
   "textures": {
-    "allbin00.bmp": {
-      "url": "allbin00_bmp.png",
-      "source": "ETexture/Allbin00.bmp",
-      "sha256": "87650f5b09ab2329dd56d94806e480933abdeaf360fe364e5272d06651af6a48",
-      "originalSha256": "90c9821e2acd6a114ab96562279d165f3c6ef6cb00789af6425dfec2ed51fb09",
-      "width": 141,
-      "height": 141
-    },
-    "allbin01.bmp": {
-      "url": "allbin01_bmp.png",
-      "source": "ETexture/Allbin01.bmp",
-      "sha256": "d28165e13d662df79b2fdd73494337033f1c0084cd7c5b7f8f8ebcac1827d55f",
-      "originalSha256": "99fc7fe844c1938977bb210c9718e2607c86748642ec97ed1df883aa876db49f",
-      "width": 141,
-      "height": 141
-    },
     "allbin02.bmp": {
       "url": "allbin02_bmp.png",
       "source": "ETexture/Allbin02.bmp",
@@ -25,46 +9,6 @@
       "originalSha256": "bd0feaf7b089da9534f464e3a24b5c65d2e2359411b69a524265f69f9d6c870b",
       "width": 141,
       "height": 141
-    },
-    "allbin03.bmp": {
-      "url": "allbin03_bmp.png",
-      "source": "ETexture/Allbin03.bmp",
-      "sha256": "064333c6fe6fa963ab43a40c201bd1880ee69d2c5c96ef62417ae528a3fc38e1",
-      "originalSha256": "b67e5d642f16a793a202f3307184662b655ec5d94069bfec2429ffaf5245066d",
-      "width": 141,
-      "height": 141
-    },
-    "allbin400.bmp": {
-      "url": "allbin400_bmp.png",
-      "source": "ETexture/Allbin400.bmp",
-      "sha256": "080a918adb3b6f5e837bc48612591ee943804c0153e8bad9076300b8f1edac83",
-      "originalSha256": "e32a4b998da61fa69f318eea0b3adf98b110d5cd47aff0c30bb97e1140be0361",
-      "width": 141,
-      "height": 141
-    },
-    "allbin401.bmp": {
-      "url": "allbin401_bmp.png",
-      "source": "ETexture/Allbin401.bmp",
-      "sha256": "b14dab997d8c9c3c5fb8192a57b4d62953063a32a60c995e63e27c08b142e7e1",
-      "originalSha256": "3d368e5de891d4063868698ab19e0f643b7b98dcda8ee5131f40dac43a9b1681",
-      "width": 64,
-      "height": 64
-    },
-    "allbin402.bmp": {
-      "url": "allbin402_bmp.png",
-      "source": "ETexture/Allbin402.bmp",
-      "sha256": "e2b6b537b6202f6522cc6df14c87cdcbe8d287e1d9d44414c9d5ba314840b08c",
-      "originalSha256": "ad34c43a82dba0593087e0b5ab2be6316f785df8c6f9e5d4eeb13cde5565d933",
-      "width": 64,
-      "height": 64
-    },
-    "allbin403.bmp": {
-      "url": "allbin403_bmp.png",
-      "source": "ETexture/Allbin403.bmp",
-      "sha256": "30b33094e6d2d15caa7e508976d0e94cf8178f45c9531d5d68186408e9d09426",
-      "originalSha256": "39658c38b5c57aed37785a4e82c0acd2bcd9be61c8579e5774ec7b392a9c3cca",
-      "width": 64,
-      "height": 64
     },
     "ball0b00.bmp": {
       "url": "ball0b00_bmp.png",

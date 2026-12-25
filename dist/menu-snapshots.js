@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import { FrostVfx } from './frost-vfx.js';
-import { LIULI_SPEAR, LiuliSpearVfx } from './liuli-spear-vfx.js';
+import { hasLiuliEffect, LiuliSpearVfx } from './liuli-spear-vfx.js';
 import { MeteorSwordVfx } from './meteor-sword-vfx.js';
 
 // Bounded object-URL ownership, including jobs that finish after leaving menus.
@@ -47,10 +47,10 @@ export class MenuSnapshots {
   constructor(game){this.game=game;this.maps=new SnapshotCache(3);this.weapons=new SnapshotCache(6);this.characters=new SnapshotCache(1);}
   allowed(){return !this.game.disposed&&this.game.menuIdle&&!this.game.running;}
   showWeaponEffects(scene, models) {
-    const spear=models?.find(model=>model.visible && model.name===LIULI_SPEAR);
-    if (spear) {
+    const liuliModels=models?.filter(hasLiuliEffect);
+    if (liuliModels?.length) {
       this.liuli ??= new LiuliSpearVfx();
-      this.liuli.update(scene,[spear],performance.now()/1000,this.game.quality==='low');
+      this.liuli.update(scene,liuliModels,performance.now()/1000,this.game.quality==='low');
     }
     if (!models?.some(model=>model.visible && model.userData.frozen)) return;
     const ice=this.ice ||= new FrostVfx(96);

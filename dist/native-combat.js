@@ -540,16 +540,25 @@ export class NativeCombatController {
     // prone actor is not super armored: another knockdown re-enters the
     // authored fall and restarts its prone hold. Light hits still must not
     // snap a prone character upright, so they keep returning false.
-    if (this._reaction?.phase === 'down' || this._reaction?.phase === 'recover') {
-      if (!knockdown) return false;
-      // A grounded finisher on a prone victim renews the hold without
-      // snapping the victim upright to replay a standing fall.
-      if (keepDown && this._reaction.phase === 'down') {
-        this._reaction.holdRemaining = NATIVE_REACTION_ADAPTER.downHold;
-        return true;
-      }
-    }
     const pose = this.data.poses.get(id), old = this.timeline;
+    const phase = this.reactionPhase;
+    if (!knockdown && (phase === 'down' || phase === 'recover')) return false;
+    // The spear finisher skips the standing fall on a prone victim. Preserve
+    // its full hit-to-recovery time, including the two animation blends.
+    if (keepDown && knockdown && phase && pose?.valid &&
+        (phase === 'recover' || Object.hasOwn(NATIVE_REACTION_ADAPTER.recover, old.pose.id))) {
+      if (phase === 'recover') {
+        const prone = this.data.poses.get(this._reaction.poseId)?.link;
+        if (NATIVE_REACTION_ADAPTER.recover[prone] !== old.pose.id ||
+            !this._startTransition({ id: prone, loop: true }, { linked: true })) return false;
+      }
+      const fall = summarizeNativeMove(pose, { fps: this.fps }).duration;
+      const blendLeft = this._transition ? this._transition.duration - this._transition.elapsed : 0;
+      this._reaction.phase = 'down';
+      this._reaction.holdRemaining = NATIVE_DEFAULT_BLEND_TIME + fall +
+        (pose.blendTime ?? NATIVE_DEFAULT_BLEND_TIME) + NATIVE_REACTION_ADAPTER.downHold - blendLeft;
+      return true;
+    }
     const from = fromPose || old && { source: old.pose.source, frame: old.frame, poseId: old.pose.id };
     if (!pose?.valid || !this.play(id, { force: true })) return false;
     this._attackChain = false; this._inputPose = null;

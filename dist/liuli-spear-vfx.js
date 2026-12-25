@@ -1,6 +1,16 @@
 import * as THREE from './vendor/three.module.js';
 
 export const LIULI_SPEAR = 'collection-butterfly-liuli-spear';
+export const LIULI_BLADE = 'collection-butterfly-liuli-blade';
+export function hasLiuliEffect(model) {
+  return model.visible && (model.name===LIULI_SPEAR || model.name===LIULI_BLADE);
+}
+
+// 巨剑的蝶翼在护手处。枪尾 (-22) 对齐剑尖 (34.86)，枪头水环中心 (20.4)
+// 对齐护手 (5.9)，游鱼从剑尖方向游回蝶翼。仅变换光效，不改武器和拖尾挂点。
+const bladeScale = (34.86 - 5.9) / (20.4 + 22);
+const bladeTransform = new THREE.Matrix4().makeScale(-1.08, 1, -bladeScale)
+  .setPosition(0, 0, 5.9 + 20.4 * bladeScale);
 const { sin, cos, PI } = Math;
 const tau = 2 * PI;
 const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
@@ -289,6 +299,7 @@ export class LiuliSpearVfx {
       mesh.renderOrder=5;
       model.updateWorldMatrix(true,false);
       mesh.matrix.copy(model.matrixWorld);
+      if (model.name===LIULI_BLADE) mesh.matrix.multiply(bladeTransform);
       mesh.matrixWorldNeedsUpdate=true;
       mesh.visible=true;
       if(mesh.parent!==scene)scene.add(mesh);

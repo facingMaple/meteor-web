@@ -1242,7 +1242,20 @@ export class MeteorGame {
   setKeyBindings(bindings) { this.keyboard?.setBindings(bindings);this.mouseLook?.setBindings(bindings); }
   setMouseSensitivity(value) { this.mouseSensitivity=mouseSensitivity(value); }
   releaseInput({releaseMouse=true}={}) { clearPlayerCommands(this.localControl||this); this.keyboard?.reset(); if(releaseMouse)this.mouseLook?.release(); this.keys.clear(); this.pointer=null; if(this.hero)this.hero.guard=false; }
-  pause(value = true, {keepMouse=false}={}) { this.releaseInput({releaseMouse:!!value&&!keepMouse}); if(this.paused !== !!value)this._resetWorldClock(); this.paused = !!value; this.projectiles?.pause(this.paused); this.muskets?.pause(this.paused); this.wheels?.pause(this.paused); if (this.master) this.master.gain.value = this.paused || this.muted ? 0 : .25; if(this.paused)this.audio?.suspend?.();else if(!this.muted)this.audio?.resume?.(); this._hud(); }
+  pause(value = true, {keepMouse=false}={}) {
+    const wasPaused = !!this.paused, resuming = wasPaused && !value;
+    this.releaseInput({releaseMouse:!!value&&!keepMouse}); if(this.paused !== !!value)this._resetWorldClock(); this.paused = !!value; this.projectiles?.pause(this.paused); this.muskets?.pause(this.paused); this.wheels?.pause(this.paused); if (this.master) this.master.gain.value = this.paused || this.muted ? 0 : .25; if(this.paused)this.audio?.suspend?.();else if(!this.muted)this.audio?.resume?.();
+    // 单机任务进入台词时原脚本用 PlayerPerform("block",0)/("crouch",0) 定住玩家，直到整段台词播完。
+    // 玩家暂停后再继续，视为主动结束这段等待：解除本轮移动与出招封锁，台词与后续触发仍照常进行。
+    const released = resuming && this.mode === 'story' ? this.releaseStoryInputBlock() : false;
+    this._hud(); return released;
+  }
+  releaseStoryInputBlock() {
+    const hero = this.hero;
+    if (!hero?.scriptInputBlocked) return false;
+    hero.scriptInputBlocked = false; hero.scriptCrouched = false;
+    return true;
+  }
   async setCharacter(id = 0, appearance = Number(id) === 0 ? DEFAULT_CHARACTER_APPEARANCE : 'original') {
     appearance = resolveCharacterAppearance(appearance);
     const request = ++this.characterRequest, session = this.sessionRequest;

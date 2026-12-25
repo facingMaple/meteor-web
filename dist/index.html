@@ -44,6 +44,43 @@
 .guestbook-comment-form button:hover{background:#a78b5926}
 .guestbook-comment-form [role=status]{flex-basis:100%;font-size:12px;color:#d6bd8f}
 .guestbook-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+/* 顶栏桌面版下载：主按钮进 Releases，下拉直达三平台安装包 */
+.topbar{z-index:10} /* 高于 .side-nav(z-index:2)，避免侧栏横条盖住下拉菜单的前 58px 导致命中/悬停中断 */
+.desktop-download{position:relative;display:flex;align-items:stretch;height:40px;flex:0 0 auto}
+.desktop-download-button{display:inline-flex;align-items:center;gap:7px;padding:0 12px;border:1px solid #c5a675a6;border-right:0;background:linear-gradient(180deg,#c5a6752e,#c5a67514);color:#f4e2bd;font:600 12px/1 var(--sans);letter-spacing:1.5px;white-space:nowrap;transition:background .2s,border-color .2s,color .2s}
+.desktop-download-button:hover,.desktop-download-button:focus-visible{background:linear-gradient(180deg,#c5a67552,#c5a67526);border-color:#e6c88f;color:#fff4dc}
+.desktop-download-button svg{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.desktop-download-toggle{display:grid;place-items:center;width:26px;padding:0;border:1px solid #c5a675a6;background:#c5a6751c;color:#eed9ae;transition:background .2s,border-color .2s,color .2s}
+.desktop-download-toggle:hover,.desktop-download-toggle:focus-visible{background:#c5a67538;border-color:#e6c88f;color:#fff4dc}
+.desktop-download-toggle svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.desktop-download.is-open .desktop-download-toggle svg{transform:rotate(180deg)}
+.desktop-download-button:focus-visible,.desktop-download-toggle:focus-visible{outline:2px solid #e6c88f;outline-offset:2px;position:relative;z-index:1}
+.desktop-download-menu{display:none;position:absolute;top:calc(100% + 10px);right:0;z-index:40;width:min(290px,calc(100vw - 24px));padding:14px;background:#0c1418f7;border:1px solid #c5a67580;box-shadow:0 22px 54px #000c;text-align:left}
+.desktop-download-menu::before{content:'';position:absolute;left:0;right:0;top:-12px;height:12px}
+.desktop-download.is-open .desktop-download-menu{display:block}
+@media(hover:hover) and (pointer:fine){.desktop-download:hover .desktop-download-menu{display:block}}
+.desktop-download-kicker{display:block;padding:0 2px 8px;color:#c5a675;font:10px/1.4 var(--sans);letter-spacing:2px}
+.desktop-download-list{display:flex;flex-direction:column;gap:7px}
+.desktop-download-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 11px;border:1px solid #d0bb8c2e;background:#ffffff06;transition:background .18s,border-color .18s}
+.desktop-download-item:hover,.desktop-download-item:focus-visible{background:#c5a6751c;border-color:#c5a6758c}
+.desktop-download-item>span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.desktop-download-item strong{color:#f0e3ca;font:600 13px/1.25 var(--sans);letter-spacing:.5px}
+.desktop-download-item small{color:#97a096;font:10px/1.3 var(--sans);letter-spacing:.4px}
+.desktop-download-item b{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;color:#d9bd8b;font:500 10px/1 var(--sans);letter-spacing:.5px}
+.desktop-download-item b::after{content:'↓';font-size:13px;line-height:1}
+.desktop-download-all{display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding:10px 2px 0;border-top:1px solid #d0bb8c26;color:#cdb88f;font:11px/1.4 var(--sans);letter-spacing:1px}
+.desktop-download-all:hover,.desktop-download-all:focus-visible{color:#f6e3ba}
+@media(max-width:700px){
+  .desktop-download{height:40px}
+  .desktop-download-button{width:40px;padding:0;justify-content:center;border-right:1px solid #c5a675a6}
+  .desktop-download-button span{display:none}
+  .desktop-download-toggle{display:none}
+}
+@media(max-width:410px){
+  .desktop-download{height:44px}
+  .desktop-download-button{width:44px}
+  .topbar .brand>span:last-child{display:none}
+}
 </style>
 </head>
 <body>
@@ -78,7 +115,7 @@
   <div id="lobby" class="screen">
     <header class="topbar">
       <a class="brand" href="#" data-route="home" aria-label="流星蝴蝶剑首页"><span class="brand-emblem">星</span><span>流星蝴蝶剑<small>刀光起处 · 故人重逢</small></span></a>
-      <div class="header-actions"><span class="web-badge">冷墨江湖 · WEB</span><a class="icon-button github-link" href="https://github.com/facingMaple/meteor-web" target="_blank" rel="noopener noreferrer" aria-label="GitHub 开源项目"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.11.82-.26.82-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.084 1.84 1.237 1.84 1.237 1.07 1.835 2.807 1.304 3.492.997.108-.775.42-1.305.763-1.605-2.665-.304-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.135-.303-.536-1.527.117-3.176 0 0 1.008-.322 3.3 1.23a11.49 11.49 0 0 1 6.006 0c2.29-1.552 3.297-1.23 3.297-1.23.655 1.65.253 2.873.118 3.176.77.84 1.233 1.91 1.233 3.22 0 4.61-2.807 5.624-5.48 5.922.43.37.815 1.102.815 2.222v3.293c0 .32.216.694.825.576C20.565 21.796 24 17.3 24 12 24 5.37 18.63 0 12 0Z"/></svg></a><a class="icon-button gitee-link" href="https://gitee.com/facingMaple/meteor-web" target="_blank" rel="noopener noreferrer" aria-label="Gitee 开源项目">Gitee</a><button class="icon-button contact-icon" data-open="contact" aria-label="进群交流" title="进群交流"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2M18 5v8m-4-4h8"/></svg></button><button class="icon-button sound-toggle" aria-label="开启音效"><svg><use href="#i-muted"/></svg></button><button class="icon-button guestbook-link" data-open="guestbook" aria-label="留言">留言</button><button class="icon-button" data-open="settings" aria-label="游戏设置"><svg><use href="#i-settings"/></svg></button></div>
+      <div class="header-actions"><span class="web-badge">冷墨江湖 · WEB</span><div class="desktop-download" data-desktop-download><a class="desktop-download-button" href="https://github.com/facingMaple/meteor-web/releases" target="_blank" rel="noopener noreferrer" aria-label="桌面版下载：Windows 与 macOS 离线安装包（前往 GitHub Releases）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.2-4.2L12 15l4.2-4.2M5 19h14"/></svg><span>桌面版下载</span></a><button class="desktop-download-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="desktop-download-menu" aria-label="选择系统直接下载安装包"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="desktop-download-menu" id="desktop-download-menu"><span class="desktop-download-kicker" data-desktop-download-kicker>离线免安装版 · v1.0.0</span><div class="desktop-download-list" data-desktop-download-list><a class="desktop-download-item" data-platform="mac-arm64" href="https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.0.0/-2027.-1.0.0-Mac.Apple.zip" target="_blank" rel="noopener noreferrer"><span><strong>macOS · Apple 芯片</strong><small>M1 / M2 / M3 / M4 等</small></span><b data-size>554 MB</b></a><a class="desktop-download-item" data-platform="mac-x64" href="https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.0.0/-2027.-1.0.0-Mac.Intel.zip" target="_blank" rel="noopener noreferrer"><span><strong>macOS · Intel 芯片</strong><small>Intel 处理器 Mac</small></span><b data-size>561 MB</b></a><a class="desktop-download-item" data-platform="win-x64" href="https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.0.0/-2027.-1.0.0-win-x64-portable.zip" target="_blank" rel="noopener noreferrer"><span><strong>Windows · x64 便携版</strong><small>Windows 10 / 11 · 解压即玩</small></span><b data-size>589 MB</b></a></div><a class="desktop-download-all" href="https://github.com/facingMaple/meteor-web/releases" target="_blank" rel="noopener noreferrer"><span>查看全部版本与更新说明</span><span aria-hidden="true">↗</span></a></div></div><a class="icon-button github-link" href="https://github.com/facingMaple/meteor-web" target="_blank" rel="noopener noreferrer" aria-label="GitHub 开源项目"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.11.82-.26.82-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.084 1.84 1.237 1.84 1.237 1.07 1.835 2.807 1.304 3.492.997.108-.775.42-1.305.763-1.605-2.665-.304-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.135-.303-.536-1.527.117-3.176 0 0 1.008-.322 3.3 1.23a11.49 11.49 0 0 1 6.006 0c2.29-1.552 3.297-1.23 3.297-1.23.655 1.65.253 2.873.118 3.176.77.84 1.233 1.91 1.233 3.22 0 4.61-2.807 5.624-5.48 5.922.43.37.815 1.102.815 2.222v3.293c0 .32.216.694.825.576C20.565 21.796 24 17.3 24 12 24 5.37 18.63 0 12 0Z"/></svg></a><a class="icon-button gitee-link" href="https://gitee.com/facingMaple/meteor-web" target="_blank" rel="noopener noreferrer" aria-label="Gitee 开源项目">Gitee</a><button class="icon-button contact-icon" data-open="contact" aria-label="江湖传言" title="江湖传言"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2M18 5v8m-4-4h8"/></svg></button><button class="icon-button sound-toggle" aria-label="开启音效"><svg><use href="#i-muted"/></svg></button><button class="icon-button guestbook-link" data-open="guestbook" aria-label="留言">留言</button><button class="icon-button" data-open="settings" aria-label="游戏设置"><svg><use href="#i-settings"/></svg></button></div>
     </header>
     <nav class="side-nav" aria-label="主导航"><button aria-label="江湖" data-route="home" aria-current="page">江湖</button><button aria-label="联机" data-open="network">联机</button><button aria-label="单机" data-open="mission">单机</button><button aria-label="演武" data-route="prep">演武</button><button aria-label="武学" data-open="guide">武学</button><button aria-label="典藏" data-open="resources" class="side-secondary">典藏</button></nav>
     <main class="lobby-main">
@@ -88,7 +125,7 @@
           <p><strong>个人非商业学习项目 · 非官方</strong><span>本站用于 AI Coding、Web 开发与部署学习，与《流星蝴蝶剑.net》权利方无隶属关系。</span></p>
           <a href="./disclaimer.html">查看免责声明 <span aria-hidden="true">↗</span></a>
         </aside>
-        <div class="home-hero"><div><div class="eyebrow">流星 · 蝴蝶 · 剑</div><div class="hero-title-row"><h1 id="home-title">剑未入鞘<br>江湖未远</h1><button class="group-entry" data-open="contact">进群交流 <span aria-hidden="true">↗</span></button></div><p>执剑入场。</p><span class="ink-tag">浏览器武侠对战</span></div><div class="ink-landscape" aria-label="所选地图场景画卷"><div class="landscape-top"><span>江湖图鉴</span><span id="menu-map-state" role="status">当前战场</span></div><span class="landscape-inscription" aria-hidden="true">江湖</span><div class="landscape-caption"><span class="landscape-seal" aria-hidden="true">江湖</span><div><strong id="menu-map-name">云海晨光 · 玄玉八卦台</strong><small id="menu-map-poem">一阴一阳，阵在其中。</small></div><span class="landscape-coordinate" aria-hidden="true">山 / 水 / 剑</span></div><div class="scenery-controls" aria-label="首页背景轮换"><button data-scenery-action="previous" aria-label="上一张背景">‹</button><div class="scenery-dots"><button class="scenery-dot" data-scenery="sn06bg" aria-label="展示云海晨光 · 玄玉八卦台背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn06bg.webp?v=peak-v1" alt="" loading="lazy"><span>云海晨光 · 玄玉八卦台</span></button><button class="scenery-dot" data-scenery="qiyun" aria-label="展示栖云古庭背景" aria-pressed="false"><img src="./assets/menu/thumbs/qiyun.webp" alt="" loading="lazy"><span>栖云古庭</span></button><button class="scenery-dot" data-scenery="suchou-sn04" aria-label="展示大漠寻宝背景" aria-pressed="false"><img src="./assets/menu/thumbs/suchou-sn04.webp" alt="" loading="lazy"><span>大漠寻宝</span></button><button class="scenery-dot" data-scenery="suchou-sn15" aria-label="展示失落山谷背景" aria-pressed="false"><img src="./assets/menu/thumbs/suchou-sn15.webp" alt="" loading="lazy"><span>失落山谷</span></button><button class="scenery-dot" data-scenery="sn06" aria-label="展示四方阵背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn06.webp" alt="" loading="lazy"><span>四方阵</span></button><button class="scenery-dot" data-scenery="sn01" aria-label="展示钟乳洞背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn01.webp" alt="" loading="lazy"><span>钟乳洞</span></button><button class="scenery-dot" data-scenery="sn10" aria-label="展示炼铁狱背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn10.webp" alt="" loading="lazy"><span>炼铁狱</span></button><button class="scenery-dot" data-scenery="sn14" aria-label="展示炎硫岛背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn14.webp" alt="" loading="lazy"><span>炎硫岛</span></button></div><button data-scenery-action="next" aria-label="下一张背景">›</button><button data-scenery-action="pause" aria-label="暂停背景轮换" aria-pressed="false">Ⅱ</button></div></div></div>
+        <div class="home-hero"><div><div class="eyebrow">流星 · 蝴蝶 · 剑</div><div class="hero-title-row"><h1 id="home-title">剑未入鞘<br>江湖未远</h1><button class="group-entry" data-open="contact">江湖传言 <span aria-hidden="true">↗</span></button></div><p>执剑入场。</p><span class="ink-tag">浏览器武侠对战</span></div><div class="ink-landscape" aria-label="所选地图场景画卷"><div class="landscape-top"><span>江湖图鉴</span><span id="menu-map-state" role="status">当前战场</span></div><span class="landscape-inscription" aria-hidden="true">江湖</span><div class="landscape-caption"><span class="landscape-seal" aria-hidden="true">江湖</span><div><strong id="menu-map-name">云海晨光 · 玄玉八卦台</strong><small id="menu-map-poem">一阴一阳，阵在其中。</small></div><span class="landscape-coordinate" aria-hidden="true">山 / 水 / 剑</span></div><div class="scenery-controls" aria-label="首页背景轮换"><button data-scenery-action="previous" aria-label="上一张背景">‹</button><div class="scenery-dots"><button class="scenery-dot" data-scenery="sn06bg" aria-label="展示云海晨光 · 玄玉八卦台背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn06bg.webp?v=peak-v1" alt="" loading="lazy"><span>云海晨光 · 玄玉八卦台</span></button><button class="scenery-dot" data-scenery="qiyun" aria-label="展示栖云古庭背景" aria-pressed="false"><img src="./assets/menu/thumbs/qiyun.webp" alt="" loading="lazy"><span>栖云古庭</span></button><button class="scenery-dot" data-scenery="suchou-sn04" aria-label="展示大漠寻宝背景" aria-pressed="false"><img src="./assets/menu/thumbs/suchou-sn04.webp" alt="" loading="lazy"><span>大漠寻宝</span></button><button class="scenery-dot" data-scenery="suchou-sn15" aria-label="展示失落山谷背景" aria-pressed="false"><img src="./assets/menu/thumbs/suchou-sn15.webp" alt="" loading="lazy"><span>失落山谷</span></button><button class="scenery-dot" data-scenery="sn06" aria-label="展示四方阵背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn06.webp" alt="" loading="lazy"><span>四方阵</span></button><button class="scenery-dot" data-scenery="sn01" aria-label="展示钟乳洞背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn01.webp" alt="" loading="lazy"><span>钟乳洞</span></button><button class="scenery-dot" data-scenery="sn10" aria-label="展示炼铁狱背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn10.webp" alt="" loading="lazy"><span>炼铁狱</span></button><button class="scenery-dot" data-scenery="sn14" aria-label="展示炎硫岛背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn14.webp" alt="" loading="lazy"><span>炎硫岛</span></button></div><button data-scenery-action="next" aria-label="下一张背景">›</button><button data-scenery-action="pause" aria-label="暂停背景轮换" aria-pressed="false">Ⅱ</button></div></div></div>
         <div class="mode-grid"><button class="mode-card mode-primary" data-open="network"><span class="mode-emblem" aria-hidden="true"><svg><use href="#i-sword"/></svg></span><small>壹 / 与人交锋</small><strong>联机对战</strong><span>盟主 / 死斗 · 2–16 人</span><b>↗</b></button><button class="mode-card" data-open="mission"><span class="mode-emblem" aria-hidden="true"><svg><use href="#i-book"/></svg></span><small>贰 / 重走旧路</small><strong>单机任务</strong><span>重走江湖</span><b>→</b></button><button class="mode-card" data-route="prep"><span class="mode-emblem" aria-hidden="true"><svg><use href="#i-sword"/></svg></span><small>叁 / 磨砺招式</small><strong>自由演武</strong><span>自由练招</span><b>→</b></button></div>
         <div class="home-bottom"><span id="home-loadout">琉汐-一 · 原版长剑</span><button class="secondary-button prep-entry-button" data-route="prep"><span class="prep-entry-mark" aria-hidden="true"><svg><use href="#i-sword"/></svg></span><span class="prep-entry-copy"><strong>战前整装</strong><small>切换人物 · 兵器与外观</small></span><span class="prep-entry-arrow" aria-hidden="true">→</span></button><button class="guide-button" data-open="guide">操作指南</button><button id="active-room" class="secondary-button" data-open="network" hidden>返回我的房间</button></div>
 
@@ -304,6 +341,64 @@
       "./model-viewer.js":"./model-viewer.js?v=20261119-weapon-collection",
       "./network-projectiles.js":"./network-projectiles.js?v=20261215-yaodao-wheel"
     }}
+  </script>
+  <script>
+    // 顶栏「桌面版下载」：下拉展开/收起；首次展开时向 GitHub 拉取最新桌面版附件并更新三平台直链，失败则保留静态兜底。
+    (() => {
+      const root = document.querySelector('[data-desktop-download]');
+      if (!root) return;
+      const toggle = root.querySelector('.desktop-download-toggle');
+      const menu = root.querySelector('.desktop-download-menu');
+      const list = root.querySelector('[data-desktop-download-list]');
+      const kicker = root.querySelector('[data-desktop-download-kicker]');
+      const RELEASES_API = 'https://api.github.com/repos/facingMaple/meteor-web/releases?per_page=20';
+      const platforms = [
+        {key: 'mac-arm64', match: /mac.*apple/i},
+        {key: 'mac-x64', match: /mac.*intel/i},
+        {key: 'win-x64', match: /win-x64/i}
+      ];
+      const setOpen = open => {
+        root.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+      };
+      const formatSize = bytes => bytes >= 1048576 ? Math.round(bytes / 1048576) + ' MB' : Math.round(bytes / 1024) + ' KB';
+      let refreshStarted = false;
+      const refresh = async () => {
+        if (refreshStarted) return;
+        refreshStarted = true;
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 6000);
+          const res = await fetch(RELEASES_API, {signal: controller.signal, credentials: 'omit', headers: {Accept: 'application/vnd.github+json'}});
+          clearTimeout(timer);
+          if (!res.ok) throw Error('HTTP ' + res.status);
+          const releases = await res.json();
+          const release = Array.isArray(releases) && releases.find(r => !r.draft && /^desktop-v\d/.test(r.tag_name || ''));
+          if (!release) return;
+          for (const platform of platforms) {
+            const asset = (release.assets || []).find(a => /\.zip$/i.test(a.name || '') && platform.match.test(a.name));
+            const item = list.querySelector(`[data-platform="${platform.key}"]`);
+            if (!asset || !item) continue;
+            item.href = asset.browser_download_url;
+            const size = item.querySelector('[data-size]');
+            if (size && asset.size) size.textContent = formatSize(asset.size);
+          }
+          if (kicker) kicker.textContent = '离线免安装版 · ' + release.tag_name.replace(/^desktop-/, '');
+        } catch {}
+      };
+      toggle.addEventListener('click', () => {
+        const open = !root.classList.contains('is-open');
+        setOpen(open);
+        if (open) refresh();
+      });
+      root.addEventListener('pointerenter', refresh, {once: true});
+      document.addEventListener('pointerdown', e => { if (!root.contains(e.target)) setOpen(false); });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && root.classList.contains('is-open')) { setOpen(false); toggle.focus(); }
+      });
+      menu.addEventListener('click', e => { if (e.target.closest('a')) setOpen(false); });
+      root.querySelector('.desktop-download-button').addEventListener('click', () => setOpen(false));
+    })();
   </script>
   <script type="module" src="./app.js?v=opponents-loadout-v3-bagua"></script>
 </body>

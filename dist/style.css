@@ -351,3 +351,13 @@ dialog[data-kind="contact"] .modal-title{margin-bottom:24px}.contact-panel{margi
 /* Keep the two parts of the full arena title together on narrow cards. */
 .preparation-layout [data-map="sn06bg"] .arena-label{right:8px}
 .preparation-layout [data-map="sn06bg"] .arena-label strong{font-size:15px;letter-spacing:0;white-space:normal;line-height:1.25;text-wrap:balance}
+
+/* 江湖传言弹窗：更长的说明文案与列表排版 */
+dialog[data-kind="contact"] .contact-panel{grid-template-columns:minmax(0,1fr) minmax(120px,170px);gap:22px}
+dialog[data-kind="contact"] .contact-copy{gap:12px;line-height:1.85}
+.contact-copy ul{margin:0;padding-left:1.25em;display:grid;gap:4px}
+.contact-copy li{padding-left:2px}
+.contact-copy li::marker{color:#b89761}
+@media(max-width:560px){dialog[data-kind="contact"] .contact-panel{grid-template-columns:minmax(0,1fr);gap:18px}}
+.contact-panel figcaption{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:14px;color:#c5c7b9}
+.douyin-icon{width:17px;height:17px;flex:none;color:#8edbc5}

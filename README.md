@@ -4,10 +4,12 @@
 
 无需安装 Node.js，内置全部游戏资源，断网也能玩单机任务与自由演武（默认全屏，F11 切换窗口）。不知道选哪个包，直接问豆包即可：
 
-- **Windows x64**：[流星蝴蝶剑-2027重制版-1.0.0-win-x64-portable.zip](<Windows_Mac/GitHub-Releases/流星蝴蝶剑-2027重制版-1.0.0-win-x64-portable.zip>)，解压后双击 `流星蝴蝶剑-2027重制版.exe`。
-- **macOS Apple 芯片**：[流星蝴蝶剑-2027重制版-1.0.0-Mac Apple芯片.zip](<Windows_Mac/GitHub-Releases/流星蝴蝶剑-2027重制版-1.0.0-Mac Apple芯片.zip>)，解压后双击 `流星蝴蝶剑-2027重制版.app`。
-- **macOS Intel 芯片**：[流星蝴蝶剑-2027重制版-1.0.0-Mac Intel芯片.zip](<Windows_Mac/GitHub-Releases/流星蝴蝶剑-2027重制版-1.0.0-Mac Intel芯片.zip>)，解压后双击 `流星蝴蝶剑-2027重制版.app`。
-- 也可到 [GitHub Releases](https://github.com/facingMaple/meteor-web/releases) 下载最新版本；客户端启动会自动检查更新，按 `F8` 可手动检查。
+**桌面版下载地址：** [https://github.com/facingMaple/meteor-web/releases](https://github.com/facingMaple/meteor-web/releases)
+
+- **Windows x64**：解压 `流星蝴蝶剑-2027重制版-1.0.0-win-x64-portable.zip`，双击 `流星蝴蝶剑-2027重制版.exe`。
+- **macOS Apple 芯片**：解压 `流星蝴蝶剑-2027重制版-1.0.0-Mac Apple芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
+- **macOS Intel 芯片**：解压 `流星蝴蝶剑-2027重制版-1.0.0-Mac Intel芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
+- 客户端启动会自动检查更新，按 `F8` 可手动检查。
 
 用源码本地启动：安装 Node.js 20+ 后，macOS 双击 `mac.启动游戏.command`、Windows 双击 `windows.双击我启动游戏.bat`，或运行 `sh ./start.sh` / `npm start`（含 `npm run dev`），然后访问 [http://localhost:4173](http://localhost:4173)。游戏运行时请保持终端窗口打开；按 Ctrl+C 停止游戏。macOS 首次打开若提示无法验证，详见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。更多说明见下文「启动游戏」。
 
@@ -31,7 +33,7 @@
 
 无需安装 Node.js，内置全部游戏资源，断网也能玩单机任务与自由演武，双击即玩（默认全屏，F11 切换窗口）。
 
-**下载地址：** 本仓库 [Windows_Mac/GitHub-Releases](Windows_Mac/GitHub-Releases) 目录（或到 [GitHub Releases](https://github.com/facingMaple/meteor-web/releases) 下载最新版本）
+**下载地址：** [https://github.com/facingMaple/meteor-web/releases](https://github.com/facingMaple/meteor-web/releases)
 
 - **Windows x64**：解压 `流星蝴蝶剑-2027重制版-1.0.0-win-x64-portable.zip`，双击文件夹里的 `流星蝴蝶剑-2027重制版.exe`。
 - **macOS Apple 芯片**：解压 `流星蝴蝶剑-2027重制版-1.0.0-Mac Apple芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。

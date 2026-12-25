@@ -1,0 +1,665 @@
+'use strict';
+
+const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, powerSaveBlocker, screen, session, shell } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const { startLocalServer } = require('./local-server.cjs');
+const updates = require('./update-check.cjs');
+
+const APP_NAME = '流星蝴蝶剑-2027重制版';
+const APP_ID = 'cn.linfengya.meteor-sword';
+const REPO_URL = 'https://github.com/facingMaple/meteor-web';
+const DEFAULT_REMOTE_SERVER = 'http://43.142.241.129/lx';
+const DEFAULT_PORT = 47173;
+const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const AUTO_UPDATE_DELAY_MS = Number(process.env.METEOR_UPDATE_AUTO_DELAY_MS) > 0
+  ? Number(process.env.METEOR_UPDATE_AUTO_DELAY_MS)
+  : 4500;
+const ENABLE_DEVTOOLS = process.env.METEOR_DEVTOOLS === '1' || !app.isPackaged;
+const ALLOW_MULTIPLE = process.argv.includes('--allow-multiple') || process.env.METEOR_ALLOW_MULTIPLE === '1';
+
+if (process.env.METEOR_USER_DATA) app.setPath('userData', path.resolve(process.env.METEOR_USER_DATA));
+app.setName(APP_NAME);
+if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
+
+// Games should keep simulating and playing audio even when focus moves away;
+// hardware autoplay keeps title/lobby sounds working without a prior click.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+
+const DEFAULT_SETTINGS = Object.freeze({
+  fullscreen: true,
+  windowBounds: null,
+  skippedVersion: '',
+  lastUpdateCheckAt: 0,
+  remoteServer: DEFAULT_REMOTE_SERVER,
+});
+
+let settings = { ...DEFAULT_SETTINGS };
+let settingsFile = '';
+let saveTimer = null;
+
+let mainWindow = null;
+let localServer = null;
+let pageReady = false;
+let pendingPageMessages = [];
+let checkingUpdates = false;
+let autoUpdateTimer = null;
+let updateIntervalTimer = null;
+let powerBlockerId = 0;
+let ignoreBoundsUntil = 0;
+let windowedBoundsTimer = null;
+
+function loadSettings() {
+  settings = { ...DEFAULT_SETTINGS };
+  settingsFile = path.join(app.getPath('userData'), 'settings.json');
+  try {
+    const raw = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+    if (raw && typeof raw === 'object') settings = { ...DEFAULT_SETTINGS, ...raw };
+  } catch {}
+  if (typeof settings.fullscreen !== 'boolean') settings.fullscreen = true;
+  if (typeof settings.skippedVersion !== 'string') settings.skippedVersion = '';
+  if (!Number.isFinite(Number(settings.lastUpdateCheckAt))) settings.lastUpdateCheckAt = 0;
+  else settings.lastUpdateCheckAt = Number(settings.lastUpdateCheckAt);
+  if (typeof settings.remoteServer !== 'string') settings.remoteServer = DEFAULT_REMOTE_SERVER;
+}
+
+function saveSettingsNow() {
+  if (!settingsFile) return;
+  try {
+    fs.mkdirSync(path.dirname(settingsFile), { recursive: true });
+    const temporary = `${settingsFile}.tmp`;
+    fs.writeFileSync(temporary, `${JSON.stringify(settings, null, 2)}\n`);
+    fs.renameSync(temporary, settingsFile);
+  } catch (error) {
+    console.error('[meteor-desktop] 无法保存设置：', error.message);
+  }
+}
+
+function saveSettings() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    saveSettingsNow();
+  }, 120);
+}
+
+function flushSettings() {
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  if (windowedBoundsTimer) {
+    clearTimeout(windowedBoundsTimer);
+    windowedBoundsTimer = null;
+  }
+  saveSettingsNow();
+}
+
+function resolveGameRoot() {
+  if (process.env.METEOR_GAME_ROOT) return path.resolve(process.env.METEOR_GAME_ROOT);
+  if (app.isPackaged) return path.join(process.resourcesPath, 'game');
+  return path.resolve(__dirname, '..', '..', 'dist');
+}
+
+function openExternal(rawUrl) {
+  let url;
+  try {
+    url = new URL(String(rawUrl));
+  } catch {
+    return false;
+  }
+  if (!['http:', 'https:'].includes(url.protocol)) return false;
+  const logFile = process.env.METEOR_EXTERNAL_LOG;
+  if (logFile) {
+    try {
+      fs.appendFileSync(logFile, `${url.href}\n`);
+      return true;
+    } catch {}
+  }
+  shell.openExternal(url.href).catch((error) => console.error('[meteor-desktop] 无法打开外部链接：', error.message));
+  return true;
+}
+
+function sendToPage(channel, payload) {
+  if (mainWindow && !mainWindow.isDestroyed() && pageReady) mainWindow.webContents.send(channel, payload);
+  else pendingPageMessages.push([channel, payload]);
+}
+
+function flushPageMessages() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const queued = pendingPageMessages;
+  pendingPageMessages = [];
+  for (const [channel, payload] of queued) mainWindow.webContents.send(channel, payload);
+}
+
+// ---- Window geometry & fullscreen ---------------------------------------
+
+function sanitizeBounds(candidate) {
+  if (!candidate || typeof candidate !== 'object') return null;
+  const { x, y, width, height } = candidate;
+  if (![x, y, width, height].every((value) => Number.isFinite(Number(value)))) return null;
+  if (Number(width) < 960 || Number(height) < 600) return null;
+  const bounds = { x: Math.round(Number(x)), y: Math.round(Number(y)), width: Math.round(Number(width)), height: Math.round(Number(height)) };
+  let visible = false;
+  try {
+    visible = screen.getAllDisplays().some((display) => {
+      const area = display.workArea;
+      const overlapX = Math.min(bounds.x + bounds.width, area.x + area.width) - Math.max(bounds.x, area.x);
+      const overlapY = Math.min(bounds.y + bounds.height, area.y + area.height) - Math.max(bounds.y, area.y);
+      return overlapX >= 160 && overlapY >= 120;
+    });
+  } catch {
+    visible = true;
+  }
+  return visible ? bounds : null;
+}
+
+function rememberWindowedBounds() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (Date.now() < ignoreBoundsUntil) return;
+  if (mainWindow.isFullScreen() || mainWindow.isMinimized() || mainWindow.isMaximized()) return;
+  const bounds = mainWindow.getBounds();
+  const previous = settings.windowBounds;
+  if (previous && previous.x === bounds.x && previous.y === bounds.y && previous.width === bounds.width && previous.height === bounds.height) return;
+  settings.windowBounds = bounds;
+  saveSettings();
+}
+
+// Fullscreen animations report a stream of intermediate sizes; capture the
+// windowed geometry only after the transition has settled.
+function scheduleWindowedBoundsCapture(delay = 0) {
+  clearTimeout(windowedBoundsTimer);
+  const wait = Math.max(delay, ignoreBoundsUntil - Date.now() + 100, 0);
+  windowedBoundsTimer = setTimeout(() => {
+    windowedBoundsTimer = null;
+    rememberWindowedBounds();
+  }, wait);
+}
+
+function applyWindowedBounds() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const bounds = sanitizeBounds(settings.windowBounds);
+  if (bounds) mainWindow.setBounds(bounds);
+  scheduleWindowedBoundsCapture();
+}
+
+function toggleFullscreen(force) {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  const current = mainWindow.isFullScreen();
+  const next = typeof force === 'boolean' ? force : !current;
+  if (next === current) return next;
+  if (next) {
+    rememberWindowedBounds();
+    clearTimeout(windowedBoundsTimer);
+    windowedBoundsTimer = null;
+    ignoreBoundsUntil = 0;
+    if (settings.fullscreen !== true) {
+      settings.fullscreen = true;
+      saveSettings();
+    }
+    mainWindow.setFullScreen(true);
+  } else {
+    if (settings.fullscreen !== false) {
+      settings.fullscreen = false;
+      saveSettings();
+    }
+    ignoreBoundsUntil = Date.now() + 800;
+    mainWindow.setFullScreen(false);
+    applyWindowedBounds();
+  }
+  return next;
+}
+
+// ---- Update checks -------------------------------------------------------
+
+async function runUpdateCheck({ manual = false } = {}) {
+  if (checkingUpdates) {
+    if (manual) sendToPage('desktop:update-status', { status: 'checking' });
+    return { status: 'checking' };
+  }
+  checkingUpdates = true;
+  if (manual) sendToPage('desktop:update-status', { status: 'checking' });
+  try {
+    const result = await updates.checkForUpdates({
+      currentVersion: app.getVersion(),
+      platform: process.platform,
+      arch: process.arch,
+      feed: process.env.METEOR_UPDATE_FEED || undefined,
+    });
+    if (result.status !== 'error') {
+      // Errors are not cached so the next launch (or the periodic retry) tries again.
+      settings.lastUpdateCheckAt = result.checkedAt;
+      saveSettings();
+    }
+    if (result.status === 'available') {
+      if (!manual && settings.skippedVersion && settings.skippedVersion === result.version) {
+        return result;
+      }
+      sendToPage('desktop:update-available', {
+        version: result.version,
+        tag: result.tag,
+        title: result.title,
+        notes: result.notes,
+        currentVersion: result.currentVersion,
+        htmlUrl: result.htmlUrl,
+        downloadUrl: result.downloadUrl,
+        assetName: result.assetName || '',
+        publishedAt: result.publishedAt || '',
+      });
+    } else if (manual) {
+      sendToPage('desktop:update-status', {
+        status: result.status,
+        error: result.error || '',
+        currentVersion: result.currentVersion || '',
+      });
+    }
+    return result;
+  } finally {
+    checkingUpdates = false;
+  }
+}
+
+function manualUpdateCheck() {
+  return runUpdateCheck({ manual: true });
+}
+
+function scheduleAutoUpdateChecks() {
+  clearTimeout(autoUpdateTimer);
+  clearInterval(updateIntervalTimer);
+  const due = () => {
+    const forced = process.env.METEOR_UPDATE_FORCE === '1';
+    if (!forced && Date.now() - settings.lastUpdateCheckAt < UPDATE_INTERVAL_MS) return;
+    runUpdateCheck({ manual: false }).catch(() => {});
+  };
+  autoUpdateTimer = setTimeout(due, AUTO_UPDATE_DELAY_MS);
+  autoUpdateTimer.unref?.();
+  updateIntervalTimer = setInterval(due, UPDATE_INTERVAL_MS);
+  updateIntervalTimer.unref?.();
+}
+
+// ---- App menu (macOS only; Windows runs menu-less like a native game) ----
+
+function buildAppMenu() {
+  if (process.platform !== 'darwin') {
+    Menu.setApplicationMenu(null);
+    return;
+  }
+  const template = [
+    {
+      label: APP_NAME,
+      submenu: [
+        { role: 'about', label: `关于 ${APP_NAME}` },
+        { type: 'separator' },
+        { label: '检查更新…', click: () => manualUpdateCheck() },
+        { label: 'GitHub 项目主页', click: () => openExternal(REPO_URL) },
+        { type: 'separator' },
+        { role: 'hide', label: `隐藏 ${APP_NAME}` },
+        { role: 'hideOthers', label: '隐藏其他' },
+        { role: 'unhide', label: '全部显示' },
+        { type: 'separator' },
+        { role: 'quit', label: `退出 ${APP_NAME}` },
+      ],
+    },
+    {
+      label: '编辑',
+      submenu: [
+        { role: 'undo', label: '撤销' },
+        { role: 'redo', label: '重做' },
+        { type: 'separator' },
+        { role: 'cut', label: '剪切' },
+        { role: 'copy', label: '复制' },
+        { role: 'paste', label: '粘贴' },
+        { role: 'selectAll', label: '全选' },
+      ],
+    },
+    {
+      label: '显示',
+      submenu: [
+        { label: '切换全屏（F11）', click: () => toggleFullscreen() },
+      ],
+    },
+    {
+      label: '窗口',
+      submenu: [
+        { role: 'minimize', label: '最小化' },
+        { role: 'zoom', label: '缩放' },
+        { type: 'separator' },
+        { role: 'front', label: '前置全部窗口' },
+      ],
+    },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+// ---- Browser window ------------------------------------------------------
+
+function configurePermissions() {
+  const allowed = new Set(['clipboard-read', 'clipboard-sanitized-write', 'pointerLock', 'fullscreen']);
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    callback(allowed.has(permission));
+  });
+  session.defaultSession.setPermissionCheckHandler((_webContents, permission) => allowed.has(permission));
+}
+
+function attachInputRules(win) {
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+    const key = input.key;
+    const lower = key.length === 1 ? key.toLowerCase() : key;
+    const primaryModifier = input.control || input.meta;
+    if (key === 'F11') {
+      event.preventDefault();
+      toggleFullscreen();
+      return;
+    }
+    if (key === 'F8') {
+      event.preventDefault();
+      manualUpdateCheck();
+      return;
+    }
+    if (ENABLE_DEVTOOLS && (key === 'F12' || (primaryModifier && input.shift && lower === 'i'))) {
+      event.preventDefault();
+      win.webContents.toggleDevTools();
+      return;
+    }
+    // Reload (F5 / Ctrl+R), close-window (Ctrl+W) and browser zoom shortcuts
+    // would interrupt a match; the desktop client deliberately swallows them.
+    if (key === 'F5' || (primaryModifier && ['r', 'w', '+', '-', '=', '0'].includes(lower))) {
+      event.preventDefault();
+    }
+  });
+  win.webContents.on('zoom-changed', (event) => event.preventDefault());
+  win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
+}
+
+function createWindow(port) {
+  const gameOrigin = `http://127.0.0.1:${port}`;
+  const gameUrl = `${gameOrigin}/`;
+  const fullscreen = settings.fullscreen === true;
+  const windowedBounds = sanitizeBounds(settings.windowBounds);
+  const options = {
+    width: windowedBounds ? windowedBounds.width : 1440,
+    height: windowedBounds ? windowedBounds.height : 900,
+    minWidth: 960,
+    minHeight: 600,
+    show: false,
+    fullscreen,
+    fullscreenable: true,
+    backgroundColor: '#0c1215',
+    title: APP_NAME,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      backgroundThrottling: false,
+      spellcheck: false,
+      zoomFactor: 1,
+      devTools: ENABLE_DEVTOOLS,
+    },
+  };
+  if (windowedBounds) {
+    options.x = windowedBounds.x;
+    options.y = windowedBounds.y;
+  }
+  const win = new BrowserWindow(options);
+  mainWindow = win;
+  pageReady = false;
+  win.removeMenu();
+  win.setMenuBarVisibility(false);
+
+  win.on('page-title-updated', (event) => {
+    event.preventDefault();
+  });
+  win.setTitle(APP_NAME);
+
+  win.once('ready-to-show', () => {
+    if (win.isDestroyed()) return;
+    win.show();
+    if (settings.fullscreen === true && !win.isFullScreen()) win.setFullScreen(true);
+    win.focus();
+  });
+
+  win.on('enter-full-screen', () => {
+    clearTimeout(windowedBoundsTimer);
+    windowedBoundsTimer = null;
+    ignoreBoundsUntil = 0;
+    if (settings.fullscreen !== true) {
+      settings.fullscreen = true;
+      saveSettings();
+    }
+  });
+  win.on('leave-full-screen', () => {
+    if (settings.fullscreen !== false) {
+      settings.fullscreen = false;
+      saveSettings();
+    }
+    // The transition reports intermediate sizes; don't store those as the
+    // user's windowed geometry.
+    ignoreBoundsUntil = Math.max(ignoreBoundsUntil, Date.now() + 600);
+    applyWindowedBounds();
+  });
+  win.on('resize', () => {
+    rememberWindowedBounds();
+  });
+  win.on('move', () => {
+    rememberWindowedBounds();
+  });
+  win.on('close', () => {
+    rememberWindowedBounds();
+    flushSettings();
+  });
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null;
+    pageReady = false;
+  });
+  win.on('focus', () => {
+    if (!powerBlockerId) powerBlockerId = powerSaveBlocker.start('prevent-display-sleep');
+  });
+  win.on('blur', () => {
+    if (powerBlockerId) {
+      powerSaveBlocker.stop(powerBlockerId);
+      powerBlockerId = 0;
+    }
+  });
+
+  const { webContents } = win;
+  webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) openExternal(url);
+    return { action: 'deny' };
+  });
+  webContents.on('will-navigate', (event, targetUrl) => {
+    if (targetUrl === gameOrigin || targetUrl.startsWith(`${gameOrigin}/`)) return;
+    event.preventDefault();
+    if (/^https?:/i.test(targetUrl)) openExternal(targetUrl);
+  });
+  webContents.on('will-redirect', (event, targetUrl) => {
+    if (targetUrl === gameOrigin || targetUrl.startsWith(`${gameOrigin}/`)) return;
+    event.preventDefault();
+  });
+  webContents.on('did-start-loading', () => {
+    pageReady = false;
+  });
+  webContents.on('did-finish-load', () => {
+    pageReady = true;
+    flushPageMessages();
+  });
+  webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+    if (!isMainFrame || errorCode === -3) return;
+    if (win.isDestroyed()) return;
+    if (!win.isVisible()) win.show();
+    dialog.showMessageBox(win, {
+      type: 'error',
+      title: APP_NAME,
+      message: '游戏页面加载失败',
+      detail: `无法载入本地游戏资源（${errorDescription || errorCode}）。\n\n地址：${validatedURL || gameUrl}\n请确认客户端文件完整，然后重试。`,
+      buttons: ['重试', '退出'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    }).then(({ response }) => {
+      if (win.isDestroyed()) return;
+      if (response === 0) win.loadURL(gameUrl).catch(() => {});
+      else app.quit();
+    }).catch(() => {});
+  });
+  webContents.on('render-process-gone', (_event, details) => {
+    if (win.isDestroyed() || details.reason === 'clean-exit') return;
+    dialog.showMessageBox(win, {
+      type: 'error',
+      title: APP_NAME,
+      message: '游戏进程意外退出',
+      detail: `原因：${details.reason || '未知'}\n\n重新载入会回到大厅，未保存的对局进度会丢失。`,
+      buttons: ['重新载入', '退出'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    }).then(({ response }) => {
+      if (win.isDestroyed()) return;
+      if (response === 0) win.reload();
+      else app.quit();
+    }).catch(() => {});
+  });
+
+  attachInputRules(win);
+  win.loadURL(gameUrl).catch(() => {});
+  return win;
+}
+
+// ---- IPC -----------------------------------------------------------------
+
+function registerIpc() {
+  ipcMain.on('desktop:info-sync', (event) => {
+    event.returnValue = {
+      appName: APP_NAME,
+      version: app.getVersion(),
+      platform: process.platform,
+      arch: process.arch,
+      isPackaged: app.isPackaged,
+      repoUrl: REPO_URL,
+      releasesUrl: updates.RELEASES_PAGE,
+    };
+  });
+  ipcMain.handle('desktop:check-updates', async () => {
+    const result = await runUpdateCheck({ manual: true });
+    if (!result) return { status: 'error', error: '检查更新失败' };
+    return { status: result.status, version: result.version || '', error: result.error || '' };
+  });
+  ipcMain.handle('desktop:open-release', (_event, rawUrl) => {
+    let url;
+    try {
+      url = new URL(String(rawUrl));
+    } catch {
+      return false;
+    }
+    // The update dialog only ever opens GitHub links.
+    const trustedHost = url.protocol === 'https:' && (
+      url.hostname === 'github.com' ||
+      url.hostname === 'www.github.com' ||
+      url.hostname.endsWith('.githubusercontent.com') ||
+      url.hostname === 'githubusercontent.com'
+    );
+    if (!trustedHost) return false;
+    return openExternal(url.href);
+  });
+  ipcMain.handle('desktop:skip-version', (_event, version) => {
+    const normalized = updates.normalizeVersion(version);
+    if (normalized) {
+      settings.skippedVersion = normalized;
+      saveSettings();
+    }
+    return true;
+  });
+  ipcMain.handle('desktop:toggle-fullscreen', (_event, force) => {
+    return toggleFullscreen(typeof force === 'boolean' ? force : undefined);
+  });
+  ipcMain.handle('desktop:is-fullscreen', () => Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()));
+}
+
+// ---- Startup -------------------------------------------------------------
+
+async function start() {
+  loadSettings();
+  nativeTheme.themeSource = 'dark';
+  app.setAboutPanelOptions({
+    applicationName: APP_NAME,
+    applicationVersion: app.getVersion(),
+    version: app.getVersion(),
+    copyright: '流星蝴蝶剑-2027重制版 桌面离线版',
+    credits: REPO_URL,
+  });
+  configurePermissions();
+  registerIpc();
+  buildAppMenu();
+
+  const gameRoot = resolveGameRoot();
+  if (!fs.existsSync(path.join(gameRoot, 'index.html'))) {
+    dialog.showErrorBox(`${APP_NAME} 无法启动`, `找不到游戏资源文件：\n${path.join(gameRoot, 'index.html')}\n\n请重新解压或重新下载完整的客户端。`);
+    app.quit();
+    return;
+  }
+
+  const envPort = process.env.METEOR_PORT;
+  const preferredPort = envPort !== undefined && Number.isFinite(Number(envPort)) ? Number(envPort) : DEFAULT_PORT;
+  try {
+    localServer = await startLocalServer({
+      root: gameRoot,
+      preferredPort,
+      getRemoteServer: () => process.env.METEOR_REMOTE_SERVER || settings.remoteServer || DEFAULT_REMOTE_SERVER,
+    });
+  } catch (error) {
+    dialog.showErrorBox(`${APP_NAME} 无法启动`, `本地游戏服务启动失败：${error.message}\n\n请关闭占用端口的程序后重试，或重启电脑。`);
+    app.quit();
+    return;
+  }
+  console.log(`[meteor-desktop] 版本 ${app.getVersion()} · 平台 ${process.platform}/${process.arch} · 资源目录 ${gameRoot}`);
+  createWindow(localServer.port);
+  scheduleAutoUpdateChecks();
+}
+
+function shutdown() {
+  clearTimeout(autoUpdateTimer);
+  clearInterval(updateIntervalTimer);
+  if (powerBlockerId) {
+    powerSaveBlocker.stop(powerBlockerId);
+    powerBlockerId = 0;
+  }
+  flushSettings();
+  if (localServer) {
+    localServer.close().catch(() => {});
+    localServer = null;
+  }
+}
+
+if (!ALLOW_MULTIPLE && !app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+  });
+  app.whenReady().then(start).catch((error) => {
+    console.error('[meteor-desktop] 启动失败：', error);
+    dialog.showErrorBox(`${APP_NAME} 无法启动`, String(error && error.message ? error.message : error));
+    app.quit();
+  });
+  app.on('activate', () => {
+    if (!mainWindow && localServer) createWindow(localServer.port);
+  });
+  app.on('window-all-closed', () => {
+    app.quit();
+  });
+  app.on('before-quit', () => {
+    flushSettings();
+  });
+  app.on('will-quit', () => {
+    shutdown();
+  });
+}

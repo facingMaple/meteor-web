@@ -1,0 +1,10 @@
+{
+  "name": "meteor-sword-desktop",
+  "productName": "流星蝴蝶剑-2027重制版",
+  "version": "1.0.0",
+  "private": true,
+  "description": "流星蝴蝶剑-2027重制版 离线桌面客户端",
+  "main": "main.cjs",
+  "author": "facingMaple",
+  "license": "UNLICENSED"
+}

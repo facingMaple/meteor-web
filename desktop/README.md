@@ -1,0 +1,83 @@
+# 流星蝴蝶剑-2027重制版 · 桌面客户端（Electron）
+
+`desktop/` 是 `Windows_Mac/` 中两个平台离线客户端的源码与构建工具，不改动游戏本身的 `dist/` 代码。
+
+## 目录
+
+```
+desktop/
+  app/                     ← 打进客户端的运行时源码（无第三方依赖）
+    package.json            应用名（productName=流星蝴蝶剑-2027重制版）、版本（发版时改这里的 version）
+    main.cjs                主进程：窗口、全屏、设置、菜单、更新检查、IPC
+    preload.cjs             预加载：window.meteorDesktop 桥 + 更新弹窗/提示 UI + 按键隔离
+    local-server.cjs        内置 HTTP 服务：静态资源 + /api/* 反向代理
+    update-check.cjs        GitHub Releases 更新检查（纯逻辑，可单测）
+    assets/icon.(png|icns|ico) 打包用图标（由 make-icon.mjs 生成）
+    assets/icon-source.png     图标原始插画（更换图标只需覆盖它再运行 make-icon.sh）
+  usage/windows.txt         随 Windows 安装包分发的「使用说明.txt」
+  scripts/
+    icon.html               图标排版：引用 icon-source.png，缩放留边并裁成 macOS 圆角
+    make-icon.mjs           Chrome 无头渲染 PNG → sips/iconutil 生成 icns/ico
+    zip_dir.py              UTF-8 文件名的 zip（Windows 资源管理器兼容）
+  test/
+    update-check.test.cjs   更新检查单测
+    local-server.test.cjs   静态服务与联机代理单测
+    e2e-mac.mjs             打包后 macOS 客户端端到端验证
+  build.mjs                 构建 + 签名 + 部署到 Windows_Mac + 压缩/校验
+  release-github.sh         用 gh CLI 发布 GitHub Release
+```
+
+## 启动流程
+
+1. 主进程在 `127.0.0.1:47173` 启动内置 HTTP 服务（端口被占则 47174/47175，最终退回随机端口；可用 `METEOR_PORT` 指定）。
+2. `BrowserWindow` 加载 `http://127.0.0.1:<port>/`，使用 `preload.cjs` + `contextIsolation` + `sandbox`，不向页面暴露 Node。
+3. 静态请求读取 `Resources/game`（macOS）或 `resources/game`（Windows）；开发模式指向仓库 `dist/`（也可用 `METEOR_GAME_ROOT` 覆盖）。
+4. `/api/*` 请求反向代理到 `remoteServer`（默认 `http://43.142.241.129/lx`）：重写 `Origin` 与 `Host` 通过上游同源校验，POST 体原样转发，`application/x-ndjson` 与 `/events` 以流式透传（不压缩、不缓冲），非 JSON 的上游响应（静态站 404 HTML 等）翻译成中文 JSON 错误供联机面板直接显示；上游 3xx 会保持方法跟随并缓存解析后的基址，减少后续轮询的跳转。
+5. 固定端口带来的稳定来源是本地存储得以保留的关键（Chromium 的 localStorage 按 origin=host:port 隔离），请不要改成随机端口，否则老玩家的游戏内设置会“丢失”。
+
+## 窗口与输入
+
+- 默认全屏（`settings.json` 的 `fullscreen`）；`F11`、macOS 菜单「切换全屏（F11）」以及游戏内 `#fullscreen` 按钮（preload 捕获点击后转 IPC）统一调用 `toggleFullscreen()`，并保存用户选择与窗口位置（全屏切换动画期间不记录中间尺寸）。
+- 拦截 `F5`、`Ctrl/Cmd+R`、`Ctrl/Cmd+W`、`Ctrl/Cmd+±0`、页面缩放、拖放导航、`window.open` 与外部跳转（外链交给系统浏览器）；`F8` 手动检查更新；开发模式可用 `F12` 或 `METEOR_DEVTOOLS=1` 打开 DevTools。
+- `backgroundThrottling: false` + 禁用后台节流开关，窗口失焦时游戏/房主模拟仍继续运行；窗口获得焦点时阻止显示器休眠。
+- 单实例锁（`--allow-multiple` 或 `METEOR_ALLOW_MULTIPLE=1` 可多开做本机联机测试）。
+
+## 更新检查
+
+- `update-check.cjs`：解析 `desktop-v<X.Y.Z>` 标签（忽略 draft / prerelease 与普通 `v*` 标签），选出大于当前版本的最大版本；按平台/架构匹配资产：`-win-x64*.zip`，macOS 为 `-Mac Apple芯片[^/]*.zip/.dmg`、`-Mac Intel芯片[^/]*.zip/.dmg`（并兼容旧命名 `-mac-arm64*`、`-mac-x64*`）；没有匹配资产时退回发布页。
+- 主进程：启动后 `AUTO_UPDATE_DELAY_MS`（默认 4.5s）检查一次，之后每 6 小时；成功才写 `lastUpdateCheckAt`（失败 6 小时内重试）；自动检查遵守 `skippedVersion`，手动检查不受限。
+- `preload.cjs`：弹窗在指针锁定时会等到解锁后再出现，显示期间在捕获阶段截断键盘/滚轮事件，避免误触游戏快捷键；提供「前往 GitHub 下载」「稍后再说」「跳过此版本」，支持 `Esc`、`Enter`、`空格`、`Tab`。
+- 更新弹窗的下载链接只允许 `https://github.com/...` / `*.githubusercontent.com`，其余协议或域名会被主进程拒绝。
+
+## 开发与测试
+
+```bash
+cd desktop
+npm install
+# 开发模式运行（直接使用仓库根目录的 dist/）
+env -u ELECTRON_RUN_AS_NODE -u NODE_OPTIONS \
+  ./node_modules/electron/dist/Electron.app/Contents/MacOS/Electron app --no-sandbox
+# 单元测试
+node --test test/*.test.cjs
+# 打包后端到端（需先构建 macOS arm64 产物）
+node test/e2e-mac.mjs --no-sandbox --shots=/tmp/meteor-e2e-shots
+```
+
+说明：WorkBuddy 的开发沙箱禁止嵌套 Chromium 沙箱（报 `sandbox initialization failed: Operation not permitted`），所以沙箱内的开发/E2E 运行需要 `--no-sandbox`；通过 Finder 或 `open` 启动打包好的 `.app` 不需要该参数，已实测可正常启动。
+
+可用的调试环境变量：`METEOR_USER_DATA`（独立数据目录）、`METEOR_PORT`、`METEOR_GAME_ROOT`、`METEOR_REMOTE_SERVER`、`METEOR_ALLOW_MULTIPLE`、`METEOR_UPDATE_FEED`（`file://` 或 URL，替换 GitHub API 数据源）、`METEOR_UPDATE_FORCE=1`（忽略 6 小时缓存）、`METEOR_UPDATE_AUTO_DELAY_MS`、`METEOR_EXTERNAL_LOG`（把要打开的外链写入文件而不真正打开，用于测试）、`METEOR_DEVTOOLS=1`、`METEOR_DESKTOP_DEBUG=1`。
+
+## 构建与发布
+
+见上级目录 `Windows_Mac/README.md` 的「重新构建」「发布到 GitHub Releases」。要点：
+
+- 构建前设置 `ELECTRON_MIRROR`（例如 `https://npmmirror.com/mirrors/electron/`）可显著加快 Electron 预编译包下载；`@electron/packager` 会按目标平台下载对应的 Electron zip。
+- macOS 产物在构建脚本内用 `codesign --force --deep --sign -` 做 ad-hoc 签名并 `codesign --verify --deep --strict` 校验；Windows 产物用 packager 内置的 `resedit` 写入图标与版本资源（纯 JS，无需 wine）。
+- 资源过滤规则见 `build.mjs` 顶部的 `EXCLUDED`：与 `scripts/private-runtime-files.json` 一致，另排除 `performance-lab.html`、`pose-lab.html`、`.map`，以及存在同名原文件时的 `.br/.gz` 预压缩副本（`character.v1.ambpack.gz`、`knee-volume.js.br` 这类仅以压缩形式存在的运行时文件会保留）。
+- 版本号只改 `app/package.json`；发布标签固定为 `desktop-v<version>`，客户端按此约定发现更新。
+
+## 未做的加固（如有需要可后续补充）
+
+- Windows / macOS 均未做商业代码签名与 Apple 公证；企业分发需自行配置证书（`@electron/packager` 的 `osxSign` / `windowsSign`，或构建后 `codesign` + `notarytool`）。
+- 未实现应用内下载/静默替换安装包（更新按钮按需求跳转 GitHub 发布页）。
+- 未包含 Windows ARM64 与 Linux 构建目标。

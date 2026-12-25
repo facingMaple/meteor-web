@@ -1,7 +1,9 @@
 (() => {
-  if (!['linfengya.cn', 'www.linfengya.cn'].includes(location.hostname) || !location.pathname.startsWith('/lx')) return;
+  const desktop = location.hostname === '127.0.0.1' && window.meteorDesktop?.isDesktop;
+  const site = ['linfengya.cn', 'www.linfengya.cn', '43.142.241.129'].includes(location.hostname);
+  if (!desktop && !(site && /^\/lx(?:\/|$)/.test(location.pathname))) return;
   const bytes = new Uint8Array(16);
-  if (!globalThis.crypto?.subtle) return;
+  if (!globalThis.crypto?.getRandomValues) return;
   crypto.getRandomValues(bytes);
   const session = [...bytes].map(x => x.toString(16).padStart(2, '0')).join('');
   const started = performance.now();
@@ -25,6 +27,31 @@
         if (!response.ok) throw new Error('Analytics key unavailable');
         const {v, spki} = await response.json();
         if (v !== 1 || typeof spki !== 'string') throw new Error('Unsupported analytics key');
+        // Non-secure HTTP contexts lack SubtleCrypto. Keep the same encrypted wire format.
+        if (!crypto.subtle) {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = '/lx/analytics-forge-1.4.5.js';
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.append(script);
+          });
+          const f = window.forge;
+          const binary = a => String.fromCharCode(...a);
+          const raw = binary(crypto.getRandomValues(new Uint8Array(32)));
+          const rsa = f.pki.publicKeyFromAsn1(f.asn1.fromDer(atob(spki)));
+          const wrapped = rsa.encrypt(raw, 'RSA-OAEP', {
+            md:f.md.sha256.create(), mgf1:{md:f.md.sha256.create()},
+            seed:binary(crypto.getRandomValues(new Uint8Array(32)))
+          });
+          return {wrapped:btoa(wrapped), encrypt(iv, json) {
+            const cipher = f.cipher.createCipher('AES-GCM', raw);
+            cipher.start({iv:binary(iv), additionalData:binary(additionalData), tagLength:128});
+            cipher.update(f.util.createBuffer(binary(json)));
+            if (!cipher.finish()) throw new Error('Analytics encryption failed');
+            return btoa(cipher.output.getBytes() + cipher.mode.tag.getBytes());
+          }};
+        }
         const publicKey = await crypto.subtle.importKey('spki', Uint8Array.from(atob(spki), c => c.charCodeAt(0)),
           {name:'RSA-OAEP', hash:'SHA-256'}, false, ['encrypt']);
         const raw = crypto.getRandomValues(new Uint8Array(32));
@@ -40,11 +67,11 @@
   }
 
   const send = (event, details = {}) => {
-    encryptionKey().then(async ({key, wrapped}) => {
+    encryptionKey().then(async ({key, wrapped, encrypt}) => {
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const json = encoder.encode(JSON.stringify({session, event, details:{...details, ...client}}));
-      const ciphertext = await crypto.subtle.encrypt({name:'AES-GCM', iv, additionalData}, key, json);
-      const body = JSON.stringify({v:1, key:wrapped, iv:base64(iv), data:base64(ciphertext)});
+      const data = encrypt ? encrypt(iv, json) : base64(await crypto.subtle.encrypt({name:'AES-GCM', iv, additionalData}, key, json));
+      const body = JSON.stringify({v:1, key:wrapped, iv:base64(iv), data});
       if (event === 'activity' && navigator.sendBeacon?.('/api/analytics', new Blob([body], {type:'application/json'}))) return;
       await fetch('/api/analytics', {method:'POST', headers:{'Content-Type':'application/json'}, body, keepalive:true});
     }).catch(() => {});

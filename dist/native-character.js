@@ -1,3 +1,4 @@
+import {createSkillFooting,skillFrames} from './skill-footing.js?v=terrain-7ecf6bb02576';
 import {configurePortrait} from './character-portraits.js?v=a994252f56bc';
 import {prepareCharacterFit,softenJawBake,appendHands,createFittedGrip} from './character-fit.js?v=doujie-6eef68731057-cast2';
 import { readGameAsset } from './game-assets.js';
@@ -7,8 +8,8 @@ import * as THREE from './vendor/three.module.js';
 import { parsePos } from './native-combat.js';
 import { createHairSprings, validateHairRig } from './hair-springs.js?v=ruyan-7c09a2095ace';
 import {createProportionalRig,validateProportionalRig} from './proportional-rig.js?v=stride-339291300df9';
-import {configureSourceMaterial} from './character-materials.js?v=ruyan-4fc7f5d05cf9';
-import {createSkirtRig,validateSkirtRig} from './skirt-rig.js?v=stride-d8bfce8c2e7e';
+import {configureSourceMaterial} from './character-materials.js?v=ling-02ac153a8fde';
+import {createSkirtRig,validateSkirtRig} from './skirt-rig.js?v=terrain-b319be4327f3';
 import {createSkirtCollision,validateSkirtCollision} from './skirt-collision.js?v=ruyan-a33c85bc42ce';
 
 // Native animation rigs drive both converted meshes and the remaining SKC skins.
@@ -17,9 +18,10 @@ const dataCache=new Map(), textureCache=new Map(), enhancedCache=new Map();
 // Sole extents relative to the ankle and the retargeted lift at foot plant,
 // measured in native model units. Only Ruyan's long hem needs shortening.
 const strideFits={
-  'xinghun-new':{toe:2.8,heel:.7,solePad:.025,plantOffset:1.28,maxLift:9.8,stanceRatio:.75,heelPitch:.01,tip:3.2},
+  'xinghun-new':{toe:2.8,heel:.7,kneeClearance:2.49,solePad:.025,plantOffset:1.28,maxLift:9.8,stanceRatio:.75,heelPitch:.01,tip:3.2},
   'lengyan-new':{toe:3.333,heel:.34,plantOffset:1.4,maxLift:8.4,stanceRatio:.68,heelPitch:.02},
   'liuxi-one':{toe:3.72,heel:.34,plantOffset:1.29,maxLift:8.4,stanceRatio:.8},
+  'liuchao-new':{toe:3.52,heel:.76,plantOffset:1.1,maxLift:8.4,stanceRatio:.8,heelPitch:.08},
   liumu:{toe:3.27,heel:1.27,plantOffset:1.08,maxLift:8.4,stanceRatio:.78,heelRise:.14,arch:1.66},
   liuxingling:{toe:2.736,heel:1.06,plantOffset:1.09,maxLift:8.4,stanceRatio:.79},
   liuruyan:{toe:3.38,heel:.96,plantOffset:1.09,maxLift:10,hemZ:13.9},
@@ -527,12 +529,32 @@ export function createNativeCharacter(data,options={}){
   const visualAttachments=new Map(),visualSockets=new Map();
   const socketMatrix=new THREE.Matrix4(),socketTarget=new THREE.Matrix4(),socketOffset=new THREE.Vector3(),socketPosition=new THREE.Vector3();
   const runPose=data.poses[NATIVE_POSES.run];
-  let runWeight=0;
+  let runWeight=0,skillWeight=0,groundMoves;
+  function groundSkill(pose){
+    if(pose.snapshot)return pose.snapshot.skillWeight??0;
+    if(Number(pose.source)!==0||!data.combatPoses)return 0;
+    groundMoves??=skillFrames(data.combatPoses);
+    return groundMoves[Math.floor(pose.frame)]??0;
+  }
   function strideWeight(pose){
     if(pose.snapshot)return pose.snapshot.runWeight??0;
     return runPose&&Number(pose.source)===runPose.source&&pose.frame>=runPose.start&&pose.frame<=runPose.end?1:0;
   }
-  function syncDisplayRig(dt=0){const visual=visuals.get(appearance);visual?.proportionalRig?.sync(runWeight);visual?.skirtRig?.sync(dt);visual?.secondaryMotion?.syncPose?.();visual?.skirtCollision?.sync();}
+  function syncDisplayRig(dt=0,shoeGround){
+    const visual=visuals.get(appearance);
+    if(!visual)return;
+    const {proportionalRig,skirtRig,footing}=visual;
+    proportionalRig?.sync(runWeight);
+    const contact=footing&&!proportionalRig.restPose?skillWeight:0;
+    const ground=footing&&!proportionalRig.restPose?shoeGround:undefined;
+    if(skirtRig)skirtRig.sync(dt,contact,ground);
+    else {
+      if(contact)footing.solve(contact);
+      if(ground)footing.fitTerrain(ground,runWeight,contact);
+    }
+    visual.secondaryMotion?.syncPose?.();
+    visual.skirtCollision?.sync();
+  }
   function getVisualAttachmentMatrix(name,target=new THREE.Matrix4()){
     const host=resolve(name);if(!host)return null;
     target.copy(host.matrixWorld);
@@ -610,8 +632,9 @@ export function createNativeCharacter(data,options={}){
     return {x:THREE.MathUtils.lerp(v.getFloat32(o,true),v.getFloat32(p,true),t),y:THREE.MathUtils.lerp(v.getFloat32(o+4,true),v.getFloat32(p+4,true),t),z:THREE.MathUtils.lerp(v.getFloat32(o+8,true),v.getFloat32(p+8,true),t)};
   };
   function readQ(v,o,q){q.set(v.getFloat32(o+4,true),v.getFloat32(o+8,true),v.getFloat32(o+12,true),v.getFloat32(o,true)).normalize();}
-  function syncPosePresentation(pose, strideOverride) {
+  function syncPosePresentation(pose, strideOverride, contactOverride) {
     const blend=pose.blend;
+    skillWeight=contactOverride??(blend?THREE.MathUtils.lerp(groundSkill(blend.from),groundSkill(blend.to),blend.weight):groundSkill(pose));
     runWeight=strideOverride??(blend?THREE.MathUtils.lerp(strideWeight(blend.from),strideWeight(blend.to),blend.weight):strideWeight(pose));
     syncDisplayRig();
     for (const listener of poseListeners) listener(pose);
@@ -620,7 +643,7 @@ export function createNativeCharacter(data,options={}){
   function refreshRenderPose(strideOverride) {
     group.updateMatrixWorld(true);
     skeleton.update();
-    syncPosePresentation({source:api.source,frame:api.frame},strideOverride);
+    syncPosePresentation({source:api.source,frame:api.frame},strideOverride,skillWeight);
   }
   function setPoseFrame(source,frame,frameOptions={}){
     if(!frameOptions.managed)animationState.external=true;
@@ -676,7 +699,7 @@ export function createNativeCharacter(data,options={}){
       return {position:node.position.clone(),quaternion:node.quaternion.clone(),parent:node.parent.name,nativePosition,nativeRotation};
     });
   }
-  function capturePose(){return{source:api.source,frame:api.frame,snapshot:{id:++poseSnapshotSerial,runWeight,transforms:snapshotTransforms()}};}
+  function capturePose(){return{source:api.source,frame:api.frame,snapshot:{id:++poseSnapshotSerial,runWeight,skillWeight,transforms:snapshotTransforms()}};}
   function snapshotFrame(descriptor,frameOptions){
     if(descriptor.snapshot)return descriptor.snapshot.transforms;
     setPoseFrame(descriptor.source,descriptor.frame,frameOptions);
@@ -724,7 +747,8 @@ export function createNativeCharacter(data,options={}){
   }
   function updateSecondaryMotion(dt,settings={}){
     const visual=visuals.get(appearance);
-    syncDisplayRig(secondaryMotionEnabled?dt:0);
+    if(settings.shoeGround)group.updateWorldMatrix(true,true);
+    syncDisplayRig(secondaryMotionEnabled?dt:0,settings.shoeGround);
     visual?.secondaryMotion?.update(dt,settings);
     if(!settings?.freezeEyes)visual?.eyes?.update(dt);
     syncVisualAttachments();
@@ -748,12 +772,13 @@ export function createNativeCharacter(data,options={}){
       });
       const displayBones=visual.proportionalRig?.bones||boneNodes;
       let displaySkeleton=visual.proportionalRig?.skeleton||skeleton;
+      if(strideFit)visual.footing=createSkillFooting(visual.mesh,visual.proportionalRig,nativeSpace,boneNodes,strideFit.kneeClearance);
       const strideWeight=strideFit ? ()=>runWeight : null;
       if(asset.skin.skirtRig){
         visual.skirtRig=createSkirtRig({
           spec:asset.skin.skirtRig,bones:displayBones,baseSkeleton:displaySkeleton,meshSpace:nativeSpace,
           restPose:()=>visual.proportionalRig?.restPose,
-          stride:visual.proportionalRig?.stride,strideWeight,hemZ:strideFit?.hemZ
+          footing:visual.footing,stride:visual.proportionalRig?.stride,strideWeight,hemZ:strideFit?.hemZ
         });
         displaySkeleton=visual.skirtRig.skeleton;
       }
@@ -815,9 +840,10 @@ export function createNativeCharacter(data,options={}){
     }
     return {...appearanceState};
   }
-  const api={nativeCharacterId:data.id,group,get mesh(){return mesh;},skeleton,bones:boneNodes,dummies:dummyNodes,nativeSpace,poses:data.poses,combatPoses:data.combatPoses,animations:data.animations,registerCombatClip,setCommonAnimation,setCombatAnimations,source:1,frame:1,onPoseUpdate(listener){poseListeners.add(listener);return()=>poseListeners.delete(listener);},update,updateSecondaryMotion,resetSecondaryMotion,setSecondaryMotionEnabled,get secondaryMotionStatus(){return visuals.get(appearance)?.secondaryMotion?.status||{available:false,enabled:false};},getSecondaryMotionSnapshot(){return visuals.get(appearance)?.secondaryMotion?.snapshot()||[];},playPose,setPoseFrame,setPoseBlend,capturePose,sampleRoot,sampleSceneMotion,setAppearance,get appearance(){return appearance;},get appearanceStatus(){return {...appearanceState};},getAttachment:name=>byName.get(name)||resolve(name),getVisualAttachmentMatrix,getWeaponContactMatrix,registerVisualAttachment,setSourceRestPose(value){const visual=visuals.get(appearance),rig=visual?.proportionalRig;if(!rig)return false;rig.setRestPose(value);visual.skirtRig?.sync();visual.skirtCollision?.sync();visual.secondaryMotion?.setEnabled(!value&&secondaryMotionEnabled);syncVisualAttachments();return true;},get sourceRestAvailable(){return !!visuals.get(appearance)?.proportionalRig;},get sourceRestPose(){return visuals.get(appearance)?.proportionalRig?.restPose||false;},getSkirtCollisionSnapshot(){return visuals.get(appearance)?.skirtCollision?.snapshot()||[];},getVisualVertexPosition(index,target=new THREE.Vector3()){target.fromBufferAttribute(mesh.geometry.attributes.position,index);mesh.applyBoneTransform(index,target);visuals.get(appearance)?.skirtCollision?.project(index,target);return target;},get finished(){return animationState.finished;},get currentPose(){return animationState.pose?.id??null;},getAttachmentPosition(name,target=new THREE.Vector3()){return resolve(name)?.getWorldPosition(target)||null;},dispose(){if(disposed)return;disposed=true;++appearanceRequest;blendCache=null;poseListeners.clear();for(const visual of visuals.values())visual.dispose();visuals.clear();visualAttachments.clear();visualSockets.clear();skeleton.dispose();group.removeFromParent();}};
+  const api={nativeCharacterId:data.id,group,get mesh(){return mesh;},skeleton,bones:boneNodes,dummies:dummyNodes,nativeSpace,poses:data.poses,combatPoses:data.combatPoses,animations:data.animations,registerCombatClip,setCommonAnimation,setCombatAnimations,source:1,frame:1,onPoseUpdate(listener){poseListeners.add(listener);return()=>poseListeners.delete(listener);},update,updateSecondaryMotion,resetSecondaryMotion,setSecondaryMotionEnabled,get secondaryMotionStatus(){return visuals.get(appearance)?.secondaryMotion?.status||{available:false,enabled:false};},getSecondaryMotionSnapshot(){return visuals.get(appearance)?.secondaryMotion?.snapshot()||[];},playPose,setPoseFrame,setPoseBlend,capturePose,sampleRoot,sampleSceneMotion,setAppearance,get appearance(){return appearance;},get appearanceStatus(){return {...appearanceState};},getAttachment:name=>byName.get(name)||resolve(name),getVisualAttachmentMatrix,getWeaponContactMatrix,registerVisualAttachment,setSourceRestPose(value){const visual=visuals.get(appearance),rig=visual?.proportionalRig;if(!rig)return false;rig.setRestPose(value);syncDisplayRig();visual.secondaryMotion?.setEnabled(!value&&secondaryMotionEnabled);syncVisualAttachments();return true;},get sourceRestAvailable(){return !!visuals.get(appearance)?.proportionalRig;},get sourceRestPose(){return visuals.get(appearance)?.proportionalRig?.restPose||false;},getSkirtCollisionSnapshot(){return visuals.get(appearance)?.skirtCollision?.snapshot()||[];},getVisualVertexPosition(index,target=new THREE.Vector3()){target.fromBufferAttribute(mesh.geometry.attributes.position,index);mesh.applyBoneTransform(index,target);visuals.get(appearance)?.skirtCollision?.project(index,target);return target;},get finished(){return animationState.finished;},get currentPose(){return animationState.pose?.id??null;},getAttachmentPosition(name,target=new THREE.Vector3()){return resolve(name)?.getWorldPosition(target)||null;},dispose(){if(disposed)return;disposed=true;++appearanceRequest;blendCache=null;poseListeners.clear();for(const visual of visuals.values())visual.dispose();visuals.clear();visualAttachments.clear();visualSockets.clear();skeleton.dispose();group.removeFromParent();}};
   api.refreshRenderPose = refreshRenderPose;
   Object.defineProperty(api,'renderStride',{get:()=>runWeight});
+  Object.defineProperty(api,'terrainFooting',{get:()=>!!visuals.get(appearance)?.footing&&!api.sourceRestPose});
   // Preloaded data must provide its actual initial mesh synchronously, including
   // the fitted hands and display skeleton used by the live appearance switch.
   if(data.skin){

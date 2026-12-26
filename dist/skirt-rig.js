@@ -292,7 +292,7 @@ function createSleeves(spec,bones,base,space){
 
 // A small set of display bones lifts the skirt panels with each thigh. The
 // original combat skeleton is never altered and source-rest viewing is exact.
-export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>false,stride,strideWeight,hemZ}){
+export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>false,footing,stride,strideWeight,hemZ}){
   validateSkirtRig(spec,bones.length);
   const pivot=new THREE.Vector3().fromArray(spec.pivot),restWorld=new THREE.Matrix4().makeTranslation(...spec.pivot),panels=[],restLocal=new THREE.Matrix4().multiplyMatrices(baseSkeleton.boneInverses[spec.pelvis],restWorld);
   const baseRotation=new THREE.Quaternion(),position=new THREE.Vector3(),scale=new THREE.Vector3();restLocal.decompose(position,baseRotation,scale);
@@ -346,8 +346,11 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
   const legs=spec.legs.map(()=>new THREE.Vector3());let disposed=false;
   const separateLegs=spec.bellSkirt?createLegClearance(spec,bones):null;
   const clearArms=createArmClearance(spec,bones,legs,baseSkeleton);
-  function sync(dt=0){
+  function sync(dt=0,contact=0,shoeGround){
     if(disposed)return;
+    // A low grounded sweep needs its full leg span. During a transition,
+    // fade the jump limits out before fitting cloth to the corrected legs.
+    if(contact>0&&contact<1)footing.capture();
     // Crossfade the two complete solutions during transitions. Scaling
     // individual passes of the jump solver can still push a planted foot.
     const gait=stride&&!restPose()?THREE.MathUtils.clamp(strideWeight(),0,1):0;
@@ -356,7 +359,7 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
     delta.copy(meshSpace.matrixWorld).invert().multiply(bones[spec.pelvis].matrixWorld).multiply(baseSkeleton.boneInverses[spec.pelvis]);inverse.copy(delta).invert().multiply(meshSpace.matrixWorld.clone().invert());
     // Retarget deep knee tucks to this short skirt: limit only the display
     // thigh swing. Native action bones, root motion and weapon sockets stay intact.
-    if(gait<1&&spec.maxLegTilt&&!restPose())for(const pair of spec.legs){
+    if(gait<1&&contact<1&&spec.maxLegTilt&&!restPose())for(const pair of spec.legs){
       const thigh=bones[pair[0]],knee=bones[pair[1]];
       thigh.getWorldPosition(a);knee.getWorldPosition(b);
       const worldDirection=b.clone().sub(a).normalize(),localDirection=b.clone().applyMatrix4(inverse).sub(a.clone().applyMatrix4(inverse)).normalize();
@@ -369,7 +372,7 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
       }
     }
     // Limit deep heel tucks behind the hem without shortening the skirt.
-    if(gait<1&&spec.heelClearance&&!restPose())spec.legs.forEach((pair,i)=>{
+    if(gait<1&&contact<1&&spec.heelClearance&&!restPose())spec.legs.forEach((pair,i)=>{
       const shin=bones[pair[1]],ankle=bones[spec.heelClearance.ankles[i]];
       shin.getWorldPosition(a).applyMatrix4(inverse);
       ankle.getWorldPosition(b).applyMatrix4(inverse);
@@ -393,8 +396,10 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
         shin.updateMatrixWorld(true);
       }
     });
-    if(gait<1&&separateLegs&&!restPose())separateLegs(inverse);
+    if(gait<1&&contact<1&&separateLegs&&!restPose())separateLegs(inverse);
     if(gait>0)stride.apply(gait);
+    if(contact)footing.solve(contact,true);
+    if(shoeGround)footing.fitTerrain(shoeGround,gait,contact);
     // The short skirts keep their thigh-driven panels. Only bell skirts
     // need the separate swing and trailing-hem calculation.
     const run=spec.bellSkirt?gait:0;

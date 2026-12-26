@@ -1,0 +1,50 @@
+{
+  "schema":1,
+  "characterId":0,
+  "appearance":"liuchao-new",
+  "label":"琉潮-新",
+  "mesh":"mesh.json",
+  "complete":true,
+  "completeness":{
+    "bodyGeometry":true,
+    "headHairGeometry":true,
+    "eyes":true,
+    "faceGeometry":true,
+    "scalpGeometry":true,
+    "sourcePmxSkeleton":false,
+    "originalSourceGameSkeleton":false
+  },
+  "stats":{
+    "vertices":107963,
+    "triangles":186000,
+    "sourceBones":52,
+    "bones":30,
+    "dummies":6,
+    "secondaryBones":0,
+    "materials":3,
+    "textures":5
+  },
+  "retarget":{
+    "method":"琉汐原始骨架对应 30 个动作关节，颈部连续过渡。",
+    "hairPhysics":false,
+    "clothPhysics":false,
+    "skirtCollision":true,
+    "displayFit":"fit.json · 依照新腕口适配握持，保留原始面部轮廓。"
+  },
+  "provenance":{
+    "sourceArchive":"assets/source/liuchao/琉潮-新.blend",
+    "sourceBlendSha256":"17f4091243100e33be080b15034ebed59fbaded845bcb9eb34379d260a2df79e",
+    "components":[
+      "琉汐原始底模.blend",
+      "琉潮头.fbx",
+      "薇斯纳薄荷色泳装.blend"
+    ]
+  },
+  "sourceFiles":[
+    {
+      "file":"assets/source/liuchao/琉潮-新.blend",
+      "sha256":"17f4091243100e33be080b15034ebed59fbaded845bcb9eb34379d260a2df79e",
+      "bytes":13265796
+    }
+  ]
+}

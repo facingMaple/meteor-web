@@ -309,6 +309,15 @@ const bodyColor=`
     float mapped=smoothstep(.08,.72,vColor.g)*cleanTexel;
     float feet=(1.-smoothstep(3.66,3.92,h))*smoothstep(.38,.68,rawDye.r)*cleanTexel;
     float bodySkin=max(max(bareArm,bareLeg),max(mapped,feet));
+    // The green mask drops out across the backs of the upper thighs.
+    // In this part of the linear atlas the dark skirt, lilac lining and
+    // warm skin occupy distinct red ranges. Keep the boundary on the mesh.
+    float rearHip=smoothstep(-.6,0.,restPoint.y)*smoothstep(18.66,19.07,h)
+                 *(1.-smoothstep(25.25,25.50,h));
+    float innerLayer=rearHip*smoothstep(.245,.43,rawDye.r);
+    float hipSkin=cleanTexel*smoothstep(.65,.82,rawDye.r);
+    float lining=innerLayer*(1.-hipSkin);
+    bodySkin=mix(bodySkin,hipSkin,innerLayer);
     bodySkin*=1.-headMask;
     bodySkin*=1.-gold;
     // Keep the original toe separations and the buckles on both sandals.
@@ -320,16 +329,20 @@ const bodyColor=`
     float fingers=smoothstep(12.87,15.74,lateral);
     float flush=.103*joint+.094*fingers+.044*(1.-smoothstep(1.5,4.,h));
     vec3 bodyDye=mix(lingComplexion,vec3(.997,.421,.436),flush);
+    diffuseColor.rgb=mix(diffuseColor.rgb,rawDye,innerLayer);
     diffuseColor.rgb=mix(diffuseColor.rgb,bodyDye,bodySkin);
-    skinMask*=1.-bodySkin;
+    skinMask*=1.-bodySkin-lining;
+    skirt*=1.-innerLayer;
     blouse*=1.-bodySkin;
-    textile*=1.-bodySkin;
+    textile*=1.-bodySkin-lining;
 `;
 const bodyLight=`
     metalnessFactor*=1.-bodySkin;
     roughnessFactor=mix(roughnessFactor,.72,bodySkin);
     totalEmissiveRadiance+=bodyDye*bodySkin*lingSkinFill;
-    diffuseColor.rgb*=1.-bodySkin*lingSkinAttenuation;
+    // Diffuse bounce inside the skirt, retaining the lining's own dye.
+    totalEmissiveRadiance+=rawDye*lining*.22;
+    diffuseColor.rgb*=1.-bodySkin*lingSkinAttenuation-lining*.25;
 `;
 
 // Liumu has one UV atlas. The head uses RGB for the pin, face, and smoothed

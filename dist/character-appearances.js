@@ -8,7 +8,7 @@ const details = Object.freeze({
   liuxingling: { name: '琉星苓-NEW', seal: '苓', shortLabel: '琉星苓-NEW', title: '琉星苓-NEW', kind: 'scan', note: '浅紫缎面上衣、金属腰扣与深紫伞裙。高清版使用四张 4K 贴图，保留原生动作和裙摆避让。' },
   liutaojian: { name: '琉桃笺', seal: '笺', shortLabel: '琉桃笺', title: '琉桃笺', kind: 'scan', note: '桃色长发与层叠花裙。长袖与裙身分开绑定，适配原生 30 骨动作和裙摆避让。' },
   'liuxi-one': { name: '琉汐-NEW', seal: '汐', shortLabel: '琉汐-NEW', title: '琉汐-NEW', kind: 'pmx', note: '原创角色琉汐，搭配粉色卷发、海纹吊带、短裤和凉鞋，沿用《流星》动作。' },
-  'liuchao-new': { name: '琉潮-新', seal: '潮', shortLabel: '琉潮-新', title: '琉潮-新', kind: 'blend', note: '保留琉潮的面容与发型，采用琉汐底模，搭配薇斯纳薄荷色泳装。默认身法为轻灵。' },
+  'liuchao-new': { name: '琉潮-新', seal: '潮', shortLabel: '琉潮-新', title: '琉潮-新', kind: 'blend', note: '保留琉潮的面容与发型，采用琉汐底模，搭配薇斯纳薄荷色泳装。' },
   original: { name: '原版人物', shortLabel: '原版', title: '原版人物', kind: 'original' },
   hutao: { name: 'YS-胡桃', seal: '胡', shortLabel: 'YS-胡桃', title: 'YS-胡桃 · 模型适配', kind: 'pmx', note: '采用本地完整「胡桃喵1.0.pmx」及配套贴图。资料署名 miHoYo／观海，目录署名摸鱼大水怪。适配原版骨架；发尾已加入独立弹簧骨骼、惯性和基础身体碰撞；衣摆与表情尚未接入原模型物理和控制。' },
   'doujie-new': { name: '豆姐-NEW', seal: '豆', shortLabel: '豆姐-NEW', title: '豆姐-NEW', kind: 'scan', note: '棕色短发，红围巾搭配米色针织衫、百褶短裙和黑色短靴。双手随武器调整握姿，裙摆随跑跳和转身摆动。' },

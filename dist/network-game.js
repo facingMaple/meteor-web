@@ -102,14 +102,15 @@ export class NetworkGame{
     game.pause(true);
     game.projectiles?.clear('network-start');game.muskets?.clear();game.wheels?.clear();
     for(const f of game.enemies){game._disposeNameplate(f);game._disposeActorWeaponVisuals?.(f);f.character.dispose();f.root.removeFromParent();}
-    game.enemies=[];await game._equip(game.hero,'sword');if(!valid())return null;game.setInfiniteRage(false);
-    const self=room.players.find(p=>p.id===client.playerId),created=[];let retained=false,previousSpawns,matchSpawns;
+    const self=room.players.find(p=>p.id===client.playerId),created=[];
+    game.enemies=[];await game._equip(game.hero,self.selection?.weapon||'sword');if(!valid())return null;game.setInfiniteRage(false);
+    let retained=false,previousSpawns,matchSpawns;
     game.hero.name=self.name;game.hero.networkId=self.id;
     try{
       for(const player of room.players.filter(p=>p.id!==client.playerId)){
         const selection=battleCharacterSelection(player.selection);
         const peer=await game._createFighter(selection.character,player.name,false,null,selection.characterAppearance);created.push(peer);
-        if(!valid())return null;peer.networkId=player.id;peer.networkWeaponAppearances=normalizeNativeWeaponAppearances(player.selection?.weaponAppearances);game.scene.add(peer.root);game.enemies.push(peer);await game._equip(peer,'sword');if(!valid())return null;
+        if(!valid())return null;peer.networkId=player.id;peer.networkWeaponAppearances=normalizeNativeWeaponAppearances(player.selection?.weaponAppearances);game.scene.add(peer.root);game.enemies.push(peer);await game._equip(peer,player.selection?.weapon||'sword');if(!valid())return null;
       }
       previousSpawns=game.currentMap.spawns;matchSpawns=networkSpawns(game,room.players.length);game.currentMap.spawns=matchSpawns;
       for(const player of room.players){
@@ -226,7 +227,15 @@ export class NetworkGame{
     const sample=this.frameBuffer.sample;
     if(!sample?.from.players){for(const actor of this.actors.values())this.presentation.update(actor,dt);return;}
     if(this.motionTargetFrame!==sample.to){this.motionTargetFrame=sample.to;this.motionTargets=new Map(sample.to.players.map(state=>[state.id,state]));}
-    for(const state of sample.from.players){const actor=this.actors.get(state.id);if(actor&&!actor.disposed)this.presentation.present(actor,state,this.motionTargets.get(state.id)||state,sample.weight);}
+    for(const state of sample.from.players){
+      const actor=this.actors.get(state.id);
+      if(!actor||actor.disposed)continue;
+      this.presentation.present(actor,state,this.motionTargets.get(state.id)||state,sample.weight);
+      // Remote poses interpolate at render rate. Sample the two fast sword
+      // effects on that same frame, even between widely spaced packets.
+      if(!state.blend && (state.pose===560 || state.pose===561))
+        this.game.rageVfx?.presentSwordFrame?.(actor,state.serial,actor.combat.timeline?.frame);
+    }
   }
   receive(frame){
     if(this.client.host||!this.active)return;

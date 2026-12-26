@@ -1,5 +1,7 @@
-export const NETWORK_PROTOCOL=5;
-export const MAX_NETWORK_PLAYERS=16;
+export const NETWORK_PROTOCOL=6;
+export const MAX_NETWORK_PLAYERS=2;
+export const NETWORK_MAP='sn06bg';
+export const NETWORK_MAP_NAME='云海晨光 · 玄玉八卦台';
 export const NETWORK_MODES=Object.freeze({leader:'盟主',deathmatch:'死斗'});
 export function roomRules(input={}){
  const rules={mode:input.mode??'leader',maxPlayers:input.maxPlayers??MAX_NETWORK_PLAYERS,scoreLimit:input.scoreLimit??10,timeLimit:input.timeLimit??600};

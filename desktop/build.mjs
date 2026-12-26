@@ -20,6 +20,7 @@ const debuggerFiles = ['tools.js', 'tools.css', 'playback.js', 'orbit.js', 'orbi
   .map(name => 'debugger/' + name);
 const BUILD_DIR = path.join(HERE, 'build');
 const STAGE_DIR = path.join(BUILD_DIR, 'game');
+const LAN_DIR = path.join(BUILD_DIR, 'lan');
 const RAW_DIR = path.join(BUILD_DIR, 'raw');
 const ASSETS_DIR = path.join(APP_DIR, 'assets');
 const RELEASES_DIR = path.join(OUT_ROOT, 'GitHub-Releases');
@@ -183,7 +184,7 @@ async function buildTarget(target) {
     quiet: true,
     // 预览面板会生成 *.miora 索引，Finder/系统会产生 .DS_Store，都不应打进客户端。
     ignore: [/\.miora$/i, /(^|\/)\.DS_Store$/i],
-    extraResource: [STAGE_DIR],
+    extraResource: [STAGE_DIR, LAN_DIR],
     appCopyright: `Copyright © ${new Date().getFullYear()} facingMaple`,
   };
   if (platform === 'darwin') {
@@ -196,6 +197,7 @@ async function buildTarget(target) {
         CFBundleName: APP_NAME,
         LSApplicationCategoryType: 'public.app-category.games',
         NSHighResolutionCapable: true,
+        NSLocalNetworkUsageDescription: '在局域网中发现、创建和加入游戏房间，与同网玩家对战。',
         LSMinimumSystemVersion: '11.0',
         NSHumanReadableCopyright: `Copyright © ${new Date().getFullYear()} facingMaple`,
       },
@@ -298,6 +300,15 @@ async function main() {
   }
 
   await verifyStage();
+  // Keep the room server outside the static game tree. Copy its shared ESM
+  // dependencies from the same snapshot as the renderer.
+  await fsp.rm(LAN_DIR, {recursive:true, force:true});
+  await fsp.mkdir(path.join(LAN_DIR, 'dist'), {recursive:true});
+  await fsp.writeFile(path.join(LAN_DIR, 'package.json'), '{"type":"module"}');
+  await fsp.copyFile(path.join(ROOT, 'network-server.mjs'),path.join(LAN_DIR,'network-server.mjs'));
+  for (const name of ['network-rules.js','network-rooms.js','native-weapon-menu.js','weapon-selections.js','suchou-style-catalog.js','character-appearances.js','character-catalog.js','native-weapon-appearances.js']) {
+    await fsp.copyFile(path.join(STAGE_DIR,name),path.join(LAN_DIR,'dist',name));
+  }
   const built = [];
   for (const target of targets) built.push(await buildTarget(target));
 
@@ -323,6 +334,7 @@ async function main() {
   }
 
   if (!keepStage) {
+    await fsp.rm(LAN_DIR, { recursive:true, force:true });
     await fsp.rm(RAW_DIR, { recursive: true, force: true });
     if (!args.has('keep-game')) await fsp.rm(STAGE_DIR, { recursive: true, force: true });
     try {

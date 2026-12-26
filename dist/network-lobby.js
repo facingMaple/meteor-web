@@ -1,52 +1,179 @@
-import {NETWORK_MODES,MAX_NETWORK_PLAYERS} from './network-rules.js';
+import {DirectClient,isDirectInvite} from './network-direct.js';
+import {TRAINING_OPPONENTS} from './training-settings.js';
+import {appearanceCharacterName} from './character-appearances.js';
+import {NATIVE_WEAPON_MENU} from './native-weapon-menu.js';
+import {NETWORK_MAP_NAME,NETWORK_MODES,MAX_NETWORK_PLAYERS} from './network-rules.js';
 import {NetworkClient} from './network-client.js';
+const fighters=[...TRAINING_OPPONENTS.featured,...TRAINING_OPPONENTS.original];
+const fighterName=f=>appearanceCharacterName(f.character,f.characterAppearance);
+const limitNote='每间限 2 人。服务器出口带宽为 3 Mbps，多人同步容易造成延迟。局域网沿用相同的单挑规则。';
 export class NetworkLobby{
   constructor({getGame,getSelection=()=>undefined,onStart,onStop,onNotice,onResult=()=>{},createClient=options=>new NetworkClient(options),createSession=async (...args)=>(await import('./network-game.js')).NetworkGame.create(...args)}){Object.assign(this,{getGame,getSelection,onStart,onStop,onNotice,onResult,createClient,createSession});}
-  mount(root){this.root=root;this.render();if(!this.client)this.refreshRooms();}
+  mount(root){this.desktopLan=!!globalThis.meteorDesktop?.info?.lan;this.root=root;this.render();if(!this.client)this.refreshRooms();}
   async refreshRooms(){
-    if(this.listLoading||this.client)return;this.listLoading=true;this.listError='';this.render();
-    try{const result=await new NetworkClient().api('/api/rooms/list');this.availableRooms=result.rooms;}catch(error){this.listError=error.message;}finally{this.listLoading=false;if(!this.client)this.render();}
+    if(this.listLoading||this.client)return;
+    const search=this.search=(this.search||0)+1;
+    this.listLoading=true;this.listError='';this.render();
+    try{
+      if(this.lan&&!this.desktopLan)return;
+      const result=await new NetworkClient().api(this.lan?'/api/lan/discover':'/api/rooms/list');
+      if(search!==this.search)return;
+      this.availableRooms=result.rooms;
+      if(this.lan){
+        this.adapters=result.adapters;
+        if(!this.adapters.some(n=>n.address===this.draft.address))this.draft.address=this.adapters[0]?.address;
+        if(!this.adapters.length)this.listError='未找到局域网地址，请连接 Wi-Fi 或有线网络后刷新。';
+      }
+    }catch(error){if(search===this.search)this.listError=error.message;}
+    finally{if(search===this.search){this.listLoading=false;if(!this.client)this.render();}}
+  }
+  switchNetwork(lan){
+    if(!!this.lan===lan)return;
+    this.lan=lan;this.listLoading=false;this.availableRooms=[];this.error='';this.roomFilter='all';
+    return this.refreshRooms();
+  }
+  joinInvitation(){
+    const {name,invitation}=this.draft;
+    if(isDirectInvite(invitation))return this.connect('join',{name,code:invitation.trim()},'direct');
+    if(!this.desktopLan)throw Error('请粘贴跨端邀请。桌面版房主需选择「跨端直连」建房。');
+    const value=invitation.trim().toUpperCase();
+    const match=value.match(/^(\d{1,3}(?:\.\d{1,3}){3})\s*\/\s*([A-F0-9]{6})$/);
+    if(match)return this.connect('join',{name,code:match[2]},match[1]);
+    const known=this.availableRooms?.filter(r=>r.code===value);
+    if(known?.length===1)return this.connect('join',{name,code:value},known[0].address);
+    throw Error('请粘贴房主复制的完整邀请，例如 192.168.1.10/ABC123');
   }
 
   render(){
     const root=this.root;if(!root?.isConnected)return;root.replaceChildren();
     const node=(tag,text,cls,parent=root)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;parent.append(el);return el;};
     const button=(text,fn,parent=root,cls='')=>{const b=node('button',text,'secondary-button '+cls,parent);b.type='button';b.addEventListener('click',async()=>{b.disabled=true;try{await fn();}catch(e){this.onNotice(e.message);}finally{if(b.isConnected)b.disabled=false;}});return b;};
+    const copyBox=(label,text,parent)=>{
+      const field=node('input',undefined,'setting-select',parent);
+      field.value=text;field.readOnly=true;field.setAttribute('aria-label',label);field.addEventListener('focus',()=>field.select());
+      button('复制'+label,async()=>{
+        try{await navigator.clipboard.writeText(text);this.onNotice(label+'已复制');}
+        catch{field.focus();field.select();this.onNotice('已选中，请手动复制');}
+      },parent);
+    };
     if(this.error)node('p',this.error).setAttribute('role','alert');
-    if(this.connecting&&!this.client?.room){node('p','正在连接房间…','room-status').setAttribute('role','status');button('取消连接',()=>this.leave());return;}
+    if(this.connecting&&!this.client?.room){
+      if(this.client?.reply){
+        node('h3','将回执发给房主');
+        node('p','房主粘贴回执并确认后，双方自动进入备战。请在两分钟内完成。');
+        copyBox('回执',this.client.reply,node('div',undefined,'lan-join'));
+      }else node('p','正在连接房间…','room-status').setAttribute('role','status');
+      button('取消连接',()=>this.leave());return;
+    }
     if(!this.client){
-      const draft=this.draft||={name:'江湖来客',mode:'leader',maxPlayers:MAX_NETWORK_PLAYERS,scoreLimit:10,timeLimit:600,code:''};
+      const draft=this.draft||={name:'江湖来客',mode:'leader',scoreLimit:10,timeLimit:600,code:'',invitation:''};
+      const tabs=node('div',undefined,'room-filters network-tabs');
+      for(const [lan,label] of [[false,'服务器联机'],[true,'局域网联机']]){
+        button(label,()=>this.switchNetwork(lan),tabs).setAttribute('aria-pressed',String(!!this.lan===lan));
+      }
+      const browserLan=this.lan&&!this.desktopLan;
       const layout=node('div',undefined,'room-browser'),main=node('section',undefined,'room-browser-main',layout),aside=node('section',undefined,'room-create',layout);
-      const tools=node('div',undefined,'room-tools',main);node('h3','联机房间','',tools);button(this.listLoading?'正在读取…':'刷新列表',()=>this.refreshRooms(),tools).disabled=!!this.listLoading;
-      node('p','同一服务 · 2～16 人 · 四方阵','',main);
+      const tools=node('div',undefined,'room-tools',main);node('h3',this.lan?'局域网房间':'联机房间','',tools);if(!browserLan)button(this.listLoading?'正在读取…':'刷新列表',()=>this.refreshRooms(),tools).disabled=!!this.listLoading;
+      node('p',limitNote,'duel-limit',main);
+      if(this.lan)node('p','跨端直连支持网页、Mac 和 Windows。房主发出邀请，客人粘贴加入并把回执发回，房主确认即可。仅与同网且信任的玩家交换。','',main);
+      if(!browserLan){
       const filters=node('div',undefined,'room-filters',main);for(const [value,label] of [['all','全部'],...Object.entries(NETWORK_MODES)]){const choice=button(label,()=>{this.roomFilter=value;this.render();},filters);choice.setAttribute('aria-pressed',String((this.roomFilter||'all')===value));}
       if(this.listError)node('p',this.listError,'',main).setAttribute('role','alert');
-      else if(!this.listLoading&&!(this.availableRooms||[]).length)node('p','尚无房间。创建一间，邀请朋友加入；请确认大家使用同一个游戏地址。','',main);
+      else if(!this.listLoading&&!(this.availableRooms||[]).length)node('p',this.lan?'未发现房间。请在房主建房后刷新列表，或粘贴房主发来的邀请。':'还没有房间。创建房间后，可将六位房间号发给对手。','',main);
       const visibleRooms=(this.availableRooms||[]).filter(room=>!this.roomFilter||this.roomFilter==='all'||room.mode===this.roomFilter);if(!this.listLoading&&(this.availableRooms||[]).length&&!visibleRooms.length)node('p','当前模式没有房间，可切换模式或创建房间。','',main);
-      for(const room of visibleRooms){const row=node('div',undefined,'room-row',main);node('p',`${room.hostName}的房间\n${room.code} · ${NETWORK_MODES[room.mode]||'盟主'} · ${room.players}/${room.maxPlayers}人 · ${room.phase==='waiting'?'等待加入':room.phase==='finished'?'已结束':'对战中'}`,'',row);button(room.phase!=='waiting'?'不可加入':room.players>=room.maxPlayers?'已满':'加入 '+room.code,()=>this.connect('join',{name:draft.name,code:room.code}),row).disabled=room.phase!=='waiting'||room.players>=room.maxPlayers;}
+      for(const room of visibleRooms){const row=node('div',undefined,'room-row',main);node('p',`${room.hostName}的房间\n${room.code} · ${NETWORK_MODES[room.mode]||'盟主'} · ${room.players}/${room.maxPlayers}人 · ${room.phase==='waiting'?'等待加入':room.phase==='finished'?'已结束':'对战中'}`,'',row);button(room.phase!=='waiting'?'不可加入':room.players>=room.maxPlayers?'已满':'加入 '+room.code,()=>this.connect('join',{name:draft.name,code:room.code},this.lan?room.address:undefined),row).disabled=room.phase!=='waiting'||room.players>=room.maxPlayers;}
+      }
       node('h3','召集同道','',aside);
-      const input=(label,key,max)=>{const field=node('input',undefined,'setting-select',aside);field.value=draft[key];field.maxLength=max;field.setAttribute('aria-label',label);field.placeholder=label;field.addEventListener('input',()=>draft[key]=field.value);return field;};
+      const input=(label,key,max,parent=aside)=>{const field=node('input',undefined,'setting-select',parent);field.value=draft[key];field.maxLength=max;field.setAttribute('aria-label',label);field.placeholder=label;field.addEventListener('input',()=>draft[key]=field.value);return field;};
       input('联机玩家名字','name',16);
       const select=(label,key,options)=>{const box=node('label',label,'',aside),field=node('select',undefined,'setting-select',box);field.setAttribute('aria-label',label);for(const [value,text] of options){const option=node('option',text,'',field);option.value=value;}field.value=draft[key];field.addEventListener('change',()=>{draft[key]=field.value;if(key==='mode')this.render();});return field;};
-      select('模式','mode',Object.entries(NETWORK_MODES));select('人数上限','maxPlayers',Array.from({length:MAX_NETWORK_PLAYERS-1},(_,i)=>[MAX_NETWORK_PLAYERS-i,`${MAX_NETWORK_PLAYERS-i}人`]));
+      select('模式','mode',Object.entries(NETWORK_MODES));
       if(draft.mode==='leader')select('盟主击杀上限','scoreLimit',[[10,'10杀'],[5,'5杀'],[20,'20杀']]);
       select('时限','timeLimit',[[600,'10分钟'],[300,'5分钟'],[900,'15分钟']]);
-      button('创建房间',()=>this.connect('create',{name:draft.name,mode:draft.mode,maxPlayers:Number(draft.maxPlayers),scoreLimit:Number(draft.scoreLimit),timeLimit:Number(draft.timeLimit)}),aside,'create-primary');
+      if(this.lan&&this.desktopLan){
+        draft.transport??='native';
+        select('建房方式','transport',[['native','桌面自动发现'],['direct','跨端直连（含网页）']]).addEventListener('change',()=>this.render());
+      }
+      const direct=browserLan||this.lan&&draft.transport==='direct';
+      if(this.lan&&!direct&&this.adapters?.length>1)select('房主地址','address',this.adapters.map(n=>[n.address,n.address+' · '+n.name]));
+      const create=button('创建房间',()=>this.connect('create',{name:draft.name,mode:draft.mode,maxPlayers:MAX_NETWORK_PLAYERS,scoreLimit:Number(draft.scoreLimit),timeLimit:Number(draft.timeLimit)},direct?'direct':this.lan?draft.address:undefined),aside,'create-primary');
+      if(this.lan){
+        create.disabled=!direct&&(!draft.address||!!this.listLoading);
+        const invite=node('div',undefined,'lan-join',main);
+        const field=input('局域网邀请','invitation',25000,invite);
+        field.placeholder=browserLan?'粘贴完整的跨端邀请':'粘贴跨端邀请或 IP/房间号';
+        const join=button('加入房间',()=>this.joinInvitation(),invite);
+        field.addEventListener('keydown',event=>{if(event.key==='Enter')join.click();});
+        node('p','房主退出后房间关闭。请允许游戏访问本地网络。','',aside);
+        return;
+      }
       node('p','已有房间号？','',aside);input('房间号','code',6);button('加入房间',()=>this.connect('join',{name:draft.name,code:draft.code.trim().toUpperCase()}),aside);
-      node('p','房主需保持游戏窗口运行。房间号仅用于当前服务。','',aside);return;
+      node('p','请使用同一服务器的六位房间号。房主需保持游戏窗口运行。','',aside);return;
     }
     const room=this.client.room,heading=node('div',undefined,'room-heading');node('h3',`房间 ${room.code} · ${NETWORK_MODES[room.mode]||'盟主'} · ${room.players.length}/${room.maxPlayers||MAX_NETWORK_PLAYERS}人`,'',heading);
-    button('复制邀请',async()=>{const url=new URL(location.href);url.hash='';url.search='';if(['localhost','127.0.0.1','::1'].includes(url.hostname)){this.onNotice('请复制朋友可访问的局域网地址，并告知房间号 '+room.code);return;}try{await navigator.clipboard.writeText(url.href+' 房间号：'+room.code);this.onNotice('邀请已复制');}catch{this.onNotice('请复制当前游戏地址，房间号：'+room.code);}},heading);
-    node('p',room.mode==='deathmatch'?`四方阵 · 红蓝两队 · 队友免伤 · 阵亡后本局不复活 · ${room.timeLimit/60}分钟超时平局`:`四方阵 · 自由混战 · ${room.scoreLimit}杀或${room.timeLimit/60}分钟结算`,'room-status');
-    const seats=node('div',undefined,'room-seats');for(const p of room.players){const row=node('div',`${p.name}${p.id===room.hostId?'（房主）':''}${p.id===this.client.playerId?'（你）':''}\n${room.mode==='deathmatch'?(p.team===1?'红队 · ':'蓝队 · '):''}${p.ready?'已准备':'未准备'}${room.phase==='loading'?(p.loaded?' · 载入完成':' · 载入中'):''}`,'room-seat',seats);if(room.mode==='deathmatch')row.dataset.team=p.team;}
-    for(let i=room.players.length;i<(room.maxPlayers||MAX_NETWORK_PLAYERS);i++)node('div','等待同道加入','room-seat empty',seats);
-    const rules=node('section',undefined,'room-rules');node('h3','本局说明','',rules);node('p','联机固定四方阵、房间选定人物与长剑。所有人准备后，由房主开局。','',rules);
+    if(this.client.lanAddress){
+      const invitation=this.client.lanAddress+'/'+room.code;
+      button('复制邀请',async()=>{
+        try{await navigator.clipboard.writeText(invitation);this.onNotice('局域网邀请已复制');}
+        catch{this.onNotice('请手动复制局域网邀请 '+invitation);}
+      },heading);
+      node('p','局域网邀请  '+invitation+'  ·  房主退出后房间关闭','room-status lan-invitation');
+    }else if(this.client instanceof DirectClient){
+      if(this.client.host&&room.players.length===1){
+        node('p','跨端直连 · 请将完整邀请发给同网玩家，再粘贴对方的回执。','room-status');
+        if(this.client.invitation){
+          const invite=node('div',undefined,'lan-join');
+          copyBox('跨端邀请',this.client.invitation,invite);
+          const field=node('input',undefined,'setting-select',invite);
+          field.placeholder='粘贴对方回执';field.setAttribute('aria-label','粘贴回执');field.maxLength=25000;
+          button('确认直连',async()=>{await this.client.acceptReply(field.value);this.onNotice('正在建立直连…');},invite);
+        }else node('p','正在生成跨端邀请…');
+      }else node('p','局域网 · 跨端直连','room-status');
+    }else button('复制房间号',async()=>{
+      try{await navigator.clipboard.writeText(room.code);this.onNotice('房间号已复制');}
+      catch{this.onNotice('房间号 '+room.code);}
+    },heading);
+    const rule=room.mode==='deathmatch'?'死斗 · 阵亡后本局不复活':room.scoreLimit+' 杀获胜';
+    node('p',NETWORK_MAP_NAME+'  ·  '+rule+'  ·  '+room.timeLimit/60+' 分钟','room-status');
+    const seats=node('div',undefined,'room-seats duel-seats');
+    for(const p of room.players){
+      const mine=p.id===this.client.playerId;
+      const row=node('section',undefined,'room-seat',seats);
+      if(room.mode==='deathmatch')row.dataset.team=p.team;
+      node('strong',p.name+(p.id===room.hostId?' · 房主':'')+(mine?'（你）':''),'',row);
+      node('span',(room.mode==='deathmatch'?(p.team===1?'红队 · ':'蓝队 · '):'')+(room.phase==='loading'?(p.loaded?'载入完成':'载入中'):p.ready?'已准备':'未准备'),p.ready?'duel-ready':'',row);
+      const pick=(label,value,choices,change)=>{
+        const box=node('label',label,'duel-pick',row);
+        const field=node('select',undefined,'setting-select',box);
+        field.setAttribute('aria-label',label);
+        for(const [key,title] of choices)node('option',title,'',field).value=key;
+        field.value=value;
+        field.disabled=p.ready||!!this.changing;
+        field.onchange=async()=>{
+          if(this.changing)return;
+          this.changing=true;this.render();
+          try{await this.client.command('loadout',{selection:{...p.selection,...change(field.value)}});}
+          catch(e){this.onNotice(e.message);}
+          finally{this.changing=false;this.render();}
+        };
+      };
+      if(mine&&room.phase==='waiting'){
+        const key=p.selection.characterAppearance==='original'?'original:'+p.selection.character:p.selection.characterAppearance;
+        pick('出战角色',key,fighters.map(f=>[f.key,fighterName(f)]),v=>fighters.find(f=>f.key===v));
+        pick('出战兵器',p.selection.weapon,Object.entries(NATIVE_WEAPON_MENU).map(([id,w])=>[id,w.name]),weapon=>({weapon}));
+      }else{
+        node('span',fighterName(p.selection),'duel-choice',row);
+        node('span',NATIVE_WEAPON_MENU[p.selection.weapon]?.name||'长剑','',row);
+      }
+    }
+    if(room.players.length<2)node('div','等待对手加入','room-seat empty',seats);
+    node('p','双方选好角色和兵器并准备后，房主即可开局。取消准备可重新选择。','room-status');
     if(room.phase==='loading')node('p','正在等待：'+room.players.filter(p=>!p.loaded).map(p=>p.name).join('、')+' 载入战场','room-wait').setAttribute('role','status');
     const actions=node('div',undefined,'room-actions');button('退出房间',()=>this.leave(),actions);
     if(room.phase==='waiting'){
       const self=room.players.find(p=>p.id===this.client.playerId);
       if(room.mode==='deathmatch')button(self.team===1?'切换到蓝队':'切换到红队',()=>this.client.command('team',{team:self.team===1?2:1}),actions);
-      button(self.ready?'取消准备':'准备',()=>this.client.command('ready',{ready:!self.ready}),actions,this.client.host?'':'start-primary');
+      button(self.ready?'取消准备':'准备',()=>this.client.command('ready',{ready:!self.ready}),actions,this.client.host?'':'start-primary').disabled=!!this.changing;
       const waiting=room.players.filter(p=>!p.ready).map(p=>p.name);node('p',room.players.length<2?'至少两位玩家才能开局':waiting.length?'等待准备：'+waiting.join('、'):room.mode==='deathmatch'&&new Set(room.players.map(p=>p.team)).size<2?'请分到红蓝两队':'所有玩家已准备，等待房主开始','room-wait');
       if(this.client.host)button('开始对战',()=>this.client.command('start'),actions,'start-primary').disabled=room.players.length<2||!room.players.every(p=>p.ready)||room.mode==='deathmatch'&&new Set(room.players.map(p=>p.team)).size<2;
     }
@@ -56,11 +183,14 @@ export class NetworkLobby{
       if(this.client.host)button('再来一局',()=>this.client.command('rematch'),actions,'start-primary');else node('p','等待房主开启下一局','room-wait');
     }
   }
-  async connect(kind,data){
+  async connect(kind,data,lanAddress){
+    if(this.lan&&!lanAddress)throw Error('请刷新局域网房间列表');
+    if(kind==='join'&&lanAddress!=='direct'&&!/^[A-F0-9]{6}$/.test(data.code))throw Error('请输入六位房间号');
     if(this.connecting||this.client)return;this.error='';this.connecting=true;const generation=this.generation=(this.generation||0)+1;
     const current=()=>this.client===client&&this.generation===generation;
     const stop=message=>{if(current()){this.leave(false);this.onStop(message);}};
-    const client=this.createClient({getAngle:()=>this.getGame()?.cameraAngle||0,getPitch:()=>this.getGame()?.localControl?.aimPitch||0,getFrame:()=>current()?this.session?.snapshot():null,
+    const factory=lanAddress==='direct'?options=>new DirectClient(options):this.createClient;
+    const client=factory({lanAddress:lanAddress==='direct'?undefined:lanAddress,onPair:()=>this.render(),getAngle:()=>this.getGame()?.cameraAngle||0,getPitch:()=>this.getGame()?.localControl?.aimPitch||0,getFrame:()=>current()?this.session?.snapshot():null,
       onRoom:r=>{if(current())this.roomChanged(r,client).catch(error=>stop('联机状态错误：'+error.message));},
       onInput:inputs=>{if(!current())return;if(!this.session?.active)throw Error('战斗未就绪，无法应用操作');this.session.inputs(inputs);},
       onFrame:frame=>{if(current()){if(this.session?.receive)this.session.receive(frame);else this.session?.apply(frame);}},onError:message=>stop('联机中断：'+message)});

@@ -11,6 +11,7 @@ desktop/
     main.cjs                主进程：窗口、全屏、设置、菜单、更新检查、IPC
     preload.cjs             预加载：window.meteorDesktop 桥 + 更新弹窗/提示 UI + 按键隔离
     local-server.cjs        内置 HTTP 服务：静态资源 + /api/* 反向代理
+    lan.cjs                 局域网房间发现和房主服务
     update-check.cjs        GitHub Releases 更新检查（纯逻辑，可单测）
     assets/icon.(png|icns|ico) 打包用图标（由 make-icon.mjs 生成）
     assets/icon-source.png     图标原始插画（更换图标只需覆盖它再运行 make-icon.sh）
@@ -21,6 +22,7 @@ desktop/
     zip_dir.py              UTF-8 文件名的 zip（Windows 资源管理器兼容）
   test/
     update-check.test.cjs   更新检查单测
+    lan.test.cjs            局域网地址与双客户端房间测试
     local-server.test.cjs   静态服务与联机代理单测
     e2e-mac.mjs             打包后 macOS 客户端端到端验证
   build.mjs                 构建 + 签名 + 部署到 Windows_Mac + 压缩/校验
@@ -32,8 +34,22 @@ desktop/
 1. 主进程在 `127.0.0.1:47173` 启动内置 HTTP 服务（端口被占则 47174/47175，最终退回随机端口；可用 `METEOR_PORT` 指定）。
 2. `BrowserWindow` 加载 `http://127.0.0.1:<port>/`，使用 `preload.cjs` + `contextIsolation` + `sandbox`，不向页面暴露 Node。
 3. 静态请求读取 `Resources/game`（macOS）或 `resources/game`（Windows）；开发模式指向仓库 `dist/`（也可用 `METEOR_GAME_ROOT` 覆盖）。
-4. `/api/*` 请求反向代理到 `remoteServer`（默认 `http://43.142.241.129/lx`）：重写 `Origin` 与 `Host` 通过上游同源校验，POST 体原样转发，`application/x-ndjson` 与 `/events` 以流式透传（不压缩、不缓冲），非 JSON 的上游响应（静态站 404 HTML 等）翻译成中文 JSON 错误供联机面板直接显示；上游 3xx 会保持方法跟随并缓存解析后的基址，减少后续轮询的跳转。
+4. 在线房间的 `/api/rooms/*` 请求反向代理到 `remoteServer`（默认 `https://www.linfengya.cn/lx`）：重写 `Origin` 与 `Host` 通过上游同源校验，POST 体原样转发，`application/x-ndjson` 与 `/events` 以流式透传（不压缩、不缓冲），非 JSON 的上游响应（静态站 404 HTML 等）翻译成中文 JSON 错误供联机面板直接显示；上游 3xx 会保持方法跟随并缓存解析后的基址，减少后续轮询的跳转。
 5. 固定端口带来的稳定来源是本地存储得以保留的关键（Chromium 的 localStorage 按 origin=host:port 隔离），请不要改成随机端口，否则老玩家的游戏内设置会“丢失”。
+
+## 双人联机
+
+在「联机」中选择「服务器联机」或「局域网联机」。网页、Mac 和 Windows 通用，每间最多两人。公网服务器出口为 3 Mbps，限为双人可减少多人同步造成的延迟。局域网沿用相同的对决规则。
+
+- **服务器联机** 在同一服务器内创建房间，另一方从列表加入或填写六位房间号。网页使用所在站点的房间服务，常规桌面版默认连接 `https://www.linfengya.cn/lx` 的房间接口。自建网页在本地运行时，由本地 Node 进程管理房间。
+- **局域网联机** 接入同一个可信网络。两台桌面端可使用「桌面自动发现」，刷新后加入，或粘贴房主提供的 IP 和房间号。只要一方使用网页，桌面房主就要选择「跨端直连（含网页）」。网页建房自动使用跨端直连。客人粘贴跨端邀请，点击加入，把回执发回房主，房主粘贴后点击「确认直连」。浏览器使用 WebRTC 数据通道，连接时保持页面在前台。
+- **备战** 双方各自选择角色和兵器，准备后选择锁定。需要修改时取消准备。双方准备完毕后房主点击「开始对战」，在「云海晨光 · 玄玉八卦台」载入完成后开战。支持盟主和死斗。房主退出会关闭房间。
+
+首次连接时，请允许 macOS 的本地网络权限，或在 Windows 防火墙中允许游戏访问专用网络。自动发现使用 UDP 47178，房间使用 TCP 47177。手动邀请可以绕过广播限制。如果仍无法加入，请检查两台设备是否在同一 IPv4 子网，路由器是否开启了访客网络隔离。局域网房间对同网段玩家可见，建议只在可信网络建房。
+
+桌面客户端将 `/api/lan/` 请求交给本机处理，独立于 `remoteServer`。房主只在选中的局域网地址开放房间接口。游戏资源、开发者工具和更新服务不通过该端口提供。打包时房间服务和共用规则放在与 `game` 同级的 `lan` 目录。
+
+在仓库根目录执行 `METEOR_TEST_LAN=1 node --test desktop/test/lan.test.cjs` 可临时开启房间并验证发现、加入、实时推送、开局和关闭。默认测试不发送发现广播。
 
 ## 游戏内开发者模式
 

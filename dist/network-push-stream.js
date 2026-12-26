@@ -1,14 +1,14 @@
 // Authenticated server-to-browser push. Writes still use the acknowledged POST
 // path; a failed stream only falls back to polling, never drops queued inputs.
 export class NetworkPushStream {
-  constructor({url,token,onPacket,onStatus=()=>{}}){Object.assign(this,{url,token,onPacket,onStatus});}
+  constructor({url,headers={},token,onPacket,onStatus=()=>{}}){Object.assign(this,{url,headers,token,onPacket,onStatus});}
   async start(){
     if(this.closed||this.running)return;this.running=true;
     const controller=this.controller=new AbortController();let idle,reader;
     const arm=ms=>{clearTimeout(idle);idle=setTimeout(()=>controller.abort(),ms);};
     try{
       arm(6000);
-      const response=await fetch(this.url,{headers:{Authorization:'Bearer '+this.token},cache:'no-store',signal:controller.signal});
+      const response=await fetch(this.url,{headers:{...this.headers,Authorization:'Bearer '+this.token},cache:'no-store',signal:controller.signal});
       if(!response.ok||!response.headers.get('Content-Type')?.includes('application/x-ndjson')||!response.body){this.unsupported=true;await response.body?.cancel();return;}
       reader=response.body.getReader();const decoder=new TextDecoder();let pending='';this.onStatus(true);
       while(!this.closed){

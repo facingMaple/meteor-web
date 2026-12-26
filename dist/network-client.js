@@ -6,9 +6,9 @@ const MAX_IN_FLIGHT=6;
 const UPLOAD_RETRY_LIMIT_SECONDS=12;
 export const NETWORK_SYNC_MS=1000/30;
 export class NetworkClient{
-  constructor({onRoom=()=>{},onInput=()=>{},onFrame=()=>{},onError=()=>{},getFrame=()=>null,getAngle=()=>0,getPitch=()=>0,now=()=>performance.now()/1000,stream=typeof window!=='undefined',streamUrl=path=>path,pipelined=true}={}){
+  constructor({onRoom=()=>{},onInput=()=>{},onFrame=()=>{},onError=()=>{},getFrame=()=>null,getAngle=()=>0,getPitch=()=>0,now=()=>performance.now()/1000,stream=typeof window!=='undefined',streamUrl=path=>path,lanAddress,pipelined=true}={}){
     Object.assign(this,{onRoom,onInput,onFrame,onError,getFrame,getAngle,getPitch,now});this.resetInput();this.failures=0;this.closed=false;
-    this.enableStream=stream;this.streamUrl=streamUrl;this.enablePipelining=pipelined;
+    this.lanAddress=lanAddress;this.enableStream=stream;this.streamUrl=streamUrl;this.enablePipelining=pipelined;
   }
   resetInput(){this.queue=[];this.held=new Set();this.pendingInput=null;this.sequence=0;this.processed=new Map();this.lastReceivedFrameSequence=0;this.upload={inFlight:0,serial:0,lastSuccess:0,lastFailure:0};}
   setRoom(room){
@@ -30,12 +30,17 @@ export class NetworkClient{
     if(!Number.isFinite(sample)||sample<=0)return;
     this.relayRtt=this.relayRtt===undefined?sample:this.relayRtt+.15*(sample-this.relayRtt);
   }
+  endpoint(path){
+    if(this.lanAddress && path.startsWith('/api/rooms/'))path='/api/lan/'+this.lanAddress+path.slice(4);
+    return networkEndpoint(path);
+  }
   async api(path,data={},auth=false){
-    path=networkEndpoint(path);
+    const desktop=this.lanAddress || path==='/api/lan/discover';
+    path=this.endpoint(path);
     const controller=typeof AbortController==='function'?new AbortController():null;let timer;
     const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{reject(Error('连接超时，请确认使用同一个游戏地址后重试。'));controller?.abort();},6000);});
     try{return await Promise.race([deadline,(async()=>{
-      const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+this.token}:{})},body:JSON.stringify(data),...(controller?{signal:controller.signal}:{})});
+      const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',...(desktop?{'X-Meteor-Client':'desktop'}:{}),...(auth?{Authorization:'Bearer '+this.token}:{})},body:JSON.stringify(data),...(controller?{signal:controller.signal}:{})});
       if(!response.headers.get('Content-Type')?.includes('application/json'))throw Error(`房间接口未返回 JSON（HTTP ${response.status}），请检查游戏地址和部署代理。`);
       const result=await response.json();if(!response.ok)throw Object.assign(Error(result.error||'联机请求失败'),{status:response.status});return result;
     })()]);}catch(error){if(error instanceof TypeError)throw Error('无法连接联机服务，请确认大家使用同一个游戏地址。');throw error;}finally{clearTimeout(timer);}
@@ -54,7 +59,7 @@ export class NetworkClient{
   startStream(){
     if(this.closed||!this.enableStream||this.room?.stream!==1||this.streamer)return;
     const code=this.code;
-    this.streamer=new NetworkPushStream({url:networkEndpoint(this.streamUrl(`/api/rooms/${code}/events`)),token:this.token,
+    this.streamer=new NetworkPushStream({headers:this.lanAddress?{'X-Meteor-Client':'desktop'}:{},url:this.endpoint(this.streamUrl(`/api/rooms/${code}/events`)),token:this.token,
       onStatus:active=>{this.streamActive=active&&!this.closed;},onPacket:result=>{
         if(this.closed||this.code!==code||result.room?.code!==code)return;
         try{if(!this.setRoom(result.room))return;if(this.closed)return;
@@ -102,6 +107,7 @@ export class NetworkClient{
     const upload=this.upload;
     if(upload.inFlight>=MAX_IN_FLIGHT||this.now()<(upload.retryAt??0))return;
     const {code,host}=this,round=this.room.round,data={round,fastSync:1};
+    if(this.streamActive){data.compact=1;data.revision=this.room.revision;}
     if(host){
       this.frameDirty=false;data.inputAck=Object.fromEntries(this.processed);
       const frame=this.getFrame();if(frame)data.frame=frame;
@@ -135,13 +141,15 @@ export class NetworkClient{
       }
       if(!current())return;
       this.measureRelay(start);
-      if(!this.setRoom(result.room)||!current())return;
-      if(!host&&result.room.phase==='playing'){
+      if(result.ack){
+        if(result.round!==round||result.revision!==this.room.revision||this.room.phase!=='playing')return;
+      }else if(!this.setRoom(result.room)||!current())return;
+      if(!host&&this.room.phase==='playing'){
         if(!Number.isSafeInteger(result.acceptedSequence)||result.acceptedSequence<(data.input.at(-1)?.sequence??0))throw Error('服务未确认完整操作批次。');
         const acknowledged=this.queue.findIndex(input=>input.sequence>result.acceptedSequence);
         this.queue.splice(0,acknowledged<0?this.queue.length:acknowledged);
       }
-      if(host&&result.room.phase==='playing')this.applyInputs(result.input||[]);
+      if(host&&this.room.phase==='playing')this.applyInputs(result.input||[]);
       if(result.frame)this.deliverFrame(result.frame);
       if(serial>=upload.lastFailure){this.failures=0;upload.retryAt=0;upload.unavailableSince=undefined;}
       upload.lastSuccess=Math.max(upload.lastSuccess,serial);

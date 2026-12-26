@@ -3,13 +3,14 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, powerSaveBlocker, screen, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const { LanRooms } = require('./lan.cjs');
 const { startLocalServer } = require('./local-server.cjs');
 const updates = require('./update-check.cjs');
 
 const APP_NAME = '流星蝴蝶剑-2027重制版';
 const APP_ID = 'cn.linfengya.meteor-sword';
 const REPO_URL = 'https://github.com/facingMaple/meteor-web';
-const DEFAULT_REMOTE_SERVER = 'http://43.142.241.129/lx';
+const DEFAULT_REMOTE_SERVER = 'https://www.linfengya.cn/lx';
 const DEFAULT_PORT = 47173;
 const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const AUTO_UPDATE_DELAY_MS = Number(process.env.METEOR_UPDATE_AUTO_DELAY_MS) > 0
@@ -44,6 +45,9 @@ let saveTimer = null;
 
 let mainWindow = null;
 let localServer = null;
+const lan = new LanRooms(app.isPackaged
+  ? path.join(process.resourcesPath,'lan','network-server.mjs')
+  : path.resolve(__dirname,'../../network-server.mjs'));
 let pageReady = false;
 let pendingPageMessages = [];
 let checkingUpdates = false;
@@ -65,7 +69,7 @@ function loadSettings() {
   if (typeof settings.skippedVersion !== 'string') settings.skippedVersion = '';
   if (!Number.isFinite(Number(settings.lastUpdateCheckAt))) settings.lastUpdateCheckAt = 0;
   else settings.lastUpdateCheckAt = Number(settings.lastUpdateCheckAt);
-  if (typeof settings.remoteServer !== 'string') settings.remoteServer = DEFAULT_REMOTE_SERVER;
+  if (typeof settings.remoteServer !== 'string' || settings.remoteServer === 'http://43.142.241.129/lx') settings.remoteServer = DEFAULT_REMOTE_SERVER;
 }
 
 function saveSettingsNow() {
@@ -458,6 +462,7 @@ function createWindow(port) {
     flushSettings();
   });
   win.on('closed', () => {
+    lan.close();
     if (mainWindow === win) mainWindow = null;
     pageReady = false;
   });
@@ -486,6 +491,7 @@ function createWindow(port) {
     event.preventDefault();
   });
   webContents.on('did-start-loading', () => {
+    lan.close();
     pageReady = false;
   });
   webContents.on('did-finish-load', () => {
@@ -512,6 +518,7 @@ function createWindow(port) {
     }).catch(() => {});
   });
   webContents.on('render-process-gone', (_event, details) => {
+    lan.close();
     if (win.isDestroyed() || details.reason === 'clean-exit') return;
     dialog.showMessageBox(win, {
       type: 'error',
@@ -544,6 +551,7 @@ function registerIpc() {
       platform: process.platform,
       arch: process.arch,
       isPackaged: app.isPackaged,
+      lan: true,
       hasGameDebugger: fs.existsSync(path.join(resolveGameRoot(), 'debugger', 'tools.js')),
       gameDebugger: settings.gameDebugger,
       repoUrl: REPO_URL,
@@ -626,6 +634,7 @@ async function start() {
   try {
     localServer = await startLocalServer({
       root: gameRoot,
+      lan,
       preferredPort,
       getRemoteServer: () => process.env.METEOR_REMOTE_SERVER || settings.remoteServer || DEFAULT_REMOTE_SERVER,
     });

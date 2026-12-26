@@ -11,6 +11,7 @@ const https = require('node:https');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+const {PORT, VERSION, interfaces, sameNetwork} = require('./lan.cjs');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -131,7 +132,7 @@ function createStaticHandler({ root }) {
       return;
     }
     if (pathname.endsWith('/')) pathname += 'index.html';
-    const relative = path.posix.normalize(`/${pathname}`);
+    let relative = path.posix.normalize(`/${pathname}`);
     if (relative.startsWith('/..')) {
       sendText(res, 403, '禁止访问');
       return;
@@ -270,10 +271,19 @@ function sendUpstream(url, { method, headers, body, timeoutMs = UPSTREAM_HEADER_
   });
 }
 
-function createApiProxy({ getRemoteServer }) {
+function createApiProxy({ getRemoteServer, lan }) {
   // Remember where a configured base (e.g. the HTTPS domain) redirects so later
   // room polls skip the extra redirect hop.
   const baseCache = new Map();
+  // Enumerating Windows adapters on every combat frame is expensive.
+  let adapters = [], refreshAt = 0;
+  function localPeer(address) {
+    if (Date.now() >= refreshAt) {
+      adapters = interfaces();
+      refreshAt = Date.now() + 1000;
+    }
+    return adapters.some(n => sameNetwork(address, n));
+  }
 
   function configuredBase() {
     let raw = '';
@@ -313,20 +323,38 @@ function createApiProxy({ getRemoteServer }) {
       }
     }
 
-    const relative = path.posix.normalize(`/${url.pathname}`);
+    let relative = path.posix.normalize(`/${url.pathname}`);
     if (!relative.startsWith('/api/') || relative.includes('/../')) {
       sendJson(res, 404, { error: '接口不存在' });
       return;
     }
+    let peer, hostKey;
+    if (relative.startsWith('/api/lan/')) {
+      if (!lan || req.headers.host !== '127.0.0.1:' + req.socket.localPort ||
+          req.headers['x-meteor-client'] !== 'desktop' || url.search) {
+        return sendJson(res,403,{error:'仅允许本机桌面客户端使用局域网功能'});
+      }
+      if (relative==='/api/lan/discover' && req.method==='POST') {
+        refreshAt = 0;
+        return sendJson(res,200,await lan.find());
+      }
+      const route = relative.match(/^\/api\/lan\/([0-9.]+)\/rooms\/(create|list|join|[0-9A-F]{6}\/(events|loadout|sync|loaded|start|ready|team|leave|rematch))$/);
+      if (!route || !localPeer(route[1])) {
+        return sendJson(res,400,{error:'请输入与本机同网段的房主 IPv4 地址'});
+      }
+      peer = route[1];
+      relative = '/api/rooms/'+route[2];
+      if (req.method !== (relative.endsWith('/events')?'GET':'POST')) return sendJson(res,405,{error:'请求方式错误'});
+    }
     const analytics = relative === '/api/analytics' || relative === '/api/analytics/key';
     // Never forward telemetry to a custom multiplayer host.
-    const config = analytics ? {base:new URL('https://www.linfengya.cn/')} : configuredBase();
+    const config = peer ? {base:new URL('http://'+peer+':'+PORT+'/')} : analytics ? {base:new URL('https://www.linfengya.cn/')} : configuredBase();
     if (config.error) {
       sendJson(res, config.status, { error: config.error });
       return;
     }
     const memoryKey = config.base.href;
-    const knownBase = !analytics && baseCache.get(memoryKey);
+    const knownBase = !peer && !analytics && baseCache.get(memoryKey);
     let effectiveBase;
     try {
       effectiveBase = new URL(knownBase || config.base.href);
@@ -358,26 +386,38 @@ function createApiProxy({ getRemoteServer }) {
       body = Buffer.concat(chunks);
     }
 
+    if (peer && relative==='/api/rooms/create') {
+      try { hostKey = await lan.host(peer); }
+      catch (error) {
+        return sendJson(res,503,{error:error.code==='EADDRINUSE'?'局域网端口 47177 已占用，请先退出旧房间':'无法创建局域网房间，请检查网络权限和本机网卡。'+error.message});
+      }
+    }
     const method = req.method === 'HEAD' ? 'GET' : (req.method || 'POST');
     let result = null;
     for (let hop = 0; hop <= 3; hop += 1) {
       const headers = {
         Accept: req.headers.accept || 'application/json, text/plain, */*',
-        'Accept-Encoding': 'identity',
+        'Accept-Encoding': relative.endsWith('/events') && /\bgzip\b/i.test(req.headers['accept-encoding']||'') ? 'gzip' : 'identity',
         'User-Agent': analytics ? `MeteorSwordDesktop/${require('./package.json').version} (${process.platform})` : 'MeteorSwordDesktop',
-        Origin: current.origin,
+        ...(peer ? {'X-Meteor-LAN':VERSION} : {Origin:current.origin}),
+        ...(hostKey ? {'X-Meteor-Host':hostKey} : {}),
       };
       if (req.headers['content-type']) headers['Content-Type'] = req.headers['content-type'];
       if (!analytics && req.headers.authorization) headers.Authorization = req.headers.authorization;
       if (body.length || method === 'POST') headers['Content-Length'] = String(body.length);
       try {
-        result = await sendUpstream(current, { method, headers, body });
+        result = await sendUpstream(current, { method, headers, body, timeoutMs:peer?3600:undefined });
       } catch (error) {
-        sendJson(res, 502, { error: describeNetworkError(error, current) });
+        if (hostKey && lan.key===hostKey) lan.close();
+        sendJson(res, 502, { error: peer?'无法连接房主，请确认同一局域网、房间仍开启，并允许游戏访问专用网络。':describeNetworkError(error, current) });
         return;
       }
       const { upstream } = result;
       const status = upstream.statusCode || 502;
+      if (peer && REDIRECT_STATUS.has(status)) {
+        upstream.resume();
+        return sendJson(res,502,{error:'局域网房间地址无效'});
+      }
       if (!analytics && REDIRECT_STATUS.has(status) && upstream.headers.location && hop < 3) {
         upstream.resume();
         let next;
@@ -423,6 +463,7 @@ function createApiProxy({ getRemoteServer }) {
 
     if (status >= 200 && status < 300 && (isNdjson || (eventsEndpoint && /json|event-stream/i.test(upstreamType)))) {
       const headers = {
+        ...(upstream.headers['content-encoding']==='gzip'?{'Content-Encoding':'gzip'}:{}),
         'Content-Type': upstreamType || 'application/x-ndjson',
         'Cache-Control': 'no-store, no-transform',
         'X-Accel-Buffering': 'no',
@@ -446,6 +487,10 @@ function createApiProxy({ getRemoteServer }) {
       return;
     }
 
+    if (hostKey && lan.key===hostKey && status!==200) lan.close();
+    if (peer && peer===lan.address && relative.endsWith('/leave') && status===200 &&
+        req.headers.authorization==='Bearer '+lan.hostToken) lan.close();
+    if (hostKey && status===200 && isJson && lan.key===hostKey) lan.hostToken=JSON.parse(payload).token;
     if (isJson) {
       res.writeHead(status, {
         'Content-Type': upstreamType || 'application/json; charset=utf-8',
@@ -468,9 +513,9 @@ function createApiProxy({ getRemoteServer }) {
   };
 }
 
-function createLocalServer({ root, getRemoteServer }) {
+function createLocalServer({ root, getRemoteServer, lan }) {
   const handleStatic = createStaticHandler({ root });
-  const handleApi = createApiProxy({ getRemoteServer });
+  const handleApi = createApiProxy({ getRemoteServer, lan });
   const server = http.createServer((req, res) => {
     let url;
     try {
@@ -509,8 +554,8 @@ function listenOnce(server, port, host) {
   });
 }
 
-async function startLocalServer({ root, getRemoteServer, preferredPort = 0, host = '127.0.0.1', logger = console } = {}) {
-  const server = createLocalServer({ root, getRemoteServer });
+async function startLocalServer({ root, getRemoteServer, lan, preferredPort = 0, host = '127.0.0.1', logger = console } = {}) {
+  const server = createLocalServer({ root, getRemoteServer, lan });
   const attempts = preferredPort > 0 ? [preferredPort, preferredPort + 1, preferredPort + 2, 0] : [0];
   let port = null;
   let lastError = null;
@@ -533,6 +578,7 @@ async function startLocalServer({ root, getRemoteServer, preferredPort = 0, host
     port,
     url: `http://${host}:${port}/`,
     close: () => new Promise((resolve) => {
+      lan?.close();
       server.closeAllConnections?.();
       server.close(() => resolve());
       setTimeout(resolve, 500).unref?.();

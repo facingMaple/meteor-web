@@ -347,7 +347,7 @@ export class ButterflySwordVfx {
 
   _bindSword(sword, {
     tipLocal = [0, 0, 20.05], baseLocal = [0, 0, 1.4], polishedFbx = false,
-    grip = FBX_GRIP, shaft = NO_SHAFT, spread = 1, radius = 1, size = 1, trail = 1
+    grip = FBX_GRIP, shaft = NO_SHAFT, spread = 1, radius = 1, size = 1, trail = 1, flightStart, flightEnd
   } = {}) {
     this.sword = sword || null;
     this.tipLocal = new THREE.Vector3(...tipLocal);
@@ -358,8 +358,8 @@ export class ButterflySwordVfx {
     this.sizeScale = size || 1;
     // 刃长越长，扫过的扇形越大；按兵器削弱一点亮度避免糊成一整片。
     this.trailMaterial.opacity = .6 * (trail ?? 1);
-    this.flightStart = shaft[3] > 0 ? shaft[0] + 1.2 : grip[0] + .4;
-    this.flightEnd = this.tipLocal.z - 1.0;
+    this.flightStart = flightStart ?? (shaft[3] > 0 ? shaft[0] + 1.2 : grip[0] + .4);
+    this.flightEnd = flightEnd ?? (this.tipLocal.z - 1.0);
     if (this.lightning) this.lightning.visible = false;
     this.flightTrails?.hide();
     if (sword && polishedFbx) {

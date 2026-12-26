@@ -2,14 +2,11 @@
 // Only the final drawing pass converts them to the caster's current frame.
 import { Vector3 } from './vendor/three.module.js';
 import { resolveWeaponSockets } from './native-effect-transforms.js';
+import {clamp,ease,pulse,noise,glint,flash,embers,flareHit,bevel,edge,trail} from './light-brush.js';
 
 const {sin,cos,PI}=Math,TAU=2*PI;
 const gold=0xffb43e,fire=0xff5015,blood=0xff152f,steel=0xaadfff,teal=0x21d3bb,
   violet=0x8352ff,ice=0x39bfff,white=0xffefd1;
-const clamp=x=>Math.max(0,Math.min(1,x));
-const ease=x=>1-(1-clamp(x))**3;
-const pulse=u=>u>0&&u<1?Math.min(1,u*9)*(1-u*u):0;
-const noise=i=>{const x=sin(i*51.73+14)*6141.5;return x-Math.floor(x);};
 const cuts=new Map([
   [295,[steel]],[296,[gold]],[299,[teal]],[300,[gold]],[301,[fire]],[302,[ice,teal]],
   [305,[gold]],[306,[fire]],[307,[blood]],[309,[steel]],[338,[gold]]
@@ -65,71 +62,6 @@ export function sampleBlade(e,state,socket){
   }
 }
 
-// Analytic glints and embers, batched with the blade. Each one faces the
-// camera and has its own attack/decay clock. No global exposure changes.
-function glint(fx,x,y,z,c,a,r,aspect=1,channel=8){
-  if(!(a>.012)||fx.count+4>fx.xyz.count)return;
-  const right=fx.side.set(fx.eye.z-z,0,x-fx.eye.x).normalize().multiplyScalar(r);
-  const up=fx.tangent.set(fx.eye.x-x,fx.eye.y-y,fx.eye.z-z).cross(right).normalize().multiplyScalar(r*aspect);
-  for(const v of [-1,1])for(const u of [-1,1])
-    fx.vertex(x+u*right.x+v*up.x,y+v*up.y,z+u*right.z+v*up.z,u,v-channel,c,a);
-  fx.join();
-}
-const flash=(time,peak,width)=>Math.exp(-(((time-peak)/width)**2));
-function embers(fx,x,y,z,c,u,size,count){
-  if(!(u>0&&u<1))return;
-  for(let i=0;i<(fx.detail?count:count*.42);i++){
-    const seed=noise(i+41),v=clamp((u-.31*seed)*1.52);
-    const a=pulse(v)*(.2+.92*flash(v,.23+.47*noise(i+1),.143));
-    const d=size*ease(v)*(.22+.9*noise(i+19)),q=2.4*i;
-    glint(fx,x+d*cos(q),y+size*v*(2.5*seed+.9-2.14*v),z+d*sin(q),
-      i%3?c:white,a,.1+.24*noise(i+12),.74+seed);
-  }
-}
-function flareHit(fx,x,y,z,c,age,size){
-  if(!(age>-.09&&age<.48))return;
-  const hot=flash(age,.036,.048),echo=flash(age,.166,.045);
-  const a=hot+.5*echo;
-  glint(fx,x,y,z,c,.74*a,size*1.51,.8,12);
-  glint(fx,x,y,z,white,a*.85,size*.81,.48);
-  fx.glow(x,y,z,c,a*1.08,size*1.5);
-  embers(fx,x,y,z,c,age/.48,size,17);
-}
-
-// A hot bevel, a broad translucent back and a separate sliver of reflected
-// light. Taper the bevel on both ends so the arc reads as a heavy edge.
-function bevel(fx,curve,c,a,width,steps,cy=1.48,cz=0){
-  const n=fx.detail?steps:Math.ceil(steps*.62);
-  if(a<.005||fx.count+2*(n+1)>fx.xyz.count)return;
-  for(let i=0;i<=n;i++){
-    const s=i/n,p=fx.path[i];
-    curve(p,s);
-    const taper=Math.max(0,sin(PI*s)),gain=a*Math.min(1,5*taper);
-    const d=Math.min(.68,width*(.48+.99*s)*Math.sqrt(taper)/Math.max(.15,Math.hypot(p.x,p.y-cy,p.z-cz)));
-    fx.vertex(p.x,p.y,p.z,0,s-5,c,gain);
-    fx.vertex(p.x*(1-d),p.y+(cy-p.y)*d,p.z+(cz-p.z)*d,1,s-5,c,gain);
-    if(i)fx.join();
-  }
-}
-function edge(fx,curve,c,a,width,steps=32,cy,cz){
-  if(a<.006)return;
-  bevel(fx,curve,c,a*.94,width*2.85,steps,cy,cz);
-  fx.line(c,a*.34,width*.64,steps,curve);
-}
-function trail(fx,e,first,last,c,a,width){
-  const path=e.tipPath;
-  let i=path.findIndex(q=>q.frame>=first),j=path.length-1;
-  if(i<0||a<.005)return;
-  while(j>=i&&path[j].frame>last)j--;
-  if(j<=i)return;
-  const at=k=>path[Math.max(i,Math.min(j,k))].point;
-  edge(fx,(p,s)=>{
-    const u=i+(j-i+1)*s,k=Math.floor(u),d=u-k;
-    const left=.5*(1-d)**2,right=.5*d*d;
-    p.copy(at(k)).multiplyScalar(1-left-right).addScaledVector(at(k-1),left)
-      .addScaledVector(at(k+1),right).applyMatrix4(fx.inverse);
-  },c,a,width,Math.min(52,4*(j-i+1)));
-}
 function fissure(fx,x,z,u,c,r){
   const a=pulse(u);
   if(!a)return;

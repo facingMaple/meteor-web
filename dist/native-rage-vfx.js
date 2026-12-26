@@ -3,6 +3,7 @@ import { loadNativeEffectManifest, createEffectTransforms, setEffectTime, effect
 import { NativeWeaponTrails } from './native-weapon-trails.js';
 import { SkillLight } from './skill-light.js';
 import { WeaponSkillAccents } from './weapon-skill-accents.js';
+import { createStyleEmitter, sampleStyleEmitter, STYLE_PARTICLE_LIMITS } from './suchou-particles.js';
 export { sampleEffectKeys } from './native-effect-transforms.js';
 
 // Original PonEF keys/textures drive presentation only. No visual shape becomes
@@ -66,8 +67,8 @@ function effectGeometry(node) {
 export async function loadNativeRageVfx(scene, options = {}) {
   const base=await loadNativeEffectManifest();
   const itemEffects=await fetch(new URL('./assets/original/item-vfx.json?v=20261201-native-audio-loops',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
-  const combatEffects=await fetch(new URL('./assets/original/combat-vfx.json?v=blade-light-v1',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
-  const enhanced=await fetch(new URL('./assets/enhanced/skill-vfx/manifest.json?v=blade-light-v1',import.meta.url)).then(r=>r.ok?r.json():{textures:{}}).catch(()=>({textures:{}}));
+  const combatEffects=await fetch(new URL('./assets/original/combat-vfx.json?v=ranged-v1',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
+  const enhanced=await fetch(new URL('./assets/enhanced/skill-vfx/manifest.json?v=ranged-v1',import.meta.url)).then(r=>r.ok?r.json():{textures:{}}).catch(()=>({textures:{}}));
   const manifest={...base,effects:{...combatEffects.effects,...base.effects,...itemEffects.effects}}, textures = new Map(), loader = new THREE.TextureLoader();
   // A contact definition can share the exact EF with an ordinary visual.
   // Preserve its bounded particle presentation when promoting it to the
@@ -98,7 +99,7 @@ export class NativeRageVfx {
     // authored manifest is used as-is instead of copying blade grips up front.
     // Give moves without an EF graph a display clock. The contact manifest
     // has no synthetic nodes, and shared 空踢 is gated by weapon in _effectId.
-    if (remaster) manifest = {...manifest, effects:{pos260:{nodes:[]}, pos261:{nodes:[]}, pos338:{nodes:[]}, pos690:{nodes:[]}, ...manifest.effects}};
+    if (remaster) manifest = {...manifest, effects:{pos226:{nodes:[]}, pos227:{nodes:[]}, pos260:{nodes:[]}, pos261:{nodes:[]}, pos338:{nodes:[]}, pos458:{nodes:[]}, pos478:{nodes:[]}, pos479:{nodes:[]}, pos690:{nodes:[]}, 'taidao-draw':{nodes:[]}, ...manifest.effects}};
     this.manifest = manifest; this.textures = textures;
     this.modelTemplates=new Map();
     this.active = []; this.actors = new Map(); this.deathCasts=new WeakMap();this.disposed = false;
@@ -106,7 +107,10 @@ export class NativeRageVfx {
     this.time = 0; this.trails = new NativeWeaponTrails(scene, manifest, weaponTrails); this.accents = new WeaponSkillAccents(scene, manifest);
     this.group = new THREE.Group(); this.group.name = '原版怒气技能特效'; scene.add(this.group);
   }
-  setQuality(value) { this.lightFx?.setQuality(value); }
+  setQuality(value) {
+    this.lowParticles = value === 'low';
+    this.lightFx?.setQuality(value);
+  }
   async addResourcePack(pack,models=new Map()) {
     const loaded=await Promise.all(Object.entries(pack.textures).filter(([,t])=>t.url).map(async([id,t])=>{
       if(this.textures.has(id))return [id,null];
@@ -129,7 +133,12 @@ export class NativeRageVfx {
       if(state.pose?.id===469&&context?.poseId===468&&Number.isFinite(context.deathEffectTime)&&this.deathCasts.get(actor)!==state.serial){
         this.deathCasts.set(actor,state.serial);
         let effect=this.actors.get(actor);
-        if(effect?.id!=='pos468'){if(effect)this._remove(effect);effect=this.manifest.effects.pos468?this._create(actor,state,'pos468'):null;}
+        if(effect?.id!=='pos468'){
+          if(effect)this._remove(effect);
+          const pose=actor.combat?.data?.poses?.get(468)??{id:468,attacks:[]};
+          effect=this.manifest.effects.pos468?this._create(actor,{...state,pose},'pos468'):null;
+          if(effect?.brushTransform){actor.root.updateWorldMatrix(true,false);effect.brushTransform.copy(actor.root.matrixWorld);}
+        }
         if(effect){effect.time=Math.max(0,context.deathEffectTime+(state.deathEffectAge||0));effect.persistAfterDeath=true;effect.anchorSnapshot=snapshotEffectAnchors(effect);this._retire(effect);}
       }
       for(const effect of [...this.active])if(effect.actor===actor&&!effect.persistAfterDeath)this._remove(effect);
@@ -154,7 +163,7 @@ export class NativeRageVfx {
         result = this._sampleSegment(actor, segment, fps, this.time + offset + (segment.consumed || 0));
         this.lightFx?.sample(result, segment);
         if (!result?.replaced) this.accents.sample(actor, segment, offset);
-        if (!result?.swordLight && !result?.spearLight && !result?.bladeLight) this.trails.sample(actor, segment, offset);
+        if (!result?.swordLight && !result?.spearLight && !result?.bladeLight && !result?.shortLight && !result?.forgeLight && !result?.stanceLight && !result?.rangedLight) this.trails.sample(actor, segment, offset);
         offset += Math.max(0, segment.consumed || 0);
       }
     } finally {
@@ -164,6 +173,15 @@ export class NativeRageVfx {
       else character.setPoseFrame?.(state.source ?? state.pose?.source, state.frame);
     }
     return result;
+  }
+  presentSwordFrame(actor,serial,frame){
+    const e=this.actors.get(actor);
+    if(!e?.live || !e.swordLight || e.serial!==serial || !Number.isFinite(frame) ||
+       actor.networkReactionPhase || actor.dead || actor.disposed)return;
+    const pose=e.brushPose;
+    if((pose.id!==560 && pose.id!==561) || frame<pose.start || frame>pose.end)return;
+    e.time=(frame-pose.start)/(actor.combat.fps||30);
+    if(pose.id===560)e.waveFrame=frame;
   }
   playItem(actor,id='getitem'){
     if(this.disposed||!actor||actor.dead||actor.disposed||!this.manifest.effects[id])return null;
@@ -180,9 +198,14 @@ export class NativeRageVfx {
   _effectId(actor, pose) {
     // 立棍劈棍 has no EF. 空踢 has no graph on takeoff and shares its landing.
     if (this.lightFx && pose?.id === 690) return 'pos690';
+    if (this.lightFx && pose?.id===540 && (actor.weaponSelection??actor.combat?.data?.profile)==='taidao') return 'taidao-draw';
     const id = String(pose?.raw?.fields.effectid || '').toLowerCase();
+    if ((id==='pos226'||id==='pos227') && !this.manifest.effects[id]?.nodes.length &&
+        (actor.weaponSelection??actor.weapon??actor.combat?.weapon)!=='dual') return '';
+    if (id==='pos458'&&!this.manifest.effects[id]?.nodes.length&&pose.id!==458)return '';
+    if(id==='pos338'&&this.lightFx&&pose.id===214)return id;
     if (id === 'pos338' && !this.manifest.effects[id]?.nodes.length &&
-        (pose.id !== 338 || !['spear','blade'].includes(actor.weapon ?? actor.combat?.weapon))) return '';
+        (pose.id !== 338 || !['spear','blade','hammer'].includes(actor.weapon ?? actor.combat?.weapon))) return '';
     return id;
   }
   _sampleSegment(actor, state, fps, at) {
@@ -192,6 +215,7 @@ export class NativeRageVfx {
       return current||null;
     }
     const id = this._effectId(actor,state.pose);
+    if(current?.stanceLight==='qiankun'&&current.id==='pos456'&&state.pose?.id===487)current.finishingCuts=true;
     if (!this.manifest.effects[id]) {
       if(current&&Number.isInteger(context?.poseId)&&current.castPoseId===context.poseId&&state.pose?.raw?.fields.effectid===0){
         current.time+=Math.max(0,state.consumed||0);current.anchorSnapshot=snapshotEffectAnchors(current);return current;
@@ -221,10 +245,19 @@ export class NativeRageVfx {
     this.group.add(group);
     const effect = { ...createEffectTransforms(actor, definition, this.manifest), id, serial: state.serial, castPoseId:state.context?.poseId, group, live: true, tail: 0, visualEnd: 0 };
     this.lightFx?.setup(effect, state.pose);
+    if(effect.rangedLight){
+      // Only released discs, darts and the death burst need to outlive
+      // their pose. Do not reserve slots for retired particle emitters.
+      effect.visualEnd=({pos224:2.01,pos552:2,pos554:1.01,pos551:1.01,pos468:2.28})[id]??0;
+    }
     for (const node of effect.nodes) {
       const { source } = node; node.mesh = null;
+      if (effect.rangedLight) continue;
       if (effect.replaced) {
-        if (source.type !== 'AUDIO') effect.visualEnd = Math.max(effect.visualEnd, source.keys.at(-1)?.[0] || 0);
+        // Only 死斗's released cuts outlive the cast. Invisible helpers
+        // run for longer and must not hold a slot in the light budget.
+        if (effect.stanceLight ? id === 'pos456' && source.name.startsWith('SLASH') : source.type !== 'AUDIO')
+          effect.visualEnd = Math.max(effect.visualEnd, source.keys.at(-1)?.[0] || 0);
         continue;
       }
       // The native +dc display gate must not remove the graph node: hidden
@@ -240,8 +273,12 @@ export class NativeRageVfx {
       }
       const particle=definition.particleAdapter && source.type==='PARTICLE';
       if ((!FORMATS.has(source.type) && !particle) || !source.texture) continue;
-      const geometry = particle ? new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(24),3)) : effectGeometry(source); if (!geometry) continue;
-      const material = particle ? new THREE.PointsMaterial({size:.10,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false}) : new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+      if (particle && source.particle?.capacity > 0 && id.startsWith('suchou-')) {
+        node.emitter = createStyleEmitter(node);
+        effect.particleCount = (effect.particleCount || 0) + node.emitter.count;
+      }
+      const geometry = particle ? node.emitter?.geometry ?? new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(24),3)) : effectGeometry(source); if (!geometry) continue;
+      const material = particle ? new THREE.PointsMaterial({size:node.emitter?.size ?? .10,vertexColors:!!node.emitter,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false}) : new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
         depthWrite: false, depthTest: true, side: THREE.DoubleSide, toneMapped: false });
       const mesh = node.mesh = particle ? new THREE.Points(geometry,material) : new THREE.Mesh(geometry, material); mesh.name = source.name;
       node.alphaZeroInvisible = configureNativeEffectBlend(material, source.blend);
@@ -263,7 +300,13 @@ export class NativeRageVfx {
   }
   _retire(effect, at = this.time, followSerial = null) {
     effect.retiredAt = effect.time;
-    effect.live = false; effect.tail = Math.max(RAGE_VFX_ADAPTER.tail, effect.visualEnd - effect.time);
+    if(effect.rangedLight&&effect.visualEnd){
+      effect.releaseTail = effect.persistAfterDeath || (effect.id!=='pos468' && effect.time>=.57);
+      if(!effect.releaseTail)effect.visualEnd=0;
+    }
+    effect.live = false;
+    const remaining = effect.visualEnd - effect.time;
+    effect.tail = effect.finishingCuts ? Math.max(0, remaining) : Math.max(RAGE_VFX_ADAPTER.tail, remaining);
     effect.updatedAt = at;
     if (followSerial == null) effect.frozenAnchors = effect.anchorSnapshot || snapshotEffectAnchors(effect);
     else effect.following = { serial: followSerial, timeAtLink: effect.time };
@@ -274,10 +317,14 @@ export class NativeRageVfx {
     if (sequence?.frames?.length) reference = sequence.frames[Math.floor(Math.max(0, time) * sequence.fpsAdapter) % sequence.frames.length];
     return this.textures.get(reference) || null;
   }
-  update(dt, camera = null) {
+  update(dt, camera = null, flights = null) {
     if (this.disposed) return;
     const step = Number.isFinite(dt) ? Math.max(0, dt) : 0;
     this.time += step; this.trails.update(step); this.accents.update(step, camera);
+    let requested = 0;
+    for (const effect of this.active) requested += effect.particleCount || 0;
+    const budget = this.lowParticles ? STYLE_PARTICLE_LIMITS.low : STYLE_PARTICLE_LIMITS.high;
+    const share = requested > budget ? budget / requested : 1;
     for (const effect of [...this.active]) {
       if (effect.actor.dead&&!effect.persistAfterDeath || effect.actor.disposed || effect.actor.scriptRemoved || effect.live && effect.actor.combat?.reacting) { this._remove(effect); continue; }
       if (effect.following) {
@@ -307,8 +354,11 @@ export class NativeRageVfx {
           mesh.visible=alpha>.001;continue;
         }
         const texture = this._texture(source.texture, effect.time); if (!texture) continue;
-        mesh.matrix.copy(matrix);
-        if(mesh.isPoints){
+        if (node.emitter) {
+          const limit = Math.floor(node.emitter.count * share);
+          if (!sampleStyleEmitter(node, effect.time, matrix, limit)) continue;
+        } else mesh.matrix.copy(matrix);
+        if(mesh.isPoints && !node.emitter){
           // Presentation adapter only: original keys/anchors/texture, bounded deterministic spread.
           const positions=mesh.geometry.attributes.position,age=Math.max(0,effect.time-keys[0][0]);
           for(let i=0;i<8;i++){const phase=(age*2+i/8)%1,a=i*2.399963;positions.setXYZ(i,Math.cos(a)*phase*5,Math.sin(a)*phase*5,phase*2);}
@@ -332,7 +382,7 @@ export class NativeRageVfx {
         mesh.visible = !node.alphaZeroInvisible || mesh.material.opacity > .001;
       }
     }
-    this.lightFx?.update(this.active, camera);
+    this.lightFx?.update(this.active, camera, flights);
   }
   _remove(effect) {
     if (this.actors.get(effect.actor) === effect) this.actors.delete(effect.actor);

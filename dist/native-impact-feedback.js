@@ -7,6 +7,7 @@ import * as THREE from './vendor/three.module.js';
 // it must not pause the mission clock, projectiles or unrelated fighters.
 export const IMPACT_FEEDBACK_ADAPTER = Object.freeze({
   hit: Object.freeze({ hitstop: .032, cameraImpulse: .012, lifetime: .22, radius: .5, count: 8 }),
+  finisher: Object.freeze({ hitstop: .044, cameraImpulse: .019, lifetime: .24, radius: .64, count: 11 }),
   guard: Object.freeze({ hitstop: .022, cameraImpulse: .008, lifetime: .20, radius: .45, count: 9 }),
   knockdown: Object.freeze({ hitstop: .05, cameraImpulse: .024, lifetime: .26, radius: .7, count: 12 }),
   maxEffects: 12
@@ -16,13 +17,13 @@ export class NativeImpactFeedback {
   constructor(scene) {
     this.scene = scene; this.active = []; this.cameraOffset = new THREE.Vector3(); this.disposed = false;
   }
-  emit({ point, direction = null, guarded = false, knockdown = false, local = true } = {}) {
+  emit({ point, direction = null, guarded = false, knockdown = false, finisher = false, local = true } = {}) {
     if (this.disposed || !point || ![point.x, point.y, point.z].every(Number.isFinite)) return null;
-    const profile = guarded ? IMPACT_FEEDBACK_ADAPTER.guard : knockdown ? IMPACT_FEEDBACK_ADAPTER.knockdown : IMPACT_FEEDBACK_ADAPTER.hit;
+    const profile = IMPACT_FEEDBACK_ADAPTER[guarded ? 'guard' : knockdown ? 'knockdown' : finisher ? 'finisher' : 'hit'];
     if (this.active.length >= IMPACT_FEEDBACK_ADAPTER.maxEffects) this._remove(0);
     const vertices = new Float32Array(profile.count * 9), geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
-    const material = new THREE.MeshBasicMaterial({ color: guarded ? 0xffd969 : 0xffeed0, transparent: true, opacity: 1,
+    const material = new THREE.MeshBasicMaterial({ color: guarded ? 0xffd969 : finisher || knockdown ? 0xffc483 : 0xffeed0, transparent: true, opacity: 1,
       blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side:THREE.DoubleSide,toneMapped: false });
     const mesh = new THREE.Mesh(geometry, material); mesh.position.copy(point); mesh.frustumCulled = false;
     const angle = direction && Math.hypot(direction.x, direction.z) > 1e-6 ? Math.atan2(direction.x, direction.z) : 0;
@@ -36,11 +37,16 @@ export class NativeImpactFeedback {
     // Deterministic needles radiate from the actual contact, with a slight
     // outward drift. No full-screen flash or silhouette replacement is used.
     for (let i = 0; i < profile.count; i++) {
-      const a = i * Math.PI * 2 / profile.count + .17, spread = profile.radius * (.36 + progress * 1.8);
+      // Uneven lengths give the main strike a sharp axis, with smaller
+      // fragments falling away from it. Keep all sparks in the same mesh.
+      const a = i * Math.PI * 2 / profile.count + .17 + .11 * Math.sin(i * 8);
+      const spread = profile.radius * (.35 + 1.65 * (1 - (1-progress)**2)) * (i%3 ? .68 : 1.18);
       const x = Math.cos(a), y = Math.sin(a), k = i * 9;
       const inner = spread * (.1 + progress * .52), outer = spread * (1 - progress * .28);
-      const w=.024*(1-progress*.6),corners=[[x*inner-y*w,y*inner+x*w,0],[x*inner+y*w,y*inner-x*w,0],[x*outer,y*outer,0]];
-      for(let j=0;j<3;j++)vertices.set(corners[j],k+j*3);
+      const w=profile.radius*.06*(1-progress*.8),drop=.32*progress*progress;
+      vertices[k]=x*inner-y*w; vertices[k+1]=y*inner+x*w-drop;
+      vertices[k+3]=x*inner+y*w; vertices[k+4]=y*inner-x*w-drop;
+      vertices[k+6]=x*outer; vertices[k+7]=y*outer-drop;
     }
     mesh.geometry.attributes.position.needsUpdate = true; mesh.material.opacity = (1 - progress) ** 1.4;
   }

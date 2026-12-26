@@ -154,7 +154,7 @@ export function intersectsEffectBody(volume, position, radius = .4, halfHeight =
   return true;
 }
 
-function activeIntervals(state, attack, fps) {
+function activeIntervals(state, attack, fps, frameLocked) {
   const offset = state.previousEffectTime ?? Math.max(0, ((state.previousFrame ?? state.frame) - state.pose.start) / fps);
   const intervals = state.frameIntervals || [{ from: state.previousFrame ?? state.frame, to: state.frame,
     timeFrom: 0, timeTo: Math.max(0, (state.effectTime ?? (state.frame - state.pose.start) / fps) - offset) }];
@@ -162,7 +162,10 @@ function activeIntervals(state, attack, fps) {
   for (const range of intervals) {
     const from = Math.max(range.from, attack.start), to = Math.min(range.to, attack.end + 1 - 1e-7);
     if (to < from || range.from >= attack.end + 1) continue;
-    const timeAt = frame => offset + (range.to > range.from ? THREE.MathUtils.lerp(range.timeFrom, range.timeTo, (frame - range.from) / (range.to - range.from)) : range.timeTo);
+    // The remastered twin wave stretches only the cutting frames. Sampling
+    // it on the wall clock would place its damaging plane ahead of the light.
+    const timeAt = frame => frameLocked ? (frame - state.pose.start) / fps
+      : offset + (range.to > range.from ? THREE.MathUtils.lerp(range.timeFrom, range.timeTo, (frame - range.from) / (range.to - range.from)) : range.timeTo);
     result.push({ from, to, start: timeAt(from), end: timeAt(to) });
   }
   return result;
@@ -197,9 +200,14 @@ export class NativeEffectContacts {
       }
       // 0055da50 queries all living owner effects, not only the current POS
       // effect ID. An automatic phase with EffectID0 does not erase its caster.
-      segment[EFFECT_STEP]=record.effects.filter(effect=>effect.end>=start-1e-7).map(effect=>({graph:effect.graph,offset:start-effect.born}));
+      // A frame-locked blade only exists on its own cast. Its second cut
+      // can outlast the nominal EF length in wall time.
+      const alive = effect => effect.graph.id === 'pos560'
+        ? effect.graph.serial === segment.serial && !segment.blend
+        : effect.end >= record.clock-1e-7;
+      segment[EFFECT_STEP]=record.effects.filter(alive).map(effect=>({graph:effect.graph,offset:start-effect.born}));
       record.clock+=Math.max(0,segment.consumed||0);
-      record.effects=record.effects.filter(effect=>effect.end>=record.clock-1e-7);
+      record.effects=record.effects.filter(alive);
     }
   }
   _startTrainingField(actor, record, state, id, definition, profile) {
@@ -282,7 +290,7 @@ export class NativeEffectContacts {
     const thunder = poseId === BLADE_THUNDER_POSE && id === 'pos565';
     const split = NATIVE_SPLIT_STRIKES.get(poseId);
     try {
-      for (const range of activeIntervals(state, attack, fps)) {
+      for (const range of activeIntervals(state, attack, fps, id==='pos560' && poseId===560)) {
         // A fast, thin sword plane can otherwise step over a nearby body.
         const step = id === 'pos560' ? 1/360 : NATIVE_EFFECT_CONTACT_ADAPTER.sampleStep;
         const count = Math.min(NATIVE_EFFECT_CONTACT_ADAPTER.maxSamplesPerInterval, Math.max(1, Math.ceil((range.end - range.start) / step)));

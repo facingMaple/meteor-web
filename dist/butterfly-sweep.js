@@ -118,7 +118,7 @@ export class ButterflySweep extends WeaponSweep {
       tip.fromArray(blade.tipLocal).applyMatrix4(model.matrixWorld);
       // Put the outer strand at the far end of the sheath. Limit broad
       // sweeps on the long staff without changing the equipment itself.
-      if (model.name==='collection-butterfly-qiankun-l') {
+      if (model.userData.qiankunGripAttachments?.d_wpnls) {
         point.copy(base);base.copy(tip);tip.copy(point);
       }
       base.lerp(tip,Math.max(.08,1-1.15/Math.max(.01,base.distanceTo(tip))));

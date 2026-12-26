@@ -45,6 +45,7 @@ const entries = {
     { id: 'original', name: '原版双刺', glyph: '刺', detail: '霜魄 · 寒气流转 · 冰晶拖尾', animated: true },
     // 双手各一把：id 以 l 结尾的挂左手，其余挂右手（engine 按字符判断）。
     { id: 'butterfly-fbx-dual', name: '蝴蝶双刺', glyph: '蝶', detail: '蓝紫流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-dual-r', 'collection-butterfly-dual-l'] },
+    { id: 'butterfly-fbx-liuli-dual', name: '碎光琉璃双刺·鲲游碎月', glyph: '璃', detail: '游鱼逐浪 · 琉璃水光 · 振翅蝶影', animated: true, modelIds: ['collection-butterfly-liuli-dual-r', 'collection-butterfly-liuli-dual-l'] },
     { id: 'star', name: '星星', glyph: '星', detail: '原版圣诞外观 · 双手星刃', festive: true, modelIds: ['w8_4r', 'w8_4l'] },
   ],
   'dual-sword': [
@@ -55,6 +56,7 @@ const entries = {
   hammer: [
     { id: 'original', name: '原版重锤', glyph: '锤', detail: '霜魄 · 寒气流转 · 冰晶拖尾', animated: true },
     { id: 'butterfly-fbx-hammer', name: '蝴蝶大锤', glyph: '蝶', detail: '蓝紫流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-hammer'] },
+    { id: 'butterfly-fbx-liuli-hammer', name: '碎光琉璃重锤·天青听雨', glyph: '璃', detail: '游鱼逐浪 · 琉璃水光 · 振翅蝶影', animated: true, modelIds: ['collection-butterfly-liuli-hammer'] },
     { id: 'lollipop', name: '棒棒糖', glyph: '糖', detail: '原版圣诞外观 · 糖果重锤', festive: true, modelIds: ['w4_4'] }
   ],
   musket: [
@@ -72,6 +74,7 @@ const entries = {
     // 乾坤刀是刀＋鞘两件：id 以 r / l 结尾，engine 按字符决定挂哪只手，
     // 收放鞘时再由 bindQiankunGrip 把握把坐标按原 DES 挂点对到鞘口。
     { id: 'butterfly-fbx-qiankun', name: '蝴蝶乾坤刀', glyph: '蝶', detail: '蝶翼护手 · 刀鞘通电 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-qiankun-r', 'collection-butterfly-qiankun-l'] },
+    { id: 'butterfly-fbx-liuli-qiankun', name: '碎光琉璃蝶乾坤刀', glyph: '璃', detail: '游鱼逐浪 · 琉璃水光 · 振翅蝶影', animated: true, modelIds: ['collection-butterfly-liuli-qiankun-r', 'collection-butterfly-liuli-qiankun-l'] },
   ],
   knuckle: [
     { id: 'original', name: '原版指虎', glyph: '虎', detail: '霜魄 · 寒气流转 · 冰晶拖尾', animated: true },

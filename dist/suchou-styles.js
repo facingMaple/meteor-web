@@ -9,7 +9,7 @@ export function loadSuchouStyle(id){
  if(!SUCHOU_STYLE_CATALOG[id])return Promise.reject(new Error('Unknown combat style '+id));
  if(!cache.has(id))cache.set(id,(async()=>{
   const root=new URL(id+'/',ROOT),read=async(name,type='json')=>{const r=await fetch(new URL(name,root));if(!r.ok)throw new Error('流派资源读取失败：'+name);return type==='bytes'?r.arrayBuffer():type==='text'?r.text():r.json();};
-  const [combat,source,act,tail]=await Promise.all([read('combat.json'),read('manifest.json'),read('character.act','text'),read('animation-tail.bin','bytes')]);
+  const [combat,source,act,tail]=await Promise.all([read('combat.json?v=forge-v1-suchou-act2'),read('manifest.json?v=forge-v1-suchou-act2'),read('character.act','text'),read('animation-tail.bin','bytes')]);
   if(combat.version!==1||combat.id!==id||tail.byteLength!==(combat.animation.frames-combat.animation.baseFrames)*combat.animation.stride)throw new Error('流派动作包不完整');
   const prefix=`suchou-${id}-`,manifest={...source,effects:Object.fromEntries(Object.entries(source.effects).map(([id,e])=>[id,{...e,nodes:e.nodes.map(n=>n.type==='MODEL'?{...n,model:prefix+n.model}:n)}])),textures:Object.fromEntries(Object.entries(source.textures).map(([id,t])=>[id,{...t,...(t.url?{url:new URL(t.url,root).href}:{})}]))};
   const personal=combat.personal?parseNativeAnimation(await read(combat.personal.url,'bytes')):null;
@@ -34,7 +34,7 @@ export function suchouPersonalAnimation(base,profile){
 export function applySuchouAnimations(character,profile){
  const common=profile?dualSwordAnimation(character.animations[0],profile):null;
  const personal=profile?suchouPersonalAnimation(character.animations[1],profile):null;
- if(character.setCombatAnimations)character.setCombatAnimations(common,personal);
+ if(character.setCombatAnimations)character.setCombatAnimations(common,personal,profile?.combat.id==='taidao');
  else character.setCommonAnimation(common);
 }
 function shiftPersonalPose(pose,offset){

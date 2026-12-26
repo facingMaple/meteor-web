@@ -484,6 +484,172 @@
       },
       "gripHeight": 0.2153,
       "triangleCount": 59998
+    },
+    "collection-butterfly-liuli-qiankun-r": {
+      "url": "butterfly/liuli-qiankun-r.gmb",
+      "source": "碎光琉璃蝶乾坤刀.fbx",
+      "sourceSha256": "a520a85eafa2fdc639d457320a315b7b3497db019262a2d064aef12fbfa81f5d",
+      "textures": [
+        "collection-butterfly-liuli-qiankun-color",
+        "collection-butterfly-liuli-qiankun-normal",
+        "collection-butterfly-liuli-qiankun-surface",
+        "collection-butterfly-liuli-qiankun-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-liuli-qiankun-normal",
+        "surface": "collection-butterfly-liuli-qiankun-surface",
+        "metal": "collection-butterfly-liuli-qiankun-metal",
+        "roughness": 0.94,
+        "metalness": 0.45,
+        "emissive": 0.21,
+        "envIntensity": 1
+      },
+      "gripAttachments": {
+        "d_wpnrs": {
+          "position": [
+            0,
+            -4.4,
+            0
+          ],
+          "quaternion": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "d_wpnre": {
+          "position": [
+            0,
+            -22.253,
+            0
+          ],
+          "quaternion": [
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "gripHeight": 0.27369,
+      "triangleCount": 42000
+    },
+    "collection-butterfly-liuli-qiankun-l": {
+      "url": "butterfly/liuli-qiankun-l.gmb",
+      "source": "碎光琉璃蝶乾坤刀.fbx",
+      "sourceSha256": "a520a85eafa2fdc639d457320a315b7b3497db019262a2d064aef12fbfa81f5d",
+      "textures": [
+        "collection-butterfly-liuli-qiankun-color",
+        "collection-butterfly-liuli-qiankun-normal",
+        "collection-butterfly-liuli-qiankun-surface",
+        "collection-butterfly-liuli-qiankun-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-liuli-qiankun-normal",
+        "surface": "collection-butterfly-liuli-qiankun-surface",
+        "metal": "collection-butterfly-liuli-qiankun-metal",
+        "roughness": 0.94,
+        "metalness": 0.45,
+        "emissive": 0.21,
+        "envIntensity": 1
+      },
+      "gripAttachments": {
+        "d_wpnls": {
+          "position": [
+            0,
+            14.724,
+            0
+          ],
+          "quaternion": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "d_wpnle": {
+          "position": [
+            0,
+            12.924,
+            0
+          ],
+          "quaternion": [
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "gripHeight": 0.26552,
+      "triangleCount": 48000
+    },
+    "collection-butterfly-liuli-dual-r": {
+      "url": "butterfly/liuli-dual-r.gmb",
+      "source": "碎光琉璃双刺·鲲游碎月.fbx",
+      "sourceSha256": "4dea5fd81134d86ced40a975b8188c16372484c4546fe17ca79716388e89fa9f",
+      "textures": [
+        "collection-butterfly-liuli-dual-color",
+        "collection-butterfly-liuli-dual-normal",
+        "collection-butterfly-liuli-dual-surface",
+        "collection-butterfly-liuli-dual-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-liuli-dual-normal",
+        "surface": "collection-butterfly-liuli-dual-surface",
+        "metal": "collection-butterfly-liuli-dual-metal",
+        "roughness": 0.94,
+        "metalness": 0.45,
+        "emissive": 0.21,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.2,
+      "triangleCount": 38000
+    },
+    "collection-butterfly-liuli-dual-l": {
+      "url": "butterfly/liuli-dual-l.gmb",
+      "source": "碎光琉璃双刺·鲲游碎月.fbx",
+      "sourceSha256": "4dea5fd81134d86ced40a975b8188c16372484c4546fe17ca79716388e89fa9f",
+      "textures": [
+        "collection-butterfly-liuli-dual-color",
+        "collection-butterfly-liuli-dual-normal",
+        "collection-butterfly-liuli-dual-surface",
+        "collection-butterfly-liuli-dual-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-liuli-dual-normal",
+        "surface": "collection-butterfly-liuli-dual-surface",
+        "metal": "collection-butterfly-liuli-dual-metal",
+        "roughness": 0.94,
+        "metalness": 0.45,
+        "emissive": 0.21,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.2,
+      "triangleCount": 38000
+    },
+    "collection-butterfly-liuli-hammer": {
+      "url": "butterfly/liuli-hammer.gmb",
+      "source": "碎光琉璃重锤·天青听雨.fbx",
+      "sourceSha256": "e5203ca211501701e2d4991863d39a0bf9d9ba98062011e01b066f2225b7069a",
+      "textures": [
+        "collection-butterfly-liuli-hammer-color",
+        "collection-butterfly-liuli-hammer-normal",
+        "collection-butterfly-liuli-hammer-surface",
+        "collection-butterfly-liuli-hammer-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-liuli-hammer-normal",
+        "surface": "collection-butterfly-liuli-hammer-surface",
+        "metal": "collection-butterfly-liuli-hammer-metal",
+        "roughness": 0.94,
+        "metalness": 0.45,
+        "emissive": 0.21,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.245,
+      "triangleCount": 70000
     }
   },
   "textures": {
@@ -702,6 +868,51 @@
     },
     "collection-butterfly-liuli-blade-metal": {
       "url": "butterfly/liuli-blade-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-qiankun-color": {
+      "url": "butterfly/liuli-qiankun-color.webp"
+    },
+    "collection-butterfly-liuli-qiankun-normal": {
+      "url": "butterfly/liuli-qiankun-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-qiankun-surface": {
+      "url": "butterfly/liuli-qiankun-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-qiankun-metal": {
+      "url": "butterfly/liuli-qiankun-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-dual-color": {
+      "url": "butterfly/liuli-dual-color.webp"
+    },
+    "collection-butterfly-liuli-dual-normal": {
+      "url": "butterfly/liuli-dual-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-dual-surface": {
+      "url": "butterfly/liuli-dual-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-dual-metal": {
+      "url": "butterfly/liuli-dual-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-hammer-color": {
+      "url": "butterfly/liuli-hammer-color.webp"
+    },
+    "collection-butterfly-liuli-hammer-normal": {
+      "url": "butterfly/liuli-hammer-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-hammer-surface": {
+      "url": "butterfly/liuli-hammer-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-hammer-metal": {
+      "url": "butterfly/liuli-hammer-metal.webp",
       "linear": true
     }
   }

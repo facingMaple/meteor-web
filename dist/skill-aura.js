@@ -1,4 +1,4 @@
-// Volumetric-looking skins for the existing vortex, solar orbits and bell.
+// The spear vortex and hammer updraft share a proxy surface and noise map.
 // One front surface per caster: no back-face glare when the camera enters it.
 import * as THREE from './vendor/three.module.js';
 import { sampleEffectKeys } from './native-effect-transforms.js';
@@ -91,56 +91,55 @@ function auraMaterial(cloud) {
           mist+=.24*(grain-.5);
           glints=smoothstep(.71,.85,grain)*smoothstep(.5,.75,mist);
         }
+        if(hot>.5) {
+          // The proxy is a sampling volume only. Fade to zero at both
+          // grazing angles and the centre, with no continuous surface.
+          float clear=smoothstep(.035,.31,facing)*(1.-smoothstep(.68,.94,facing));
+          float rise=n.y+.32*q.x-.21*q.y+.26*curl;
+          float fold=sin(8.*rise-4.2*t+1.35*sin(q.x*4.+t)+1.86*mist);
+          float billow=smoothstep(.36,.81,mist+.54*curl);
+          float plume=smoothstep(-.42,.99,fold)*billow;
+          float silk=exp(-8.*abs(fold-.48))*smoothstep(.54,.77,mist+.25*curl);
+          float shimmer=.5+.5*sin(3.3*t+q.y*4.6+5.*n.y+curl*8.);
+          vec3 dawn=mix(vec3(.38,.79,1.),vec3(1.,.54,.18),shimmer);
+          // Give the moving wisps some body between pulses. Only the
+          // vapour absorbs background light, leaving the centre clear.
+          float haze=.52*billow+.32*plume;
+          vec3 light=dawn*(1.36*plume+haze)+vec3(1.,.93,.72)*(.77*silk+glints);
+          gl_FragColor=vec4(light,.56*haze)*clear*params.z;
+          return;
+        }
         float silk=smoothstep(.35,.74,mist+.42*curl);
         float vein=1.-smoothstep(.0,.057,abs(mist+.34*curl-.63));
-        // Grazing-angle colour shift and a thin second meniscus inside the lip.
         float lip=1.-smoothstep(.04,.26,facing);
         float seam=1.-smoothstep(.0,.032,abs(facing-.34-.19*curl));
         float sheen=pow(max(0.,dot(vn,vec3(-.46,.72,.52))),18.);
         float sweep=1.-smoothstep(.0,.09,abs(n.y+.25*curl-.57*sin(3.2*t+q.x*1.8)));
-        // A thin-film sheen: different parts of the same surface reflect
-        // different hues, even while paused and orbiting with the camera.
         float angle=2.15*t+2.35*n.y+2.48*q.x+1.35*q.y+1.83*curl+3.25*facing;
         float ribbon=.5+.5*sin(angle);
         float opal=smoothstep(.06,.96,cos(angle*.79+1.3*silk));
-        vec3 frost=mix(vec3(.12,.91,.84),vec3(.26,.55,1.),ribbon);
-        vec3 sun=mix(vec3(1.,.83,.26),vec3(1.,.39,.63),ribbon);
-        vec3 bright=mix(frost,sun,hot);
-        bright=mix(bright,vec3(.72,.46,1.),opal*.85);
-        vec3 pearl=mix(bright,vec3(1.),.66);
-        float density=.022+.25*edge+.067*silk+.19*rim;
         float line=.51*lip+seam*(.13+.37*silk)+.24*sheen;
         float thread=(.14*vein+.21*silk+.12*sweep)*(.08+1.08*edge);
-        vec3 color=bright*(density*(.58+.33*silk)+thread+.23*rim)+pearl*line;
-        color+=pearl*glints*(.18+edge);
-        if(hot<.5) {
-          // Staggered scallops, strongest near the silhouette. Keep the
-          // front of the field transparent enough to read the spinning pole.
-          vec3 tide=mix(vec3(.12,.94,.94),vec3(.72,.52,1.),charge.x*opal);
-          tide=mix(tide,vec3(1.,.79,.36),charge.y*(.19+.78*ribbon));
-          float rows=n.y*11.+t*.82;
-          float col=atan(q.y,q.x)*5.092958+floor(rows)*.5;
-          float dx=fract(col)-.5;
-          float scale=1.-smoothstep(.018,.071,abs(fract(rows)-.35-1.37*dx*dx));
-          float facets=scale*smoothstep(.24,.76,edge)*(.14+.46*silk)*(1.-smoothstep(.78,.97,abs(n.y)));
-          density=.014+.18*rim+.04*silk;
-          bright=tide;
-          pearl=mix(tide,vec3(1.),.71);
-          color=tide*(density+thread*.58+facets)+pearl*(line*.81+glints*edge);
-        }
+        // Staggered scallops, strongest near the silhouette.
+        vec3 bright=mix(vec3(.12,.94,.94),vec3(.72,.52,1.),charge.x*opal);
+        bright=mix(bright,vec3(1.,.79,.36),charge.y*(.19+.78*ribbon));
+        float rows=n.y*11.+t*.82;
+        float col=atan(q.y,q.x)*5.092958+floor(rows)*.5;
+        float dx=fract(col)-.5;
+        float scale=1.-smoothstep(.018,.071,abs(fract(rows)-.35-1.37*dx*dx));
+        float facets=scale*smoothstep(.24,.76,edge)*(.14+.46*silk)*(1.-smoothstep(.78,.97,abs(n.y)));
+        float density=.014+.18*rim+.04*silk;
+        vec3 pearl=mix(bright,vec3(1.),.71);
+        vec3 color=bright*(density+thread*.58+facets)+pearl*(line*.81+glints*edge);
         if(abs(altitude)<.28) {
           float base=1.-smoothstep(.0,.28,abs(altitude));
           color+=bright*base*(.14+.27*silk);
           color+=pearl*.23*base*base*base;
         }
-        if(hot<.5) {
-          // Break up the continuous rim. Let the outward crests carry the
-          // pulse, with just a few moving glints left on the transparent skin.
-          float breath=.5-.5*cos(13.962634*t);
-          float gaps=smoothstep(.12,.84,.58*silk+.42*ribbon);
-          color*=.095+gaps*(.19+.28*breath);
-          density*=.16;
-        }
+        float breath=.5-.5*cos(13.962634*t);
+        float gaps=smoothstep(.12,.84,.58*silk+.42*ribbon);
+        color*=.095+gaps*(.19+.28*breath);
+        density*=.16;
         gl_FragColor=vec4(color, density)*params.z;
       }`
   });
@@ -214,19 +213,26 @@ export class SkillAuras {
       case 325: // 俯爆压头灯 — the sphere travels with the rising hammer.
         if(t<=1.8)return;
         radius=this.radius(e,'attackball')*(.4+.6*smooth((t-1.8)/.24));
-        strength=smooth((t-1.8)/.24);
+        // Keep the field legible between beats without raising peak glare.
+        const keys=e.names.get('attackwave')?.source.keys??[];
+        let beat=0;
+        for(let i=0;i<keys.length;i+=3){
+          const age=t-keys[i][0];
+          if(age>=0&&age<.21)beat=Math.sin(Math.PI*age/.21)**2;
+        }
+        strength=smooth((t-1.8)/.24)*(.12+.184*beat+.09*smooth((t-4.6)/.65));
         break;
       case 326:
         if(t>=1.1)return;
         clock+=5.3;
         radius=this.radius(e,'attackball01');
-        strength=1-smooth((t-.83)/.27);
+        strength=.21*(1-smooth((t-.83)/.27));
         break;
-      case 567: // 金钟罩 — leave the rotating trigrams visible.
+      case 567: // 金钟罩 — a soft second breath as the guard closes.
         if(t>=1.13)return;
         radius=2.08*(1-(1-clamp(t*3.6))**3);
         height=.57*radius;
-        strength=.76*smooth(t/.22)*(1-smooth((t-.77)/.36));
+        strength=(.16+.12*Math.sin(t*7)**2)*smooth(t/.22)*(1-smooth((t-.77)/.36));
         break;
       default: return;
     }

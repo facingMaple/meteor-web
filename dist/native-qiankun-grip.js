@@ -41,7 +41,10 @@ export function qiankunSheathWeight(data, pose, { mode = 'blade', rootPoseId = n
   if (CLOSED.some(at)) return 1;
   for (const id of DRAWING) {
     const p = at(id); if (!p) continue;
-    const end = [447, 448].includes(id) ? p.end : Math.min(p.end, ...p.attacks.map(a => a.start));
+    // →A from the sheath starts cutting at +2. The first Action (+14)
+    // describes recovery, by which time the hands have already separated.
+    if (id === 447) return 1 - THREE.MathUtils.smoothstep(pose.frame, p.start, p.attacks[0].start);
+    const end = id === 448 ? p.end : Math.min(p.end, ...p.attacks.map(a => a.start));
     return 1 - progress(pose.frame, p.entryFrame, end);
   }
   if (OPEN.some(at)) return 0;
@@ -107,7 +110,14 @@ export function bindQiankunGrip(actor, data, manifest) {
     if(sheath.parent!==left)left.add(sheath);
     const mode = actor.combat.weaponMode;
     const weight = qiankunSheathWeight(data, pose, { mode, rootPoseId: actor.combat.currentMove?.poseId });
-    const combined = qiankunCombinedWeight(mode, weight);
+    // →A commits the destination mode immediately. Release the two
+    // halves from their pole offsets before the right-hand cut begins.
+    const split = data.poses.get(440);
+    let combined = qiankunCombinedWeight(mode, weight);
+    if (split && descriptor.source === split.source && descriptor.frame >= split.start && descriptor.frame <= split.end) {
+      combined = 1 - THREE.MathUtils.smoothstep(descriptor.frame, split.start, split.attacks[0].start);
+      if (pose.blend) combined = THREE.MathUtils.lerp(1, combined, pose.blend.weight);
+    }
     actor.character.getVisualAttachmentMatrix?.('d_wpnLP',displayLeft) || displayLeft.copy(left.matrixWorld);
     actor.character.getVisualAttachmentMatrix?.('d_wpnRP',displayRight) || displayRight.copy(right.matrixWorld);
     local.copy(displayLeft).invert().multiply(displayRight).decompose(position, rotation, scale);
@@ -116,7 +126,7 @@ export function bindQiankunGrip(actor, data, manifest) {
     // 就又变回「一刀一鞘分在两只手上」。这些非出招帧把杆轴对到两掌连线上——右手
     // 仍停在鞘口（原生 0），左手不管摆到哪都在杆轴上，杆读起来就是双手持杆。
     // 出招帧要按原版朝向挥（打击判定也按模型包围盒算），只有非出招的携带帧才校正。
-    const carrying = combined && !actor.combat.timeline?.pose?.attacks?.length && position.lengthSq() > 9;
+    const carrying = combined === 1 && !actor.combat.timeline?.pose?.attacks?.length && position.lengthSq() > 9;
     if (carrying) {
       axis.set(0, 1, 0).applyQuaternion(rotation);
       axisTarget.copy(position).normalize().negate();
@@ -126,7 +136,7 @@ export function bindQiankunGrip(actor, data, manifest) {
     sheathJoin.set(0, QIANKUN_COMPOSITE.sheath, 0).applyQuaternion(rotation);
     // 鞘：持刀/拔刀时留在左掌，持枪时随刀身接到右掌并沿轴后移
     // （右掌原点 + 轴向偏移，所以要先取 local 的平移再叠 joint）。
-    sheathPosition.copy(position).addScaledVector(sheathJoin, combined);
+    sheathPosition.copy(position).add(sheathJoin).multiplyScalar(combined);
     sheathRotation.copy(identityRotation).slerp(rotation, combined);
     position.addScaledVector(bladeJoin, combined).lerp(closedPosition, weight);
     rotation.slerp(closedRotation, weight);

@@ -2,8 +2,10 @@ import * as THREE from './vendor/three.module.js';
 
 export const LIULI_SPEAR = 'collection-butterfly-liuli-spear';
 export const LIULI_BLADE = 'collection-butterfly-liuli-blade';
+const qiankunBlade = 'collection-butterfly-liuli-qiankun-r';
+const qiankunSheath = 'collection-butterfly-liuli-qiankun-l';
 export function hasLiuliEffect(model) {
-  return model.visible && (model.name===LIULI_SPEAR || model.name===LIULI_BLADE);
+  return model.visible && flows.has(model.name);
 }
 
 const { sin, cos, PI } = Math;
@@ -40,6 +42,38 @@ const bladeFlow = {
   fishStart:10, fishSpacing:8.9
 };
 
+// 天青听雨的两处握点在 -11.25 和 0。银鱼绕过双手，亮纹在锤颈下方收束。
+const hammerFlow = {
+  route:new THREE.CatmullRomCurve3([
+    [-1.2,1.1,-17.8], [1.2,2,-15.4], [3.2,.6,-12.8], [2.7,-1.9,-10.6],
+    [.2,-2.7,-8.3], [-2.9,-1.8,-6], [-3.6,1,-3.9], [-1.7,2.8,-1.7],
+    [1.3,2.9,.4], [3.3,.9,2.4], [2.6,-1.7,4.9]
+  ].map(p => new V(...p))),
+  start:-19.7, length:36.4, turns:1.56,
+  crestStart:-16.8, crestLength:19, glowCenter:-9.6, glowSpacing:6.1,
+  fishStart:-15.7, fishSpacing:9.1,
+  // 两缕细水纹顺着锤头轮廓向外展开，避免被宽锤面挡住。
+  steps:112,
+  radius:(z,r) => THREE.MathUtils.lerp(r,5.9,smooth(z,.8,7.2)*(1-.64*smooth(z,13,17.4)))
+};
+
+// 乾坤刀沿用巨剑的细水纹。刀从蝶翼游向刀尖，鞘从鞘底游向鞘口。
+// 只缩放特效，两件错开半个周期，收刀后鞘的水纹仍然连续。
+function fitBladeFlow(start,end,width) {
+  const scale=(end-start)/bladeFlow.length;
+  return new THREE.Matrix4().makeScale(width ?? scale,width ?? scale,scale)
+    .setPosition(0,0,start-bladeFlow.start*scale);
+}
+const flows = new Map([
+  [LIULI_SPEAR, {flow:spearFlow}],
+  [LIULI_BLADE, {flow:bladeFlow}],
+  ['collection-butterfly-liuli-hammer', {flow:hammerFlow}],
+  [qiankunBlade, {flow:bladeFlow, transform:fitBladeFlow(3.6,22.25)}],
+  [qiankunSheath, {flow:bladeFlow, transform:fitBladeFlow(-18.2,2.85), offset:1.5}],
+  // 水纹纵贯双刺的两端，游鱼在左右手交替出现。
+  ['collection-butterfly-liuli-dual-r', {flow:bladeFlow, transform:fitBladeFlow(-6.57,5.14,.51)}],
+  ['collection-butterfly-liuli-dual-l', {flow:bladeFlow, transform:fitBladeFlow(-6.57,5.14,.51), offset:1.5}]
+]);
 
 export function liuliPhase(time) {
   const frame = time * 30 % 90;
@@ -228,10 +262,12 @@ export class LiuliSpearVfx {
     const {route,start,length,turns}=flow;
     const p=new V(), direction=new V();
     for (let i=0;i<2;i++) {
-      this.strip(76,water,i ? ice : blue,i ? .4 : .51,(v,u)=>{
+      this.strip(flow.steps ?? 76,water,i ? ice : blue,i ? .4 : .51,(v,u)=>{
         const a=tau*turns*u+i*PI-t*1.8;
-        const r=1.1+1.38*sin(PI*u)+.23*sin(15*u+t*3);
-        v.set(r*cos(a),.72*r*sin(a),start+length*u);
+        const z=start+length*u;
+        const radius=1.1+1.38*sin(PI*u)+.23*sin(15*u+t*3);
+        const r=flow.radius ? flow.radius(z,radius) : radius;
+        v.set(r*cos(a),.72*r*sin(a),z);
         return (.14+.32*sin(PI*u))*(1+.22*sin(16*u-4*t+i));
       });
     }
@@ -280,9 +316,9 @@ export class LiuliSpearVfx {
     if (!this.batches.has(modelName)) this.batches.set(modelName,this.createBatch());
     this.geometry=this.batches.get(modelName);
     this.indices=this.count=0;
-    const t=time%300, phase=liuliPhase(time);
-    this.material.uniforms.clock.value=t;
-    this.drawFlow(t,low,phase,modelName===LIULI_BLADE ? bladeFlow : spearFlow);
+    const {flow,offset=0}=flows.get(modelName);
+    this.material.uniforms.clock.value=time%300;
+    this.drawFlow((time+offset)%300,low,liuliPhase(time+offset),flow);
     this.geometry.setDrawRange(0,this.indices);
     for(const attr of Object.values(this.geometry.attributes)) {
       attr.clearUpdateRanges(); attr.addUpdateRange(0,this.count*attr.itemSize); attr.needsUpdate=true;
@@ -295,8 +331,9 @@ export class LiuliSpearVfx {
   update(scene,models,time,low=false) {
     this.clear();
     if (!models.length) return;
-    if (models.some(m=>m.name===LIULI_SPEAR)) this.draw(time,low,LIULI_SPEAR);
-    if (models.some(m=>m.name===LIULI_BLADE)) this.draw(time,low,LIULI_BLADE);
+    for(const name of flows.keys()) {
+      if (models.some(m=>m.name===name)) this.draw(time,low,name);
+    }
     models.forEach((model,i)=>{
       const geometry=this.batches.get(model.name);
       const mesh=this.copies[i] ??= new THREE.Mesh(geometry,this.material);
@@ -307,6 +344,8 @@ export class LiuliSpearVfx {
       mesh.renderOrder=5;
       model.updateWorldMatrix(true,false);
       mesh.matrix.copy(model.matrixWorld);
+      const {transform}=flows.get(model.name);
+      if (transform) mesh.matrix.multiply(transform);
       mesh.matrixWorldNeedsUpdate=true;
       mesh.visible=true;
       if(mesh.parent!==scene)scene.add(mesh);

@@ -6,6 +6,12 @@ import { addButterflyBladeGlow } from './butterfly-vfx.js';
 
 const root = new URL('./assets/weapon-skins/collection/', import.meta.url);
 const framesPerSecond = 30;
+// 鲲游碎月的握把在两刃之间，蝶群从下刃起飞，沿整把刺分散。
+const liuliDual = {
+  base: -6.57, tip: 5.14, flightStart: -5.6,
+  grip: [-2.12, .68, .2], wings: [-3.62, -2.62, 1.68, 2.58],
+  spread: 1.45, radius: 1.05, size: .6, trail: .42
+};
 // Positions measured on the imported meshes in equipment-local coordinates.
 const butterflyLightning = {
   // 同一把妖刀，按各自原版的刃长载入。tipX 对齐向外弯曲的刀尖。
@@ -90,6 +96,13 @@ const butterflyLightning = {
     size: 1.3,
     trail: .42
   },
+  // 鲲游碎月两端都是刃。左右尖端向相反方向弯曲，拖尾从实际刃尖采样。
+  'collection-butterfly-liuli-dual-r': {
+    ...liuliDual, baseX: .15, tipX: 1.25, tipY: -.78
+  },
+  'collection-butterfly-liuli-dual-l': {
+    ...liuliDual, baseX: -.16, tipX: -1.25, tipY: .78
+  },
   // 双剑是正常长剑（握把在底、刃朝 +Z），和双刺那种「掌心一片对称蝶翼」不同：
   // 握把 -0.45..0.63、蝶翼护手 0.63..2.16、刃身到 10.15，刃光从护手起。
   'collection-butterfly-dual-sword-r': {
@@ -122,6 +135,11 @@ const butterflyLightning = {
     size: 2,
     trail: .5
   },
+  // 天青听雨的柄尾比锤顶离握点更远。拖尾只扫过锤头，飞蝶沿长柄绕行。
+  'collection-butterfly-liuli-hammer': {
+    base: 6.4, tip: 16.99, grip: [-2, 2, .54], shaft: [-19.6, 6.4, .58, .65],
+    wings: [6.5, 8.1, 14.4, 16.7], spread: 2.25, radius: 1.58, size: 1.05, trail: .5, flightEnd: 5
+  },
   // 乾坤刀是刀＋鞘两件。刀身沿用细长刃的参数：缠绳握把 -6.7..0.55、
   // 蝶翼护手 0.55..2.3、刃身到刃尖 22.25，所以刃光从护手上方起算。
   'collection-butterfly-qiankun-r': {
@@ -145,6 +163,15 @@ const butterflyLightning = {
     radius: 1.05,
     size: 1.15,
     trail: .45
+  },
+  // 入鞘挂点沿刀身中轴，护手留在鞘口外。挥动的拖尾单独跟随弯刃尖端。
+  'collection-butterfly-liuli-qiankun-r': {
+    base: 4.4, tipX: .75, grip: [-6.55, .4, .47], wings: [.2, .75, 3.6, 4.5],
+    spread: 1.25, radius: 1.1, size: .94, trail: .5
+  },
+  'collection-butterfly-liuli-qiankun-l': {
+    base: -18.25, tip: 3.1, grip: [-1.5, 1.5, .83], wings: [40, 40.6, 42, 43],
+    shaft: [-18.25, 2.9, .87, .45], spread: 1, radius: 1.05, size: .88, trail: .45
   },
   // 指虎是贴在拳背上的蝶翼铁爪：三根爪尖朝前、翼面横跨整个拳宽，
   // 没有可以「铺满」的刃身，所以刃光就从后缘扫到前缘（z -3.2..2.1），
@@ -332,8 +359,10 @@ export class WeaponCollectionAssets {  constructor() {
         for (const material of materials) addButterflyBladeGlow(material, { ...lightning, tip }, clock);
         this.animations.add(time => { clock.value = time % 300; });
         model.userData.butterflyBlade = {
-          baseLocal: [0, 0, base], tipLocal: [lightning.tipX ?? 0, 0, tip], polishedFbx: true,
-          grip, shaft, spread, radius, size, trail
+          baseLocal: [lightning.baseX ?? 0, 0, base],
+          tipLocal: [lightning.tipX ?? 0, lightning.tipY ?? 0, tip], polishedFbx: true,
+          grip, shaft, spread, radius, size, trail,
+          flightStart: lightning.flightStart, flightEnd: lightning.flightEnd
         };
         if (lightning.halo) {
           const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: 0xbfe4ff,

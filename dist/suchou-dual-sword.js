@@ -8,7 +8,9 @@ const ROOT=new URL('./assets/mods/suchou-dual-sword/',import.meta.url);
 let promise;
 export function loadDualSwordProfile(){
  return promise ||= Promise.all(['combat.json','manifest.json','character.act','animation-tail.bin'].map(async name=>{
-  const r=await fetch(new URL(name,ROOT));if(!r.ok)throw new Error('双剑资源读取失败：'+name);
+  const url=new URL(name,ROOT);
+  if(name.endsWith('.json'))url.search='?v=forge-v1-suchou-act2';
+  const r=await fetch(url);if(!r.ok)throw new Error('双剑资源读取失败：'+name);
   return name.endsWith('.json')?r.json():name.endsWith('.bin')?r.arrayBuffer():r.text();
  })).then(([combat,manifest,act,tail])=>{
   if(combat.version!==1||combat.id!==DUAL_SWORD_SELECTION||tail.byteLength!==(combat.animation.frames-combat.animation.baseFrames)*combat.animation.stride)throw new Error('双剑动作包不完整');

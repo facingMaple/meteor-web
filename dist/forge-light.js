@@ -178,6 +178,14 @@ function hammerArt(fx,e,t,id){
     return;
   }
   if(id===326||id===327){
+    if(id===326&&e.live&&t>.73&&t<1.103){
+      // The shell collapses onto this same sampled hammer head. Gather
+      // its last facets inwards, then flare just before the ground pulse.
+      const pull=(t-.73)/.373,shine=flash(pull,.93,.11);
+      shards(fx,head,pull,2.61,ice,32,true);
+      glint(fx,head.x,head.y,head.z,gold,shine*1.53,2.36,.52,12);
+      glint(fx,head.x,head.y,head.z,pearl,shine,1.08,1.65);
+    }
     if(id===327||t<1.04){
       const a=pulse(t/(id===326?1.04:.58));
       reflection(fx,head,gold,t/(id===326?1.04:.58),1.53);

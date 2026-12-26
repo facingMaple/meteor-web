@@ -147,7 +147,9 @@ void main(){
   vec2 spark=vec2((.6+.34*v)*sin(f*5.+t*2.),-.45-v*3.8);
   light+=mix(ice,pearl,v)*star((p-spark)*3.8)*sin(v*3.14159);
  }
- gl_FragColor=vec4(light,1.);
+ // The transparent preview must only cover the luminous parts of the quad.
+ float coverage=clamp(max(light.r,max(light.g,light.b)),0.,1.);
+ gl_FragColor=vec4(light,coverage);
 }`;
 
 // x is remaining lifetime, y is distance along the outer half of the blade.
@@ -206,6 +208,9 @@ function arcPoint(out,a,b,c,d,t){
 }
 function feixiAccents(root,time){
  const aurora=new THREE.Mesh(new THREE.PlaneGeometry(5,11),material(AURORA,{time}));
+ // AURORA already outputs the light contribution. Add it once (ONE, ONE)
+ // without attenuating the glow a second time by its coverage.
+ aurora.material.premultipliedAlpha=true;
  const trail=new THREE.Mesh(ribbonGeometry((HISTORY-1)*SUBSTEPS),material(WAKE,{time}));
  aurora.frustumCulled=trail.frustumCulled=false;
  trail.visible=false;

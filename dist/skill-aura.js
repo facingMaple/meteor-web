@@ -43,12 +43,14 @@ function auraMaterial(cloud) {
       attribute vec4 aura;
       attribute float groundOffset;
       attribute vec2 warmth;
+      attribute float hammerPhase;
       varying vec4 params;
       varying vec2 charge;
       varying float altitude;
       varying vec3 surface;
       varying vec3 viewNormal;
       varying vec3 toEye;
+      varying float phase;
       void main() {
         mat4 mv = modelViewMatrix * instanceMatrix;
         vec4 p = mv * vec4(position,1.);
@@ -58,6 +60,7 @@ function auraMaterial(cloud) {
         toEye = -p.xyz;
         params = aura;
         charge = warmth;
+        phase = hammerPhase;
         gl_Position = projectionMatrix*p;
       }`,
     fragmentShader: `
@@ -68,6 +71,7 @@ function auraMaterial(cloud) {
       varying vec3 surface;
       varying vec3 viewNormal;
       varying vec3 toEye;
+      varying float phase;
       void main() {
         float t=params.x;
         float hot=params.y;
@@ -90,6 +94,57 @@ function auraMaterial(cloud) {
           float grain=texture2D(cloud,flow*2.64+vec2(curl,-.17*t)).r;
           mist+=.24*(grain-.5);
           glints=smoothstep(.71,.85,grain)*smoothstep(.5,.75,mist);
+        }
+        if(phase>=0.) {
+          // 俯爆压头灯. Separate the thin lit rim, drifting glass and
+          // moving gold seams. Keep the fighter clear behind the centre.
+          float lift=smoothstep(3.64,5.35,t);
+          float beat=sin(3.14159265*phase);
+          float mantle=1.-smoothstep(.54,.94,facing);
+          float frost=.5+.5*cos(4.*q.y-3.*q.x+4.8*n.y-2.9*t+curl*4.);
+          vec3 bronze=mix(vec3(1.,.20,.035),vec3(1.,.71,.21),frost);
+          vec3 azure=mix(vec3(.16,.31,1.),vec3(.17,.98,1.),frost);
+          vec3 glass=mix(bronze,azure,.17+.8*lift);
+          vec3 sun=vec3(1.,.68,.23);
+          vec3 pearl=mix(vec3(1.,.92,.65),vec3(.68,.98,1.),lift);
+          float tide=n.y+.18*q.x-.14*q.y+.23*curl;
+          float fold=sin(9.*tide-3.3*t+.87*sin(4.*q.y+t)+2.5*mist);
+          float folded=smoothstep(.19,.77,mist+.45*curl);
+          float wisp=smoothstep(-.58,.95,fold)*folded;
+          float stria=exp(-12.*abs(fold-.37))*folded;
+          float rimLight=exp(-9.*facing);
+          float inner=exp(-31.*abs(facing-.24-.14*curl));
+          // Three curving fault lines cross the globe obliquely. The
+          // bright patches move in opposite directions along their edges.
+          float bend=.12*sin(4.*n.y+5.*q.x+t)+.13*curl;
+          float fault=min(abs(q.x+.42*n.y+bend),abs(q.y-.5*n.y-bend));
+          fault=min(fault,abs(tide+.22*cos(3.*q.y-2.31*t)));
+          float seam=exp(-52.*fault)+.31*exp(-12.*fault);
+          float glint=.24+.76*smoothstep(.24,.76,mist+.16*sin(t*5.+q.x*8.));
+          // The eight ground pulses climb from the floor to the crown.
+          float crest=abs(n.y+.52-1.57*phase+.09*curl);
+          float wave=beat*(exp(-19.*crest)+.42*exp(-5.*crest));
+          float contact=exp(-9.*abs(altitude));
+          float sheen=pow(max(0.,dot(vn,vec3(-.53,.65,.54))),21.);
+          // Eight gold trigrams on a tilted belt. The strokes trail the
+          // moving glint, leaving the middle of the sphere transparent.
+          float sector=atan(q.y,q.x+.00001)*1.27323954;
+          float column=abs(fract(sector+.5)-.5);
+          float signId=mod(floor(sector+.5),8.);
+          float level=10.8*(n.y+.29*q.x-.18*q.y);
+          float row=clamp(floor(level+.5),-1.,1.);
+          float solid=mod(floor(signId/exp2(row+1.)),2.);
+          float bar=(1.-smoothstep(.16,.26,abs(level-row)))*
+            (1.-smoothstep(.209,.233,column))*mix(smoothstep(.028,.056,column),1.,solid);
+          float ray=.5+.5*cos(2.35619449*sector-3.6*t);
+          float gilding=bar*(.35+1.38*ray*ray+.76*beat)*smoothstep(.06,.29,facing);
+          vec3 light=glass*(.29+.89*wisp+.42*folded+rim*1.32);
+          light+=pearl*(.77*stria+1.61*rimLight+inner*glint+1.52*sheen+glints);
+          light+=sun*(seam*glint*(1.58+lift)+.97*contact+1.83*gilding);
+          light+=mix(sun,pearl,.53)*(1.86*wave);
+          float opacity=.37+.72*rim+.37*folded;
+          gl_FragColor=vec4(light,opacity)*params.z*(.065+.935*mantle);
+          return;
         }
         if(hot>.5) {
           // The proxy is a sampling volume only. Fade to zero at both
@@ -162,12 +217,16 @@ export class SkillAuras {
     this.warmth=new THREE.InstancedBufferAttribute(new Float32Array(capacity*2),2)
       .setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute('warmth',this.warmth);
+    this.hammerPhase=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1)
+      .setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('hammerPhase',this.hammerPhase);
     this.mesh=new THREE.InstancedMesh(geometry,auraMaterial(this.cloud),capacity);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.name='流光气罩';
     this.mesh.frustumCulled=false;
     this.mesh.renderOrder=3;
     this.transform=new THREE.Matrix4();
+    this.center=new THREE.Vector3();
     this.scale=new THREE.Vector3();
     this.key=new Array(28);
     this.clear();
@@ -188,12 +247,13 @@ export class SkillAuras {
     }
     return .08*source.dimensions[0]*key[8];
   }
-  add(e, world, eye, gain, detail) {
+  add(e, world, eye, gain, detail, inverse) {
     // Only the bell has a lingering surface. Spin and hammer hand off
     // directly to their next stage, without drawing two shells at once.
     if((!e.live && e.brushPose.id!==567) || this.mesh.count>=this.params.count)return;
     const t=e.time;
     let clock=t, heat=1, height=1.06, radius, strength;
+    let phase=-1,collapse=0;
     switch(e.brushPose.id) {
       case 293: // 万圣龙王破 — inflate during the sustained spin.
         heat=0;
@@ -210,23 +270,26 @@ export class SkillAuras {
         if(t>=.237)radius=1.8*(1-smooth((t-.237)/.103));
         strength=1-smooth(t/.34);
         break;
-      case 325: // 俯爆压头灯 — the sphere travels with the rising hammer.
+      case 325: { // 俯爆压头灯 — the sphere travels with the rising hammer.
         if(t<=1.8)return;
         radius=this.radius(e,'attackball')*(.4+.6*smooth((t-1.8)/.24));
-        // Keep the field legible between beats without raising peak glare.
+        // Use the same expansion keys as the ground pressure wave.
         const keys=e.names.get('attackwave')?.source.keys??[];
-        let beat=0;
-        for(let i=0;i<keys.length;i+=3){
-          const age=t-keys[i][0];
-          if(age>=0&&age<.21)beat=Math.sin(Math.PI*age/.21)**2;
+        phase=0;
+        for(let i=0;i+2<keys.length;i+=3){
+          const start=keys[i][0],end=keys[i+2][0];
+          if(t>=start&&t<end){phase=(t-start)/(end-start);break;}
         }
-        strength=smooth((t-1.8)/.24)*(.12+.184*beat+.09*smooth((t-4.6)/.65));
+        strength=smooth((t-1.8)/.24)*(.236+.074*Math.sin(Math.PI*phase)**2+.044*smooth((t-3.84)/1.46));
         break;
+      }
       case 326:
         if(t>=1.1)return;
         clock+=5.3;
-        radius=this.radius(e,'attackball01');
-        strength=.21*(1-smooth((t-.83)/.27));
+        phase=0;
+        collapse=smooth((t-.73)/.37);
+        radius=this.radius(e,'attackball01')*(1-.96*collapse);
+        strength=(.28+.11*collapse)*(1-smooth((t-.995)/.105));
         break;
       case 567: // 金钟罩 — a soft second breath as the guard closes.
         if(t>=1.13)return;
@@ -237,14 +300,20 @@ export class SkillAuras {
       default: return;
     }
     if(heat===0)e.spearRadius=radius;
+    const center=this.center.set(0,height,0);
+    if(collapse>0){
+      const head=e.limbs?.[0]?.path.at(-1)?.point;
+      if(head)center.applyMatrix4(world).lerp(head,collapse).applyMatrix4(inverse);
+    }
     // Ease out near the camera before its near plane can slice through the skin.
-    const distance=Math.hypot(eye.x,eye.y-height,eye.z);
+    const distance=eye.distanceTo(center);
     strength*=gain*smooth((distance-radius)/1.45);
     if(strength<.005)return;
     const slot=this.mesh.count++;
-    this.transform.makeTranslation(0,height,0).scale(this.scale.setScalar(radius)).premultiply(world);
+    this.transform.makeTranslation(center.x,center.y,center.z).scale(this.scale.setScalar(radius)).premultiply(world);
     this.mesh.setMatrixAt(slot,this.transform);
     this.params.setXYZW(slot,clock,heat,strength,detail?1:0);
+    this.hammerPhase.setX(slot,phase);
     if(heat===0)this.warmth.setXY(slot,smooth((clock-.42)/1.44),smooth((clock-2.08)/1.15));
     else this.warmth.setXY(slot,0,0);
     // Outside the sphere for airborne casts, so no false floor is visible.
@@ -256,6 +325,7 @@ export class SkillAuras {
     this.params.needsUpdate=true;
     this.groundOffset.needsUpdate=true;
     this.warmth.needsUpdate=true;
+    this.hammerPhase.needsUpdate=true;
     this.mesh.visible=true;
   }
   dispose() {

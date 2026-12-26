@@ -12,7 +12,7 @@ import { SNOW_POSE, SNOW_FADE_FRAME, snowTravel } from './sword-snow.js';
 import { PhoenixSpirit } from './phoenix-spirit.js';
 import { isSpearPose, sampleSpear, paintSpear } from './spear-light.js';
 import { SkillAuras } from './skill-aura.js';
-import { RAGE_BURST } from './rage-burst.js';
+import { BurstBloom } from './burst-bloom.js';
 import * as THREE from './vendor/three.module.js';
 import { effectNodeMatrix, resolveWeaponSockets } from './native-effect-transforms.js';
 
@@ -22,7 +22,7 @@ const clamp = x => Math.max(0,Math.min(1,x));
 const ease = x => 1 - (1-clamp(x))**3;
 const pulse = u => u<0 || u>1 ? 0 : Math.min(1,u*10) * (1-u*u);
 const noise = i => { const n=sin(i*137.51+19.13)*4157.71; return n-Math.floor(n); };
-const ember=0xff4819, gold=0xffac31, jade=0x11e8c3, ice=0x56bcff, violet=0x9564ff, red=0xff1336;
+const ember=0xff4819, gold=0xffac31, jade=0x11e8c3, ice=0x56bcff, violet=0x9564ff;
 const swordArts = new Map([[267,.37],[268,.66],[275,.49],[276,.31],[277,.35]]);
 const swordCuts = new Map([
   [260,ice],[261,jade],[262,jade],[263,0x64eaff],[264,0xffcc71],
@@ -452,6 +452,7 @@ function brushMaterial(){
 export class SkillLight {
   constructor(scene,groundHeight=null){
     this.phoenix=new PhoenixSpirit(scene);
+    this.bloom=new BurstBloom(scene);
     this.groundHeight=groundHeight;
     this.auras=new SkillAuras(scene);
     this.geometry=new THREE.BufferGeometry();
@@ -477,11 +478,11 @@ export class SkillLight {
   }
   setQuality(quality){this.low=quality==='low';this.light.visible=!this.low;}
   clear(){
-    this.auras.clear();this.phoenix.clear();
+    this.auras.clear();this.phoenix.clear();this.bloom.clear();
     this.count=0;this.n=0;this.peak=0;this.light.intensity=0;
     this.geometry.setDrawRange(0,0);this.mesh.visible=false;
   }
-  dispose(){this.clear();this.auras.dispose();this.phoenix.dispose();this.mesh.removeFromParent();this.light.removeFromParent();this.geometry.dispose();this.mesh.material.dispose();}
+  dispose(){this.clear();this.auras.dispose();this.phoenix.dispose();this.bloom.dispose();this.mesh.removeFromParent();this.light.removeFromParent();this.geometry.dispose();this.mesh.material.dispose();}
   setup(effect,pose){
     const spear=isSpearPose(pose?.id,effect.actor);
     const blade=isBladePose(pose?.id,effect.actor);
@@ -629,12 +630,12 @@ export class SkillLight {
         this.gain*=clamp(1-(e.time-e.retiredAt)/.18);
         if(!this.gain)continue;
       }
-      this.auras.add(e,this.world,this.eye,this.gain,this.detail);
+      this.auras.add(e,this.world,this.eye,this.gain,this.detail,this.inverse);
       if(e.brushPose.id===368&&e.live)this.phoenix.add(e,this.world,camera,this.gain,casters);
       this.paint(e,e.time,camera,casters);
     }
     if(flights&&camera)paintFlights(this,flights,camera);
-    this.auras.flush();
+    this.auras.flush();this.bloom.flush();
     if(!this.n)return;
     for(const attr of [this.xyz,this.uv,this.ink,this.indices]){
       attr.clearUpdateRanges();
@@ -877,39 +878,6 @@ export class SkillLight {
         shards(this,v,u,3.84,gold,34);
       }
     }
-  }
-  // An expanding pressure front with a slower after-ring and travelling plumes.
-  blast(x,z,u,r,c){
-    if(u<=0||u>=1)return;
-    const a=pulse(u),d=r*ease(u*1.18);
-    this.glow(x,.85,z,c,a*1.15,d+.75);
-    // 爆气: the outer front stays red. Short jets break out from the
-    // travelling rim in staggered pairs instead of a wall across the player.
-    for(let i=0;i<(this.detail?14:8);i++){
-      const q=i*2.4,h=1.45+1.32*noise(i+6),v=(u-.06*noise(i))/.64;
-      const p=new THREE.Vector3(x+.67*d*cos(q),.12,z+.67*d*sin(q));
-      plume(this,p,.32*d*cos(q),h*(1-v*.46),.32*d*sin(q),.71,
-        i%3?red:ember,.96*pulse(v),i+u*12);
-    }
-    embers(this,x,.56,z,red,u,r*.81,35);
-    this.ring(x,.16,z,d,c,1.4*a,u*3,.06,.42);
-    this.ring(x,.1+u*.72,z,d*(.68+.3*u),c,a,-u*4,.18,.15);
-    for(let i=0;i<(this.detail?11:6);i++){
-      const angle=i*2.4+u, height=.4+noise(i)*1.5;
-      this.line(c,a,.12,13,(p,s)=>{
-        const v=angle+.65*s,rad=d*(.54+s*.55);
-        p.set(x+cos(v)*rad,.09+height*s*s*a,z+sin(v)*rad);
-      });
-    }
-    this.flare(x,.22,z,c,a*(1-u),2.5);
-    for(let i=0;i<7;i++){
-      const angle=TAU*i/7+u*.24;
-      this.line(c,a,.115,12,(p,s)=>{
-        const v=angle+.16*noise(i+Math.floor(s*10));
-        p.set(x+d*s*cos(v),.076,z+d*s*sin(v));
-      });
-    }
-    this.sparks(x,.23,z,u,c,1.3,r*1.16,44);
   }
   // The two original cylinders set the formation's radius and lifetime.
   // Individual blades share the brush batch and face out along the ring.
@@ -1499,7 +1467,7 @@ export class SkillLight {
     const id=e.brushPose.id;
     switch(id){
       case 367: // 爆气
-        this.blast(0,0,t/RAGE_BURST.effectTime,RAGE_BURST.radius,red);
+        this.bloom.add(this,t);
         break;
       case 368: this.swordFormation(e,t);break;
       case 369: this.phoenixWave(e,t,camera,casters);break;

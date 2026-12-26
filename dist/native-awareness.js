@@ -16,21 +16,25 @@ export function nativeEnemies(actor, target) {
   return actor !== target && alive(actor) && alive(target) && !nativeSameTeam(actor,target);
 }
 
-export function nativeCanDiscover(actor, target, lineOfSight) {
+export function nativeCanDiscover(actor, target, lineOfSight, nearby = NATIVE_AWARENESS.nearby) {
   if (!nativeEnemies(actor, target)||nativeIsInvisible(target)) return false;
   const distanceSquared = actor.root.position.distanceToSquared(target.root.position);
   const view = Number(actor.scriptConfig?.View ?? NATIVE_AWARENESS.defaultView) * SCALE;
   if (!Number.isFinite(view) || view < 0 || distanceSquared > view * view) return false;
   const delta = target.root.position.clone().sub(actor.root.position), yaw = actor.root.rotation.y;
-  if (distanceSquared > NATIVE_AWARENESS.nearby ** 2 && Math.sin(yaw) * delta.x + Math.cos(yaw) * delta.z <= 0) return false;
+  if (distanceSquared > nearby ** 2 && Math.sin(yaw) * delta.x + Math.cos(yaw) * delta.z <= 0) return false;
   return !!lineOfSight(actor, target);
+}
+
+export function findNativeVisibleEnemy(actor, candidates, lineOfSight) {
+  return [...candidates].filter(target => nativeCanDiscover(actor, target, lineOfSight))
+    .sort((a, b) => actor.root.position.distanceToSquared(a.root.position) - actor.root.position.distanceToSquared(b.root.position))[0] ?? null;
 }
 
 export function findNativeEnemy(actor, candidates, lineOfSight) {
   if (!alive(actor)) { if (actor) actor.awarenessTarget = null; return null; }
   const previous = actor.awarenessTarget;
-  const visible = [...candidates].filter(target => nativeCanDiscover(actor, target, lineOfSight))
-    .sort((a, b) => actor.root.position.distanceToSquared(a.root.position) - actor.root.position.distanceToSquared(b.root.position))[0];
+  const visible = findNativeVisibleEnemy(actor, candidates, lineOfSight);
   if (visible) return actor.awarenessTarget = visible;
   if (candidates.includes(previous) && nativeEnemies(actor, previous) &&
       actor.root.position.distanceToSquared(previous.root.position) < NATIVE_AWARENESS.retainDistance ** 2) return previous;

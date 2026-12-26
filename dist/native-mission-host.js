@@ -3,7 +3,7 @@ import { NativeScriptVM, NativeScriptError, parsePst, normalizePstPath, createPs
 import { getNativeMission } from './native-missions.js';
 import { clearNativeScriptItems, NATIVE_SCRIPT_ITEM_PROVENANCE } from './native-items.js';
 import { validNativeWeatherSetting, NATIVE_WEATHER_PROVENANCE } from './native-weather.js';
-import { findNativeEnemy, NATIVE_AWARENESS } from './native-awareness.js';
+import { findNativeEnemy, findNativeVisibleEnemy, nativeEnemies, NATIVE_AWARENESS } from './native-awareness.js';
 import { NATIVE_NPC_COMBAT_PROVENANCE } from './native-npc-combat.js';
 import {nativeSameTeam} from './native-teams.js';
 import { SceneHazards } from './native-scene-hazards.js';
@@ -11,6 +11,7 @@ import { NativeMissionTreasure } from './native-mission-treasure.js';
 
 const ORIGINAL_ROOT = new URL('./assets/original/', import.meta.url);
 const SCALE = .08;
+const SEARCH_SECONDS = 2.5; // Web timing for autonomous pursuit, independent of PST timers.
 const position = point => new THREE.Vector3(point[0] * SCALE, point[2] * SCALE, -point[1] * SCALE);
 const plain = value => typeof value === 'string' ? value.replace(/^"|"$/g, '') : value;
 const alive = actor => !!actor && !actor.dead && !actor.disposed && !actor.scriptRemoved && actor.hp > 0;
@@ -269,6 +270,24 @@ export class NativeMissionHost {
   visibleEnemy(actor) {
     return findNativeEnemy(actor, [...this.actors.values()], (observer, target) => this.lineOfSight(observer, target));
   }
+  autonomousEnemy(actor, intent) {
+    // GetEnemy may remember a nearby opponent. Only a fresh sighting gives
+    // autonomous movement and combat permission to use their live position.
+    const enemy = findNativeVisibleEnemy(actor, this.actors.values(), (observer, target) => this.lineOfSight(observer, target));
+    if (enemy) {
+      actor.awarenessTarget = enemy;
+      // Resume from the guard's new position without advancing the patrol cursor.
+      if (!intent.lastSeen && intent.mode === 'patrol') actor.scriptPath = null;
+      const sighting = intent.lastSeen ||= { position: new THREE.Vector3() };
+      sighting.id = enemy.scriptId;
+      sighting.position.copy(enemy.root.position);
+      sighting.until = this.clock + SEARCH_SECONDS;
+    } else if (intent.lastSeen && (this.clock >= intent.lastSeen.until || !nativeEnemies(actor, this.actor(intent.lastSeen.id)))) {
+      intent.lastSeen = null;
+      actor.awarenessTarget = null;
+    }
+    return enemy;
+  }
   lineOfSight(actor, target) {
     if (this.game.hasScriptLineOfSight) return this.game.hasScriptLineOfSight(actor, target);
     const from = actor.root.position.clone().add(new THREE.Vector3(0, 1.35, 0));
@@ -393,16 +412,21 @@ export class NativeMissionHost {
   }
   updateControls() {
     for (const actor of this.actors.values()) {
-      if (actor.scriptId === 0 || !alive(actor)) continue;
-      const intent = actor.scriptIntent || { mode: 'wait' }, enemy = this.visibleEnemy(actor);
+      if (actor.scriptId === 0) continue;
+      if (!alive(actor)) {
+        if (actor.scriptIntent) actor.scriptIntent.lastSeen = null;
+        actor.awarenessTarget = null; actor.scriptControl = null; continue;
+      }
+      const intent = actor.scriptIntent ||= { mode: 'wait' };
+      const autonomous = intent.mode === 'wait' || intent.mode === 'patrol' || intent.mode === 'aggress';
+      const enemy = autonomous ? this.autonomousEnemy(actor, intent) : this.visibleEnemy(actor);
       let moveTarget = null, attackTarget = enemy, canAttack = !!enemy;
       if (intent.mode === 'idle') { attackTarget = null; canAttack = false; }
       // 00503970(wait)→004fdf00→00503e00 enters enemy pursuit after
       // discovery. Waiting is not a permanent ban on moving toward an enemy.
-      else if (intent.mode === 'wait') moveTarget = enemy?.root.position || null;
-      else if (intent.mode === 'patrol') {
-        if (enemy) moveTarget = enemy.root.position;
-        else if (intent.waypointIds.length) {
+      else if (autonomous) {
+        moveTarget = enemy?.root.position || intent.lastSeen?.position || null;
+        if (!moveTarget && intent.mode === 'patrol' && intent.waypointIds.length) {
           const goalId = intent.waypointIds[intent.cursor % intent.waypointIds.length], goal = this.points.get(goalId);
           if (goal && actor.root.position.distanceTo(goal.navigationPosition) < Math.max(.75, goal.size * SCALE * .25)) { intent.cursor = (intent.cursor + 1) % intent.waypointIds.length; actor.scriptPath = null; }
           moveTarget = this.moveViaWaypoint(actor, intent.waypointIds[intent.cursor % intent.waypointIds.length]);
@@ -433,7 +457,7 @@ export class NativeMissionHost {
           if (direction.lengthSq() < .01) direction.set(0, 0, 1);
           moveTarget = actor.root.position.clone().add(direction.normalize().multiplyScalar(6));
         }
-      } else if (intent.mode === 'aggress' || actor.scriptAggressive) moveTarget = enemy?.root.position || null;
+      } else if (actor.scriptAggressive) moveTarget = enemy?.root.position || null;
       const paused = !!actor.scriptPerform, guard = actor.scriptPerform?.action === 'guard';
       actor.scriptControl = { mode: intent.mode, moveTarget: paused ? null : moveTarget, attackTarget,
         canAttack: !paused && canAttack, attackRequested: !!actor.scriptAttackRequested, paused, guard, speedScale: 1, enemyId: enemy?.scriptId ?? -1 };

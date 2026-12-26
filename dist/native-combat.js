@@ -100,6 +100,23 @@ export function compileNativeFrameTable(poses) {
       data.speed[frame] = p.speed ?? 1; data.blend[frame] = Number(type === 'blend');
     }
   }
+  // A character-local style imports only the poses its moves can reach.
+  // Other source poses may share their frames and override speed/blend.
+  // Replay the full source table's runs last, only inside the imported clips.
+  // Relative lengths also work after personal animation offsets are applied.
+  for (const pose of poses.values()) if (pose.sourceFrameRuns) {
+    const data = table.get(pose.source);
+    let at = pose.start;
+    for (const [length, speed, blend] of pose.sourceFrameRuns) {
+      const end = at + length;
+      if (!Number.isInteger(length) || length < 1 || end > pose.end + 1 ||
+          !Number.isFinite(speed) || (blend !== 0 && blend !== 1)) throw Error('Invalid source frame run: ' + pose.id);
+      data.speed.fill(speed, at, end);
+      data.blend.fill(blend, at, end);
+      at = end;
+    }
+    if (at !== pose.end + 1) throw Error('Incomplete source frame runs: ' + pose.id);
+  }
   compiledFrames.set(poses, table); return table;
 }
 
@@ -186,7 +203,7 @@ export function nativeGuardPose(weapon, direction, random = Math.random) {
   return poses[index] ?? null;
 }
 // POS authors fall -> prone links; EXE 004d01f0 maps 113 -> 120 and other
-// prone states -> 119. Only the waiting time is a provisional Web adapter.
+// prone states -> 119. Keep the Web minimum for short knockdowns and F burst.
 export const NATIVE_REACTION_ADAPTER = Object.freeze({ downHold: .65, recover: Object.freeze({ 112: 119, 113: 120 }) });
 // External action-table corroboration, recorded separately from local PE evidence.
 // Compatibility view for inspectors. Runtime selection also checks stance,
@@ -341,7 +358,14 @@ export class NativePoseTimeline {
     return delta;
   }
   speedAt(frame = this.frame) {
-    return (this.playbackRate??1)*Math.max(.01, this.frameTable?.get(this.pose.source)?.speed[Math.floor(frame)] ?? phaseAt(this.pose, frame)?.speed ?? 1);
+    let rate = this.playbackRate ?? 1;
+    if (this.twinWave) {
+      // Spend eight 30 Hz ticks on each four-frame cut. Take the extra
+      // ticks from the return strokes so release 2 and recovery stay on beat.
+      const f = frame - this.pose.start + 1e-6;
+      rate *= f < 11 ? 1 : f < 15 ? .5 : f < 23 ? 2 : f < 27 ? .5 : 13 / 9;
+    }
+    return rate*Math.max(.01, this.frameTable?.get(this.pose.source)?.speed[Math.floor(frame)] ?? phaseAt(this.pose, frame)?.speed ?? 1);
   }
   isBlendFrame(frame = this.frame) { return this.frameTable?.get(this.pose.source)?.blend[Math.floor(frame)] === 1 || !this.frameTable && phaseAt(this.pose, frame)?.type !== 'action'; }
   advance(dt, { stopAtFrame = Infinity } = {}) {
@@ -431,8 +455,13 @@ export class NativeCombatController {
     const { pose, frame } = this.timeline;
     // 0055d130 accepts the command in NextPose's interval; state2 in
     // 0055d560 keeps the old animation until a compiled Blend frame (or End).
-    const armed = this.timeline.canCancel ? frame : pose.cancels.find(w => w.start > frame)?.start;
+    let armed = this.timeline.canCancel ? frame : pose.cancels.find(w => w.start > frame)?.start;
     if (armed == null) return pose.end;
+    // During an incoming crossfade the player has not seen the strike yet.
+    // Skip a pre-contact blend inside the same cancel window (415: 13898),
+    // but leave deliberate cancels and pre-strike-only windows intact.
+    const first = pose.attacks[0]?.start;
+    if (this._transition && first > armed && pose.cancels.some(w => includes(w, armed) && includes(w, first))) armed = first;
     for (let candidate = Math.ceil(armed - 1e-6); candidate < pose.end; candidate++) if (this.timeline.isBlendFrame(candidate)) return candidate;
     return pose.end;
   }
@@ -457,12 +486,26 @@ export class NativeCombatController {
     }
     return !this._transition && this.timeline.frame >= request.transitionFrame - 1e-6;
   }
+  // The accepted ACT slot is immutable until the blend boundary. The input
+  // host may look one stage ahead, but must actually reach it before playing.
+  get nextComboStage() {
+    if (!this.busy || !this._attackChain || this.reacting || this.actionLocked) return null;
+    const queued = this._queuedRequest;
+    if (queued && (!queued.accepted || !queued.attack || queued.context?.switchesWeapon)) return null;
+    const pose = this.data.poses.get(queued?.id ?? this.timeline.pose.link);
+    // A landing or projectile return is not a predictable automatic step.
+    if (!pose?.valid || Number.isFinite(pose.loopStart) || !pose.cancels.length ||
+        !this.data.actions.links?.get(pose.id)?.size) return null;
+    return { poseId: pose.id, move: queued?.context ?? this.currentMove, automatic: !queued,
+      weaponMode: queued?.context?.changesMode ?? this.weaponMode };
+  }
   _start(request, { linked = false } = {}) {
     const pose = this.data.poses.get(request.id); if (!pose?.valid) return false;
     // Queued requests reserve no resource. Re-check and pay only when the
     // requested pose actually starts; automatic POS links pay no second cost.
     if (!linked && (request.canStart?.(request.context) === false || !this._acceptRequest(request) || request.onStart?.(request.context) === false)) return false;
     this.timeline = new NativePoseTimeline(pose, { fps: this.fps, loop: request.loop, sampleRoot: this.sampleRoot, scale: this.scale, frameTable: this.frameTable });
+    this.timeline.twinWave = this.weapon === 'sword' && pose.id === 560;
     this._effectElapsed = 0;
     this._transition = null;
     const deferred=linked&&this._queuedRequest?.waitForPose!=null?this._queuedRequest:null;
@@ -485,6 +528,10 @@ export class NativeCombatController {
     // Native queued combos blend to first Action (0055d450); automatic POS
     // links blend to Start (0055d260). No attack time elapses while blending.
     this.timeline.frame = linked ? this.timeline.pose.start : this.timeline.pose.entryFrame;
+    // These two sword effects are keyed from Start. ACT combos skip the
+    // opening five frames, which otherwise places the waves after their hits.
+    if (this.weapon === 'sword' && (request.id === 560 || request.id === 561))
+      this._effectElapsed = (this.timeline.frame - this.timeline.pose.start) / this.fps;
     if (from && duration > 0) this._transition = { from, to: { source: this.timeline.pose.source, frame: this.timeline.frame, poseId: request.id }, duration, elapsed: 0 };
     return true;
   }
@@ -543,6 +590,10 @@ export class NativeCombatController {
     const pose = this.data.poses.get(id), old = this.timeline;
     const phase = this.reactionPhase;
     if (!knockdown && (phase === 'down' || phase === 'recover')) return false;
+    // 9.07 0055d723 passes +608 to the linked loop; 0055d260 restarts
+    // its elapsed clock. Do not consume TargetValue during the fall as well.
+    const seconds = Number.isFinite(duration) ? Math.max(0, duration) : 0;
+    const hold = Math.max(NATIVE_REACTION_ADAPTER.downHold, seconds);
     // The spear finisher skips the standing fall on a prone victim. Preserve
     // its full hit-to-recovery time, including the two animation blends.
     if (keepDown && knockdown && phase && pose?.valid &&
@@ -556,7 +607,7 @@ export class NativeCombatController {
       const blendLeft = this._transition ? this._transition.duration - this._transition.elapsed : 0;
       this._reaction.phase = 'down';
       this._reaction.holdRemaining = NATIVE_DEFAULT_BLEND_TIME + fall +
-        (pose.blendTime ?? NATIVE_DEFAULT_BLEND_TIME) + NATIVE_REACTION_ADAPTER.downHold - blendLeft;
+        (pose.blendTime ?? NATIVE_DEFAULT_BLEND_TIME) + hold - blendLeft;
       return true;
     }
     const from = fromPose || old && { source: old.pose.source, frame: old.frame, poseId: old.pose.id };
@@ -565,8 +616,8 @@ export class NativeCombatController {
     // 004f3380 packs native Move/Value*100; 004af630/004f3f50
     // unpack them. 004d03f0 stores Move at+37c for 004ce850's
     // d_base velocity multiplier; Value reaches animation+608 duration.
-    this._reaction = { poseId: id, phase: guarded ? 'guard' : 'hit', holdRemaining: NATIVE_REACTION_ADAPTER.downHold,
-      motionScale: Math.max(0, Number(motionScale) || 0), remainingDuration: Math.max(0, Number(duration) || 0) };
+    this._reaction = { poseId: id, phase: guarded ? 'guard' : 'hit', holdRemaining: hold,
+      motionScale: Math.max(0, Number(motionScale) || 0), remainingDuration: seconds };
     const blendTime = NATIVE_GUARD_REACTIONS[this.weapon]?.includes(id) ? NATIVE_GUARD_BLEND_TIME : NATIVE_DEFAULT_BLEND_TIME;
     if (from) this._transition = { from, to: { source: pose.source, frame: pose.start, poseId: id }, duration: blendTime, elapsed: 0 };
     return true;
@@ -622,7 +673,8 @@ export class NativeCombatController {
       // authored hold before consuming leftover time, not one host tick later.
       if (pose.id === NATIVE_LOCOMOTION.fall && grounded !== undefined) timeline.loop = grounded === false;
       if (this.weapon === 'wheel' && pose.id === 219) timeline.loop = !projectileReady;
-      const timedReaction = ['hit', 'guard'].includes(this._reaction?.phase) && Number.isFinite(pose.loopStart) && Number.isFinite(pose.loopEnd);
+      const timedReaction = ['hit', 'guard'].includes(this._reaction?.phase) && pose.link == null &&
+        Number.isFinite(pose.loopStart) && Number.isFinite(pose.loopEnd);
       if (timedReaction) timeline.loop = this._reaction.remainingDuration > 1e-7;
       this._acceptQueued();
       if (this._queuedRequest && (this._canCancelFor(this._queuedRequest) || timeline.finished&&this._queuedRequest.waitForPose==null)) {
@@ -651,7 +703,7 @@ export class NativeCombatController {
         authoredMotionScale: this._reaction ? ['hit', 'guard'].includes(this._reaction.phase) ? this._reaction.motionScale : 1 : (this._attackChain || this._motionChain) ? 1 : null };
       remaining -= state.consumed;
       if (timedReaction) this._reaction.remainingDuration = Math.max(0, this._reaction.remainingDuration - state.consumed);
-      if(getFacing)state.facing=getFacing();this._stampEffectTime(state, easedLanding); segments.push(state);
+      if(getFacing)state.facing=getFacing();this._stampEffectTime(state, easedLanding || timeline.twinWave); segments.push(state);
       this._acceptQueued();
       if (this._queuedRequest && (this._canCancelFor(this._queuedRequest) || timeline.finished&&this._queuedRequest.waitForPose==null)) {
         const request = this._queuedRequest; this._queuedRequest = null; this.queued = null;
@@ -700,6 +752,9 @@ async function fetchNativeCombat(base) {
     readGameAsset(new URL('./assets/original/npc-ai/manifest.json', import.meta.url))
   ]);
   const poses = parsePos(pos, { file: 'pmodel/P0.POS' }), actions = parseAct(act, { file: 'Common/character.act' });
+  // Only borrow the grounded second punch → finisher link from 宿仇4.
+  // Leave the source parser and each imported style's own ACT untouched.
+  actions.links.get(408)?.add(421);
   if (npcAi.version !== 1 || Object.keys(npcAi.profiles || {}).length !== 12 || npcAi.airCommands?.length !== 17) throw new Error('Invalid original NPC command tables');
   const moveRecords = new Map(resourceData.allRecords.filter(r => r.type === 3).map(r => [r.id, r]));
   const weaponRecords = new Map(resourceData.allRecords.filter(r => r.type === 1).map(r => [r.model.toLowerCase(), r]));

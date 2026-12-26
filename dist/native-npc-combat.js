@@ -85,10 +85,10 @@ export class NativeNpcCombat {
     this.category = category; this.index = index;
     return profile.commands[category][index];
   }
-  choose(actor, { canAttack = () => true } = {}) {
+  choose(actor, { canAttack = () => true, weights = actor.scriptConfig } = {}) {
     const actionRoll = this.draw() % 100;
-    const gate = nativeNpcChoice(actor.scriptConfig, actionRoll, 0);
-    const choice = gate.kind === 'attack' ? canAttack() ? nativeNpcChoice(actor.scriptConfig, actionRoll, this.draw() % 100) : { kind: 'wait' } : gate;
+    const gate = nativeNpcChoice(weights, actionRoll, 0);
+    const choice = gate.kind === 'attack' ? canAttack() ? nativeNpcChoice(weights, actionRoll, this.draw() % 100) : { kind: 'wait' } : gate;
     if (choice.kind === 'guard') {
       const defense = this.draw() % 5 === 0 ? 'crouch' : 'guard';
       if (defense === 'guard') this.guard = true;

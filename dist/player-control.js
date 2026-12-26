@@ -34,11 +34,11 @@ export function applyPlayerLook(actor,control){
   return true;
 }
 export function createPlayerControl({cameraAngle=0,lookLocked=false}={}) {
-  return {keys:new Set(),directionBuffer:[],recoveryAttack:null,traversalTap:null,jumpCharge:null,locked:null,autoLockEnabled:true,cameraAngle,aimPitch:0,lookLocked,lookPending:false,lookDeltaX:0};
+  return {keys:new Set(),directionBuffer:[],recoveryAttack:null,chainAttack:null,traversalTap:null,jumpCharge:null,locked:null,autoLockEnabled:true,cameraAngle,aimPitch:0,lookLocked,lookPending:false,lookDeltaX:0};
 }
 export function clearPlayerCommands(control,{preserveJump=false}={}) {
   if(!control)return;
-  control.directionBuffer=[];control.recoveryAttack=null;control.traversalTap=null;if(!preserveJump)control.jumpCharge=null;
+  control.directionBuffer=[];control.recoveryAttack=null;control.chainAttack=null;control.traversalTap=null;if(!preserveJump)control.jumpCharge=null;
   control.lookDeltaX=0;
 }
 export function bindLocalPlayerControl(game) {

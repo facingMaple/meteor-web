@@ -3,6 +3,10 @@ export function nativeWaveId(name) {
   return String(name || '').replace(/\\/g, '/').split('/').at(-1).replace(/\.wav$/i, '').toLowerCase();
 }
 
+// 宿仇4 Pos103–106: only the body impact belongs on this track. The
+// attacking weapon's BL/GD cue is scheduled independently on contact.
+const fallImpactTimes = new Map([['pos103', .27], ['pos104', .27], ['pos105', .27], ['pos106', .273333340883255]]);
+
 export function nativeSoundCues(definition, graph, all = true) {
   if (!all) {
     const name = definition?.soundReferences?.find(name => /fir/i.test(name)) || definition?.soundReferences?.[0];
@@ -10,7 +14,14 @@ export function nativeSoundCues(definition, graph, all = true) {
   }
   // The definition manifest includes pure-audio effects omitted by the visual
   // atlas. An empty cue list is also authoritative (no AUDIO nodes).
-  if (Array.isArray(definition?.soundCues)) return definition.soundCues;
+  if (Array.isArray(definition?.soundCues)) {
+    const time = fallImpactTimes.get(definition.id?.toLowerCase());
+    if (time !== undefined) {
+      const impact = definition.soundCues.find(cue => nativeWaveId(cue.name) === 'w04hit01');
+      if (impact) return [{ ...impact, time }];
+    }
+    return definition.soundCues;
+  }
   const nodes = graph?.nodes.filter(node => node.type === 'AUDIO');
   if (nodes?.length && nodes.every(node => node.sound && Number.isFinite(node.keys?.[0]?.[0])))
     return nodes.map(node => ({ name: node.sound, time: node.keys[0][0], end: node.keys.at(-1)[0], loop: node.soundLoop === true }));

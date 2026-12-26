@@ -1,7 +1,8 @@
+import { SULFUR_MAP } from './sulfur-map.js';
 // Keep the original campaign numbers for the missions currently available.
 // Map IDs identify the source scripts and do not determine campaign order.
 export const NATIVE_MISSIONS = Object.freeze([
-  Object.freeze({ stage: 1, id: 'sn14', mapId: 'sn14', name: '炎硫岛', rule: 10, playerHp: 1000,
+  Object.freeze({ stage: 1, id: 'sn14', mapId: 'sn14', name: SULFUR_MAP.name, rule: 10, playerHp: 1000,
     weapon: '碧血剑', weaponKey: 'sword', enemyCount: 2, music: 's2.mp3', musicProvenance: 'Original local track; island mapping is a browser selection, not recovered EXE mapping',
     description: '踏上火山孤岛，迎战大刀哨兵与铁枪哨兵。',
     objective: '击败岛上的两名守卫', objectiveType: 'eliminate',

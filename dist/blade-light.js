@@ -2,7 +2,7 @@
 // Only the final drawing pass converts them to the caster's current frame.
 import { Vector3 } from './vendor/three.module.js';
 import { resolveWeaponSockets } from './native-effect-transforms.js';
-import {clamp,ease,pulse,noise,glint,flash,embers,flareHit,bevel,edge,trail} from './light-brush.js';
+import {clamp,ease,pulse,noise,glint,flash,embers,flareHit,bevel,edge,trail,plume,mote,shards,seal,focus} from './light-brush.js';
 
 const {sin,cos,PI}=Math,TAU=2*PI;
 const gold=0xffb43e,fire=0xff5015,blood=0xff152f,steel=0xaadfff,teal=0x21d3bb,
@@ -20,7 +20,10 @@ export function isBladePose(id,actor){
 export function sampleBlade(e,state,socket){
   const {pose,frame}=state,id=pose.id;
   e.bladeFrame=frame-pose.start;
-  if(id===339)return;
+  if(id===339){
+    if(frame>pose.start)e.landedAt??=e.time;
+    return;
+  }
   const path=e.tipPath,last=path.at(-1);
   if(last&&e.time-last.time<1/120-1e-6)return;
   const {character,weaponModel}=e.actor,foot=id===338;
@@ -86,13 +89,25 @@ function cleave(fx,x,z,u,c,w){
     p.set(x*cos(q*.5),.18+3.85*sin(q),z-3.62*(1-cos(q)));
   },c,a,w,39,.15,z-3.62);
 }
-function heavy(fx,e,t,c){
+function heavy(fx,e,t,c,tip){
   const hit=e.brushHits[0];
+  const entry=e.brushPose.attacks[0].start-e.brushPose.start;
+  if(e.live&&entry>9&&hit==null){
+    focus(fx,tip,1-(entry-e.bladeFrame)/15,c,1.73);
+    return;
+  }
   if(hit==null)return;
   const p=e.impact?.point.clone().applyMatrix4(fx.inverse);
   const age=t-(e.impact?.time??(hit+.048)),z=p?.z??3.4,x=p?.x??0;
   cleave(fx,x,z,age,c,.58);
   fissure(fx,x,z,age/.51,c,e.brushPose.id===304?2.87:2);
+  const u=age/.5;
+  if(pulse(u)){
+    const point=new Vector3(x,.09,z);
+    shards(fx,point,u,2.24,c,19);
+    for(const side of [-1,1])
+      plume(fx,point,side*1.29,1.91,.38,.73,c,pulse(u)*.94,u*11+side);
+  }
 }
 
 // Short cuts, the double lift, the two successive thrusts and the shared kick.
@@ -100,8 +115,10 @@ function cut(fx,e,t,tip){
   const {brushPose:pose}=e,id=pose.id,f=pose.start+e.bladeFrame;
   pose.attacks.forEach(({start,end},i)=>{
     const a=clamp((f-start+4)/4)*clamp((end+6-f)/6);
-    if(!a)return;
     const c=cuts.get(id)[i];
+    if(!i&&e.live&&start-pose.start>17&&f<start)
+      focus(fx,tip,1-(start-f)/14,c,1.47);
+    if(!a)return;
     const age=e.brushHits[i]==null?-1:t-e.brushHits[i];
     const thrust=id===306||id===307;
     if(!thrust&&id!==300)trail(fx,e,start-3,end+1,c,a,id===338 ? .18:.415);
@@ -122,6 +139,17 @@ function cut(fx,e,t,tip){
       },gold,a,.37);
     }
     if(thrust||id===300){
+      const sign=id===306?1:-1;
+      // Hammer the pommel down for 断石危; the two thrusts shed hot
+      // fragments along opposite helical paths behind the tip.
+      if(id===300){
+        if(age>0)shards(fx,tip,age/.39,1.38,gold,21);
+      }else{
+        fx.line(c,a,.56,19,(v,s)=>{
+          const d=.41*(1-s),q=sign*(s*7+t*12);
+          v.set(tip.x+d*cos(q),tip.y+d*sin(q),tip.z-2.4*(1-s));
+        },96);
+      }
       for(let j=0;j<7;j++){
         const d=j*.3,q=2.4*j;
         glint(fx,tip.x+cos(q)*d*.13,tip.y+sin(q)*d*.15,tip.z-d,c,
@@ -197,11 +225,28 @@ function fireWind(fx,e,t,tip){
 function gale(fx,e,t){
   const hit=e.brushPose.attacks[0],f=e.bladeFrame+e.brushPose.start;
   const a=clamp((f-hit.start+18)/18)*clamp((hit.end+8-f)/8);
+  // As the feet turn, chips of frost gather on the metal. They follow
+  // the observed rotation, including the frame where the angle wraps.
+  const tip=e.tipPath.at(-1)?.point;
+  if(tip&&f<hit.start&&e.live){
+    const p=tip.clone().applyMatrix4(fx.inverse);
+    focus(fx,p,(f-e.brushPose.start)/(hit.start-e.brushPose.start),ice,2.04);
+  }
   if(!a)return;
   const r=Math.max(3.25,volume(fx,e,'attackwave01')?.depth??0);
   const angle=e.windAngle??-t*8;
   trail(fx,e,f-5,f,ice,a,.4);
   gust(fx,t,r,2.96,ice,a,-1,angle*.31);
+  for(let i=0;i<(fx.detail?23:9);i++){
+    const u=(noise(i+9)+t*1.25)%1,q=angle+u*5.47;
+    const d=r*(.79+.16*noise(i)+.18*u);
+    mote(fx,d*cos(q),.32+2.49*u,d*sin(q),i%3?ice:steel,a*pulse(u)*1.12,
+      .23+.36*noise(i+47),q+u*4,sin(q),88);
+  }
+  fx.line(ice,a*.84,.76,38,(p,s)=>{
+    const q=angle+(1-s)*5,d=r*(.54+.47*s);
+    p.set(d*cos(q),.19+s*s*2.24,d*sin(q));
+  },92);
   bevel(fx,(p,s)=>{
     const q=angle+(1-s)*5,d=r*(.54+.47*s);
     p.set(d*cos(q),.19+s*s*2.24,d*sin(q));
@@ -251,6 +296,15 @@ function thunderbolt(fx,x,y,z,depth,i,age,duration){
     fx.line(steel,power*.86,.14,23,arc);
   }
   const front=z+depth;
+  const ground=new Vector3(x,y+.081,z);
+  const u=age/.48;
+  if(pulse(u)){
+    // The three charges leave different-sized fulgurite marks at their
+    // actual impact centres. Only the final fork lights up the far edge.
+    seal(fx,ground,(2.27+.64*i)*ease(u*4),.43+i*.61,PI/2,violet,pulse(u)*1.07,100);
+    shards(fx,ground,u,2.71+i*.59,ice,21);
+    if(i===2)seal(fx,new Vector3(x,y+.09,front),2.13*ease(u*4),.66,PI/2,ice,pulse(u),40);
+  }
   glint(fx,x,y+.11,front,ice,power*1.19,2.45,.82,16);
   glint(fx,x,y+.11,z,ice,power*1.01,3.04,.86,16);
   glint(fx,x,y+1.07,z,violet,power,3.73,1.18,12);
@@ -373,6 +427,7 @@ function bloodWind(fx,e,t){
     if(wave)fx.pool(0,.07,0,wave.width,blood,.59*flash(t,1.01,.098));
   }else if(id===311){
     flareHit(fx,0,1.4,0,fire,t,1.86);
+    shards(fx,new Vector3(0,.58,0),t/.49,2.83,blood,24,true);
   }else if(id===312||id===313){
     const dir=id===312?1:-1,a=clamp(f/6)*clamp((e.brushPose.end-e.brushPose.start-f)/9);
     const wave=volume(fx,e,'attackwave');
@@ -380,6 +435,11 @@ function bloodWind(fx,e,t){
     const frame=f+e.brushPose.start;
     trail(fx,e,frame-5,frame,blood,a,.49);
     gust(fx,t,r,id===312?1.96:2.84,blood,a,dir);
+    // Two opposed crescents shed sparks as the blade reverses.
+    for(let i=0;i<2;i++)fx.line(i?fire:blood,a*.97,.89,37,(p,s)=>{
+      const q=dir*(t*6.2-3.71*(1-s))+i*PI,d=r*(.75+.22*s);
+      p.set(d*cos(q),.32+(id===312?1.39:2.11)*s+.26*sin(q*2),d*sin(q));
+    },96);
     for(let k=0;k<3;k++){
       const q=k*TAU/3+dir*t*6;
       glint(fx,r*.69*cos(q),1.33,r*.69*sin(q),fire,a*flash(f,9+12*k,2.6),2.19,.81,12);
@@ -388,6 +448,12 @@ function bloodWind(fx,e,t){
     const lift=ease(t/.94),collapse=clamp((t-1.06)/.46);
     const r=(.16+1.26*lift)*(1-.78*collapse),y=2.7+1.78*lift-.95*collapse;
     eclipse(fx,t,lift,r,y);
+    for(let i=0;i<8;i++){
+      const q=i*PI/4+t*1.71;
+      const edge=new Vector3(cos(q)*r,y+sin(q)*r,0);
+      plume(fx,edge,cos(q-.63)*r,sin(q-.63)*r,.23,.38,fire,
+        lift*(1-collapse)*(.39+.25*cos(t*13+i)),q*3);
+    }
     for(let i=0;i<(fx.detail?31:12);i++){
       const u=(noise(i)+t*1.26)%1,q=i*2.4+t*2,d=(1-u)*2.58+r*.62;
       glint(fx,d*sin(q),.23+u*y,d*cos(q),i%4?fire:white,
@@ -416,22 +482,34 @@ function bloodWind(fx,e,t){
       glint(fx,0,.6,d*z,i%2?fire:blood,power,1.74,1.53,12);
       if(i%2===0)embers(fx,0,.16,d*z,fire,age/.55,2.31,14);
     }
-    fx.line(blood,a,.72,24,(p,s)=>p.set(0,.12+.09*sin(s*26),z*s));
+    fx.line(blood,a,1.06,24,(p,s)=>p.set(0,.12+.09*sin(s*26),z*s),96);
+    for(let j=0;j<7;j++){
+      const d=(j+.5)/7,phase=(t-.056-.2*d)/.61;
+      if(!pulse(phase))continue;
+      const side=j%2?1:-1;
+      const p=new Vector3(0,.12,d*z);
+      plume(fx,p,side*(.69+.64*d),2.1+1.8*d,.07,.88,
+        j%2?fire:blood,1.25*pulse(phase),j+phase*14);
+    }
   }
 }
 
 export function paintBlade(fx,e,t){
   const id=e.brushPose.id;
-  if(id===339)return;
+  if(id===339){
+    if(e.landedAt!=null)embers(fx,0,.16,0,gold,(t-e.landedAt)/.31,1.53,14);
+    return;
+  }
   // A cancelled wind-up may fade, but must never emit its next burst.
   if(!e.live)t=e.retiredAt;
   const point=e.tipPath.at(-1)?.point;
   const tip=point?fx.focus.copy(point).applyMatrix4(fx.inverse):fx.focus.set(0,1.25,2.74);
   if(cuts.has(id))return cut(fx,e,t,tip);
   if(chops.has(id)){
-    heavy(fx,e,t,chops.get(id));
+    heavy(fx,e,t,chops.get(id),tip);
     if(id===573){
       const wave=volume(fx,e,'attackbox');
+      if(wave)shards(fx,wave.center,clamp(t*2.4),wave.width*1.43,ice,26);
       if(wave)edge(fx,(p,s)=>p.set((2*s-1)*wave.width,.25+sin(PI*s)*.37,wave.front-1.36*(2*s-1)**2),ice,1,.48);
     }
     return;

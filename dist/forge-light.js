@@ -1,6 +1,6 @@
 // Three independent styles, sharing the existing light batch and POS clocks.
 import {Vector3} from './vendor/three.module.js';
-import {sampleLimbs,clamp,ease,pulse,noise,glint,flash,embers,flareHit,bevel,trail} from './light-brush.js';
+import {sampleLimbs,clamp,ease,pulse,noise,glint,flash,embers,flareHit,bevel,trail,seal,shards,plume,reflection} from './light-brush.js';
 
 const {sin,cos,PI}=Math,tau=2*PI;
 const gold=0xffb036,fire=0xff480e,red=0xff1532,rose=0xff4575,ice=0x2ecfff,
@@ -104,6 +104,18 @@ function hammerArt(fx,e,t,id){
       glint(fx,hand.x,hand.y,hand.z,fire,sin(PI*u)*.87,1.03,1,12);
       fx.pool(0,.08,0,2.8-1.8*u,bronze,.53*sin(PI*u));
     }
+    if(id===567&&e.live){
+      // Flecks of reflected gold rise like chimes. No solid plate on the
+      // guard sphere, and the crown fades before the stance changes.
+      const life=clamp(t*5)*clamp((1.09-t)*4);
+      for(let i=0;i<(fx.detail?18:8);i++){
+        const k=(t*1.17+noise(i+51))%1,q=i*2.4+.61*t;
+        const r=1.73*(.64+.36*sin(k*PI));
+        const x=r*cos(q),y=.18+k*2.74,z=r*sin(q);
+        glint(fx,x,y,z,i%3?gold:pearl,life*pulse(k),.16+.14*noise(i+18),2.6,12);
+      }
+      stamp(fx,0,.079,0,2.39*ease(t*3.5),.51*t,100,gold,life*.72);
+    }
     if(id===325&&t>=2){
       // A short updraft of incandescent dust on each ground pulse.
       const keys=e.names.get('attackwave')?.source.keys??[];
@@ -111,17 +123,78 @@ function hammerArt(fx,e,t,id){
         const d=t-keys[i][0];
         if(d<0||d>.43||(!e.live&&e.retiredAt<keys[i][0]))continue;
         embers(fx,0,.16,0,i%2?gold:fire,d/.43,1.51,15);
+        const power=pulse(d/.43);
+        for(let j=0;j<4;j++){
+          const q=j*PI/2+i*.62,distance=1.35+1.43*ease(d*3);
+          const x=distance*cos(q),z=distance*sin(q);
+          const p=new Vector3(x,.14,z);
+          plume(fx,p,-.24*x,.74+.38*noise(j+i),-.24*z,.52,
+            i%2?gold:fire,power*.81,q+d*13);
+        }
         glint(fx,head.x,head.y,head.z,gold,.68*flash(d,.045,.055),1.18,.69);
       }
       if(t>3.8)gather(fx,head,t,(t-3.8)/1.5,fire,1.96);
     }
-    if(id===566)impact(fx,0,.04,2.4,t-.97,4.4,fire,.59);
+    if(id===566){
+      // Three contacts, three silhouettes: a floor brand, a rising fan
+      // of cinders, then leaping bolts at the edge of the last pulse.
+      for(let j=0;j<3;j++){
+        const key='attackball0'+(j+1),node=e.names.get(key);
+        if(!node)continue;
+        const start=node.source.keys[0][0];
+        if(t<start||!e.live&&e.retiredAt<start)continue;
+        const h=fx.anchor(e,key);
+        if(!h)continue;
+        const v=(t-start)/(node.source.keys.at(-1)[0]-start),a=pulse(v);
+        const r=Math.min(6.8,node.source.dimensions[0]*.08*node.key[8]);
+        if(j===0){
+          stamp(fx,h.x,.082,h.z,r,.35,100,bronze,a);
+          impact(fx,h.x,.04,h.z,t-start,3.44,fire,.59);
+        }else for(let k=0;k<(fx.detail?8:5);k++){
+          const q=tau*k/(fx.detail?8:5)+j*.36,dx=cos(q),dz=sin(q);
+          const p=new Vector3(h.x+r*dx*.77,.12,h.z+r*dz*.77);
+          if(j===1){
+            plume(fx,p,dx*.81,1.51+1.45*noise(k),dz*.81,.74,
+              k%2?gold:fire,a*1.28,q+v*8);
+          }else{
+            const span=1.65+noise(k+37)*2;
+            const seed=k*31+Math.floor(v*14);
+            const bolt=(w,s)=>{
+              const bend=.67*sin(PI*s)*(noise(seed+Math.floor(13*s))-.5);
+              w.set(p.x+dx*.4*s+dz*bend,p.y+span*s,p.z+dz*.4*s-dx*bend);
+            };
+            fx.line(iris,a,.41,13,bolt,92);
+            fx.line(pearl,a*.95,.082,13,bolt);
+            glint(fx,p.x,p.y,p.z,ice,a*.93,1.14,.43,12);
+          }
+        }
+      }
+    }
     return;
   }
-  if(id===328){impact(fx,0,.03,0,t,5.25,fire,.42);return;}
-  if(id===326||id===327)return;
+  if(id===328){
+    impact(fx,0,.03,0,t,5.25,fire,.42);
+    shards(fx,new Vector3(0,.14,0),t/.91,4.47,gold,32);
+    return;
+  }
+  if(id===326||id===327){
+    if(id===327||t<1.04){
+      const a=pulse(t/(id===326?1.04:.58));
+      reflection(fx,head,gold,t/(id===326?1.04:.58),1.53);
+      plume(fx,head,0,2.22,-.64,.92,fire,a*.87,t*15);
+    }
+    return;
+  }
   const c=id===320?ice:id===321||id===323?fire:gold;
   cuts(fx,e,t,c,gold,id===315||id===338 ? .18:.34);
+  // Spin off hot fragments from the sampled head, not the actor's root.
+  for(const [i,spot] of (e.limbs?.[0]?.hits??[]).entries()){
+    const life=t-e.brushHits[i];
+    if(!spot||!(life>=0&&life<.4))continue;
+    const h=spot.clone().applyMatrix4(fx.inverse);
+    if(id!==338&&id!==315)shards(fx,h,life/.4,1.59,c,18);
+    reflection(fx,h,c,life/.4,id===338||id===315 ? .81 : 1.32);
+  }
   const strike=e.brushPose.attacks[0];
   if(strike&&strike.start-e.brushPose.start>12&&e.forgeFrame<strike.start){
     const u=1-(strike.start-e.forgeFrame)/Math.min(25,strike.start-e.brushPose.start);

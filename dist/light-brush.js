@@ -189,3 +189,26 @@ function plume(fx,p,dx,dy,dz,w,c,a,phase){
   }
 }
 export {focus,crescent,seal,shards,plume};
+
+// A tilted plume, leaf or ice crystal. Rotate the long axis independently
+// of the tilt so individual feathers turn over as they drift in world space.
+export function mote(fx,x,y,z,c,a,r,q,tilt,channel=84){
+  if(!(a>.012&&r>0)||fx.count+4>fx.xyz.count)return;
+  const width=channel===84?r*.46:r,dx=cos(q),dy=sin(q);
+  for(const v of [-1,1])for(const u of [-1,1]){
+    const h=u*r*dy+v*width*dx;
+    fx.vertex(x+u*r*dx-v*width*dy,y+h*cos(tilt),z+h*sin(tilt),u,v-channel,c,a);
+  }
+  fx.join();
+}
+
+// A brief travelling reflection on the sampled cutting edge. Unlike a point
+// light this can be used on every stroke, also in the low quality preset.
+export function reflection(fx,p,c,u,r=1){
+  const a=pulse(u);
+  if(!a)return;
+  const k=a*(.45+.78*flash(u,.21,.14)+.44*flash(u,.62,.095));
+  glint(fx,p.x,p.y,p.z,c,.83*k,r,.53,12);
+  glint(fx,p.x,p.y,p.z,pearl,.88*k,r*.53,.33);
+  if(fx.detail)glint(fx,p.x,p.y,p.z,c,.49*k,r*.19,2.48);
+}

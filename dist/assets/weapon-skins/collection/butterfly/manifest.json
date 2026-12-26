@@ -650,6 +650,116 @@
       },
       "gripHeight": 0.245,
       "triangleCount": 70000
+    },
+    "collection-butterfly-liuli-knuckle-r": {
+      "url": "butterfly/liuli-knuckle-r.gmb",
+      "source": "碎光琉璃指虎-千峰惊雷.fbx",
+      "sourceSha256": "acfac0fb5fbf0043a664934ea07f0fa091e58e8409a4f1083bf938d911d9084b",
+      "textures": [
+        "collection-butterfly-liuli-knuckle-color",
+        "collection-butterfly-liuli-knuckle-normal",
+        "collection-butterfly-liuli-knuckle-surface",
+        "collection-butterfly-liuli-knuckle-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-liuli-knuckle-normal",
+        "surface": "collection-butterfly-liuli-knuckle-surface",
+        "metal": "collection-butterfly-liuli-knuckle-metal",
+        "roughness": 0.94,
+        "metalness": 0.45,
+        "emissive": 0.21,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.155,
+      "triangleCount": 40000
+    },
+    "collection-butterfly-liuli-knuckle-l": {
+      "url": "butterfly/liuli-knuckle-l.gmb",
+      "source": "碎光琉璃指虎-千峰惊雷.fbx",
+      "sourceSha256": "acfac0fb5fbf0043a664934ea07f0fa091e58e8409a4f1083bf938d911d9084b",
+      "textures": [
+        "collection-butterfly-liuli-knuckle-color",
+        "collection-butterfly-liuli-knuckle-normal",
+        "collection-butterfly-liuli-knuckle-surface",
+        "collection-butterfly-liuli-knuckle-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-liuli-knuckle-normal",
+        "surface": "collection-butterfly-liuli-knuckle-surface",
+        "metal": "collection-butterfly-liuli-knuckle-metal",
+        "roughness": 0.94,
+        "metalness": 0.45,
+        "emissive": 0.21,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.155,
+      "triangleCount": 40000
+    },
+    "collection-butterfly-liuli-dual-sword-r": {
+      "url": "butterfly/liuli-dual-sword-r.gmb",
+      "source": "碎光琉璃双剑 · 星河鹊桥.fbx",
+      "sourceSha256": "058496f99d07a46b6a659f0d7a7ae3740c04a70a5c8cfab0ffb7727d6b3d79ad",
+      "textures": [
+        "collection-butterfly-liuli-dual-sword-color",
+        "collection-butterfly-liuli-dual-sword-normal",
+        "collection-butterfly-liuli-dual-sword-surface",
+        "collection-butterfly-liuli-dual-sword-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-liuli-dual-sword-normal",
+        "surface": "collection-butterfly-liuli-dual-sword-surface",
+        "metal": "collection-butterfly-liuli-dual-sword-metal",
+        "roughness": 0.94,
+        "metalness": 0.45,
+        "emissive": 0.21,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.085,
+      "triangleCount": 39999
+    },
+    "collection-butterfly-liuli-dual-sword-l": {
+      "url": "butterfly/liuli-dual-sword-l.gmb",
+      "source": "碎光琉璃双剑 · 星河鹊桥.fbx",
+      "sourceSha256": "058496f99d07a46b6a659f0d7a7ae3740c04a70a5c8cfab0ffb7727d6b3d79ad",
+      "textures": [
+        "collection-butterfly-liuli-dual-sword-color",
+        "collection-butterfly-liuli-dual-sword-normal",
+        "collection-butterfly-liuli-dual-sword-surface",
+        "collection-butterfly-liuli-dual-sword-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-liuli-dual-sword-normal",
+        "surface": "collection-butterfly-liuli-dual-sword-surface",
+        "metal": "collection-butterfly-liuli-dual-sword-metal",
+        "roughness": 0.94,
+        "metalness": 0.45,
+        "emissive": 0.21,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.085,
+      "triangleCount": 40000
+    },
+    "collection-butterfly-liuli-dagger": {
+      "url": "butterfly/liuli-dagger.gmb",
+      "source": "碎光琉璃匕首-孤舟映月.fbx",
+      "sourceSha256": "e018d95177f91645381be410addd287e477d8245d0e25af7ab8a865d00f2e2b8",
+      "textures": [
+        "collection-butterfly-liuli-dagger-color",
+        "collection-butterfly-liuli-dagger-normal",
+        "collection-butterfly-liuli-dagger-surface",
+        "collection-butterfly-liuli-dagger-metal"
+      ],
+      "pbr": {
+        "normal": "collection-butterfly-liuli-dagger-normal",
+        "surface": "collection-butterfly-liuli-dagger-surface",
+        "metal": "collection-butterfly-liuli-dagger-metal",
+        "roughness": 0.94,
+        "metalness": 0.45,
+        "emissive": 0.21,
+        "envIntensity": 1
+      },
+      "gripHeight": 0.215,
+      "triangleCount": 54000
     }
   },
   "textures": {
@@ -913,6 +1023,51 @@
     },
     "collection-butterfly-liuli-hammer-metal": {
       "url": "butterfly/liuli-hammer-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-knuckle-color": {
+      "url": "butterfly/liuli-knuckle-color.webp"
+    },
+    "collection-butterfly-liuli-knuckle-normal": {
+      "url": "butterfly/liuli-knuckle-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-knuckle-surface": {
+      "url": "butterfly/liuli-knuckle-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-knuckle-metal": {
+      "url": "butterfly/liuli-knuckle-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-dual-sword-color": {
+      "url": "butterfly/liuli-dual-sword-color.webp"
+    },
+    "collection-butterfly-liuli-dual-sword-normal": {
+      "url": "butterfly/liuli-dual-sword-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-dual-sword-surface": {
+      "url": "butterfly/liuli-dual-sword-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-dual-sword-metal": {
+      "url": "butterfly/liuli-dual-sword-metal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-dagger-color": {
+      "url": "butterfly/liuli-dagger-color.webp"
+    },
+    "collection-butterfly-liuli-dagger-normal": {
+      "url": "butterfly/liuli-dagger-normal.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-dagger-surface": {
+      "url": "butterfly/liuli-dagger-surface.webp",
+      "linear": true
+    },
+    "collection-butterfly-liuli-dagger-metal": {
+      "url": "butterfly/liuli-dagger-metal.webp",
       "linear": true
     }
   }

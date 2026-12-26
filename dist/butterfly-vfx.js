@@ -47,7 +47,7 @@ const lightningFunctions = `
 // Work in the imported mesh's local space so the sweep stays on the blade
 // when the model is cloned, rotated into a hand socket, or previewed.
 export function addButterflyBladeGlow(material, {
-  base, tip, tipX = 0, fourWings = false, grip = FBX_GRIP, wings = [.75, 1.65, 4, 5], shaft = NO_SHAFT, spread = 1
+  base, tip, tipX = 0, fourWings = false, grip = FBX_GRIP, wings = [.75, 1.65, 4, 5], shaft = NO_SHAFT, spread = 1, frame
 }, clock) {
   material.onBeforeCompile = shader => {
     shader.uniforms.butterflyClock = clock;
@@ -58,9 +58,13 @@ export function addButterflyBladeGlow(material, {
     shader.uniforms.butterflyShaft = { value: new THREE.Vector4(...shaft) };
     // 宽刃兵器（巨剑）需要把电弧横向拉开，窄刃保持 1 倍不变。
     shader.uniforms.butterflySpread = { value: spread };
+    if (frame) shader.uniforms.toButterflyBlade = { value: frame.clone().invert() };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vButterflyPosition;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvButterflyPosition = position;');
+      .replace('#include <common>', `#include <common>
+        ${frame ? 'uniform mat4 toButterflyBlade;' : ''}
+        varying vec3 vButterflyPosition;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vButterflyPosition = ${frame ? '(toButterflyBlade * vec4(position, 1.0)).xyz' : 'position'};`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float butterflyClock;
@@ -139,7 +143,8 @@ export function addButterflyBladeGlow(material, {
           totalEmissiveRadiance += shaftFade * (electricWhite * bolt * 1.5 + (lavender + ice * 0.55) * wake);
         }`);
   };
-  material.customProgramCacheKey = () => fourWings ? 'butterfly-wheel-current' : 'butterfly-blade-current';
+  material.customProgramCacheKey = () => frame ? 'butterfly-oriented-current' :
+    fourWings ? 'butterfly-wheel-current' : 'butterfly-blade-current';
   material.needsUpdate = true;
 }
 
@@ -347,11 +352,17 @@ export class ButterflySwordVfx {
 
   _bindSword(sword, {
     tipLocal = [0, 0, 20.05], baseLocal = [0, 0, 1.4], polishedFbx = false,
-    grip = FBX_GRIP, shaft = NO_SHAFT, spread = 1, radius = 1, size = 1, trail = 1, flightStart, flightEnd
+    grip = FBX_GRIP, shaft = NO_SHAFT, spread = 1, radius = 1, size = 1, trail = 1, flightStart, flightEnd, frame
   } = {}) {
     this.sword = sword || null;
     this.tipLocal = new THREE.Vector3(...tipLocal);
     this.baseLocal = new THREE.Vector3(...baseLocal);
+    this.bladeFrame = frame ? new THREE.Matrix4().fromArray(frame) : null;
+    if (this.bladeFrame) {
+      const toBlade = this.bladeFrame.clone().invert();
+      this.tipLocal.applyMatrix4(toBlade);
+      this.baseLocal.applyMatrix4(toBlade);
+    }
     this.polishedFbx = polishedFbx;
     // 巨剑等宽刃兵器放大蝶群的绕飞半径与体型，窄刃默认 1 倍。
     this.radiusScale = radius || 1;
@@ -398,7 +409,9 @@ export class ButterflySwordVfx {
   setQuality(quality) { this.quality = quality; this.twin?.setQuality(quality); }
 
   _world(local, out) {
-    return this.sword ? this.sword.localToWorld(out.copy(local)) : out.copy(local);
+    out.copy(local);
+    if (this.bladeFrame) out.applyMatrix4(this.bladeFrame);
+    return this.sword ? this.sword.localToWorld(out) : out;
   }
 
   update(dt, { attacking = false, visible = true, camera = null, sheathed = 0 } = {}) {
@@ -431,6 +444,7 @@ export class ButterflySwordVfx {
     const emit = attacking || tipSpeed > 16;
     if (this.lightning && this.polishedFbx) {
       this.lightning.matrix.copy(this.sword.matrixWorld);
+      if (this.bladeFrame) this.lightning.matrix.multiply(this.bladeFrame);
       this.lightning.matrixWorldNeedsUpdate = true;
       this.lightning.material.uniforms.butterflyClock.value = this.time % 300;
       this.lightning.material.uniforms.intensity.value = emit ? 1 : 0;
@@ -477,7 +491,8 @@ export class ButterflySwordVfx {
       b.group.visible = true;
     }
     if (this.polishedFbx && this.glowTrail) {
-      this.flightTrails?.update(this.sword, this.time, this.flightStart, this.flightEnd, flightCount, camera, this.radiusScale);
+      if (this.bladeFrame) this.lightning.updateMatrixWorld(true);
+      this.flightTrails?.update(this.bladeFrame ? this.lightning : this.sword, this.time, this.flightStart, this.flightEnd, flightCount, camera, this.radiusScale);
     } else this.flightTrails?.hide();
 
     this.updateBursts(step);

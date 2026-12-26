@@ -97,6 +97,17 @@ function spearPierceMatrix(graph,node,matrix){
 const thunderExtension = [.8,2,8.8];
 export function attackMatrix(graph,node){
   const matrix=effectNodeMatrix(graph,node);
+  // 夺命轮盘 leaves the airborne hand, dives over the first few metres,
+  // then skims the floor. Keep the original forward track and expanding
+  // radius. The renderer samples this same transform, including on slopes.
+  if(matrix && graph.id==='pos554' && node.source.name==='AttackBall' && graph.groundHeight){
+    const p=new THREE.Vector3().setFromMatrixPosition(matrix);
+    const floor=graph.groundHeight(p.x,p.z,p.y);
+    if(!Number.isFinite(floor))return matrix;
+    const u=THREE.MathUtils.clamp((graph.time-.41)/.08,0,1);
+    p.y-=THREE.MathUtils.clamp(p.y-floor-1.55,0,12)*u*(2-u);
+    return matrix.clone().setPosition(p);
+  }
   if(matrix&&graph.id==='pos565'){
     const index=BLADE_THUNDER_STRIKES.indexOf(node.source.name);
     if(index>=0){
@@ -172,11 +183,12 @@ function activeIntervals(state, attack, fps, frameLocked) {
 }
 
 export class NativeEffectContacts {
-  constructor({ manifest, bodyRadius = .4 } = {}) {
+  constructor({ manifest, bodyRadius = .4, groundHeight = null } = {}) {
+    this.groundHeight = groundHeight;
     this.manifest = manifest; this.bodyRadius = bodyRadius; this.actors = new Map(); this.timelines=new Map(); this.disposed = false;
   }
   _graph(actor,id,serial){
-    const graph={...createEffectTransforms(actor,this.manifest.effects[id],this.manifest),id,serial};
+    const graph={...createEffectTransforms(actor,this.manifest.effects[id],this.manifest),id,serial,groundHeight:this.groundHeight};
     graph.attackNodes=graph.nodes.filter(node=>/^[aA]/.test(node.source.name)&&nativeEffectBounds(node.source));
     this.actors.set(actor,graph);return graph;
   }

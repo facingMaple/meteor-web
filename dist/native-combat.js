@@ -710,7 +710,11 @@ export class NativeCombatController {
         if (this._startTransition(request)) continue;
       }
       if (timeline.finished && pose.link != null) {
-        if (this._startTransition({ id: pose.link, loop: pose.link === NATIVE_LOCOMOTION.fall && grounded === false }, { linked: true })) continue;
+        // 万劫千秋 links directly to the looping ready stance, not a recovery
+        // attack. Blend into it, but allow movement/guard on the very first tick.
+        const wheelReady = this.weapon === 'wheel' && pose.id === 224 && pose.link === this.stance;
+        const loop = wheelReady || (pose.link === NATIVE_LOCOMOTION.fall && grounded === false);
+        if (this._startTransition({ id: pose.link, loop }, { linked: !wheelReady })) continue;
       }
       if(remaining>1e-7&&this._queuedRequest&&timeline.frame<this._queuedRequest.transitionFrame-1e-6)continue;
       if (timedReaction && remaining > 1e-7 && this._reaction.remainingDuration <= 1e-7 && !timeline.finished) continue;

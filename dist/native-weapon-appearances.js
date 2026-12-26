@@ -32,6 +32,7 @@ const entries = {
   dagger: [
     { id: 'original', name: '原版匕首', glyph: '匕', detail: '霜魄 · 寒气流转 · 冰晶拖尾', animated: true },
     { id: 'butterfly-fbx-dagger', name: '蝴蝶匕首', glyph: '蝶', detail: '蓝紫流光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-dagger'] },
+    { id: 'butterfly-fbx-liuli-dagger', name: '碎光琉璃匕首-孤舟映月', glyph: '璃', detail: '游鱼逐浪 · 琉璃水光 · 振翅蝶影', animated: true, modelIds: ['collection-butterfly-liuli-dagger'] },
     { id: 'candy-cane', name: '拐杖糖', glyph: '糖', detail: '原版圣诞外观 · 糖果匕首', festive: true, modelIds: ['w1_4'] },
   ],
   dart: [
@@ -51,7 +52,8 @@ const entries = {
   'dual-sword': [
     { id: 'original', name: '宿仇双剑', glyph: '双', detail: '原始双剑模型 · 专属动作与连段' },
     // 双手各一把：id 以 l 结尾的挂左手（engine 按字符判断）。动作与连段仍是宿仇双剑的。
-    { id: 'butterfly-fbx-dual-sword', name: '蝴蝶双剑', glyph: '蝶', detail: '银蓝蝶翼护手 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-dual-sword-r', 'collection-butterfly-dual-sword-l'] }
+    { id: 'butterfly-fbx-dual-sword', name: '蝴蝶双剑', glyph: '蝶', detail: '银蓝蝶翼护手 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-dual-sword-r', 'collection-butterfly-dual-sword-l'] },
+    { id: 'butterfly-fbx-liuli-dual-sword', name: '碎光琉璃双剑 · 星河鹊桥', glyph: '璃', detail: '游鱼逐浪 · 琉璃水光 · 振翅蝶影', animated: true, modelIds: ['collection-butterfly-liuli-dual-sword-r', 'collection-butterfly-liuli-dual-sword-l'] }
   ],
   hammer: [
     { id: 'original', name: '原版重锤', glyph: '锤', detail: '霜魄 · 寒气流转 · 冰晶拖尾', animated: true },
@@ -80,7 +82,8 @@ const entries = {
     { id: 'original', name: '原版指虎', glyph: '虎', detail: '霜魄 · 寒气流转 · 冰晶拖尾', animated: true },
     // 双手各一只：id 以 l 结尾的挂左手（engine 按字符判断），
     // 源件就是左右两片镜像的蝶翼铁爪，不用运行时再镜像。
-    { id: 'butterfly-fbx-knuckle', name: '蝴蝶指虎', glyph: '蝶', detail: '蝶翼铁爪 · 三刃带光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-knuckle-r', 'collection-butterfly-knuckle-l'] }
+    { id: 'butterfly-fbx-knuckle', name: '蝴蝶指虎', glyph: '蝶', detail: '蝶翼铁爪 · 三刃带光 · 动态飞蝶', animated: true, modelIds: ['collection-butterfly-knuckle-r', 'collection-butterfly-knuckle-l'] },
+    { id: 'butterfly-fbx-liuli-knuckle', name: '碎光琉璃指虎-千峰惊雷', glyph: '璃', detail: '游鱼逐浪 · 琉璃水光 · 振翅蝶影', animated: true, modelIds: ['collection-butterfly-liuli-knuckle-r', 'collection-butterfly-liuli-knuckle-l'] }
   ],
   taidao: [
     { id: 'original', name: '武雄太刀', glyph: '太', detail: '宿仇原模型 · 专属刀法' },

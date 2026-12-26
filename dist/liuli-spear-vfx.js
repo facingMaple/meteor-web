@@ -72,7 +72,12 @@ const flows = new Map([
   [qiankunSheath, {flow:bladeFlow, transform:fitBladeFlow(-18.2,2.85), offset:1.5}],
   // 水纹纵贯双刺的两端，游鱼在左右手交替出现。
   ['collection-butterfly-liuli-dual-r', {flow:bladeFlow, transform:fitBladeFlow(-6.57,5.14,.51)}],
-  ['collection-butterfly-liuli-dual-l', {flow:bladeFlow, transform:fitBladeFlow(-6.57,5.14,.51), offset:1.5}]
+  ['collection-butterfly-liuli-dual-l', {flow:bladeFlow, transform:fitBladeFlow(-6.57,5.14,.51), offset:1.5}],
+  ['collection-butterfly-liuli-knuckle-r', {flow:bladeFlow, transform:fitBladeFlow(-3.6,4.39,.41)}],
+  ['collection-butterfly-liuli-knuckle-l', {flow:bladeFlow, transform:fitBladeFlow(-3.6,4.39,.41), offset:1.5}],
+  ['collection-butterfly-liuli-dual-sword-r', {flow:bladeFlow, transform:fitBladeFlow(.85,11.69,.42)}],
+  ['collection-butterfly-liuli-dual-sword-l', {flow:bladeFlow, transform:fitBladeFlow(.85,11.69,.42), offset:1.5}],
+  ['collection-butterfly-liuli-dagger', {flow:bladeFlow, transform:fitBladeFlow(2.4,18.65,.64)}]
 ]);
 
 export function liuliPhase(time) {
@@ -174,6 +179,7 @@ export class LiuliSpearVfx {
     this.batches = new Map();
     this.material = material();
     this.copies = [];
+    this.bladeFrame = new THREE.Matrix4();
     this.points = Array.from({length: 129}, () => new V());
     this.tangent = new V();
   }
@@ -344,6 +350,8 @@ export class LiuliSpearVfx {
       mesh.renderOrder=5;
       model.updateWorldMatrix(true,false);
       mesh.matrix.copy(model.matrixWorld);
+      const frame=model.userData.butterflyBlade?.frame;
+      if (frame) mesh.matrix.multiply(this.bladeFrame.fromArray(frame));
       const {transform}=flows.get(model.name);
       if (transform) mesh.matrix.multiply(transform);
       mesh.matrixWorldNeedsUpdate=true;

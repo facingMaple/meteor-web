@@ -253,6 +253,92 @@ export function paintFlights(fx,game,camera){
   if(replicas?.samples)for(const s of replicas.samples.values())
     airborne(fx,s,s.kind,replicas.actors.get(s.ownerId)?.hero);
 }
+// 千刀万刮: a short rising squall splits into two counter-spinning blades.
+// The cutting edges remain centred on the two moving attack volumes.
+function twinGale(fx,e,t,p){
+  const u=t/.57,charge=pulse(u);
+  focus(fx,p,u,jade,1.86);
+  const lift=volume(fx,e,e.names.get('attackwind01'));
+  if(lift){
+    const a=pulse(lift.u);
+    for(let i=0;i<3;i++){
+      const s=(lift.u+i/3)%1;
+      const h=origin(.14+3.45*s);
+      seal(fx,h,lift.width*(.85+.36*s),-t*12+i,.99+.4*s,i===1?frost:jade,
+        a*sin(PI*s)*.92,76);
+    }
+    shards(fx,origin(.15),lift.u,3.35,jade,29);
+  }
+  seal(fx,p,1.43,t*14,.63,jade,charge,76);
+  for(const j of [3,4]){
+    const node=e.names.get('attackwind0'+j),b=volume(fx,e,node);
+    if(!b)continue;
+    const side=j===3?-1:1,ink=side>0?jade:frost;
+    const a=clamp(b.u*14)*clamp((1-b.u)*5),turn=side*t*9;
+    const h=b.center,r=b.width*1.36;
+    wake(fx,node,h.clone().applyMatrix4(fx.world),ink,.79,a*1.19,8);
+    seal(fx,h,r,turn,.52+side*.48*sin(t*7),ink,a*1.03,76);
+    seal(fx,h,r*.72,-turn,.97,jade,a*.67,76);
+    glint(fx,h.x,h.y,h.z,ink,a*.55,r*.77,.62,12);
+    // Flecks break off each spinning edge and rise into the wake.
+    for(let k=0;k<(fx.detail?15:6);k++){
+      const v=(noise(k+5)+t*2.2)%1,q=turn*.48+2.4*k;
+      const d=r*(.23+v*.73);
+      glint(fx,h.x+cos(q)*d,h.y+r*(v-.41),h.z+d*sin(q),
+        k%3?ink:pearl,a*pulse(v),.07+.15*noise(k),1.71);
+    }
+    const cut=((t-.57)/.26)%1;
+    crescent(fx,h,cut,ink,r*.93,side*(.55+.27*sin(t*11)),side,.72*a);
+  }
+}
+
+// 万劫千秋: a single rising sun splits into four burning satellites.
+// The last sparks contract to the hand as the caster regains control.
+function solarWheel(fx,e,t,p){
+  const warm=0xff1303,amber=0xff770e;
+  const u=clamp(t/.67),charge=clamp(t*5)*clamp((.79-t)*6.8);
+  const sun=origin(1.61+1.45*ease(u),.79);
+  const r=.72+3.65*u;
+  if(charge){
+    focus(fx,p,u,amber,2.22);
+    seal(fx,sun,r,t*1.86,.11,warm,charge*.88,80);
+    seal(fx,sun,r*.79,-t*2.2,.11,gold,charge*.35,80);
+    shards(fx,sun,u,4.51,amber,39,true);
+    glint(fx,0,sun.y,sun.z,amber,charge*flash(t,.6,.08),2.94,.26,12);
+  }
+  const burst=(t-.64)/.86,a=pulse(burst);
+  if(a){
+    const base=origin(.11);
+    seal(fx,base,6.7*ease(burst*2),t*1.5,flat,warm,a*.68,80);
+    embers(fx,0,.2,0,amber,burst,5.7,49);
+    const ring=volume(fx,e,e.names.get('attackcy04'));
+    if(ring)seal(fx,ring.center,ring.width*1.62,-t*4,.47+ring.u*2,gold,a*.63,80);
+    for(let j=0;j<4;j++){
+      const q=j*flat+t*5;
+      plume(fx,base,cos(q)*2.75,4.8-2*burst,sin(q)*2.75,1.17,
+        j%2?amber:warm,a*.58,j+burst*9);
+    }
+  }
+  for(let j=1;j<=4;j++){
+    const node=e.names.get('attackwind0'+j),b=volume(fx,e,node);
+    if(!b)continue;
+    const h=b.center,gain=clamp(b.u*6)*clamp((1-b.u)*6);
+    const turn=j*flat+5*t,c=j%2?warm:amber;
+    const radius=b.width*1.89;
+    wake(fx,node,h.clone().applyMatrix4(fx.world),c,1.49,gain*1.47,12);
+    seal(fx,h,radius,turn,.48+.36*sin(turn),c,gain*.92,80);
+    glint(fx,h.x,h.y,h.z,gold,gain*.79,radius*.77,.73,12);
+    const d=Math.max(1,Math.hypot(h.x,h.z));
+    plume(fx,h,-3.8*h.z/d,.72,3.8*h.x/d,1.03,c,gain*1.23,turn*5);
+    glint(fx,h.x,.1,h.z,c,gain*.83,1.91,.29,12);
+  }
+  if(t>1.46&&e.live){
+    const close=(t-1.46)/.31;
+    shards(fx,p,close,3.78,gold,32,true);
+    seal(fx,p,1.56*(1-clamp(close))+.51,t*7,.64,amber,pulse(close),80);
+    glint(fx,p.x,p.y,p.z,gold,flash(t,1.7,.045),1.37,.36,12);
+  }
+}
 function wheel(fx,e,id,t){
   const p=hand(fx,e);
   if(id===219){
@@ -264,6 +350,12 @@ function wheel(fx,e,id,t){
     const node=e.names.get('attackball'),b=volume(fx,e,node);
     if(b){
       const a=pulse(b.u);
+      if(t<.54){
+        // Show the descent even when a low frame rate skips the release.
+        e.launchHand??=p.clone().applyMatrix4(fx.world);
+        const start=local(fx,e.launchHand);
+        fx.line(frost,.97*a*clamp((.54-t)*15),.39,20,(v,s)=>v.lerpVectors(start,b.center,s));
+      }
       disc(fx,b.center,b.width*1.16,t*10,blue,a,.25);
       disc(fx,b.center,b.width*.72,-t*14,jade,a,.29);
       wake(fx,node,b.center.clone().applyMatrix4(fx.world),frost,1.12,a,7);
@@ -271,33 +363,8 @@ function wheel(fx,e,id,t){
     }
     return;
   }
-  if(id===224||id===552){
-    const grand=id===224,release=grand?.67:.57;
-    const u=clamp(t/release),a=clamp(t*6)*clamp((release+.23-t)*4);
-    disc(fx,p,.82+u*1.12,t*9,grand?gold:jade,a,.65);
-    shards(fx,p,u,2.9,pearl,28,true);
-    const spread=(t-release)/1.36;
-    const start=volume(fx,e,e.names.get(grand?'attackcy04':'attackwind01'));
-    if(start)disc(fx,start.center,start.width*1.03,-t*10,grand?gold:jade,pulse(start.u),1.51);
-    if(pulse(spread)){
-      const center=origin(.1);
-      seal(fx,center,grand?4.29:3.36,t*3,flat,jade,pulse(spread)*.55,60);
-      shards(fx,center,spread,grand?6.4:4.4,gold,31);
-      for(let i=0;i<3;i++)arc(fx,origin(1.26),2.58,-t*7+tau*i/3,2.06,.68,i?jade:gold,pulse(spread),.87);
-    }
-    // 千刀万刮 has two opposing wheels. 万劫千秋 adds a second pair
-    // and a much larger orbit. Both use the actual wind centres.
-    for(let j=grand?1:3;j<=4;j++){
-      const node=e.names.get('attackwind0'+j),b=volume(fx,e,node);
-      if(!b)continue;
-      const gain=clamp(b.u*11)*clamp((1-b.u)*6)*(.51+.49*ease(b.u*4)),c=j%2?jade:grand?gold:frost;
-      const pos=b.center.clone().applyMatrix4(fx.world);
-      wake(fx,node,pos,c,1.16,gain*1.39,10);
-      disc(fx,b.center,b.width*1.27,t*11+j,c,gain,.77+.47*sin(j*2+t*5));
-      glint(fx,b.center.x,.11,b.center.z,c,gain*.69,1.75,.36,12);
-    }
-    return;
-  }
+  if(id===552)return twinGale(fx,e,t,p);
+  if(id===224)return solarWheel(fx,e,t,p);
   const age=elapsed(e),c=id===218?jade:id===220?gold:blue;
   const u=t/((e.brushPose.attacks[0].start-e.brushPose.start)/30);
   focus(fx,p,u,c,1.36);

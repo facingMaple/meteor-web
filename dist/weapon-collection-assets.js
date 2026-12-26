@@ -12,6 +12,18 @@ const liuliDual = {
   grip: [-2.12, .68, .2], wings: [-3.62, -2.62, 1.68, 2.58],
   spread: 1.45, radius: 1.05, size: .6, trail: .42
 };
+const liuliTwinSword = {
+  base: 1.6, tip: 11.685, grip: [-1.34, .67, .2], wings: [.58, .83, 1.39, 1.67],
+  spread: .85, radius: .93, size: .65, trail: .45
+};
+// 指虎以握杆为掌心，三爪分别向右手 -X、左手 +X 伸出。特效轴穿过中央长爪。
+function liuliKnuckle(side) {
+  return {
+    frame: new THREE.Matrix4().makeRotationY(side * Math.PI / 2).setPosition(side * 2.76, .04, -.556),
+    base: -3.6, tip: 4.391, grip: [-3.6, -1.8, .25], wings: [-3.7, -2.8, 1.5, 3.8],
+    spread: 1.7, radius: 1.12, size: .52, trail: .4, flightStart: -3.1, flightEnd: 3.7
+  };
+}
 // Positions measured on the imported meshes in equipment-local coordinates.
 const butterflyLightning = {
   // 同一把妖刀，按各自原版的刃长载入。tipX 对齐向外弯曲的刀尖。
@@ -76,6 +88,12 @@ const butterflyLightning = {
     size: 1.5,
     trail: .5
   },
+  // 孤舟映月为反握，刃光从护手朝 -Z 运行。
+  'collection-butterfly-liuli-dagger': {
+    frame: new THREE.Matrix4().makeRotationY(Math.PI),
+    base: 3.6, tip: 18.647, tipY: .064, grip: [-1.45, 1.53, .4],
+    wings: [1.53, 2.22, 3.32, 3.72], spread: 1.25, radius: 1.23, size: .85, trail: .5
+  },
   // 双刺是一片握在掌心的蝶翼，刃身以握把为中心上下对称（±4.2），
   // 所以 base 取负、刃尖由自动判定落在 +Z 那半边。
   'collection-butterfly-dual-r': {
@@ -123,6 +141,8 @@ const butterflyLightning = {
     size: 1.1,
     trail: .45
   },
+  'collection-butterfly-liuli-dual-sword-r': { ...liuliTwinSword, tipX: .054, tipY: .021 },
+  'collection-butterfly-liuli-dual-sword-l': { ...liuliTwinSword, tipX: -.092, tipY: .016 },
   // 大锤：锤头占 z 6.5..17，柄从 -20 一路下来，手柄给一道螺旋电流。
   'collection-butterfly-hammer': {
     base: 6.4,
@@ -196,6 +216,8 @@ const butterflyLightning = {
     size: 1.1,
     trail: .4
   },
+  'collection-butterfly-liuli-knuckle-r': liuliKnuckle(-1),
+  'collection-butterfly-liuli-knuckle-l': liuliKnuckle(1),
   // 蝴蝶镖是整只蝶形的投掷刃：尾端在握把（z -1.0）、蝶头与上翼尖朝飞行方向
   // （z 3.11），翼面横跨 ±2.78，所以刃光从尾扫到头、翼膜呼吸光按整片翼面打开。
   'collection-butterfly-dart': {
@@ -358,9 +380,13 @@ export class WeaponCollectionAssets {  constructor() {
         const clock = { value: 0 };
         for (const material of materials) addButterflyBladeGlow(material, { ...lightning, tip }, clock);
         this.animations.add(time => { clock.value = time % 300; });
+        // 扫尾直接读取模型局部端点，刃光、蝶群和水纹则沿同一局部坐标系的 +Z 绘制。
+        const { frame } = lightning;
+        const endpoint = (x, y, z) => frame ? new THREE.Vector3(x, y, z).applyMatrix4(frame).toArray() : [x, y, z];
         model.userData.butterflyBlade = {
-          baseLocal: [lightning.baseX ?? 0, 0, base],
-          tipLocal: [lightning.tipX ?? 0, lightning.tipY ?? 0, tip], polishedFbx: true,
+          baseLocal: endpoint(lightning.baseX ?? 0, 0, base),
+          tipLocal: endpoint(lightning.tipX ?? 0, lightning.tipY ?? 0, tip),
+          frame: frame?.toArray(), polishedFbx: true,
           grip, shaft, spread, radius, size, trail,
           flightStart: lightning.flightStart, flightEnd: lightning.flightEnd
         };

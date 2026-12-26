@@ -1,6 +1,6 @@
 import { rangedWeapon, sampleRanged, paintRanged, paintFlights } from './ranged-light.js';
 import { stanceWeapon, sampleStance, paintStance } from './stance-light.js';
-import { glint, embers } from './light-brush.js';
+import { glint, embers, flash, mote, reflection, seal, shards, plume } from './light-brush.js';
 import { forgeWeapon, sampleForge, paintForge } from './forge-light.js';
 import { shortWeapon, sampleShort, paintShort } from './short-light.js';
 import { isBladePose, sampleBlade, paintBlade } from './blade-light.js';
@@ -66,7 +66,103 @@ function brushMaterial(){
       varying vec4 ink;
       varying vec2 st;
       void main(){
-        if(st.y < -70.) {
+        if(st.y < -102.) {
+          // Hollow, iridescent scales. Only the lower lip catches full light.
+          vec2 p=vec2(st.x,st.y+104.);
+          float x=abs(p.x),v=p.y+.51-.87*x*x;
+          float lip=exp(-16.*abs(v));
+          float rim=exp(-29.*abs(v-.22))*.61;
+          float glaze=exp(-4.*abs(v))*(.5+.5*cos(9.*p.y+3.*x));
+          gl_FragColor=vec4(mix(ink.rgb,vec3(.93,1.,1.),.82*lip),
+            ink.a*(lip+rim+.49*glaze)*(1.-smoothstep(.53,.96,x)));
+        } else if(st.y < -98.) {
+          // Gilded thunder pattern: eight open cloud scrolls, no opaque disk.
+          vec2 p=vec2(st.x,st.y+100.);
+          float r=length(p),a=atan(p.y,p.x+.0001);
+          float phase=fract(1.27324*a+.5)-.5;
+          float q=abs(phase);
+          float arch=.51+.21*cos(phase*5.86);
+          float lip=exp(-76.*abs(r-arch))*(1.-smoothstep(.32,.47,q));
+          float dash=exp(-65.*abs(r-.77))*(1.-smoothstep(.14,.36,q));
+          float notch=exp(-56.*abs(r-.89+q*.91))*(1.-smoothstep(.12,.23,q));
+          float d=length(vec2(q-.22,r-.55));
+          float curl=exp(-58.*abs(d-.082))*smoothstep(.11,.2,q);
+          float halo=exp(-15.*abs(r-arch))*(.43+.57*cos(8.*a));
+          float light=lip+.65*dash+notch+curl;
+          gl_FragColor=vec4(mix(ink.rgb,vec3(1.,.91,.57),min(1.,light*.78)),
+            ink.a*(light+.38*max(0.,halo)));
+        } else if(st.y < -90.) {
+          // Longitudinal strips. Thin translucent wakes break into foam or
+          // cinders, with an unbroken polished edge at the weapon path.
+          bool hot=st.y < -94.;
+          float s=st.y+(hot?96.:92.),x=st.x;
+          float curl=sin(16.*s+3.*x)+.4*sin(34.*s-5.*x);
+          float turbulence=.5+.5*sin(47.*x+7.*curl+7.*s);
+          float k=x+.13*curl*(1.-s);
+          float edge=exp(-abs(x)*18.);
+          float ridge=exp(-abs(k-.24*sin(s*9.))*9.);
+          float skirt=exp(-abs(k)*3.3)*(.46+.67*turbulence);
+          float cuts=exp(-16.*abs(abs(x)-.42-.17*curl))*(.35+.65*turbulence);
+          float light=.77*edge+.29*ridge+.78*skirt+.36*cuts;
+          vec3 gleam=hot?vec3(1.,.68,.22):vec3(.76,1.,1.);
+          gl_FragColor=vec4(mix(ink.rgb,gleam,.64*edge+.26*ridge),
+            ink.a*light*(1.-smoothstep(.64,1.,abs(x))));
+        } else if(st.y < -86.) {
+          // Six prismatic arms, each with two pairs of angled splinters.
+          vec2 p=vec2(st.x,st.y+88.);
+          float r=length(p),q=mod(atan(p.y,p.x+.0001)+.523599,1.047198)-.523599;
+          vec2 v=vec2(abs(sin(q)),cos(q))*r;
+          float arms=exp(-39.*v.x)*(1.-smoothstep(.65,.98,v.y));
+          float forks=exp(-45.*min(abs(v.y-.34-v.x),abs(v.y-.56-v.x)))*
+            (1.-smoothstep(.13,.24,v.x));
+          float core=exp(-7.*r)+.5*exp(-47.*abs(v.y-.21));
+          gl_FragColor=vec4(mix(ink.rgb,vec3(.92,1.,1.),min(1.,arms+core)),
+            ink.a*(arms+forks+core+.19*exp(-2.*r*r))*(1.-smoothstep(.83,1.,r)));
+        } else if(st.y < -82.) {
+          // Curved feather with separate barbs, broken vanes and a gold shaft.
+          float x=st.x,y=st.y+84.;
+          float rib=y-.22*x*x+.13;
+          float w=max(.01,pow(max(0.,1.-x*x),.81)*(.56-.23*x));
+          float h=abs(rib)/w;
+          float barb=fract(13.*x-8.6*abs(rib)+.37*sin(8.*x));
+          float vane=(1.-smoothstep(.72,1.,h))*(.32+.59*barb);
+          float quill=exp(-32.*abs(rib));
+          float rim=exp(-13.*abs(h-.81));
+          gl_FragColor=vec4(mix(ink.rgb,vec3(1.,.95,.69),quill),
+            ink.a*(vane+quill+.46*rim)*(1.-smoothstep(.78,1.,abs(x))));
+        } else if(st.y < -78.) {
+          // 万劫千秋 — an open solar corona with sweeping tongues of fire,
+          // four pointed flares, and a broken inner rim of burnished gold.
+          vec2 p=vec2(st.x,st.y+80.);
+          float a=atan(p.y,p.x+.0001),r=length(p);
+          float spiral=a+1.47*r;
+          float wave=sin(13.*spiral+2.3*sin(6.*a+4.*r));
+          float grain=.5+.5*sin(67.*spiral+4.*wave+sin(17.*a));
+          float ray=pow(max(0.,cos(4.*a)),34.);
+          float d=r-.535;
+          float gold=exp(-90.*abs(d))+.61*exp(-114.*abs(d+.052));
+          float flare=exp(-abs(d)*(12.-8.*ray))*(.55+.41*wave+.48*grain+1.35*ray);
+          float lengthScale=.17+.08*wave+.09*grain+.26*ray;
+          float fire=(1.-smoothstep(.0,lengthScale,max(.0,d)))*smoothstep(-.09,.015,d);
+          float bars=step(.42,fract(a*12.7324))*exp(-48.*abs(d+.107));
+          vec3 color=mix(ink.rgb,vec3(1.,.28,.014),min(1.,flare*.71+.51*fire));
+          gl_FragColor=vec4(mix(color,vec3(1.,.97,.68),min(1.,gold+.7*bars+.44*ray)),
+            ink.a*(gold+.53*bars+.84*flare+.64*fire)*smoothstep(.26,.42,r)*(1.-smoothstep(.84,1.,r)));
+        } else if(st.y < -74.) {
+          // 千刀万刮 — two hooked slivers of ice with fractured trailing edges.
+          vec2 p=vec2(st.x,st.y+76.);
+          float r=length(p),a=atan(p.y,p.x+.0001);
+          float q=fract(a*.31831+.56*r*r);
+          float blade=r-.89+.36*q*q;
+          float glints=.56+.44*sin(59.*r+4.*sin(7.*a));
+          float width=.26*q*(1.-.51*glints);
+          float edge=exp(-61.*abs(blade));
+          float facet=smoothstep(-.027,.0,blade+width)*(1.-smoothstep(-.01,.033,blade));
+          float trail=exp(-abs(blade+.24*q)*14.);
+          float taper=smoothstep(.0,.13,q)*(1.-smoothstep(.66,1.,q));
+          gl_FragColor=vec4(mix(ink.rgb,vec3(.78,1.,1.),min(1.,edge+.26*facet)),
+            ink.a*taper*(1.37*edge+.85*facet+.57*trail*glints+.39*exp(-abs(blade)*8.)));
+        } else if(st.y < -70.) {
           // Split gunpowder shock front, with a hot ring fading into ash.
           vec2 p=vec2(st.x,st.y+72.);
           float a=atan(p.y,p.x+.00001),r=length(p);
@@ -406,6 +502,7 @@ export class SkillLight {
     effect.shortLight=short;
     effect.forgeLight=forge;
     effect.rangedLight=ranged;
+    if(pose.id===554)effect.groundHeight=this.groundHeight;
     effect.stanceLight=stance;
     effect.replaced=!!ranged||!!stance||!!forge||!!short||blade||spear||replacements.has(pose.id);
   }
@@ -464,7 +561,7 @@ export class SkillLight {
       if(state.frame>state.pose.start)effect.landedAt??=effect.time;
       return;
     }
-    const trackCut=swordCuts.has(id)||id===267||id===268||id===276;
+    const trackCut=swordCuts.has(id)||swordArts.has(id)||id===271;
     // Track the actual blade across simulation ticks, even on a slow display.
     // Skip dedicated skin effects and never bridge a teleport or a new cast.
     const model=effect.actor.weaponModel;
@@ -558,7 +655,7 @@ export class SkillLight {
   }
   // Camera-facing sweeping strokes. Width varies along a curve like a brush
   // lifting off the page. The path is resampled in 3D, not a screen overlay.
-  line(color,gain,width,steps,curve){
+  line(color,gain,width,steps,curve,channel=0){
     if(gain<=.005||!Number.isFinite(gain))return;
     const n=this.detail?steps:Math.max(1,Math.ceil(steps*.62));
     if(this.count+2*(n+1)>this.xyz.count)return;
@@ -568,8 +665,8 @@ export class SkillLight {
       this.tangent.subVectors(this.path[Math.min(n,i+1)],this.path[Math.max(0,i-1)]);
       const side=this.side.subVectors(this.eye,p).cross(this.tangent).normalize().multiplyScalar(width*(.08+.92*Math.sqrt(taper)));
       const a=gain*(n===1?1:Math.min(1,taper*4));
-      this.vertex(p.x-side.x,p.y-side.y,p.z-side.z,-1,t,color,a);
-      this.vertex(p.x+side.x,p.y+side.y,p.z+side.z,1,t,color,a);
+      this.vertex(p.x-side.x,p.y-side.y,p.z-side.z,-1,t-channel,color,a);
+      this.vertex(p.x+side.x,p.y+side.y,p.z+side.z,1,t-channel,color,a);
       if(i)this.join();
     }
   }
@@ -737,6 +834,17 @@ export class SkillLight {
       const r=dimensions[0]*.08*scale;
       const a=clamp(u*4.6)*clamp((1-u)*2.65);
       this.pressure(e,v.x,v.y+.075,v.z,r,u,a*.89,i%2?0xff974f:0xffc66b,i/3);
+      // Each successive stroke rolls up a different section of the dust.
+      // Leave gaps between the gusts so the pressure front stays transparent.
+      const n=this.detail?13:6;
+      for(let j=0;j<n;j++){
+        const q=TAU*j/n+i*1.37,d=r*(.73+.16*noise(j+2*i));
+        const x=cos(q),z=sin(q);
+        const p=new THREE.Vector3(v.x+x*d,v.y+.1,v.z+z*d);
+        const k=sin(Math.PI*u)*(.53+.47*cos(3*q+u*4));
+        plume(this,p,-x*1.14,.48+.93*noise(i+j),-z*1.14,.75,
+          j%2?0xffb142:0xff6a30,k*1.29,q-u*7);
+      }
       return;
     }
   }
@@ -763,6 +871,10 @@ export class SkillLight {
       if(first){
         glint(this,v.x,v.y+.25,v.z,gold,a*1.25,3.4,.42,12);
         embers(this,v.x,v.y+.14,v.z,gold,u,3.3,26);
+        // The afterglow stays down at the impact centre even when the
+        // airborne hammer recoils. The two soft pressure bands stay open.
+        seal(this,v,Math.min(5.4,r),.41,Math.PI/2,ember,a*.82,100);
+        shards(this,v,u,3.84,gold,34);
       }
     }
   }
@@ -771,6 +883,15 @@ export class SkillLight {
     if(u<=0||u>=1)return;
     const a=pulse(u),d=r*ease(u*1.18);
     this.glow(x,.85,z,c,a*1.15,d+.75);
+    // 爆气: the outer front stays red. Short jets break out from the
+    // travelling rim in staggered pairs instead of a wall across the player.
+    for(let i=0;i<(this.detail?14:8);i++){
+      const q=i*2.4,h=1.45+1.32*noise(i+6),v=(u-.06*noise(i))/.64;
+      const p=new THREE.Vector3(x+.67*d*cos(q),.12,z+.67*d*sin(q));
+      plume(this,p,.32*d*cos(q),h*(1-v*.46),.32*d*sin(q),.71,
+        i%3?red:ember,.96*pulse(v),i+u*12);
+    }
+    embers(this,x,.56,z,red,u,r*.81,35);
     this.ring(x,.16,z,d,c,1.4*a,u*3,.06,.42);
     this.ring(x,.1+u*.72,z,d*(.68+.3*u),c,a,-u*4,.18,.15);
     for(let i=0;i<(this.detail?11:6);i++){
@@ -805,6 +926,17 @@ export class SkillLight {
     this.glow(0,.72,0,peach,.45*a,2.9);
     this.ring(0,.085,0,r-.22,peach,a,-phase,0,.13);
     this.ring(0,.088,0,r+.23,amber,1.19*a,phase,0,.19);
+    // Feather sparks follow the sword formation. A second, counter-turning
+    // current draws them towards the five floating blades just before firing.
+    for(let i=0;i<(this.detail?25:10);i++){
+      const u=(noise(i)+t*.79)%1,q=i*2.4-phase-u*1.87;
+      const v=clamp((t-1.47)/.54),d=(r+.54+.56*sin(4*u+i))*(1-.79*v*u);
+      const h=.18+(1.97+2.65*v)*u,x=d*cos(q),z=d*sin(q);
+      const light=a*pulse(u)*(.72+.91*flash(u,.47,.18));
+      mote(this,x,h,z,i%3?0xff8041:0xff426b,light,.38+.52*noise(i+7),
+        q+u*3.8,.85*sin(i+u*4));
+      if(i%3===0)glint(this,x,h,z,amber,.81*light,.74,.46,12);
+    }
     const count=12;
     for(let i=0;i<count;i++){
       const angle=i*TAU/count+phase,dx=cos(angle),dz=sin(angle);
@@ -829,6 +961,9 @@ export class SkillLight {
         const d=r-.35+.66*s;
         p.set(d*dx,.104,d*dz);
       });
+      // A travelling ignition runs up the twelve physical sword glyphs.
+      const lit=.5+.5*cos(angle*3-10*t);
+      this.flare(dx*(r+.16),y+h,dz*(r+.16),amber,a*lit*.94,.48);
       if(this.detail){
         this.flare(dx*r,y+h*.29,dz*r,amber,.38*a*light,.34);
         this.line(peach,.68*a,.062,12,(p,s)=>{
@@ -875,7 +1010,16 @@ export class SkillLight {
         front-depth*(1.12*q*q+lag*(1-.52*q*q)));
       this.line(color,1.34*gain,thickness,48,(p,s)=>point(p,2*s-1,0));
       this.line(light,.99*gain,thickness*.21,48,(p,s)=>point(p,2*s-1,.086));
-      this.line(color,.65*gain,thickness*.61,48,(p,s)=>point(p,2*s-1,.39));
+      // A hot ribbon on the first plane and a breaking cold crest on
+      // the second. Both remain behind the measured leading edge.
+      this.line(color,.83*gain,thickness*1.78,44,(p,s)=>point(p,2*s-1,.39),i?92:96);
+      for(let j=0;j<(this.detail?19:8);j++){
+        const v=(u+noise(j+31))%1,q=(noise(j+6)*2-1)*.84;
+        const p=point(this.focus,q,.36);
+        const lag=v*Math.min(3.1,front*.76);
+        mote(this,p.x,p.y+.55*(.5-v),p.z-lag-.5,j%3?color:light,pulse(v)*.88,
+          .18+.27*noise(j+13),q+(i?-1:1)*u,.6+q,i?88:84);
+      }
       // A trailing fan gives the wave depth from either side. The bright
       // edge remains on the real plane and nothing leads the damaging tip.
       const wake=Math.min(4.6,Math.max(0,front-.25));
@@ -932,6 +1076,13 @@ export class SkillLight {
       const color=[0xff653f,0xf33972,0xff9d36][i];
       this.line(color,.88*a,.43,40,(p,s)=>edge(p,s,.94));
       this.line(0xffdda5,.98*a,.113,40,(p,s)=>edge(p,s,1));
+      // Only ornament the outer edge: no central flash over the footwork.
+      for(let j=0;j<(this.detail?8:4);j++){
+        const v=(noise(j+7)+u)%1;
+        const vtx=edge(this.focus,(j+.5)/(this.detail?8:4),1.03+.13*v);
+        mote(this,vtx.x,vtx.y+v*.44,vtx.z,color,a*pulse(v)*.91,
+          .19+.27*noise(j+15),j+2.82*u,sin(j+2*u));
+      }
       // Fold the inner edge out of the plane so the crescent remains
       // readable when seen from a rival's low, nearly edge-on camera.
       this.line(color,.49*a,.28,32,(p,s)=>{
@@ -961,6 +1112,23 @@ export class SkillLight {
       this.flare(p.x,p.y,p.z,white,a*.92,.96);
       this.line(white,a,.048,12,(v,s)=>v.set(p.x+3.5*(s-.5),p.y,p.z));
       this.sparks(p.x,p.y,p.z,u,frost,.55,1.4,18);
+    }
+    // Frost condenses in the wind-up. The shattered flakes stay on the
+    // travel path while the fighter returns, and fully melt before recovery.
+    if(f<SNOW_FADE_FRAME){
+      const u=f/SNOW_FADE_FRAME;
+      const travel=snowTravel(f);
+      const n=this.detail?39:16;
+      for(let i=0;i<n;i++){
+        const v=(u*1.94+noise(i+24))%1,q=i*2.4+v*1.72;
+        const r=(.69+noise(i+31))*(f<19?1.32:2.45);
+        const z=f<19?r*sin(q):noise(i+12)*7.6-travel;
+        const a=pulse(v)*clamp(f/8)*clamp((SNOW_FADE_FRAME-f)/12);
+        mote(this,r*cos(q),.16+3.66*(1-v),z,i%3?frost:white,a*1.17,
+          .16+.29*noise(i+36),q+v*4,.7*sin(q),88);
+      }
+      const breakUp=(f-47)/23;
+      if(breakUp>0)shards(this,new THREE.Vector3(0,.24,5.2),breakUp,5.1,frost,49);
     }
     // Flash step, with a tapering trace back toward the take-off point.
     if(f>=19&&f<35){
@@ -1057,6 +1225,17 @@ export class SkillLight {
             front-q*q*reach*.32-offset*(1-q*q));
         });
       }
+      // Streamers bow back along the two cuts and break into loose feathers.
+      this.line(c,.78*a,1.22,48,(p,s)=>{
+        const q=s*2-1;
+        p.set(center.x+q*width,height+q*tilt,front-q*q*reach*.32-.62);
+      },96);
+      for(let k=0;k<(this.detail?18:7);k++){
+        const v=(progress*1.9+noise(k+i*24))%1,q=noise(k+13+i*19)*1.82-.91;
+        mote(this,center.x+width*q*(1-.26*v),height+q*tilt+.64*v*sin(k),
+          front-.7-reach*(.32*q*q+v*.54),k%4?c:gold,a*pulse(v)*1.27,
+          .31+.53*noise(k+7),sign*(.34+v*2.6),1.16*sin(q*4+v));
+      }
       // Breaking streaks follow each blade back toward the moving plane.
       // Stagger the fragments so they never form a solid wall across the view.
       const trails=this.detail?19:8;
@@ -1119,16 +1298,20 @@ export class SkillLight {
     if(n<3)return false;
     // Quadratic B-spline across measured samples. The original poses advance
     // in discrete frames and straight joins would make a polygon at speed.
-    for(let j=0;j<(this.detail?3:2);j++){
+    // Reflect the leading tip, then leave a tapered silk wash along the
+    // sampled edge. Kicks use their own heel paths, never the held blade.
+    const tip=this.focus.copy(points[n-1]).applyMatrix4(this.inverse);
+    reflection(this,tip,c,u,e.footPaths ? .84 : 1.02);
+    for(let j=0;j<2;j++){
       const offset=.077*j+.096*u;
-      this.line(j===1?0xffed9b:c,a*(j===0?1.28:.76),j===0 ? .34 : .072,Math.min(52,n*4),(p,s)=>{
+      this.line(j===1?0xffed9b:c,a*(j===0?1.14:.73),j===0 ? .59 : .072,Math.min(52,n*4),(p,s)=>{
         const at=s*n, k=Math.min(n-1,Math.floor(at)),f=at-k;
         const left=.5*(1-f)**2,right=.5*f*f;
         p.copy(points[k]).multiplyScalar(1-left-right)
           .addScaledVector(points[Math.max(k-1,0)],left)
           .addScaledVector(points[Math.min(k+1,n-1)],right).applyMatrix4(this.inverse);
         p.set(p.x*(1+offset),p.y+offset*(autumn?1:-1),p.z*(1+offset));
-      });
+      },j?0:(autumn||c===gold||c===0xff8054?96:92));
     }
     return true;
   }
@@ -1154,6 +1337,12 @@ export class SkillLight {
       this.charge((t-(id===275?0:.35))/(id===275 ? .45:.57),c);
     }
     const life=swordArts.get(id);
+    const tip=e.tipPath.at(-1)?.point;
+    if(tip&&e.live&&!e.brushHits.length){
+      const delay=(e.brushPose.attacks[0].start-e.brushPose.start)/30;
+      const v=this.focus.copy(tip).applyMatrix4(this.inverse);
+      reflection(this,v,id===275||id===276?gold:id===277?ice:jade,t/delay,1.38);
+    }
     if(id===277&&e.brushHits[0]!=null){
       // The rain continues between thrusts, while individual needles fire
       // only when their own attack window is crossed.
@@ -1185,10 +1374,17 @@ export class SkillLight {
           this.ring(0,.15,0,.68+1.14*ease(u),c,a*.76,t*4,.09);
           this.sparks(0,.18,0,u,c,.9,1.88,15);
         }
+        const n=this.detail?13:6;
+        for(let k=0;k<n;k++){
+          const q=k*2.4+u*3.17,d=(spin?2.1:1.53)*ease(u*2)*(.53+.58*noise(k));
+          mote(this,d*cos(q),.13+u*(spin?2.31:1.12)*noise(k+7),d*sin(q),
+            k%4?c:gold,a,.13+.19*noise(k+19),q+u*2,1.3*sin(q));
+        }
         this.glow(0,1,0,c,a*.67,2.45);
       }else if(id===275){
         // 忌夏日. Sun disk at the point of the extended blade.
         const z=1.42+1.84*ease(u*2),y=1.84;
+        seal(this,new THREE.Vector3(0,y,z),1.53*ease(u*4),u*2.16,.22,ember,a*.86,80);
         this.glow(0,y,z,ember,a,2.32);
         for(let k=0;k<12;k++){
           const theta=k*TAU/12+.68*u;
@@ -1215,10 +1411,13 @@ export class SkillLight {
           p.set(sign*1.72*q,1.95+q*1.17+u*.43,2.35-1.47*q*q+.36*u);
         });
         this.leaves(u,i,ember,true);
+        for(let k=0;k<5;k++)mote(this,sign*(k*.56-1.12),.89+k*.46+.75*u,1.96+sin(k),
+          k%2?ember:gold,a,.35,sign*(.74+u*2.55),k+u);
         this.glow(.47*sign,1.4,1.64,ember,.45*a);
       }else{
         // 忌冬雨. Each actual thrust launches a short burst of ice needles.
         const y=[2,2.08,1.94,1.46,1.7][i]??1.8, z=1.66+1.56*ease(u*2);
+        mote(this,.12,y,z,ice,a,1.06*ease(u*3),i+u*.93,.16,88);
         this.flare(.12,y,z,ice,a,1.02);
         this.glow(.12,y,z,ice,.67*a,2);
         this.sparks(.12,y,z,u,ice,.94,1.09,12);
@@ -1252,6 +1451,7 @@ export class SkillLight {
         p.set(side*(1-v)*(.13+.53*sin(v*Math.PI)),2.53-2.46*v,.36+.37*v);
       });
       if(falling&&u>0&&u<1){
+        shards(this,new THREE.Vector3(0,.15,.73),u,1.94,ice,19);
         this.ring(0,.1,.73,1.52*ease(u),jade,.95*pulse(u),2*u,.04,.21);
         this.sparks(0,.13,.73,u,ice,.73,1.2,12);
       }
@@ -1267,7 +1467,10 @@ export class SkillLight {
           const r=.26*(1-s),angle=s*5+u*4;
           p.set(sign*r*cos(angle),1.3+sign*r*sin(angle),z-1.47*(1-s));
         });
-        this.flare(0,1.3,z,ice,.87*a,.51);
+        const point=new THREE.Vector3(0,1.3,z);
+        shards(this,point,u,1.03,ice,16);
+        seal(this,point,.85*ease(u*4),-5*u,.22,jade,a*.88,76);
+        reflection(this,point,ice,u,1.04);
         return;
       }
       const c=i?ice:swordCuts.get(id);

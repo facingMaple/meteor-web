@@ -66,10 +66,10 @@ function effectGeometry(node) {
 
 export async function loadNativeRageVfx(scene, options = {}) {
   const base=await loadNativeEffectManifest();
-  const itemEffects=await fetch(new URL('./assets/original/item-vfx.json?v=20261201-native-audio-loops',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
+  const itemEffects=await fetch(new URL('./assets/original/item-vfx.json?v=revive-1',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
   const combatEffects=await fetch(new URL('./assets/original/combat-vfx.json?v=ranged-v1',import.meta.url)).then(r=>r.ok?r.json():{effects:{}}).catch(()=>({effects:{}}));
   const enhanced=await fetch(new URL('./assets/enhanced/skill-vfx/manifest.json?v=ranged-v1',import.meta.url)).then(r=>r.ok?r.json():{textures:{}}).catch(()=>({textures:{}}));
-  const manifest={...base,effects:{...combatEffects.effects,...base.effects,...itemEffects.effects}}, textures = new Map(), loader = new THREE.TextureLoader();
+  const manifest={...base,textures:{...base.textures,...itemEffects.textures},effects:{...combatEffects.effects,...base.effects,...itemEffects.effects}}, textures = new Map(), loader = new THREE.TextureLoader();
   // A contact definition can share the exact EF with an ordinary visual.
   // Preserve its bounded particle presentation when promoting it to the
   // contact manifest; never transfer adapters between different source files.
@@ -184,8 +184,14 @@ export class NativeRageVfx {
     if(pose.id===560)e.waveFrame=frame;
   }
   playItem(actor,id='getitem'){
-    if(this.disposed||!actor||actor.dead||actor.disposed||!this.manifest.effects[id])return null;
+    const reviving = id === 'reborn';
+    if(this.disposed||!actor||actor.dead&&!reviving||actor.disposed||!this.manifest.effects[id])return null;
     const live=this.actors.get(actor),effect=this._create(actor,{serial:-1},id);
+    // Event 32 (004f1560) starts ReBorn on the downed team member.
+    if (reviving) {
+      effect.persistAfterDeath = true;
+      effect.frozenAnchors = snapshotEffectAnchors(effect);
+    }
     if(live&&this.active.includes(live))this.actors.set(actor,live);else this.actors.delete(actor);
     effect.live=false;effect.time=0;effect.tail=Math.max(RAGE_VFX_ADAPTER.tail,effect.visualEnd);effect.updatedAt=this.time;
     return effect;
@@ -393,7 +399,12 @@ export class NativeRageVfx {
       else {node.mesh.geometry.dispose();node.mesh.material.dispose();}
     }
   }
-  clearActor(actor) { for (const effect of [...this.active]) if (effect.actor === actor) this._remove(effect); this.trails.clearActor(actor);this.accents.clearActor(actor);this.deathCasts.delete(actor); }
+  clearActor(actor, { keepReborn = false } = {}) {
+    for (const effect of [...this.active]) {
+      if (effect.actor === actor && !(keepReborn && effect.id === 'reborn')) this._remove(effect);
+    }
+    this.trails.clearActor(actor); this.accents.clearActor(actor); this.deathCasts.delete(actor);
+  }
   clear() { for (const effect of [...this.active]) this._remove(effect); this.trails.clear();this.accents.clear();this.lightFx?.clear();this.deathCasts=new WeakMap(); }
   dispose() {
     if (this.disposed) return; this.clear(); this.group.removeFromParent(); this.trails.dispose(); this.accents.dispose(); this.lightFx?.dispose();

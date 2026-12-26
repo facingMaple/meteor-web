@@ -1,3 +1,5 @@
+import {configurePortrait} from './character-portraits.js?v=aaffa29ca585';
+import {prepareCharacterFit,softenJawBake,appendHands,createFittedGrip} from './character-fit.js?v=ruyan-b1fc06b18991';
 import { readGameAsset } from './game-assets.js';
 import { loadCharacter, loadGameTexture, mobileGraphics, mobileTextureQuality } from './mobile-resources.js';
 import { unpackNativeAnimation } from './native-animation-pack.js';
@@ -5,8 +7,8 @@ import * as THREE from './vendor/three.module.js';
 import { parsePos } from './native-combat.js';
 import { createHairSprings, validateHairRig } from './hair-springs.js';
 import {createProportionalRig,validateProportionalRig} from './proportional-rig.js?v=20261219-stride';
-import {configureSourceMaterial} from './character-materials.js?v=20261219-liumu-dbabb2a92dd0';
-import {createSkirtRig,validateSkirtRig} from './skirt-rig.js?v=20261219-drapes';
+import {configureSourceMaterial} from './character-materials.js?v=ruyan-8aae7e697584';
+import {createSkirtRig,validateSkirtRig} from './skirt-rig.js?v=ruyan-12fe01b1a40a';
 import {createSkirtCollision,validateSkirtCollision} from './skirt-collision.js?v=20261219-panel-weights';
 
 // Original SKC skin + BNC rest skeleton + BANIM frame data. No procedural body.
@@ -197,10 +199,14 @@ export async function loadEnhancedCharacterData(id=0,appearance=DEFAULT_CHARACTE
   if(!enhancedCache.has(key))enhancedCache.set(key,(async()=>{
     const manifestURL=new URL('manifest.json',enhancedURL);
     if(descriptor.assetRevision)manifestURL.searchParams.set('v',descriptor.assetRevision);
+    if(descriptor.fitRevision)manifestURL.searchParams.set('fit',descriptor.fitRevision);
     const manifest=await readGameAsset(manifestURL);if(manifest.characterId!==descriptor.characterId||typeof manifest.mesh!=='string'||(manifest.appearance!==undefined&&manifest.appearance!==appearance))throw new Error('人物外观资源清单与骨架或外观不匹配');
     const meshURL=new URL(manifest.mesh,enhancedURL);
     if(descriptor.assetRevision)meshURL.searchParams.set('v',descriptor.assetRevision);
-    return {manifest,skin:validateEnhancedSkin(await readGameAsset(meshURL)),path:new URL('./',meshURL)};
+    const [skin,fit]=await Promise.all([readGameAsset(meshURL),descriptor.fitRevision
+      ?readGameAsset(new URL('fit.json?v='+descriptor.fitRevision,enhancedURL)):null]);
+    if(fit)prepareCharacterFit(skin,fit);
+    return {manifest,skin:validateEnhancedSkin(skin),path:new URL('./',meshURL)};
   })().catch(error=>{enhancedCache.delete(key);throw error;}));
   const pending=enhancedCache.get(key);
   // The parsed JSON includes all triangle records. Once converted to typed
@@ -233,19 +239,38 @@ function createSkinVisual(skin,path,{enhanced=false,loadTextures=true}={}){
     const material=new Material({name:s.name??'',color:enhanced?(s.color??0xffffff):0xffffff,roughness:enhanced?(s.roughness??.78):.85,metalness:enhanced?(s.metalness??0):0,side:s.twoSide?THREE.DoubleSide:THREE.FrontSide,transparent,opacity,alphaTest,depthWrite,alphaToCoverage});
     material.vertexColors=enhanced&&s.vertexColors===true;
     if(enhanced)configureSourceMaterial(material,s);
+    if(enhanced&&s.softenJaw)softenJawBake(material);
+    if(enhanced&&s.portrait?.startsWith('liuxi'))configurePortrait(material,s.portrait);
     return material;
   });
   if(enhanced)materials.forEach((material,i)=>{const strength=materialSpecs[i].normalScale;if(Number.isFinite(strength))material.normalScale.setScalar(strength);else if(Array.isArray(strength)&&strength.length===2&&strength.every(Number.isFinite))material.normalScale.fromArray(strength);});
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(skin.positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(skin.uvs,2));geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skin.skinIndices,4));geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(skin.skinWeights,4));
   if(enhanced&&skin.colors)geometry.setAttribute('color',new THREE.Uint8BufferAttribute(skin.colors,3,true));
-  const indices=[];for(let i=0;i<materials.length;i++){const start=indices.length;for(const f of skin.faces)if(f.material===i)indices.push(...f.indices);if(indices.length>start)geometry.addGroup(start,indices.length-start,i);}
-  geometry.setIndex(indices);if(skin.normals)geometry.setAttribute('normal',new THREE.Float32BufferAttribute(skin.normals,3));else geometry.computeVertexNormals();geometry.computeBoundingSphere();
+  const removed=skin.handFit&&new Set(skin.handFit.flatMap(hand=>hand.remove));
+  const indices=[];
+  for(let i=0;i<materials.length;i++){
+    const start=indices.length;
+    for(let k=0;k<skin.faces.length;k++){
+      const f=skin.faces[k];
+      if(f.material===i&&!removed?.has(k))indices.push(...f.indices);
+    }
+    if(indices.length>start)geometry.addGroup(start,indices.length-start,i);
+  }
+  if(skin.normals)geometry.setAttribute('normal',new THREE.Float32BufferAttribute(skin.normals,3));
+  if(skin.handFit)appendHands(geometry,materials,indices,skin.handFit,skin.materials[0].softSkin);
+  geometry.setIndex(indices);if(!skin.normals)geometry.computeVertexNormals();geometry.computeBoundingSphere();
   const mesh=new THREE.SkinnedMesh(geometry,materials);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
   const {acquire:nativeTexture,release}=visualTextures();
   const dispose=()=>{release();geometry.dispose();materials.forEach(m=>m.dispose());mesh.removeFromParent();};
   const ready=loadTextures?Promise.all(materials.map(async(material,i)=>{
-    const s=materialSpecs[i],textureName=s.texture;
+    const s=materialSpecs[i];if(!s)return;
+    const textureName=s.texture;
     if(textureName&&textureName!=='null'){material.map=await nativeTexture(new URL(enhanced?textureName:`textures/${webTextureName(textureName)}`,path));if(enhanced&&Number.isFinite(s.textureAnisotropy))material.map.anisotropy=clamp(s.textureAnisotropy,1,16);material.needsUpdate=true;}
+    if(enhanced&&s.faceTexture){
+      material.userData.faceTexture=await nativeTexture(new URL(s.faceTexture,path));
+      material.defines.RUYAN_VISAGE=1;
+      material.needsUpdate=true;
+    }
     if(enhanced)for(const [key,name] of [['normalMap',s.normal],['roughnessMap',s.roughnessMap],['metalnessMap',s.metalnessMap]])if(name){material[key]=await nativeTexture(new URL(name,path),false);material.needsUpdate=true;}
     if(enhanced&&s.emissiveMap){
       material.emissiveMap=await nativeTexture(new URL(s.emissiveMap,path));
@@ -334,6 +359,8 @@ function createBladeSupport(rig,spec,otherHand){
   const rotation=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().setFromMatrix3(basis));
   const handBind=new THREE.Quaternion().setFromRotationMatrix(bind);
   const wristOffset=new THREE.Vector3().setFromMatrixPosition(bind).sub(new THREE.Vector3().fromArray(spec.anchor)).applyQuaternion(rotation);
+  // Fitted hands approach the shaft with the wrist behind the knuckles.
+  const palmAngle=spec.closed?Math.atan2(wristOffset.z,wristOffset.x):0;
   const l1=fore.position.length(),l2=hand.position.length();
   const inverse=new THREE.Matrix4(),toWorld=new THREE.Quaternion(),handQ=new THREE.Quaternion();
   const shoulder=new THREE.Vector3(),wrist=new THREE.Vector3(),elbow=new THREE.Vector3(),reach=new THREE.Vector3();
@@ -369,9 +396,13 @@ function createBladeSupport(rig,spec,otherHand){
     hand.updateMatrixWorld(true);
     return weight;
   }
-  return (matrix,anchor,pivot,nativeBones)=>{
-    const gap=nativeBones[spec.bone].getWorldPosition(tmp).applyMatrix4(inverse.copy(pivot.matrixWorld).invert()).length();
-    const contact=1-THREE.MathUtils.smoothstep(gap,5.25,8.25);
+  return (matrix,anchor,pivot,nativeBones,shaft=false)=>{
+    nativeBones[spec.bone].getWorldPosition(tmp).applyMatrix4(inverse.copy(pivot.matrixWorld).invert());
+    // Sliding grips release when the native hand leaves the shaft, even
+    // though the two hands may be far apart along it.
+    const contact=shaft
+      ?1-THREE.MathUtils.smoothstep(Math.hypot(tmp.x,tmp.z),3.25,5.8)
+      :1-THREE.MathUtils.smoothstep(tmp.length(),5.25,8.25);
     if(!contact)return limitWrist(0);
     inverse.copy(matrix).invert();
     toWorld.setFromRotationMatrix(frame.extractRotation(matrix));
@@ -384,9 +415,9 @@ function createBladeSupport(rig,spec,otherHand){
     otherHand.parent.getWorldPosition(otherArm.start).applyMatrix4(inverse);
     otherHand.getWorldPosition(otherArm.end).applyMatrix4(inverse);
     gripPoint.copy(anchor);
-    gripPoint.y-=.52*THREE.MathUtils.smoothstep(shoulder.distanceTo(anchor),l1+l2-.25,l1+l2+1)*THREE.MathUtils.smoothstep(anchor.y-shoulder.y,4,8);
+    if(!shaft)gripPoint.y-=.52*THREE.MathUtils.smoothstep(shoulder.distanceTo(anchor),l1+l2-.25,l1+l2+1)*THREE.MathUtils.smoothstep(anchor.y-shoulder.y,4,8);
     const raised=THREE.MathUtils.smoothstep(anchor.y-shoulder.y,3,8);
-    pole.z+=4.8-8*raised;
+    if(!shaft)pole.z+=4.8-8*raised;
     let angle=0,length;
     wrist.copy(gripPoint);
     for(let i=0;i<5;i++){
@@ -407,7 +438,7 @@ function createBladeSupport(rig,spec,otherHand){
       const near=clearance(.91);
       const x=elbow.x-gripPoint.x+away.x*near*5;
       const z=elbow.z-gripPoint.z+away.z*near*5;
-      angle=-Math.atan2(z,x)-.28+raised*.19;
+      angle=palmAngle-Math.atan2(z,x)-.28+raised*.19;
       wrist.copy(wristOffset).applyAxisAngle(yAxis,angle).add(gripPoint);
     }
     const weight=contact*(1-THREE.MathUtils.smoothstep(length,l1+l2-.02,l1+l2+2.3));
@@ -420,7 +451,7 @@ function createBladeSupport(rig,spec,otherHand){
     tmp.copy(hand.position).normalize().applyQuaternion(turn);
     axis.copy(hand.position).normalize().applyQuaternion(fore.getWorldQuaternion(parentQ));
     turn.premultiply(handQ.setFromUnitVectors(tmp,axis));
-    fore.quaternion.slerp(upper.getWorldQuaternion(parentQ).invert().multiply(turn),.61*weight);
+    fore.quaternion.slerp(upper.getWorldQuaternion(parentQ).invert().multiply(turn),(spec.closed?1:.61)*weight);
     fore.updateMatrixWorld(true);
     fore.getWorldQuaternion(parentQ).invert();
     handQ.copy(desired).multiply(handBind).premultiply(parentQ);
@@ -432,7 +463,7 @@ function createBladeSupport(rig,spec,otherHand){
 export function createNativeCharacter(data,options={}){
   const {scale=.08,inPlace=true,interpolate=true,loadTextures=true}=options;
   // Actor-local override: never mutate cached animations shared by opponents.
-  let activeAnimations=data.animations;
+  let activeAnimations=data.animations, singleBlade=false;
   // Additional clips have their own source indices, independent of weapon
   // overrides of common and personal tracks. Never edit the shared array.
   const registerCombatClip=build=>{
@@ -440,8 +471,9 @@ export function createNativeCharacter(data,options={}){
     activeAnimations=[...activeAnimations,clip];
     return activeAnimations.length-1;
   };
-  const setCombatAnimations=(common=null,personal=null)=>{
+  const setCombatAnimations=(common=null,personal=null,palmOnly=false)=>{
     for(const [animation,index]of [[common,0],[personal,1]])if(animation&&(animation.boneCount!==data.animations[index].boneCount||animation.dummyCount!==data.animations[index].dummyCount))throw new Error('Combat animation skeleton mismatch');
+    if(singleBlade!==palmOnly){previousParentNames='';blendCache=null;singleBlade=palmOnly;}
     activeAnimations=[common||data.animations[0],personal||data.animations[1],...activeAnimations.slice(2)];
   };
   const setCommonAnimation=animation=>setCombatAnimations(animation,null);
@@ -479,6 +511,7 @@ export function createNativeCharacter(data,options={}){
       if(index>=0){socketOffset.setFromMatrixPosition(rig.bones[index].matrixWorld).sub(socketPosition.setFromMatrixPosition(parent.matrixWorld));target.setPosition(socketPosition.setFromMatrixPosition(host.matrixWorld).add(socketOffset));}
     }
     const grip=visuals.get(appearance)?.grip;
+    if(rig&&!rig.restPose)visuals.get(appearance)?.fittedGrip?.align(target,name,host,resolve,boneNodes);
     if(grip&&!rig.restPose&&(name==='d_wpnR'||name==='d_wpnRP')){
       const pivot=resolve('d_wpnRP');
       if(pivot?.parent===boneNodes[grip.bone]&&(host===pivot||host.parent===pivot))grip.align(target.copy(host.matrixWorld),pivot,host);
@@ -488,6 +521,7 @@ export function createNativeCharacter(data,options={}){
   function syncVisualAttachments(){
     const rig=visuals.get(appearance)?.proportionalRig;
     const grip=visuals.get(appearance)?.grip;
+    visuals.get(appearance)?.fittedGrip?.equip(visualAttachments,resolve,boneNodes);
     if(grip){
       const pivot=resolve('d_wpnRP');
       let active=null;
@@ -566,11 +600,18 @@ export function createNativeCharacter(data,options={}){
       for(let i=0;i<dummyNodes.length;i++){
         const fallback=previousDummyParents[i]||defaults[i];
         const authored=parents[i]&&parents[i]!=='NULL'?parents[i]:fallback;
-        const parent=authored?resolve(authored):null;previousDummyParents[i]=parent?authored:null;
+        let parent=authored?resolve(authored):null;
+        // Taidao borrows closed Qiankun cuts. Their R dummy sits on the
+        // left sheath, but the animated right palm still holds the grip.
+        if(singleBlade&&dummyNodes[i].name==='d_wpnR'&&parent===resolve('d_wpnL'))parent=resolve('d_wpnRP');
+        previousDummyParents[i]=parent?authored:null;
         (parent||nativeSpace).add(dummyNodes[i]);
       }
       previousParentNames=signature;}
     for(let i=0;i<dummyNodes.length;i++){
+      if(singleBlade&&dummyNodes[i].name==='d_wpnR'&&resolve(previousDummyParents[i])===resolve('d_wpnL')){
+        dummyNodes[i].position.set(0,0,0);dummyNodes[i].quaternion.identity();continue;
+      }
       const x=start+i*33+5,y=next+i*33+5;
       positionA.set(v.getFloat32(x,true),v.getFloat32(x+4,true),v.getFloat32(x+8,true));positionB.set(v.getFloat32(y,true),v.getFloat32(y+4,true),v.getFloat32(y+8,true));dummyNodes[i].position.copy(positionA).lerp(positionB,t);
       // d_base carries scene displacement independently of the pelvis/root
@@ -690,6 +731,7 @@ export function createNativeCharacter(data,options={}){
           if(asset.skin.skirtRig){visual.skirtRig=createSkirtRig({spec:asset.skin.skirtRig,bones:displayBones,baseSkeleton:displaySkeleton,meshSpace:nativeSpace,restPose:()=>visual.proportionalRig?.restPose});displaySkeleton=visual.skirtRig.skeleton;}
           if(asset.skin.secondaryMotion)visual.secondaryMotion=createHairSprings({rig:asset.skin.secondaryMotion,nativeBones:displayBones,nativeSkeleton:displaySkeleton,root:group});
           visual.mesh.bind(visual.secondaryMotion?.skeleton||displaySkeleton,bindMatrix);visual.mesh.normalizeSkinWeights();
+          if(asset.skin.handFit)visual.fittedGrip=createFittedGrip(visual.mesh,visual.proportionalRig,asset.skin.handFit,createBladeSupport,requested==='liuruyan');
           if(asset.skin.gripPose)visual.grip=createGripPose(visual.mesh,visual.proportionalRig,asset.skin.gripPose);
           if(asset.skin.skirtCollision)visual.skirtCollision=createSkirtCollision({spec:asset.skin.skirtCollision,mesh:visual.mesh,bones:displayBones,restPose:()=>visual.proportionalRig?.restPose});
         }catch(error){visual.dispose();throw error;}

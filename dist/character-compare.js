@@ -80,13 +80,13 @@ function frame(now) {
   render(); raf = requestAnimationFrame(frame);
 }
 function studio(actor) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b2627);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xd9d6ce);
   scene.add(new THREE.HemisphereLight(0xdfe9e4, 0x7b7462, 2));
   const key = new THREE.DirectionalLight(0xffebcd, 2.3); key.position.set(-3, 5, 5); scene.add(key);
   const fill = new THREE.DirectionalLight(0xb8d3df, .65); fill.position.set(4, 2, 2); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xc5e1d1, 1.1); rim.position.set(1, 3, -4); scene.add(rim);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(8, 96), new THREE.MeshStandardMaterial({ color: 0x283331, roughness: .96 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.035; scene.add(floor);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.055, 96), new THREE.MeshBasicMaterial({ color: 0x778878, transparent: true, opacity: .38, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = -.025; scene.add(ring);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(8, 96), new THREE.MeshBasicMaterial({ color: 0xc9c6bd, toneMapped: false })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.035; scene.add(floor);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.055, 96), new THREE.MeshBasicMaterial({ color: 0x776b59, transparent: true, opacity: .38, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = -.025; scene.add(ring);
   scene.add(actor.group);
   // The floor used to sit at a fixed -0.035, which left models whose sole rests
   // on zero (imported characters) hovering centimetres above it. Fit the floor

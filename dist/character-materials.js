@@ -29,7 +29,8 @@ export function configureSourceMaterial(material,spec){
   const portrait=satin&&spec.portrait==='xingling';
   const lilac=portrait&&spec.hairFinish==='pearl-base';
   const violet=softSkin&&material.isMeshPhysicalMaterial&&spec.portrait==='liumu'&&spec.fabricProfile==='liumu-cotton';
-  if(satin||violet){
+  const ruyan=softSkin&&material.isMeshPhysicalMaterial&&spec.portrait==='liuruyan'&&spec.fabricProfile==='ruyan-silk';
+  if(satin||violet||ruyan){
     material.sheen=1;
     material.sheenColor.setRGB(.45,.29,.54);
     material.sheenRoughness=.51;
@@ -46,7 +47,7 @@ export function configureSourceMaterial(material,spec){
     material.emissiveIntensity=Number.isFinite(spec.emissiveIntensity)?Math.max(0,spec.emissiveIntensity):1;
   }
   if(spec.normalEncoding!=='unity-rg-or-ag'&&spec.roughnessChannel!=='r'&&!localTint&&!maskedEmission)return;
-  material.customProgramCacheKey=()=>`source-material:${violet?'liumu-cotton:violet-bob:':''}${lilac?'lilac:body-skin:':''}${portrait?'portrait:':''}${satin?'xingling-satin:':''}${softSkin?(softCloth?'soft-cloth:':'soft-skin:'):''}${spec.normalEncoding||'rgb'}:${spec.roughnessChannel||'g'}:${localTint?`tint-${tintChannel}${preserveDark?'-detail':''}`:'color'}:${maskedEmission?`emit-${tintChannel}`:'solid'}`;
+  material.customProgramCacheKey=()=>`source-material:${ruyan?'ruyan-silk:chestnut:':''}${violet?'liumu-cotton:violet-bob:':''}${lilac?'lilac:body-skin:':''}${portrait?'portrait:':''}${satin?'xingling-satin:':''}${softSkin?(softCloth?'soft-cloth:':'soft-skin:'):''}${spec.normalEncoding||'rgb'}:${spec.roughnessChannel||'g'}:${localTint?`tint-${tintChannel}${preserveDark?'-detail':''}`:'color'}:${maskedEmission?`emit-${tintChannel}`:'solid'}`;
   material.onBeforeCompile=shader=>{
     if(maskedEmission){
       shader.fragmentShader=shader.fragmentShader.replace(
@@ -59,7 +60,8 @@ export function configureSourceMaterial(material,spec){
       // keep the attribute purely as a gate for the emission above.
       if(!localTint)shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','');
     }
-    if(violet)addLiumuFinish(shader);
+    if(ruyan)addRuyanFinish(shader,material.userData.faceTexture);
+    else if(violet)addLiumuFinish(shader);
     else if(localTint){
       // Blend the local skin tone after sampling the unmodified source map. The
       // channel stores the original Blender attribute weight for this slot.
@@ -83,7 +85,7 @@ export function configureSourceMaterial(material,spec){
       const uniforms='uniform vec3 sourceLocalTint;\n'+(softCloth?'uniform vec3 sourceFabricTint;\n':'');
       shader.fragmentShader=uniforms+shader.fragmentShader.replace('#include <color_fragment>',tintCode);
     }
-    if(softSkin&&!violet){
+    if(softSkin&&!violet&&!ruyan){
       // For Xingling the blue channel below the waist measures distance to the hem.
       // Rest coordinates keep the weave attached to the fabric as the skirt moves.
       if(satin){
@@ -169,19 +171,21 @@ const xinglingLight=`
     material.specularColor*=1.+blouse*1.43+skirt*.29+bow*.65;
 `;
 
-// Rest-space linework follows the skinned face. Size transitions by projected
-// pixel footprint, including small on-screen eyes at normal play distance.
-const portraitFunctions=`
+const skinPalette=`
 float lingSpot(vec2 p,vec2 r){
   vec2 uv=p/r;
   return exp(-dot(uv,uv));
 }
-float lingInk(float d,float px){
-  return 1.0-smoothstep(-px,px,d);
-}
 const float lingSkinFill=.273;
 const float lingSkinAttenuation=.295;
 const vec3 lingComplexion=vec3(1.,.743,.693);
+`;
+// Rest-space linework follows the skinned face. Size transitions by projected
+// pixel footprint, including small on-screen eyes at normal play distance.
+const portraitFunctions=skinPalette+`
+float lingInk(float d,float px){
+  return 1.0-smoothstep(-px,px,d);
+}
 vec3 lingFace(vec2 p,float px,bool rose){
   float x=abs(p.x);
   float z=p.y;
@@ -448,4 +452,73 @@ vec3 lingHair(float u,float t,float value,bool baseLayer){
   }
   return lilac;
 }
+`;
+
+// The second atlas is baked from the portrait FBX. Its coordinates refer to
+// the bind pose so a turn or block never projects the eyes onto the hair.
+function addRuyanFinish(shader,faceTexture){
+  if(faceTexture)shader.uniforms.ruVisage={value:faceTexture};
+  const rest='varying vec3 ruPoint;\n';
+  shader.vertexShader=rest+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nruPoint=position;');
+  shader.fragmentShader=rest+'uniform sampler2D ruVisage;\n'+skinPalette+'\n'+shader.fragmentShader
+    .replace('#include <color_fragment>',ruyanColor)
+    .replace('#include <normal_fragment_maps>',`
+      vec3 ruSmooth=normal;
+      #include <normal_fragment_maps>
+      normal=normalize(mix(normal,ruSmooth,.7*ruSilk+.96*ruHair+ruSkin));
+    `)
+    .replace('#include <lights_physical_fragment>',`
+      metalnessFactor=mix(metalnessFactor,.0,ruSilk+ruHair+ruSkin);
+      roughnessFactor=mix(roughnessFactor,.73,ruSkin);
+      roughnessFactor=mix(roughnessFactor,.58,ruHair);
+      roughnessFactor=mix(roughnessFactor,.42+.10*roughnessFactor,ruSilk);
+      totalEmissiveRadiance+=diffuseColor.rgb*(lingSkinFill*ruSkin+.19*ruHair+.118*ruSilk);
+      diffuseColor.rgb*=1.-lingSkinAttenuation*ruSkin-.198*ruHair-.104*ruSilk;
+      #include <lights_physical_fragment>
+      material.sheenColor=ruSilk*vec3(.32,.21,.18)+ruHair*vec3(.084,.046,.058);
+    `);
+}
+const ruyanColor=`
+  float h=ruPoint.z, x=abs(ruPoint.x);
+  vec3 ruSource=diffuseColor.rgb;
+  float ruFace=smoothstep(.21,.64,vColor.g);
+  float ruHair=smoothstep(.19,.7,vColor.r)*(1.-ruFace);
+  float ruSkin=ruFace+(1.-ruFace-ruHair)*smoothstep(.02,.91,vColor.b);
+  float ruGold=smoothstep(.11,.27,ruSource.g-ruSource.b);
+  ruSkin*=1.-ruGold*(1.-smoothstep(32.55,33.,h));
+  float ruSilk=max(0.,1.-ruSkin-ruHair)*(1.-ruGold)*smoothstep(12.93,13.3,h);
+  float pixel=clamp(.68*max(length(dFdx(ruPoint.xz)),length(dFdy(ruPoint.xz))),.001,.12);
+  float blush=.074*lingSpot(vec2(h-13.4,0.),vec2(1.23,1.))+.046*lingSpot(vec2(x-8.5,0.),vec2(1.1,1.));
+  vec3 ruDye=mix(lingComplexion,vec3(.997,.421,.436),blush);
+  #ifdef RUYAN_VISAGE
+    vec2 faceUV=(ruPoint.xz-vec2(-2.,33.5))*.25;
+    vec3 faceColor=texture2D(ruVisage,faceUV).rgb;
+    float front=smoothstep(.79,1.28,-ruPoint.y)*smoothstep(33.81,34.09,h);
+    float eyeBand=smoothstep(35.25,35.59,h)*(1.-smoothstep(35.91,36.38,h));
+    float temple=1.-smoothstep(1.08+.30*eyeBand,1.45+.07*eyeBand,x);
+    float forehead=1.-smoothstep(36.4,36.68,h);
+    float ear=smoothstep(1.37,1.62,x)*smoothstep(34.55,34.89,h)*(1.-smoothstep(35.32,35.52,h));
+    ruDye=mix(ruDye,vec3(.78,.37,.32),ear*.56);
+    ruDye=mix(ruDye,faceColor,ruFace*front*temple*forehead);
+  #endif
+  diffuseColor.rgb=mix(ruSource,ruDye,ruSkin);
+  // Curved highlight follows the parting in bind space, including in motion.
+  float path=atan(ruPoint.x-.31,max(.65,39.8-h))+.044*sin(h*1.93+.33*ruPoint.y);
+  float fine=1.-smoothstep(.016,.109,fwidth(path));
+  if(ruHair>0.){
+    float band=h-37.77+.19*x*x+.062*sin(path*17.);
+    float stroke=.5+.27*cos(path*52.)+.23*sin(path*96.);
+    vec3 chestnut=mix(vec3(.049,.019,.023),vec3(.145,.063,.048),smoothstep(.015,.149,ruSource.r)*(1.-smoothstep(.24,.68,ruSource.r)));
+    float fringe=(1.-smoothstep(1.36,1.72,x))*smoothstep(35.83,36.11,h)*(1.-smoothstep(37.05,37.69,h));
+    chestnut=mix(chestnut,vec3(.087,.036,.027),fringe*.82);
+    chestnut*=.87+.18*smoothstep(28.,37.,h)+.105*fine*(stroke-.5);
+    chestnut+=vec3(.095,.062,.059)*exp(-band*band*6.)*(.58+.56*stroke);
+    diffuseColor.rgb=mix(diffuseColor.rgb,chestnut,ruHair);
+  }
+  // Keep the sash, cloud embroidery, gold piping and jade clasp in the atlas.
+  vec3 fabric=mix(ruSource,vec3(.985,.469,.423),.12);
+  float sleeves=smoothstep(2.16,3.1,x)*smoothstep(27.43,28.06,h);
+  fabric=mix(fabric,vec3(.906,.546,.494),sleeves*(1.-smoothstep(.18,.57,ruSource.r)));
+  float weave=sin(ruPoint.x*166.)*sin(h*194.)*(1.-smoothstep(.009,.046,pixel));
+  diffuseColor.rgb+=ruSilk*(fabric*(1.+.012*weave)-ruSource);
 `;

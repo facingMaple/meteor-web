@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "liuruyan",
+  "label": "琉如烟",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false
+  },
+  "stats": {
+    "sourceVertices": 1262388,
+    "sourceTriangles": 1990004,
+    "vertices": 147043,
+    "triangles": 185438,
+    "sourceBones": 0,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 12,
+    "materials": 1,
+    "textures": 5,
+    "omittedTriangles": 5
+  },
+  "retarget": {
+    "method": "Welded UV seam fitting. Smoothed portrait and limb normals, swept hair and shoulder masks, fitted sleeve caps, separate flood masks for the legs, 12 damped skirt panels with leg and arm clearance.",
+    "provisional": true,
+    "sourceSkeletonMissing": true,
+    "sourcePose": "A-pose",
+    "armAnglesFromVertical": {
+      "L": 24.25,
+      "R": 24.25
+    },
+    "hairPhysics": false,
+    "clothPhysics": false,
+    "skirtClearance": true,
+    "splitSleeves": false,
+    "face": "Transferred facial depth and albedo from the separate high resolution FBX bust. Continuous transition at the temples and chin.",
+    "displayFit": "Paired open and closed five-finger hands, aligned wrist seams and weapon grips, rigid face, independent skirt and leg weights with shin and heel clearance."
+  },
+  "provenance": {
+    "sourceArchive": "local",
+    "sourceModel": "琉如烟.fbx",
+    "upstreamSha256": "0846803f7b189d7624720b853c17d42d50a95cee62ccee46c762a88375cc4838",
+    "modelAuthor": "未知",
+    "rigAuthor": "本地拟合原生 30 骨骨架",
+    "credit": "琉如烟由用户提供的静态 FBX 适配，版权归原权利人。",
+    "limits": [
+      "静态模型无独立表情和布料解算，极端动作仍可能有局部穿插。"
+    ]
+  },
+  "sourceFiles": [
+    {
+      "file": "琉如烟.fbx",
+      "bytes": 171115196,
+      "sha256": "0846803f7b189d7624720b853c17d42d50a95cee62ccee46c762a88375cc4838"
+    },
+    {
+      "file": "琉如烟.fbx",
+      "role": "face",
+      "bytes": 176816380,
+      "sha256": "a271dd914137d130d703b461ad153819c86a492f697410e2d4e11f2326a757a3"
+    }
+  ]
+}

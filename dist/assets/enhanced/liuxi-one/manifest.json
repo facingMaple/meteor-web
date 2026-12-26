@@ -2,7 +2,7 @@
   "schema": 1,
   "characterId": 0,
   "appearance": "liuxi-one",
-  "label": "琉汐-一",
+  "label": "琉汐-NEW",
   "mesh": "mesh.json",
   "complete": true,
   "completeness": {
@@ -28,7 +28,9 @@
     "method": "Liuxi rig proportions mapped to the 30 native animation joints.",
     "provisional": true,
     "hairPhysics": false,
-    "clothPhysics": false
+    "clothPhysics": false,
+    "displayFit": "fit.json · 分指握持与放松手型，前臂分担转腕，保留下颌轮廓。",
+    "portrait": "修整鼻梁、鼻尖、唇周及两颊法线。保留原有眉形和发型，略微缩短眼线，瞳孔和自然棕色虹膜随眼球表面贴合眼睑。"
   },
   "provenance": {
     "sourceArchive": "assets/source/liuxi/琉汐-一.blend",

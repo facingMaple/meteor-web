@@ -2,7 +2,7 @@
   "schema": 1,
   "characterId": 0,
   "appearance": "liuxingling",
-  "label": "琉星苓",
+  "label": "琉星苓-NEW",
   "mesh": "mesh.json",
   "complete": true,
   "completeness": {
@@ -38,7 +38,8 @@
     "hairPhysics": false,
     "clothPhysics": false,
     "skirtClearance": true,
-    "splitSleeves": false
+    "splitSleeves": false,
+    "displayFit": "fit.json · 分指握持与放松手型，前臂分担转腕，保留下颌轮廓。"
   },
   "provenance": {
     "sourceArchive": "local",

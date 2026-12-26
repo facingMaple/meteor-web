@@ -2,7 +2,7 @@
   "schema": 1,
   "characterId": 0,
   "appearance": "xinghun-new",
-  "label": "孟星魂-新",
+  "label": "孟星魂-NEW",
   "mesh": "mesh.json",
   "complete": true,
   "completeness": {
@@ -16,15 +16,18 @@
   "stats": {
     "sourceVertices": 992839,
     "sourceTriangles": 1986051,
-    "vertices": 28893,
-    "triangles": 23271,
+    "vertices": 56827,
+    "triangles": 55731,
     "sourceBones": 0,
     "bones": 30,
     "dummies": 6,
     "secondaryBones": 0,
-    "materials": 1,
-    "textures": 3,
-    "omittedTriangles": 0
+    "materials": 2,
+    "textures": 4,
+    "omittedTriangles": 0,
+    "headTriangles": 33970,
+    "headVertices": 30733,
+    "headSourceTriangles": 4967838
   },
   "retarget": {
     "method": "Scan decimated to the game budget, unwrapped and baked from the full-resolution surface; a fitted 30-slot display rig follows the original AMB/POS rotations.",
@@ -34,7 +37,9 @@
     "hairPhysicsProfile": "none (single scanned mesh, hair fused to the body)",
     "originalMmdPhysics": false,
     "clothPhysics": false,
-    "fingerArticulation": "Fitted thumb and index chains move the fingertips; the scan has no separate finger topology."
+    "fingerArticulation": "Original scan has no separate fingers. The display mesh uses five distinct digits per hand with relaxed and wrapped poses.",
+    "displayFit": "fit.json · 分指握持与放松手型，前臂分担转腕，保留下颌轮廓。",
+    "head": "使用孟星魂的脸.glb 原始头部和头发，独立贴图。接合部在颈骨和头骨间过渡，下颌随头骨整体运动。"
   },
   "provenance": {
     "sourceArchive": "local",
@@ -46,9 +51,9 @@
     "license": "No readme, credit or licence file accompanies the file. Private local conversion; not redistributed or published.",
     "limits": [
       "The source is a static scan with no skeleton; joint placement was measured from the silhouette, so limb pivots are approximate.",
-      "Decimated from 1.98 M to the game budget: fine relief survives only in the baked normal map.",
-      "Hair, sleeves and the baggy trousers are fused into one mesh, so they follow the surrounding bones instead of a cloth or spring solver.",
-      "No expression morphs and no separate eye geometry; the face is texture only."
+      "The body uses its original bake. The GLB head has a separate 3072 px colour texture and smoothed normals.",
+      "Scanned hair follows the head bone. Sleeves and trousers follow the body without cloth simulation.",
+      "The supplied head has no facial morphs or independently rigged eyes."
     ]
   },
   "sourceFiles": [
@@ -56,6 +61,11 @@
       "file": "星魂.fbx",
       "bytes": 126691180,
       "sha256": "1329f1259c91340e5ea7c2570d4911fee1b3827e0d186d5d354bd7e8118b7dc4"
+    },
+    {
+      "file": "孟星魂的脸.glb",
+      "bytes": 54669044,
+      "sha256": "374e185642a6ebb177ffdd6759536bb0e36dbeb357132f2fd5b666a58e4a4c58"
     }
   ]
 }

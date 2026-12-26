@@ -3,10 +3,11 @@ import { DEFAULT_CHARACTER_APPEARANCE, NATIVE_APPEARANCES, NATIVE_CHARACTERS, re
 // Shared presentation for the lobby, HUD and workshop. Native story identities
 // and character IDs remain in the original character data.
 const details = Object.freeze({
-  liumu: { name: '琉暮', seal: '暮', shortLabel: '琉暮', title: '琉暮', kind: 'scan', note: '紫色短发、猫咪短袖与白色百褶裙。高清版使用四张 4K 贴图。由琉暮-紫发短发短袖短裙.fbx 的 A-pose 适配原生 30 骨，短袖随上臂转动，裙摆随腿部避让。' },
-  liuxingling: { name: '琉星苓', seal: '苓', shortLabel: '琉星苓', title: '琉星苓', kind: 'scan', note: '浅紫缎面上衣、金属腰扣与深紫伞裙。高清版使用四张 4K 贴图，保留原生动作和裙摆避让。' },
+  liuruyan: { name: '琉如烟', seal: '烟', shortLabel: '琉如烟', title: '琉如烟', kind: 'scan', note: '茶棕长发、棕色眼眸，桃粉长裙缀着金边与云纹。面部使用独立贴图，双手随武器调整握姿，十二片裙摆随抬腿和转身避让。' },
+  liumu: { name: '琉暮-NEW', seal: '暮', shortLabel: '琉暮-NEW', title: '琉暮-NEW', kind: 'scan', note: '紫色短发、猫咪短袖与白色百褶裙。高清版使用四张 4K 贴图。由琉暮-紫发短发短袖短裙.fbx 的 A-pose 适配原生 30 骨，短袖随上臂转动，裙摆随腿部避让。' },
+  liuxingling: { name: '琉星苓-NEW', seal: '苓', shortLabel: '琉星苓-NEW', title: '琉星苓-NEW', kind: 'scan', note: '浅紫缎面上衣、金属腰扣与深紫伞裙。高清版使用四张 4K 贴图，保留原生动作和裙摆避让。' },
   liutaojian: { name: '琉桃笺', seal: '笺', shortLabel: '琉桃笺', title: '琉桃笺', kind: 'scan', note: '桃色长发与层叠花裙。长袖与裙身分开绑定，适配原生 30 骨动作和裙摆避让。' },
-  'liuxi-one': { name: '琉汐-一', seal: '汐', shortLabel: '琉汐-一', title: '琉汐-一', kind: 'pmx', note: '原创角色琉汐，搭配粉色卷发、海纹吊带、短裤和凉鞋，沿用《流星》动作。' },
+  'liuxi-one': { name: '琉汐-NEW', seal: '汐', shortLabel: '琉汐-NEW', title: '琉汐-NEW', kind: 'pmx', note: '原创角色琉汐，搭配粉色卷发、海纹吊带、短裤和凉鞋，沿用《流星》动作。' },
   original: { name: '原版人物', shortLabel: '原版', title: '原版人物', kind: 'original' },
   'liuchao-mint': { name: '琉潮-二', seal: '琉', shortLabel: '琉潮-二', title: '琉潮-二', kind: 'pmx', note: '薇斯纳薄荷色泳装适配到琉潮底模 X，保留镂空荷叶边、短裙与凉鞋。' },
   'liuchao-wedding': { name: '琉潮-三', seal: '琉', shortLabel: '琉潮-三', title: '琉潮-三', kind: 'pmx', note: 'Odette 白色婚纱适配到琉潮底模 X，保留头冠、头纱、裙摆和配饰。' },
@@ -21,8 +22,8 @@ const details = Object.freeze({
   furina: { name: '芙宁娜', seal: '芙', shortLabel: '芙宁娜', title: '芙宁娜 · 模型适配', kind: 'pmx', note: '保留原模型身高、躯干与四肢比例，网格与贴图未经压缩，沿用《流星》动作；长发与卷发为轻量跟随。模型提供：miHoYo；模型改造：观海（BiliBili：观海子）。多层裙摆、礼帽与表情尚未接入物理与控制。' },
   keqing: { name: '刻晴', seal: '刻', shortLabel: '刻晴', title: '刻晴 · 模型适配', kind: 'pmx', note: '保留原模型身高、躯干与四肢比例，网格与贴图未经压缩，沿用《流星》动作；左右长发与辫子为轻量跟随。模型提供：miHoYo；模型改造：观海（BiliBili：观海子）。裙摆、飘带与表情尚未接入物理与控制。' },
   ningguang: { name: '凝光', seal: '凝', shortLabel: '纱中幽兰', title: '凝光 · 纱中幽兰', kind: 'pmx', note: '由可编辑 .blend 直接导入，保留原模型身高、躯干与四肢比例，网格与贴图未经压缩，沿用《流星》动作；头发在原模型中为刚性，没有独立弹簧链。原模型版权归 miHoYo；本包未附署名或配布说明。裙摆与流苏尚未接入物理。' },
-  'lengyan-new': { name: '冷燕-新', seal: '冷', shortLabel: '冷燕-新', title: '冷燕-新', kind: 'scan', note: '选用冷燕小号蝴蝶领带版。面部使用原始 8K 贴图并提高五官网格密度，沿用原生 30 骨动作适配。' },
-  'xinghun-new': { name: '孟星魂-新', seal: '孟', shortLabel: '孟星魂-新', title: '孟星魂-新', kind: 'scan', note: '由本地 星魂.fbx 静态扫描件适配：199 万面减到 2.3 万面，重新展 UV 并从高模烘焙颜色/法线/粗糙度；关节位置按轮廓实测后拟合《流星》原生 30 骨，沿用原版动作。扫描件无骨骼，兜裆长裤遮住真实胯点、腿部枢轴按体型估算；头发、袖子与灯笼裤已合并进单一网格，随邻近骨骼运动，没有布料或弹簧解算。' },
+  'lengyan-new': { name: '冷燕-NEW', seal: '冷', shortLabel: '冷燕-NEW', title: '冷燕-NEW', kind: 'scan', note: '选用冷燕小号蝴蝶领带版。面部使用原始 8K 贴图并提高五官网格密度，沿用原生 30 骨动作适配。' },
+  'xinghun-new': { name: '孟星魂-NEW', seal: '孟', shortLabel: '孟星魂-NEW', title: '孟星魂-NEW', kind: 'scan', note: '身体和衣服取自 星魂.fbx，头部和绿发取自 孟星魂的脸.glb。保留原模型的眉眼、鼻唇和发型，使用独立头部贴图。融入《流星》原生 30 骨动作，头发随头部整体运动。' },
   wukong: { name: '悟空', seal: '悟', shortLabel: '悟空', title: '悟空', kind: 'scan', note: '由本地 悟空.fbx 静态扫描件适配：199 万面减到 4.7 万面，4K 颜色 / 2K 法线 / 1K 粗糙度从高模烘焙；按 Q 版比例实测关节（裆 0.39 H、膝 0.245 H、颈 0.83 H）后拟合《流星》原生 30 骨，沿用原版动作与武器挂点。眼睛是独立凸起几何，但眼睑、眉毛与嘴仍是贴图；金箍、虎口袖与虎皮裙为刚性，随邻近骨骼运动，没有布料或弹簧解算。' }
 });
 

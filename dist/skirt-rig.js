@@ -4,6 +4,7 @@ export function validateSkirtRig(spec,nativeCount=30){
   if(!spec)return 0;
   if(spec.schema!==1||!Number.isInteger(spec.panels)||spec.panels<6||spec.panels>16||!Number.isInteger(spec.pelvis)||spec.pelvis<0||spec.pelvis>=nativeCount||!vec(spec.pivot)||!Number.isFinite(spec.maxAngle)||spec.maxAngle<=0||spec.maxAngle>1.5||!Number.isFinite(spec.restFlare)||spec.restFlare<0||spec.restFlare>.6||!Array.isArray(spec.legs)||spec.legs.length!==2||spec.legs.some(pair=>!Array.isArray(pair)||pair.length!==2||pair.some(i=>!Number.isInteger(i)||i<0||i>=nativeCount)))throw new Error('Invalid skirt panel rig');
   if(spec.maxLegTilt!==undefined&&(!Number.isFinite(spec.maxLegTilt)||spec.maxLegTilt<.8||spec.maxLegTilt>1.5))throw new Error('Invalid skirt leg tilt');
+  if(spec.bellSkirt!==undefined&&(typeof spec.bellSkirt!=='boolean'||(spec.bellSkirt&&!spec.heelClearance)))throw new Error('Invalid bell skirt setting');
   if(spec.armClearance!==undefined&&(!Array.isArray(spec.armClearance)||spec.armClearance.length!==2||
     spec.armClearance.some(a=>!Array.isArray(a)||a.length!==5||a.slice(0,3).some(i=>!Number.isInteger(i)||i<0||i>=nativeCount)||![1,-1].includes(a[3])||!vec(a[4]))))throw new Error('Invalid skirt arm clearance');
   const heel=spec.heelClearance;
@@ -34,12 +35,18 @@ function createArmClearance(spec,bones,legs,baseSkeleton){
   const axis=new THREE.Vector3(),arm=new THREE.Vector3(),correction=new THREE.Quaternion();
   const world=new THREE.Matrix4(),parent=new THREE.Quaternion(),hand=new THREE.Quaternion();
   const smooth=(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b);
-  return inverse=>{
+  const opposite=new THREE.Line3(),contactPoint=new THREE.Vector3();
+  return (inverse,angles)=>{
     world.copy(inverse).invert();
     spec.legs.forEach(([thigh],k)=>bones[thigh].getWorldPosition(hips[k]).applyMatrix4(inverse));
     for(let index=0;index<arms.length;index++){
       const [u,e,w,side]=arms[index];
       const upper=bones[u];
+      if(spec.bellSkirt&&side>0){
+        const other=arms[1-index];
+        bones[other[0]].getWorldPosition(opposite.start).applyMatrix4(inverse);
+        bones[other[1]].getWorldPosition(opposite.end).applyMatrix4(inverse);
+      }
       upper.getWorldPosition(shoulder).applyMatrix4(inverse);
       bones[w].getWorldQuaternion(hand);
       bones[w].getWorldPosition(wrist).applyMatrix4(inverse);
@@ -51,16 +58,31 @@ function createArmClearance(spec,bones,legs,baseSkeleton){
         bones[e].getWorldPosition(elbow).applyMatrix4(inverse);
         bones[w].getWorldPosition(wrist).applyMatrix4(inverse);
         let largest=0;best.set(0,0,0);
-        for(let i=-2;i<=7;i++){
+        for(let i=-2;i<=(spec.bellSkirt ? 9 : 7);i++){
           if(i<0)p.lerpVectors(elbow,shoulder,-i*.2);
           else if(i>5)p.copy(wrist).addScaledVector(palmOffset,(i-5)*.68);
           else p.lerpVectors(elbow,wrist,i*.2);
-          if(p.z>27.3||p.z<16.6)continue;
+          // Clear the crossing elbow during two-arm blocks and wind-ups.
+          if(spec.bellSkirt&&side>0&&i>=5&&i<=7){
+            opposite.closestPointToPoint(p,true,contactPoint);
+            d.subVectors(p,contactPoint);
+            const gap=1.83-d.length();
+            if(gap>0){
+              arm.subVectors(p,shoulder);
+              const turn=gap/Math.max(arm.length(),3);
+              axis.crossVectors(arm,d);
+              if(axis.lengthSq()>1e-6){
+                best.addScaledVector(axis.normalize(),turn*turn);
+                largest=Math.max(largest,turn);
+              }
+            }
+          }
+          if(p.z>27.3||p.z<(spec.bellSkirt ? 13.45 : 16.6))continue;
           const dz=THREE.MathUtils.clamp(26.4-p.z,0,9);
-          const width=3.16+.29*dz,depth=2.1+.22*dz;
+          const width=3.16+(spec.bellSkirt ? .35 : .29)*dz,depth=2.1+(spec.bellSkirt ? .28 : .22)*dz;
           const x=p.x/width,y=(p.y-spec.pivot[1])/depth;
-          const contact=smooth(16.6,18.5,p.z)*(1-smooth(26.15,27.3,p.z));
-          const margin=i>=5 ? 1.04 : i<=0 ? 1.33 : 1.02;
+          const contact=(spec.bellSkirt ? smooth(13.45,16.35,p.z) : smooth(16.6,18.5,p.z))*(1-smooth(26.15,27.3,p.z));
+          const margin=i>=5 ? (spec.bellSkirt ? 1.44 : 1.04) : i<=0 ? 1.33 : 1.02;
           let push=(margin+(1-Math.hypot(x,y))*depth)*contact;
           d.set(x/width,y/depth,0).normalize();
           // The raised panel also has to clear the near thigh.
@@ -81,6 +103,24 @@ function createArmClearance(spec,bones,legs,baseSkeleton){
             const dx=ox-l.x*t,dy=oy-l.y*t,dz=oz-l.z*t;
             const penetration=(2.62-.8*t+margin-Math.hypot(dx,dy,dz))*contact;
             if(penetration>push){push=penetration;d.set(dx,dy,dz).normalize();}
+          }
+          if(spec.bellSkirt&&i>=3){
+            // Compare the hand with the current lifted cloth in panel space.
+            // Include the release lag during a change of direction.
+            const x=p.x-spec.pivot[0],y=p.y-spec.pivot[1],drop=spec.pivot[2]-p.z;
+            const r=Math.max(.001,Math.hypot(x,y));
+            const azimuth=Math.atan2(y,x)*angles.length/(2*Math.PI)+angles.length;
+            const panel=Math.floor(azimuth);
+            const tilt=THREE.MathUtils.lerp(angles[panel%angles.length],angles[(panel+1)%angles.length],azimuth-panel);
+            const sn=Math.sin(tilt),cs=Math.cos(tilt);
+            const length=r*sn+drop*cs;
+            const edge=3.28+.89*Math.abs(x)/r+.26*length;
+            const near=smooth(-1.2,1.5,length)*(1-smooth(9.95,11.5,length))*smooth(0,.24,tilt);
+            const gap=(edge+margin-(r*cs-drop*sn))*near;
+            if(gap>push){
+              push=gap;
+              d.set(x/r*cs,y/r*cs,sn);
+            }
           }
           if(push<=0)continue;
           arm.subVectors(p,shoulder);
@@ -108,6 +148,69 @@ function createArmClearance(spec,bones,legs,baseSkeleton){
         bones[w].quaternion.copy(parent).multiply(hand);
         bones[w].updateMatrixWorld(true);
       }
+    }
+  };
+}
+
+// A tucked jump brings the shoes together even when both knees clear the
+// hem. Keep the feet on their own side of one another in the pelvis frame.
+// Rotate the visual joints only. Bone lengths and animation sockets stay fixed.
+function createLegClearance(spec,bones){
+  const joints=spec.legs.map(([thigh,knee],i)=>{
+    const ankle=spec.heelClearance.ankles[i];
+    const toe=bones.findIndex(bone=>bone.parent===bones[ankle]);
+    if(toe<0||bones[ankle].parent!==bones[knee]||bones[knee].parent!==bones[thigh])throw new Error('Invalid display leg chain');
+    return [thigh,knee,ankle,toe];
+  });
+  const points=joints.map(chain=>chain.map(()=>new THREE.Vector3()));
+  const world=new THREE.Matrix4(),parent=new THREE.Quaternion(),turn=new THREE.Quaternion();
+  const start=new THREE.Vector3(),end=new THREE.Vector3();
+  function widen(level,amount){
+    for(let i=0;i<2;i++){
+      const joint=bones[joints[i][level]];
+      start.subVectors(points[i][level+1],points[i][level]);
+      const length=start.length(),yz=Math.hypot(start.y,start.z);
+      const x=THREE.MathUtils.clamp(start.x+(i===0 ? .5 : -.5)*amount,-.98*length,.98*length);
+      end.copy(start).multiplyScalar(Math.sqrt(length*length-x*x)/Math.max(.001,yz));
+      end.x=x;
+      joint.parent.getWorldQuaternion(parent).invert();
+      start.transformDirection(world).applyQuaternion(parent);
+      end.transformDirection(world).applyQuaternion(parent);
+      joint.quaternion.premultiply(turn.setFromUnitVectors(start,end));
+      joint.updateMatrixWorld(true);
+    }
+  }
+  return inverse=>{
+    world.copy(inverse).invert();
+    let tucked=0;
+    for(let pass=0;pass<4;pass++){
+      for(let i=0;i<2;i++)for(let j=0;j<4;j++){
+        bones[joints[i][j]].getWorldPosition(points[i][j]).applyMatrix4(inverse);
+      }
+      const [l,r]=points;
+      if(pass===0){
+        // Keep the initial tuck factor throughout the solve. Recomputing it
+        // after a correction can make a spinning kick snap across the midline.
+        tucked=THREE.MathUtils.smoothstep(Math.min(l[2].z,r[2].z),4.1,7.2)
+          *(1-THREE.MathUtils.smoothstep(Math.abs(l[2].y-r[2].y),6.8,12.2));
+      }
+      const kneeGap=2.68-(l[1].x-r[1].x);
+      if(pass===0&&kneeGap>0){
+        const lateral=Math.hypot(l[1].y-r[1].y,l[1].z-r[1].z);
+        if(lateral<3.5){
+          widen(0,Math.min(kneeGap,2.8)*(1-THREE.MathUtils.smoothstep(lateral,1.4,3.5)));
+          continue;
+        }
+      }
+      let gap=0;
+      for(let i=2;i<=3;i++)for(let j=2;j<=3;j++){
+        const span=Math.hypot(l[i].y-r[j].y,l[i].z-r[j].z);
+        const proximity=Math.max(tucked,1-THREE.MathUtils.smoothstep(span,2.16,4.18));
+        const need=((i===2&&j===2 ? 2.96 : 2.68)-(l[i].x-r[j].x))*proximity;
+        gap=Math.max(gap,need);
+      }
+      if(gap<.001)break;
+      widen(1,Math.min(gap,4.2));
     }
   };
 }
@@ -194,9 +297,35 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
   const skeleton=new THREE.Skeleton([...bones,...panels,...(sleeves?.points||[])],
     [...baseSkeleton.boneInverses.map(m=>m.clone()),...panels.map(()=>restWorld.clone().invert()),...(sleeves?.inverses||[])]);
   const held=new Float64Array(panels.length);
+  // Test the upper shin and the shoe as well as the thigh. A high back
+  // kick can pass the hem before a local vertex projection sees contact.
+  const lift=new Float64Array(panels.length),sample=new THREE.Vector3();
+  function liftPanels(){
+    lift.fill(0);
+    for(let j=0;j<spec.legs.length;j++){
+      bones[spec.legs[j][1]].getWorldPosition(a).applyMatrix4(inverse);
+      bones[spec.heelClearance.ankles[j]].getWorldPosition(b).applyMatrix4(inverse);
+      for(let k=1;k<=8;k++){
+        sample.lerpVectors(a,b,k/8).sub(pivot);
+        const radius=Math.hypot(sample.x,sample.y),reach=sample.length();
+        if(radius<.01||reach>13.2)continue;
+        const contact=1-THREE.MathUtils.smoothstep(reach,10.7,13.2);
+        // Account for the shoe extending past the ankle in a tucked kick.
+        const margin=1.70+.24*Math.max(0,k-6);
+        const angle=Math.min(.96,Math.atan2(radius,-sample.z)-.375+Math.asin(Math.min(1,margin/reach)))*contact;
+        if(angle<=0)continue;
+        for(let i=0;i<panels.length;i++){
+          const theta=i*Math.PI*2/panels.length;
+          const along=Math.max(0,(Math.cos(theta)*sample.x+Math.sin(theta)*sample.y)/radius);
+          lift[i]=Math.max(lift[i],angle*along*Math.sqrt(along));
+        }
+      }
+    }
+  }
   function reset(){held.fill(0);}
   const delta=new THREE.Matrix4(),inverse=new THREE.Matrix4(),a=new THREE.Vector3(),b=new THREE.Vector3(),axis=new THREE.Vector3(),rotation=new THREE.Quaternion();
   const legs=spec.legs.map(()=>new THREE.Vector3());let disposed=false;
+  const separateLegs=spec.bellSkirt?createLegClearance(spec,bones):null;
   const clearArms=createArmClearance(spec,bones,legs,baseSkeleton);
   function sync(dt=0){
     if(disposed)return;
@@ -230,11 +359,24 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
       axis.applyQuaternion(shin.parent.getWorldQuaternion(rotation).invert());
       shin.quaternion.premultiply(rotation.setFromAxisAngle(axis,bend));
       shin.updateMatrixWorld(true);
+      // Preserve stance width in the display frame. Rotate a raised heel
+      // around the lateral axis rather than twisting the ankle inwards.
+      if(spec.bellSkirt && excess>.3*horizontal){
+        const sagittal=direction.transformDirection(delta);
+        const extra=Math.min(.54,excess/horizontal-.3)*THREE.MathUtils.smoothstep(b.y,-3,.5);
+        axis.set(-1,0,0).transformDirection(meshSpace.matrixWorld);
+        axis.applyQuaternion(shin.parent.getWorldQuaternion(rotation).invert());
+        shin.quaternion.premultiply(rotation.setFromAxisAngle(axis,extra*THREE.MathUtils.smoothstep(sagittal.y,.05,.55)));
+        shin.updateMatrixWorld(true);
+      }
     });
+    if(separateLegs&&!restPose())separateLegs(inverse);
     spec.legs.forEach((pair,i)=>{bones[pair[0]].getWorldPosition(a).applyMatrix4(inverse);bones[pair[1]].getWorldPosition(b).applyMatrix4(inverse);legs[i].subVectors(b,a);});
+    if(spec.bellSkirt&&!restPose())liftPanels();
     for(let i=0;i<panels.length;i++){
       const theta=i*Math.PI*2/panels.length,x=Math.cos(theta),y=Math.sin(theta);let angle=0;
       if(!restPose())for(const leg of legs){const radial=leg.x*x+leg.y*y;const lateral=Math.hypot(leg.x,leg.y);if(radial>0&&lateral>1e-5)angle=Math.max(angle,(Math.atan2(lateral,-leg.z)-spec.restFlare)*Math.pow(radial/lateral,1.5));}
+      if(spec.bellSkirt&&!restPose())angle=Math.max(angle,lift[i]);
       angle=THREE.MathUtils.clamp(angle,0,spec.maxAngle);
       // Clear a rising leg immediately. On release, ease the hem back down.
       // Pose sampling and attachment queries must never advance the simulation.
@@ -245,9 +387,10 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
         }
         angle=Math.max(angle,Math.min(held[i],angle+.145));
       }
+      lift[i]=angle;
       axis.set(y,-x,0);rotation.setFromAxisAngle(axis,angle);panels[i].quaternion.copy(baseRotation).multiply(rotation);panels[i].updateMatrixWorld(true);
     }
-    if(clearArms&&!restPose())clearArms(inverse);
+    if(clearArms&&!restPose())clearArms(inverse,lift);
     sleeves?.sync(restPose());
     skeleton.update();
   }

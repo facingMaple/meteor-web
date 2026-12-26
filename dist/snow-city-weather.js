@@ -122,10 +122,10 @@ export function winterSky(peaks,grain,clock){
         vec2 az=d.xz/max(length(d.xz),.00001);
         float east=az.x;
         float u=.5+.282*asin(clamp(az.y,-1.,1.))+.056*east;
-        float v=.935*(h-.148)+.065*(1.-east)-.098*az.y*az.y;
+        float v=.972*h+.079+.033*(1.-east)-.106*az.y*az.y;
         vec3 vista=texture2D(peaks,vec2(u,clamp(v,.001,.999))).rgb;
         float light=pow(clamp(dot(d,normalize(vec3(.73,.66,-.31))),0.,1.),12.);
-        vec3 mist=vec3(.37,.481,.655)+vec3(.17,.093,.035)*light;
+        vec3 mist=vec3(.29,.397,.609)+vec3(.17,.093,.035)*light;
         // Wind translates two banks independently. Only the nearer one
         // shifts with the camera, so the distant skyline stays fixed.
         vec2 q=vec2(az.y-.57*az.x,h*4.5+az.x*.45);
@@ -134,7 +134,7 @@ export function winterSky(peaks,grain,clock){
         float flow=smoothstep(.06,.43,.63*a+.37*b);
         float bank=1.-smoothstep(.035,.22,abs(v-.225-.057*(flow-.5)));
         float flank=1.-smoothstep(.0,.34,abs(east));
-        float haze=.045+.24*flank+bank*(.08+.28*flow);
+        float haze=.032+.16*flank+bank*(.08+.28*flow);
         vec3 sky=mix(vista,mist,haze);
         sky=mix(mist,sky,smoothstep(-.018,.114,v));
         sky+=vec3(.073,.038,.016)*light*smoothstep(.34,.55,v);

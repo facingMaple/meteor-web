@@ -1,62 +1,98 @@
 import * as T from './vendor/three.module.js';
 
-// Small underground springs on the outer pools, clear of the stair landings.
-// Each source shares the same centre with its rings in the water shader.
-const springs=[[-31,-36],[29,-37],[-18,34],[35,33]].map(([x,z])=>new T.Vector2(x,z));
-function springsMesh(model,assets,clock){
-  const vertices=[],coords=[],index=[];
-  for(const {x,y:z} of springs){
-    for(let i=0;i<3;i++){
-      const a=i*Math.PI/3,w=1.73;
-      const k=vertices.length/3;
-      for(const h of [0,41])for(const s of [-1,1]){
-        vertices.push(x+Math.cos(a)*s*w,h,z+Math.sin(a)*s*w);
-        coords.push(s,h);
+// Anchor each fall at a cleft in the vault. Each strand follows a different
+// arc out of the stone. Pool rings and spray use the same landing positions.
+const falls=[[-31,-37,37],[29,-37,36],[-18,33,36],[39,33,37]];
+const springs=falls.map(([x,z])=>new T.Vector2(x,z));
+function springsMesh(model,assets,clock,low){
+  const vertices=[],coords=[],index=[],spray=[];
+  const n=low?8:22;
+  for(const [x,z,top] of falls){
+    const sign=Math.sign(z);
+    for(let i=0;i<5;i++){
+      const phi=i*2.4,w=i===0?1.54:.48+.45*Math.cos(phi);
+      const dx=i===0?0:Math.cos(phi)*1.55;
+      for(let j=0;j<=n;j++){
+        const k=vertices.length/3,f=j/n,h=f*top;
+        for(const s of [-1,1]){
+          const width=w*(1.+.24*(1.-f)+.49*Math.exp(-.66*h));
+          const a=x+dx*(1.-.47*f)+s*width+.21*Math.sin(f*6.+phi);
+          const b=z+sign*(2.26*(1.-Math.sqrt(1.-f))+.67*Math.sin(phi)+.24*s);
+          vertices.push(a,h,b);
+          coords.push(s,h,phi);
+        }
+        if(j<n)index.push(k,k+1,k+2,k+1,k+3,k+2);
       }
-      index.push(k,k+1,k+2,k+1,k+3,k+2);
+    }
+    for(let j=0;j<(low?16:58);j++){
+      const r=.26+(j*.73%1)*2.65;
+      spray.push(x+r*Math.cos(j*2.4),.37+j*1.53%1.89,z+r*Math.sin(j*2.4));
     }
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-  g.setAttribute('uv',new T.Float32BufferAttribute(coords,2));g.setIndex(index);
+  g.setAttribute('stream',new T.Float32BufferAttribute(coords,3));g.setIndex(index);
   const streams=new T.Mesh(g,new T.ShaderMaterial({
-    transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,
+    transparent:true,side:T.DoubleSide,depthWrite:false,forceSinglePass:true,
     uniforms:{stone:{value:assets.grain},clock},
-    vertexShader:`varying vec2 c; varying float fade;
+    vertexShader:`attribute vec3 stream;varying vec3 c; varying float fade;
       void main(){
-        c=uv;
-        fade=1.-smoothstep(36.,88.,distance(position,cameraPosition));
+        c=stream;
+        fade=1.-smoothstep(42.,105.,distance(position,cameraPosition));
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
-    fragmentShader:`varying vec2 c;varying float fade;
+    fragmentShader:`varying vec3 c;varying float fade;
       uniform sampler2D stone;uniform float clock;
       void main(){
         float h=c.y;
-        float motion=h*.053+clock*.58;
-        float s=c.x+.026*sin(motion*4.+h*.42);
-        float shreds=texture2D(stone,vec2(s*2.,motion)).r;
-        float laces=texture2D(stone,vec2(s*.43,motion*.09)).r;
-        float drop=texture2D(stone,vec2(s*6.+.014*shreds,h*.14+1.19*clock)).r;
-        float sheet=smoothstep(.36,.82,shreds*.6+drop*.72);
-        float line=pow(max(0.,1.-abs(s+.12*sin(.1*h))*1.04),1.7)*sheet;
+        float flow=(6.4-sqrt(max(1.,41.-h)))*.68+clock*.61+c.z;
+        float s=c.x+.038*sin(flow*4.+h*.42);
+        float shreds=texture2D(stone,vec2(s*.92,flow)).r;
+        float laces=texture2D(stone,vec2(s*.49+c.z,flow*.12)).r;
+        float drop=texture2D(stone,vec2(s*3.+.014*shreds,flow*2.)).r;
+        float sheet=smoothstep(.16,.77,shreds*.6+drop*.81);
+        float line=(1.-smoothstep(.34,.98,abs(s+.09*sin(.1*h))))*(.25+.75*sheet);
         float spray=exp(-.94*h-3.7*s*s);
-        float alpha=(line*(.09+.52*shreds)+spray*.38)*(.24+.66*laces)*fade;
-        gl_FragColor=vec4(.49,.74,.83,alpha);
+        float alpha=(line*(.36+.61*shreds)+spray*.78)*(.38+.81*laces)*fade;
+        gl_FragColor=vec4(mix(vec3(.31,.62,.73),vec3(.86,1.,1.),clamp(sheet+spray,0.,1.)),alpha);
       }`
   }));
   streams.name='钟乳洞 · 悬泉';model.add(streams);
+  const foam=new T.BufferGeometry();
+  foam.setAttribute('position',new T.Float32BufferAttribute(spray,3));
+  const mist=new T.Points(foam,new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{clock},
+    vertexShader:`uniform float clock;varying float opacity;
+      void main(){
+        float life=fract(position.x*14.+position.z*5.+clock*.39);
+        vec3 p=position;p.y*=life*1.83;
+        p.x+=sin(position.y*12.+life)*life;
+        vec4 v=modelViewMatrix*vec4(p,1.);
+        gl_Position=projectionMatrix*v;
+        gl_PointSize=clamp((470.+life*1210.)/max(1.,-v.z),1.,135.);
+        opacity=.145*sin(3.14159*life)*smoothstep(.1,5.,-v.z)*(1.-smoothstep(39.,80.,-v.z));
+      }`,
+    fragmentShader:`varying float opacity;
+      void main(){
+        float strength=1.-smoothstep(0.,.5,length(gl_PointCoord-.5));
+        gl_FragColor=vec4(.49,.87,1.,strength*opacity);
+      }`
+  }));
+  mist.name='天枢 · 飞沫';model.add(mist);
 }
 
 // Water lies just over the low bed. The raised dry paths and the original
 // collision mesh remain intact. The high tier reflects the current scene.
 export function makePool(model,assets,clock,low){
-  const original=model.getObjectByName('Box10');
-  springsMesh(model,assets,clock);
+  const bed=model.getObjectByName('Box10').geometry.boundingBox;
+  const size=bed.getSize(new T.Vector3()),center=bed.getCenter(new T.Vector3());
+  const surface=new T.PlaneGeometry(size.x,size.z).rotateX(-Math.PI/2).translate(center.x,0,center.z);
+  springsMesh(model,assets,clock,low);
   const reflection=low?null:new T.WebGLRenderTarget(640,360,{depthBuffer:true});
   const mirror=new T.PerspectiveCamera();
   const proj=new T.Matrix4(),eye=new T.Vector3(),direction=new T.Vector3();
   const hasMirror={value:0};
-  const water=new T.Mesh(original.geometry,new T.ShaderMaterial({
+  const water=new T.Mesh(surface,new T.ShaderMaterial({
     uniforms:{clock,springs:{value:springs},stone:{value:assets.grain},surfaceMap:{value:reflection?.texture||assets.rock},
       projection:{value:proj},hasMirror},
     vertexShader:`varying vec3 p;
@@ -75,21 +111,21 @@ export function makePool(model,assets,clock,low){
         float edge=abs(p.x+.89);
         float shore=smoothstep(41.,46.,edge);
         float fade=1.-smoothstep(36.,103.,length(cameraPosition-p));
-        vec3 light=vec3(.009,.063,.085)*(.52+r*.46+.31*s);
+        vec3 light=vec3(.004,.048,.059)*(.52+r*.46+.31*s);
         light+=vec3(.052,.232,.219)*pow(1.-min(1.,abs(.66-r-s)*2.7),9.)*.47;
         light*=.58+.42*smoothstep(9.,34.,length(p.xz));
         light+=vec3(.058,.175,.203)*shore;
-        light+=mix(vec3(.07,.154,.209),view,hasMirror)*(.33+.67*fresnel);
+        light+=mix(vec3(.034,.108,.154),view,hasMirror)*(.39+.58*fresnel);
         float d=100.;
         for(int i=0;i<4;i++)d=min(d,length(p.xz-springs[i]));
         float rings=sin(8.*d-5.7*clock+2.*r+.61*s);
-        light+=vec3(.15,.35,.345)*exp(-.68*d)*(.21+.58*r+.39*max(0.,rings));
+        float foam=1.-smoothstep(.81,2.56,d-.7*r);
+        light+=vec3(.28,.62,.65)*(foam*(.38+r)+exp(-.39*d)*(.12+.38*r+.85*max(0.,rings)));
         gl_FragColor=vec4(mix(vec3(.01,.035,.054),light,fade),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
   }));
-  original.visible=false;
   water.name='钟乳洞 · 地下镜潭';water.position.y=.074;
   model.add(water);
   let reflecting=false,lastReflection=-Infinity;

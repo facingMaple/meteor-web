@@ -97,14 +97,14 @@ function dripstoneMaterial(assets,low) {
         float ridge=sin(q.y*17.+salt*3.+sin(q.z*6.)+stone*4.);
         float vein=smoothstep(.64,.98,ridge)*smoothstep(.34,.78,salt);
         float wax=smoothstep(.11,.48,stone+salt*.29+vein*.18);
-        vec3 mineral=mix(vec3(.072,.081,.09),vec3(.45,.458,.413),wax);
-        mineral=mix(mineral,vec3(.58,.533,.388),vein*.57);
+        vec3 mineral=mix(vec3(.072,.081,.09),vec3(.32,.36,.345),wax);
+        mineral=mix(mineral,vec3(.41,.521,.479),vein*.49);
         float wet=1.-smoothstep(.04,.92,salt*.6+stone+.36*karstN.y);
-        diffuseColor.rgb*=mineral*(.63+salt*.65+stone*.65)*(.64+.66*groove);
-        float deposit=.072*stone+.029*groove+.013*salt+.009*vein;
+        diffuseColor.rgb*=mineral*(.63+salt*.65+stone*.65)*(.85+.27*groove);
+        float deposit=.039*stone+.017*groove+.009*salt+.006*vein;
       `).replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
-        roughnessFactor=.68-.31*wet;
+        roughnessFactor=.72-.25*wet;
       `).replace('#include <normal_fragment_maps>',`
         #ifndef KARST_COARSE
           vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);

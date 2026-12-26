@@ -4,7 +4,7 @@ import { Batch } from './snow-city-craft.js';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const {sin,cos,PI}=Math;
 const iron=0x3b3734, patina=0x536a60, copper=0xb68046, brass=0xe0ae68;
-const poles=0x985437, timber=0x733c2a, cord=0x98714a;
+const poles=0x53241c, timber=0x432527, cord=0x776146;
 
 // The two stretches are separate strips in one collision mesh. Read the upper
 // surface at each section, including the asymmetric grades near the shrine.
@@ -59,7 +59,7 @@ function wetWood(assets){
 function plank(wood,metal,p,x,w,rand,low){
   const a=-2.04-.056*rand(),b=2.04+.056*rand();
   const h=.139+rand()*.047,bevel=low?0:.018;
-  const tone=[0xb97c56,0x96563a,0xab6846,0xa96c50,0xa36346][Math.floor(rand()*5)];
+  const tone=[0x935e47,0x714739,0x875441,0x80584a,0x744536][Math.floor(rand()*5)];
   const l=x-w*.5,r=x+w*.5;
   const u=.025+rand()*.092,v=[.124,.301,.464,.74,.92][Math.floor(rand()*5)];
   const span=.715+rand()*.102;
@@ -67,8 +67,8 @@ function plank(wood,metal,p,x,w,rand,low){
     p(x0,y0,a),p(x0,y0,b),p(x1,y1,b),p(x1,y1,a),c,u,v0,u+span,v1);
   across(l+bevel,0,r-bevel,0,tone,v-.027,v+.027);
   if(bevel){
-    across(l,-bevel,l+bevel,0,0xb57950,v-.031,v-.027);
-    across(r-bevel,0,r,-bevel,0x915d3d,v+.027,v+.031);
+    across(l,-bevel,l+bevel,0,0x986047,v-.031,v-.027);
+    across(r-bevel,0,r,-bevel,0x76473b,v+.027,v+.031);
   }
   across(l,-h,l,-bevel,timber,.11,.136);
   across(r,-bevel,r,-h,timber,.245,.276);
@@ -76,12 +76,40 @@ function plank(wood,metal,p,x,w,rand,low){
   for(const s of [-1,1]){
     const z=s<0?a:b;
     wood.patch(p(l,-h,z),p(r,-h,z),p(r,-bevel,z),p(l,-bevel,z),poles,.34,.16,.45,.19);
+    // Bronze inlays follow individual boards across both changes of slope.
+    for(const [offset,width] of [[1.45,.049],[1.34,.017]]){
+      const line=s*offset;
+      metal.quad(p(l+bevel,.005,line-width),p(l+bevel,.005,line+width),
+        p(r-bevel,.005,line+width),p(r-bevel,.005,line-width),width>.02?patina:brass);
+    }
     // Fasteners sit directly above the load-bearing side cables.
     if(!low){
       metallicStud(metal,p,x+.042*(rand()-.5),s*(1.68+.05*rand()),rand()>.26?copper:patina);
     }else{
       metal.pole(p(x,-.004,s*1.7),p(x,.026,s*1.7),.054,.019,copper,5);
     }
+  }
+}
+
+// Each pendant is anchored to the underside of the bridge. Keep its full
+// length outside the walkable width so the stairs and deck stay clear.
+function pendant(metal,rope,p,x,side,low){
+  const P=(h,dx=0)=>p(x+dx,h,side*2.09);
+  metal.pole(p(x,-.19,side*1.67),P(-.19),.08,.068,iron);
+  rope.pole(P(-.18),P(-.54),.032,.034,cord,5);
+  const joint=P(-.72);
+  for(const s of [-1,1]){
+    const corner=P(-.72,s*.146);
+    metal.pole(P(-.48),corner,.029,.022,brass,4);
+    metal.pole(corner,P(-.96),.022,.029,copper,4);
+  }
+  metal.pole(P(-.6),joint,.019,.091,0x76cab0,5);
+  metal.pole(joint,P(-.84),.091,.019,0x3f9986,5);
+  metal.pole(P(-.94),P(-1.04),.047,.071,brass);
+  for(const s of (low?[0]:[-1,0,1])){
+    const edge=P(-1.28,.055*s);
+    rope.pole(P(-1.035),edge,.032,.038,0xb2311d,4);
+    rope.pole(edge,P(-1.66+.13*s*s,.073*s+.026),.038,.022,0x902016,4);
   }
 }
 function metallicStud(metal,p,x,z,tint){
@@ -180,7 +208,11 @@ export function buildBridges(model,assets,low){
         metal.pole(P(-.375),P(-.29),r*1.09,r*1.09,iron,8);
         metal.pole(P(1.015),P(1.097),r*1.04,r*1.07,copper,8);
         if(last)lights.push(lantern(metal,paper,P,low));
-        else metal.pole(P(1.096),P(1.132),r*1.076,0,patina,8);
+        else{
+          metal.pole(P(1.096),P(1.166),r*1.076,.045,patina,8);
+          metal.pole(P(1.166),P(1.245),.063,0,brass,6);
+          pendant(metal,rope,p,x,side,low);
+        }
         for(const h of [.02,.838]){
           const limit=low?1:3;
           for(let j=0;j<limit;j++){

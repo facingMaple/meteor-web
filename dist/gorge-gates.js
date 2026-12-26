@@ -83,7 +83,9 @@ export function raiseGates(model,assets,low,clock){
     }
   }
   function portico(p){
-    const z=10.39;
+    // Face the existing gate pillars at z=66.394 without protruding
+    // into the route of a player sliding along the front wall.
+    const z=10.08;
     for(const s of [-1,1]){
       const x=s*8.47;
       timber.box(p,x,0,z,1.36,17.42,.59,teak,3);

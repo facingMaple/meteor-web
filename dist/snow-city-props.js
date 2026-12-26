@@ -91,8 +91,97 @@ function furniture(bench){
   return build();
 }
 
-function oak(assets){
+// Sn15 uses a different set of rigid parts. Keep the seat at 12 and the
+// projecting ends of the arms on +Z so the back follows its own rear track.
+function hallFurniture(chair,low){
+  const {add,build}=assembly();
+  const wood=0x80291d,edge=0x9a3724,shadow=0x491813,gold=0xebb766;
+  const bar=(w,h,d,...args)=>add(new T.BoxGeometry(w,h,d),...args);
+  const w=chair?16.6:17.32,d=chair?13.96:14.18,h=chair?12:17.2;
+  const cx=chair?.11:0,cz=chair?-1.09:0;
+  const x=chair?6.88:7.19,z=chair?6.02:5.67;
+  const foot=chair?-.22:-.08;
+  // Stepped lacquer edge, a flush central panel and a narrow brass string.
+  bar(w-.53,.73,d-.53,shadow,cx,h-1.05,cz);
+  bar(w,.47,d,edge,cx,h-.49,cz);
+  bar(w-.13,.12,d-.13,gold,cx,h-.77,cz);
+  bar(w-.34,.24,d-.34,wood,cx,h-.14,cz);
+  for(const s of [-1,1]){
+    bar(.13,.06,d-2.23,gold,cx+s*(w/2-1.18),h-.03,cz);
+    bar(w-2.49,.06,.13,gold,cx,h-.03,cz+s*(d/2-1.18));
+    const px=cx+s*x,pz=cz+s*z;
+    bar(.83,1.36,2*z,wood,px,h-2.05,cz);
+    bar(2*x,1.36,.83,wood,cx,h-2.05,pz);
+    bar(.76,.75,2*z,wood,px,chair?2.43:3.62,cz);
+    bar(2*x,.82,.69,edge,cx,chair?4.38:3.62,pz);
+    for(const t of [-1,1]){
+      const q=cz+t*z,top=chair?(t<0?24.61:17.55):h-1.3;
+      bar(1.1,top-foot,1.15,wood,px,(top+foot)/2,q);
+      bar(1.47,.9,1.46,shadow,px,foot+.45,q);
+      bar(1.52,.23,1.51,gold,px,foot+.98,q);
+      bar(1.42,.27,1.45,gold,px,h-2.79,q);
+      if(!low){
+        bar(3.55,.71,.69,edge,px-s*1.45,h-3.06,q,0,-s*.55);
+        bar(.15,h-5.04,.12,gold,px,h/2-.61,q+t*.551);
+      }
+    }
+    if(!chair)continue;
+    bar(1.33,.94,15.52,edge,px,17.52,.31);
+    bar(1.36,.16,15.56,gold,px,17.08,.29);
+    bar(.7,5.32,.75,wood,px,14.47,-1.46);
+    for(const y of [12.43,16.61,23.55])bar(1.29,.22,1.26,gold,px,y,cz-z);
+    bar(.56,11.4,.57,edge,cx+s*4.56,18.29,-7.11);
+  }
+  if(chair){
+    bar(18.56,1.01,1.38,edge,0,24.625,-7.25);
+    bar(16.57,.18,1.45,gold,0,24.18,-7.25);
+    bar(13.9,.93,.94,wood,cx,13.07,-7.15);
+    bar(4.9,11.9,.92,wood,cx,18.16,-6.93);
+    for(const s of [-1,1]){
+      bar(.14,10.82,1.02,gold,cx+s*2.13,18.64,-6.93);
+      if(!low)for(const y of [14.41,22.88]){
+        bar(3.14,.48,.57,edge,cx+s*3.44,y,-7.04,0,(y<18?1:-1)*s*.57);
+      }
+    }
+    // Pierced coin motif on both faces of the central splat.
+    for(const s of [-1,1]){
+      const face=-6.93+s*.485;
+      add(new T.RingGeometry(1.39,1.65,low?8:20),gold,cx,19.8,face);
+      bar(1.2,1.2,.09,gold,cx,19.8,face,0,Math.PI/4);
+      bar(.57,.57,.14,shadow,cx,19.8,face,0,Math.PI/4);
+    }
+  }
+  return build();
+}
+
+function lacquer(assets){
+  const m=new T.MeshStandardMaterial({side:T.DoubleSide,map:assets.wood,vertexColors:true,roughness:.41});
+  // Gold and rosewood share the intact mesh and the same fragment material.
+  // Grain stays in local coordinates while the individual pieces tumble.
+  m.onBeforeCompile=s=>{
+    s.vertexShader='varying vec3 joinery,faceAxis;\n'+s.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\njoinery=position;faceAxis=abs(normal);');
+    s.fragmentShader='varying vec3 joinery,faceAxis;\n'+s.fragmentShader
+      .replace('#include <map_fragment>',`
+        vec2 cut=faceAxis.y>.5?joinery.xz:(faceAxis.x>.5?joinery.zy:joinery.xy);
+        if(faceAxis.y<.5&&abs(joinery.x)>5.7)cut=cut.yx;
+        float ribbon=texture2D(map,cut*vec2(.021,.116)).r;
+        float gilt=step(.28,vColor.g);
+        diffuseColor.rgb*=mix(.53+1.76*ribbon,.93+.23*ribbon,gilt);
+      `)
+      .replace('#include <metalnessmap_fragment>',`
+        #include <metalnessmap_fragment>
+        roughnessFactor=clamp(.46-.14*gilt-.1*ribbon,.22,.46);
+        metalnessFactor=.52*gilt;
+        totalEmissiveRadiance+=diffuseColor.rgb*vColor.rgb*(.036+.078*gilt);
+      `);
+  };
+  return m;
+}
+
+function oak(assets,snow){
   const mat=new T.MeshStandardMaterial({map:assets.wood,side:T.DoubleSide,vertexColors:true,roughness:.76});
+  mat.customProgramCacheKey=()=>snow?'winter-oak':'dry-oak';
   mat.onBeforeCompile=shader=>{
     shader.uniforms.erosion={value:assets.grain};
     shader.vertexShader='varying vec3 localBoard,grainAxis;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -114,7 +203,7 @@ function oak(assets){
       oak=mix(oak,vec3(.45,.31,.175),worn*.43);
       float snow=1.-smoothstep(.1,1.5,p.y-knots*1.72);
       snow+=smoothstep(.49,.95,grainAxis.y)*smoothstep(.52,.86,coarse*.38+knots)*.67;
-      diffuseColor.rgb=mix(oak,vec3(.68,.76,.83),clamp(snow,0.,1.));
+      diffuseColor.rgb=mix(oak,vec3(.68,.76,.83),${snow?'clamp(snow,0.,1.)':'0.'});
     `);
   };
   return mat;
@@ -208,15 +297,31 @@ function contactShadow(){
   return shade;
 }
 
-export function dressProps(props,assets,low){
+// Chair02's thirteen rigid parts are all non-blocking. The seat skirt needs
+// solid sides at shin height, with space left above the seat for low jumps.
+// Dimensions here are in the local units of hallFurniture, before DES scale.
+function chairContacts(props){
+  let hulls;
+  for(const o of props.instances.values()){
+    if(o.model.name!=='chair02'||o.colliders.length)continue;
+    hulls??=[
+      new T.BoxGeometry(16.6,12,13.96).translate(.11,6,-1.09),
+      new T.BoxGeometry(15.1,13.13,1.45).translate(.11,18.565,-7.11),
+      ...[-1,1].map(s=>new T.BoxGeometry(1.36,6,15.56).translate(.11+s*6.88,15,.29))
+    ];
+    for(const geo of hulls)props.addStaticCollider(o,geo);
+  }
+}
+
+export function dressProps(props,assets,low,{largeCrates=false,hall=false,snow=true}={}){
   const make=(geometry,name,options)=>{
     const m=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,...options}));
     m.name=name;m.castShadow=m.receiveShadow=true;
     return m;
   };
-  const timber=oak(assets);
-  function carpentry(geo,name){
-    const m=new T.Mesh(geo,timber);
+  const timber=oak(assets,snow);
+  function carpentry(geo,name,material=timber){
+    const m=new T.Mesh(geo,material);
     m.name=name;m.castShadow=m.receiveShadow=true;
     return m;
   }
@@ -240,6 +345,18 @@ export function dressProps(props,assets,low){
   };
   const shade=contactShadow(),templates=new Map(),containers=[];
   const shells={jug01:pottery,bbox01:box,bbox02:box,desk01:desk,chair01:bench};
+  if(hall){
+    chairContacts(props);
+    const rosewood=lacquer(assets);
+    shells.chair02=carpentry(hallFurniture(true,low),'描金太师椅',rosewood);
+    shells.desk02=carpentry(hallFurniture(false,low),'描金茶几',rosewood);
+  }
+  if(largeCrates){
+    // Use the same joinery but scale the geometry before splitting the
+    // shell onto the fourteen tracks of a forty-unit cargo crate.
+    const cargo=box.geometry.clone().scale(1.51,1.52,1.51);
+    shells.bbbox01=carpentry(cargo,'榫木大货箱');
+  }
   for(const o of props.instances.values()){
     const id=o.model.name;
     if(Object.hasOwn(shells,id)){
@@ -247,8 +364,13 @@ export function dressProps(props,assets,low){
       o.root.add(intact);
       const shadow=shade.clone();intact.add(shadow);
       if(id==='jug01')shadow.scale.setScalar(1.21);
+      if(id==='bbbox01')shadow.scale.setScalar(1.51);
       if(id==='desk01')shadow.scale.set(1.71,1,1.11);
       if(id==='chair01')shadow.scale.set(1,1,.62);
+      if(id==='chair02'||id==='desk02'){
+        shadow.scale.set(.68,1,.57);
+        if(id==='chair02')shadow.position.z=-1.09;
+      }
       if(!templates.has(id))templates.set(id,fragments(intact,o.model.children));
       const pieces=templates.get(id);
       for(const [i,part] of o.model.children.entries()){

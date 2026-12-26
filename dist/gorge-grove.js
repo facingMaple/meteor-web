@@ -1,10 +1,11 @@
+import {foliageMaterial} from './autumn-canopy.js';
 import * as T from './vendor/three.module.js';
 
 const {sin,cos,PI}=Math, tau=PI*2;
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const dir=(a,h=0)=>V(cos(a),h,sin(a));
 const up=V(0,1);
-const vegetation=new Set([11,12,20,40,41,42]);
+const vegetation=new Set([20]);
 
 // Anchors measured at the base of the original trunks. Several of those
 // trunks share a single mesh and a single collider. Never split that collider.
@@ -40,96 +41,6 @@ class Stand {
     mesh.name=name;mesh.castShadow=casts;mesh.receiveShadow=true;
     group.add(mesh);
   }
-}
-
-// Shared, deterministic two-species atlas. Green is the cutout used by both
-// the colour and the shadow passes, red distinguishes twig from blade, blue
-// carries each leaf's age. Supersized quads alone look flat against the sky.
-function canopyAtlas(){
-  const n=256, image=new Uint8Array(2*n*n*4);
-  let s=241;
-  const rand=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
-  let offset=0;
-  function dash(x,y,t,r,w,light){
-    const u=cos(t),v=sin(t), pigment=light*(.68+.32*rand());
-    x+=r*u;y+=r*v;
-    const ex=Math.abs(r*u)+w,ey=Math.abs(r*v)+w;
-    for(let j=Math.max(1,Math.floor(y-ey));j<=Math.min(n-2,y+ey);j++){
-      for(let i=Math.max(1,Math.floor(x-ex));i<=Math.min(n-2,x+ex);i++){
-        const dx=i-x,dy=j-y;
-        const d=((dx*u+dy*v)/r)**2+((dy*u-dx*v)/w)**2;
-        if(d>=1)continue;
-        const k=(j*n*2+i+offset)*4;
-        image[k]=light;
-        image[k+1]=Math.max(image[k+1],Math.min(255,Math.round((1-d)*1310)));
-        image[k+2]=pigment;
-      }
-    }
-  }
-  for(let species=0;species<2;species++){
-    offset=species*n;
-    for(let j=0;j<22;j++){
-      const a=j*2.4+.27*sin(j*1.43), ra=41+63*rand();
-      const ax=128+cos(a)*ra*.5, ay=126+sin(a)*ra*.5;
-      dash(128,126,a,ra*.5,1.8,27);
-      for(let k=-2;k<=2;k++){
-        const t=a+k*.49, length=(.53-Math.abs(k)*.053)*ra*(.68+rand()*.44);
-        dash(ax,ay,t,length*.5,.94,49);
-        for(let i=0;i<7;i++){
-          const f=(.05+.95*rand())*length, angle=t+(i%2?1:-1)*(.38+rand());
-          const x=ax+cos(t)*f,y=ay+sin(t)*f,light=148+rand()*107;
-          if(species){
-            // Three splayed lobes leave a broken, pointed maple silhouette.
-            const k=3.2+rand()*3.4;
-            dash(x,y,angle,k,2.86,light);
-            dash(x,y,angle+.71,k*.75,2.1,light);
-            dash(x,y,angle-.77,k*.73,2.3,light);
-          }else{
-            for(let l=-1;l<=1;l++)dash(x,y,angle+.33*l,4.3+rand()*4.7,1.02,light);
-          }
-        }
-      }
-    }
-  }
-  const tex=new T.DataTexture(image,2*n,n);
-  tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;
-  tex.magFilter=T.LinearFilter;tex.needsUpdate=true;
-  return tex;
-}
-
-function foliageMaterial(clock,leaves){
-  const mat=new T.MeshLambertMaterial({
-    vertexColors:true,side:T.DoubleSide,alphaMap:leaves?canopyAtlas():null,alphaTest:leaves ? .3 : 0
-  });
-  mat.onBeforeCompile=s=>{
-    s.uniforms.gustSeconds=clock;
-    s.vertexShader='uniform float gustSeconds;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-      #include <begin_vertex>
-      float wave=sin(position.x*.41+position.z*.16+gustSeconds*1.53);
-      float gust=wave+.38*sin(position.z*1.57+gustSeconds*3.32+wave);
-      transformed.xz+=vec2(.084,.04)*gust*uv.y*uv.y;
-    `);
-    if(leaves){
-      s.uniforms.canopyGrain={value:leaves};
-      s.fragmentShader='uniform sampler2D canopyGrain;\n'+s.fragmentShader
-        .replace('#include <alphamap_fragment>',`
-          vec4 needles=texture2D(alphaMap,vAlphaMapUv);
-          diffuseColor.a*=needles.g;
-          vec2 q=vec2(fract(vAlphaMapUv.x*2.),vAlphaMapUv.y);
-          float veil=texture2D(canopyGrain,q).g;
-          float detail=texture2D(canopyGrain,q*3.5+vec2(.31,.58)).r;
-          float tuft=texture2D(alphaMap,vec2(fract(q.x*2.41+.21)*.5,fract(q.y*2.9+.3))).g;
-          diffuseColor.a*=.43+.81*tuft;
-          diffuseColor.rgb*=(.52+.64*needles.b)*(.69+.71*veil+1.08*detail+.27*needles.r);
-        `);
-    }
-    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
-      // Translucent foliage carries warm light even on the gorge's shaded side.
-      outgoingLight+=diffuseColor.rgb*vec3(.38,.30,.19);
-      #include <opaque_fragment>
-    `);
-  };
-  return mat;
 }
 
 export function growGorge(model,assets,low,clock){
@@ -314,12 +225,12 @@ export function growGorge(model,assets,low,clock){
     }
   }
 
-  // The source grass consists of three crossed rectangles per clump. Recover
-  // their common foot and project onto the local face before seeding blades.
-  const sites=new Map(),ledges=[],banks=[];
+  // Only planting locations survive from the guide data. Project them
+  // onto the local face before seeding blades.
+  const sites=model.userData.foliageSites,ledges=[],banks=[];
   const floor=model.children.filter(m=>m.isMesh&&/^(ground|mou01|mou2|Object54|Object39|Object40|Box06)$/.test(m.name));
   const ray=new T.Raycaster(V(),V(0,-1),0,4.1);
-  const bounds=new T.Box3(),v=V(),tri=new T.Triangle();
+  const v=V(),tri=new T.Triangle();
   for(const mesh of model.children){
     if(!mesh.isMesh||!mesh.visible)continue;
     const geo=mesh.geometry, pos=geo.attributes.position,idx=geo.index.array;
@@ -344,15 +255,7 @@ export function growGorge(model,assets,low,clock){
       }
     }
     for(const {materialIndex:id,start,count} of geo.groups){
-      if(id===11||id===12){
-        for(let i=start;i<start+count;i+=6){
-          bounds.makeEmpty();
-          for(let j=0;j<6;j++)bounds.expandByPoint(v.fromBufferAttribute(pos,idx[i+j]));
-          const base=bounds.getCenter(V());base.y=bounds.min.y;
-          const k=Math.round(base.x*20)+','+Math.round(base.z*20);
-          sites.set(k,{base,bloom:id===11});
-        }
-      }else if((id===8||id===9)&&floor.includes(mesh)){
+      if((id===8||id===9)&&floor.includes(mesh)){
         for(let i=start;i<start+count;i+=3){
           tri.setFromAttributeAndIndices(pos,idx[i],idx[i+1],idx[i+2]);
           const n=tri.getNormal(V()),center=tri.getMidpoint(V()),area=tri.getArea();
@@ -407,11 +310,13 @@ export function growGorge(model,assets,low,clock){
     }
   }
   // (distance along path, side, root elevation, height, reach, species)
+  // The wall trees have hanging root shelves extending 2.75 m below
+  // their anchors. Keep them above the 7.88 m stair landings on both sides.
   const shoulders=[
-    [-5,1,10.3,6.3,3.1,true],[11,1,7.2,8.7,6.5,false],
-    [17,-1,7.4,9.2,7.3,true],[29,-1,9.1,5.4,3.5,false],
-    [38,1,8,8.1,5.5,true],[44,-1,7.8,6,4.1,false],
-    [68,-1,8,9.7,6.3,true],[75,1,9.1,7.6,4.2,false]
+    [-5,1,13.48,6.3,3.1,true],[11,1,10.6,8.7,6.5,false],
+    [17,-1,10.8,9.2,7.3,true],[29,-1,10.1,5.4,3.5,false],
+    [38,1,11.8,8.1,5.5,true],[44,-1,13.3,6,4.1,false],
+    [68,-1,11.6,9.7,6.3,true],[75,1,11.3,7.6,4.2,false]
   ];
   for(const west of [true,false]){
     const fwd=west?V(.503,0,-.864):V(-.496,0,-.868);
@@ -445,9 +350,9 @@ export function growGorge(model,assets,low,clock){
     hit.point.y-=.077;
     tussock(hit.point,height,bloom);
   }
-  for(const {base,bloom} of sites.values()){
+  for(const [x,y,z,bloom] of sites){
     if(low&&rand()<.48)continue;
-    seedAt(base,.53+.58*rand(),bloom&&rand()>.41);
+    seedAt(V(x,y,z),.53+.58*rand(),bloom&&rand()>.41);
   }
   for(const {edge:[a,b],n} of banks){
     const count=a.distanceTo(b)*(low ? .41:1.03);
@@ -476,10 +381,10 @@ export function growGorge(model,assets,low,clock){
     }
   }
   // A few smaller windswept crowns interrupt the skyline over the steps.
-  tree(V(-101.1,14.6,47.5),4.65,V(-1.45,0,1.89),false,false);
-  tree(V(-98.4,13.3,34.1),3.52,V(-.87,0,-1.61),false,false);
-  tree(V(83,15.72,42),4.24,V(1.51,0,-1.64),false,false);
-  tree(V(87.5,14.24,51.5),3.34,V(1,0,.72),true,false);
+  tree(V(-99.8,14.6,47.5),4.65,V(-1.45,0,1.89),false,false);
+  tree(V(-95.5,13.3,36.1),3.52,V(-.87,0,-1.61),false,false);
+  tree(V(82,15.72,42),4.24,V(1.51,0,-1.64),false,false);
+  tree(V(85.6,14.24,51.5),3.34,V(1,0,.72),true,false);
   const trunkMat=new T.MeshLambertMaterial({
     map:assets.bark,color:0xc8d1dd,vertexColors:true,side:T.DoubleSide
   });

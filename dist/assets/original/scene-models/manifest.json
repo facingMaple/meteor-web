@@ -3673,80 +3673,7 @@
           "object": "D_bridge01"
         }
       ],
-      "textures": [
-        {
-          "url": "textures/sn13r01.jpg",
-          "bytes": 217258,
-          "sha256": "2299a668ee2af2be202c84577d606b13d8dac2a7c84b3d7aea8c11ecc0da6af6",
-          "transform": "byte copy",
-          "source": {
-            "path": "ctexture.pak",
-            "bytes": 3788648,
-            "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-            "archiveMember": "ctexture/sn13r01.jpg",
-            "memberSha256": "2299a668ee2af2be202c84577d606b13d8dac2a7c84b3d7aea8c11ecc0da6af6",
-            "memberBytes": 217258,
-            "memberCrc32": "474c21bc"
-          },
-          "width": 512,
-          "height": 512,
-          "reference": "sn13r01.jpg"
-        },
-        {
-          "url": "textures/sn13r16.jpg",
-          "bytes": 119612,
-          "sha256": "b036361fec81150a1873fe0582936db50b1ca567f0113adb094a7796bdc87cb9",
-          "transform": "byte copy",
-          "source": {
-            "path": "ctexture.pak",
-            "bytes": 3788648,
-            "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-            "archiveMember": "ctexture/sn13r16.JPG",
-            "memberSha256": "b036361fec81150a1873fe0582936db50b1ca567f0113adb094a7796bdc87cb9",
-            "memberBytes": 119612,
-            "memberCrc32": "8b432590"
-          },
-          "width": 512,
-          "height": 512,
-          "reference": "sn13r16.JPG"
-        },
-        {
-          "url": "textures/sn13h06.jpg",
-          "bytes": 15442,
-          "sha256": "2d094a9652fcaecc31d6907e633887d83f4ef52ee532653b0db86f9fbcc5e98f",
-          "transform": "byte copy",
-          "source": {
-            "path": "ctexture.pak",
-            "bytes": 3788648,
-            "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-            "archiveMember": "ctexture/sn13h06.JPG",
-            "memberSha256": "2d094a9652fcaecc31d6907e633887d83f4ef52ee532653b0db86f9fbcc5e98f",
-            "memberBytes": 15442,
-            "memberCrc32": "f5494674"
-          },
-          "width": 256,
-          "height": 256,
-          "reference": "sn13h06.JPG"
-        },
-        {
-          "url": "textures/sn13r08.jpg",
-          "bytes": 149072,
-          "sha256": "c7e24ccaac3bc27f191944ef7ff6af75d0bc27f85fa86c250ae607dc03678641",
-          "transform": "byte copy",
-          "source": {
-            "path": "ctexture.pak",
-            "bytes": 3788648,
-            "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-            "archiveMember": "ctexture/sn13r08.jpg",
-            "memberSha256": "c7e24ccaac3bc27f191944ef7ff6af75d0bc27f85fa86c250ae607dc03678641",
-            "memberBytes": 149072,
-            "memberCrc32": "f1140487"
-          },
-          "width": 512,
-          "height": 512,
-          "reference": "sn13r08.jpg"
-        }
-      ],
+      "textures": [],
       "available": true,
       "model": "models/bridge01/bridge01.gmb",
       "format": "GMB",
@@ -4201,7 +4128,8 @@
         "sceneObjects": 9,
         "dummyObjects": 0
       },
-      "poses": "models/bridge01/bridge01.pos"
+      "poses": "models/bridge01/bridge01.pos",
+      "contactOnly": true
     },
     {
       "id": "bridge02",
@@ -4211,80 +4139,7 @@
           "object": "D_bridge02"
         }
       ],
-      "textures": [
-        {
-          "url": "textures/sn13r01.jpg",
-          "bytes": 217258,
-          "sha256": "2299a668ee2af2be202c84577d606b13d8dac2a7c84b3d7aea8c11ecc0da6af6",
-          "transform": "byte copy",
-          "source": {
-            "path": "ctexture.pak",
-            "bytes": 3788648,
-            "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-            "archiveMember": "ctexture/sn13r01.jpg",
-            "memberSha256": "2299a668ee2af2be202c84577d606b13d8dac2a7c84b3d7aea8c11ecc0da6af6",
-            "memberBytes": 217258,
-            "memberCrc32": "474c21bc"
-          },
-          "width": 512,
-          "height": 512,
-          "reference": "sn13r01.jpg"
-        },
-        {
-          "url": "textures/sn13r16.jpg",
-          "bytes": 119612,
-          "sha256": "b036361fec81150a1873fe0582936db50b1ca567f0113adb094a7796bdc87cb9",
-          "transform": "byte copy",
-          "source": {
-            "path": "ctexture.pak",
-            "bytes": 3788648,
-            "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-            "archiveMember": "ctexture/sn13r16.JPG",
-            "memberSha256": "b036361fec81150a1873fe0582936db50b1ca567f0113adb094a7796bdc87cb9",
-            "memberBytes": 119612,
-            "memberCrc32": "8b432590"
-          },
-          "width": 512,
-          "height": 512,
-          "reference": "sn13r16.JPG"
-        },
-        {
-          "url": "textures/sn13h06.jpg",
-          "bytes": 15442,
-          "sha256": "2d094a9652fcaecc31d6907e633887d83f4ef52ee532653b0db86f9fbcc5e98f",
-          "transform": "byte copy",
-          "source": {
-            "path": "ctexture.pak",
-            "bytes": 3788648,
-            "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-            "archiveMember": "ctexture/sn13h06.JPG",
-            "memberSha256": "2d094a9652fcaecc31d6907e633887d83f4ef52ee532653b0db86f9fbcc5e98f",
-            "memberBytes": 15442,
-            "memberCrc32": "f5494674"
-          },
-          "width": 256,
-          "height": 256,
-          "reference": "sn13h06.JPG"
-        },
-        {
-          "url": "textures/sn13r08.jpg",
-          "bytes": 149072,
-          "sha256": "c7e24ccaac3bc27f191944ef7ff6af75d0bc27f85fa86c250ae607dc03678641",
-          "transform": "byte copy",
-          "source": {
-            "path": "ctexture.pak",
-            "bytes": 3788648,
-            "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-            "archiveMember": "ctexture/sn13r08.jpg",
-            "memberSha256": "c7e24ccaac3bc27f191944ef7ff6af75d0bc27f85fa86c250ae607dc03678641",
-            "memberBytes": 149072,
-            "memberCrc32": "f1140487"
-          },
-          "width": 512,
-          "height": 512,
-          "reference": "sn13r08.jpg"
-        }
-      ],
+      "textures": [],
       "available": true,
       "model": "models/bridge02/bridge02.gmb",
       "format": "GMB",
@@ -4573,7 +4428,8 @@
         "sceneObjects": 5,
         "dummyObjects": 0
       },
-      "poses": "models/bridge02/bridge02.pos"
+      "poses": "models/bridge02/bridge02.pos",
+      "contactOnly": true
     },
     {
       "id": "button01",
@@ -18519,44 +18375,7 @@
           "object": "D_Door03"
         }
       ],
-      "textures": [
-        {
-          "url": "textures/sn5door1.jpg",
-          "bytes": 24495,
-          "sha256": "04277483ecb1bcd488f6d82c8c0a49ee63eedf775e39c916014093a6f043f136",
-          "transform": "byte copy",
-          "source": {
-            "path": "ctexture.pak",
-            "bytes": 3788648,
-            "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-            "archiveMember": "ctexture/sn5door1.jpg",
-            "memberSha256": "04277483ecb1bcd488f6d82c8c0a49ee63eedf775e39c916014093a6f043f136",
-            "memberBytes": 24495,
-            "memberCrc32": "0c740d62"
-          },
-          "width": 256,
-          "height": 256,
-          "reference": "sn5door1.jpg"
-        },
-        {
-          "url": "textures/sn05rfc.jpg",
-          "bytes": 10623,
-          "sha256": "7b722756e2be961e3cc0eb36167a8dadeb7f18d73430de368e62d7bbd6391c09",
-          "transform": "byte copy",
-          "source": {
-            "path": "ctexture.pak",
-            "bytes": 3788648,
-            "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-            "archiveMember": "ctexture/sn05rfc.jpg",
-            "memberSha256": "7b722756e2be961e3cc0eb36167a8dadeb7f18d73430de368e62d7bbd6391c09",
-            "memberBytes": 10623,
-            "memberCrc32": "e425081e"
-          },
-          "width": 256,
-          "height": 256,
-          "reference": "sn05rfc.jpg"
-        }
-      ],
+      "textures": [],
       "available": true,
       "model": "models/sn05door/sn05door.gmb",
       "format": "GMB",
@@ -18778,7 +18597,8 @@
           ],
           "properties": {}
         }
-      ]
+      ],
+      "contactOnly": true
     },
     {
       "id": "sn07eye",
@@ -34451,66 +34271,6 @@
       }
     },
     {
-      "url": "textures/sn13r01.jpg",
-      "bytes": 217258,
-      "sha256": "2299a668ee2af2be202c84577d606b13d8dac2a7c84b3d7aea8c11ecc0da6af6",
-      "transform": "byte copy",
-      "source": {
-        "path": "ctexture.pak",
-        "bytes": 3788648,
-        "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-        "archiveMember": "ctexture/sn13r01.jpg",
-        "memberSha256": "2299a668ee2af2be202c84577d606b13d8dac2a7c84b3d7aea8c11ecc0da6af6",
-        "memberBytes": 217258,
-        "memberCrc32": "474c21bc"
-      }
-    },
-    {
-      "url": "textures/sn13r16.jpg",
-      "bytes": 119612,
-      "sha256": "b036361fec81150a1873fe0582936db50b1ca567f0113adb094a7796bdc87cb9",
-      "transform": "byte copy",
-      "source": {
-        "path": "ctexture.pak",
-        "bytes": 3788648,
-        "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-        "archiveMember": "ctexture/sn13r16.JPG",
-        "memberSha256": "b036361fec81150a1873fe0582936db50b1ca567f0113adb094a7796bdc87cb9",
-        "memberBytes": 119612,
-        "memberCrc32": "8b432590"
-      }
-    },
-    {
-      "url": "textures/sn13h06.jpg",
-      "bytes": 15442,
-      "sha256": "2d094a9652fcaecc31d6907e633887d83f4ef52ee532653b0db86f9fbcc5e98f",
-      "transform": "byte copy",
-      "source": {
-        "path": "ctexture.pak",
-        "bytes": 3788648,
-        "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-        "archiveMember": "ctexture/sn13h06.JPG",
-        "memberSha256": "2d094a9652fcaecc31d6907e633887d83f4ef52ee532653b0db86f9fbcc5e98f",
-        "memberBytes": 15442,
-        "memberCrc32": "f5494674"
-      }
-    },
-    {
-      "url": "textures/sn13r08.jpg",
-      "bytes": 149072,
-      "sha256": "c7e24ccaac3bc27f191944ef7ff6af75d0bc27f85fa86c250ae607dc03678641",
-      "transform": "byte copy",
-      "source": {
-        "path": "ctexture.pak",
-        "bytes": 3788648,
-        "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-        "archiveMember": "ctexture/sn13r08.jpg",
-        "memberSha256": "c7e24ccaac3bc27f191944ef7ff6af75d0bc27f85fa86c250ae607dc03678641",
-        "memberBytes": 149072,
-        "memberCrc32": "f1140487"
-      }
-    },
-    {
       "url": "models/bridge02/bridge02.gmb",
       "bytes": 27542,
       "sha256": "e55b1c1cb8cc90f0583554795b1600efffd1e989b884dd4e23ba6bd170e957da",
@@ -37274,36 +37034,6 @@
         "path": "cmodel/Sn05door.des",
         "bytes": 715,
         "sha256": "b721312b100a2a45061a7e0ede0fd36db761794281fd2329b9f3d827647775b7"
-      }
-    },
-    {
-      "url": "textures/sn5door1.jpg",
-      "bytes": 24495,
-      "sha256": "04277483ecb1bcd488f6d82c8c0a49ee63eedf775e39c916014093a6f043f136",
-      "transform": "byte copy",
-      "source": {
-        "path": "ctexture.pak",
-        "bytes": 3788648,
-        "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-        "archiveMember": "ctexture/sn5door1.jpg",
-        "memberSha256": "04277483ecb1bcd488f6d82c8c0a49ee63eedf775e39c916014093a6f043f136",
-        "memberBytes": 24495,
-        "memberCrc32": "0c740d62"
-      }
-    },
-    {
-      "url": "textures/sn05rfc.jpg",
-      "bytes": 10623,
-      "sha256": "7b722756e2be961e3cc0eb36167a8dadeb7f18d73430de368e62d7bbd6391c09",
-      "transform": "byte copy",
-      "source": {
-        "path": "ctexture.pak",
-        "bytes": 3788648,
-        "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-        "archiveMember": "ctexture/sn05rfc.jpg",
-        "memberSha256": "7b722756e2be961e3cc0eb36167a8dadeb7f18d73430de368e62d7bbd6391c09",
-        "memberBytes": 10623,
-        "memberCrc32": "e425081e"
       }
     },
     {
@@ -40396,8 +40126,8 @@
   "stats": {
     "modelCount": 114,
     "available": 114,
-    "uniqueFiles": 489,
-    "bytes": 12427636,
+    "uniqueFiles": 483,
+    "bytes": 11891134,
     "fmcCount": 37
   }
 }

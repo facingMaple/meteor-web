@@ -9,7 +9,7 @@ const unitScale = new THREE.Vector3(1, 1, 1);
 const vector = p => new THREE.Vector3(p[0], p[2], -p[1]);
 const quaternion = p => conversion.clone().multiply(new THREE.Quaternion(p[1], p[2], p[3], p[0]).normalize()).multiply(inverseConversion);
 let manifestPromise;
-export function loadSceneModelManifest() { return manifestPromise ||= readGameAsset(new URL('manifest.json', rootURL)).catch(error => { manifestPromise = null; throw error; }); }
+export function loadSceneModelManifest() { return manifestPromise ||= readGameAsset(new URL('manifest.json?v=jin-1-imperial1', rootURL)).catch(error => { manifestPromise = null; throw error; }); }
 
 export function parseRigidAnimation(text) {
   const counts = text.match(/SceneObjects\s+(\d+)\s+Dumm?eyObjects\s+(\d+)/i), timing = text.match(/FPS\s+(\d+)\s+Frames\s+(\d+)\s+Mode:\s*(\w+)/i);
@@ -32,7 +32,7 @@ export function parseRigidPoses(text) {
 }
 const matrixFor = row => new THREE.Matrix4().compose(vector(row.slice(0, 3)), quaternion(row.slice(3)), unitScale);
 
-export async function loadOriginalSceneModels(desObjects, { scale = .08, collisionMaterial, manifestURL } = {}) {
+export async function loadOriginalSceneModels(desObjects, { scale = .08, collisionMaterial, manifestURL, contactModels } = {}) {
   const modelRootURL = manifestURL ? new URL('.', manifestURL) : rootURL;
   const manifest = manifestURL ? await readGameAsset(manifestURL) : await loadSceneModelManifest();
   const entries = new Map(manifest.models.map(m => [m.id, m]));
@@ -47,11 +47,12 @@ export async function loadOriginalSceneModels(desObjects, { scale = .08, collisi
         for (const part of parts) if (part) model.add(part.model.clone(true));
         return { entry, model, animation: null, poses: [], objectNames: parts.flatMap(part => part?.objectNames || []), inverseRest: [] };
       }
+      const contactOnly = entry.contactOnly || contactModels?.has(id);
       const textureMap = {}, textureAlphaMap = {};
-      for (const t of entry.textures) { const url = t.url || t.frames?.[0]?.url; if (url) textureMap[normalize(t.reference)] = new URL(url, modelRootURL).href; if (t.alphaMask) textureAlphaMap[normalize(t.reference)] = new URL(t.alphaMask, modelRootURL).href; }
+      if (!contactOnly) for (const t of entry.textures) { const url = t.url || t.frames?.[0]?.url; if (url) textureMap[normalize(t.reference)] = new URL(url, modelRootURL).href; if (t.alphaMask) textureAlphaMap[normalize(t.reference)] = new URL(t.alphaMask, modelRootURL).href; }
       const [desText, animationText, poseText] = await Promise.all([entry.description ? readGameAsset(new URL(entry.description, modelRootURL), 'text') : '', entry.animation ? readGameAsset(new URL(entry.animation, modelRootURL), 'text') : '', entry.poses ? readGameAsset(new URL(entry.poses, modelRootURL), 'text') : '']);
       const modelURL = new URL(entry.model, modelRootURL), loader = entry.format === 'GMB' ? loadGmb : loadGmc;
-      const model = await loader(modelURL.href, { scale: 1, groundZ: 0, textureMap, textureAlphaMap, textureCutouts: entry.textureCutouts, nativeBlend: entry.nativeBlend, texturePath: new URL('textures/', modelRootURL).href, skipEffects: false, unlit: true, desText, name: id, source: `local:cmodel/${id}` });
+      const model = await loader(modelURL.href, { scale: 1, groundZ: 0, textureMap, textureAlphaMap, textureCutouts: entry.textureCutouts, nativeBlend: entry.nativeBlend, texturePath: contactOnly ? '' : new URL('textures/', modelRootURL).href, skipEffects: false, unlit: true, desText, name: id, source: `local:cmodel/${id}` });
       const animation = animationText ? parseRigidAnimation(animationText) : null, poses = poseText ? parseRigidPoses(poseText) : [];
       const objectNames = entry.stats.objects.map(o => o.name), inverseRest = animation ? animation.frames[0].map(matrixFor).map(m => m.invert()) : [];
       return { entry, model, animation, poses, objectNames, inverseRest };
@@ -115,6 +116,21 @@ export async function loadOriginalSceneModels(desObjects, { scale = .08, collisi
   }
   return {
     group, instances, warnings, templates,
+    // A replacement shell can supply a fixed hull inside the original object's
+    // bounds. Register it with the instance so PST and training switches, the
+    // local grid, reset, and map disposal use the same path as authored parts.
+    addStaticCollider(instance, geometry) {
+      const mesh = new THREE.Mesh(geometry, collisionMaterial);
+      mesh.visible = false;
+      instance.root.add(mesh);
+      mesh.updateWorldMatrix(true, false);
+      const collider = new THREE.Mesh(geometry, collisionMaterial);
+      collider.matrixAutoUpdate = false;
+      collider.matrixWorld.copy(mesh.matrixWorld);
+      collider.name = instance.name + '/hull';
+      collider.userData.nativeSceneInstance = instance;
+      instance.colliders.push({ collider, mesh });
+    },
     reset() { for (const item of instances.values()) item.reset(); return instances.size; },
     getInstancesNear(x, z, radius = 1, { attack = false } = {}) {
       // Original machine objects can disable player blocking while retaining

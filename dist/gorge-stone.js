@@ -40,7 +40,37 @@ function reliefField(nodes,low){
   return tex;
 }
 
-function erode(batch,low){
+// Test stone relief against *all* walkable levels. A single height map
+// cannot express the steps beneath an overhang or the low road below a bridge.
+function passageClearance(nodes){
+  const cells=new Map(),tri=new T.Triangle(),box=new T.Box3(),n=V();
+  const cell=x=>Math.floor(x/8),key=(x,z)=>x*128+z;
+  for(const {geometry,userData} of nodes){
+    if(!userData.collidable)continue;
+    const {index:{array:a},attributes:{position:p}}=geometry;
+    for(let i=0;i<a.length;i+=3){
+      tri.setFromAttributeAndIndices(p,a[i],a[i+1],a[i+2]);
+      if(tri.getNormal(n).y<=.38)continue;
+      const face=tri.clone();
+      box.makeEmpty().expandByPoint(face.a).expandByPoint(face.b).expandByPoint(face.c);
+      for(let x=cell(box.min.x);x<=cell(box.max.x);x++)for(let z=cell(box.min.z);z<=cell(box.max.z);z++){
+        const k=key(x,z);
+        if(!cells.has(k))cells.set(k,[]);
+        cells.get(k).push(face);
+      }
+    }
+  }
+  return (x,y,z,r,down,up)=>{
+    box.min.set(x-r,y-down-2.55,z-r);box.max.set(x+r,y+up+.12,z+r);
+    for(let i=cell(x-r);i<=cell(x+r);i++)for(let j=cell(z-r);j<=cell(z+r);j++){
+      const faces=cells.get(key(i,j));
+      if(faces)for(const t of faces)if(box.intersectsTriangle(t))return true;
+    }
+    return false;
+  };
+}
+
+function erode(batch,low,nearPath){
   const positions=[],idx=[],keys=new Map();
   function id(x,y,z){
     const key=Math.round(x*500)+','+Math.round(y*500)+','+Math.round(z*500);
@@ -90,9 +120,12 @@ function erode(batch,low){
   for(let i=0;i<positions.length;i+=3){
     if(fixed.has(i/3))continue;
     const x=positions[i],y=positions[i+1],z=positions[i+2];
-    // Keep the walls of the narrow chimney flush with wall-jump contact
-    // on both tessellation tiers. Small ledges are drawn separately.
+    // The ridge walk and the chimney both have tall, nearly vertical
+    // faces spanning several levels in low detail. Pin the entire face
+    // so a high vertex cannot pull the middle of a wall across a path.
     if(Math.abs(x+4)<6&&z>-85&&z<-5&&y<18)continue;
+    if(Math.abs(x+4)<73&&z>-6&&z<25&&y<33)continue;
+    if(y<36&&nearPath(x,y,z,1.35,.45,.45))continue;
     const limit=T.MathUtils.smoothstep(y,2,20)*(.24+.43*T.MathUtils.smoothstep(Math.abs(x+4),4,24));
     const lift=T.MathUtils.smoothstep(y,34,43);
     const flutes=sin(x*1.89+z*.673+y*.115)+.6*cos(.67*x-z*2.7+.32*sin(y*.77));
@@ -109,7 +142,7 @@ function erode(batch,low){
 
 // Interlocking flakes follow the near vertical seams. Their depth is
 // limited to a few centimetres in the narrow mission corridor.
-function shelves(rocks,low){
+function shelves(rocks,low,nearPath){
   const xyz=[],indices=[];
   let seed=2401;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -146,7 +179,13 @@ function shelves(rocks,low){
         if(p.y>35||p.y<1.5||rimCut(m.name,p.x,p.y+3,p.z)>0)continue;
         const width=.56+rand()*1.58,h=Math.min(.9+p.y*.87,2.8+rand()*7.4);
         const r=(p.y<6 || Math.abs(p.x+4)<7) ? .19 : .39+rand()*.51;
-        shard(p.x,ridgeHeight(p.x,p.y,p.z),p.z,normal.x,normal.z,h,width,r);
+        // Finish sampling each shard before culling. Otherwise the RNG
+        // shifts every subsequent shelf, including distant overhangs.
+        const y=ridgeHeight(p.x,p.y,p.z),start=xyz.length,first=indices.length;
+        shard(p.x,y,p.z,normal.x,normal.z,h,width,r);
+        if(nearPath(p.x,y,p.z,width*1.35+.34,h*.47,h*.65)){
+          xyz.length=start;indices.length=first;
+        }
       }
     }
   }
@@ -350,8 +389,9 @@ export function dressGorgeStone(model,nodes,assets,low,clock){
     const m=new T.Mesh(geo,mat);m.name=name;m.castShadow=cast;m.receiveShadow=true;group.add(m);
   }
   const stone=surface('rock',uniforms);
-  add('一线天 · 层岩',erode(layers.ridge,low),stone);
-  add('一线天 · 岩脊',shelves(layers.ridge,low),stone,false);
+  const nearPath=passageClearance(nodes);
+  add('一线天 · 层岩',erode(layers.ridge,low,nearPath),stone);
+  add('一线天 · 岩脊',shelves(layers.ridge,low,nearPath),stone,false);
   raiseRange(group,stone,low);
   for(const [key,name] of [['rampart','错金日轮'],['wood','古木栈桥'],['road','雨后关道']]){
     if(layers[key].length)add(name,fortGeometry(layers[key]),surface(key,uniforms),key!=='road');

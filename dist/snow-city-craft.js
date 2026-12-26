@@ -205,12 +205,6 @@ function addMesh(parent,batch,name,material){
 }
 
 export function marketStalls(model,assets,low,lamp){
-  for(const m of model.children){
-    if(!m.isMesh)continue;
-    // Plane05 also names an unrelated rooftop in the retail data.
-    if(/^(Box29|peng1|peng02|peng03|nder03|m_qi1|Object10|Object27|Object28)$/.test(m.name)||
-       m.name==='Plane05'&&m.geometry.groups.some(g=>model.userData.shaderTextures[g.materialIndex]==='b1gsc08.jpg'))m.visible=false;
-  }
   const wood=new Batch(),hemp=new Batch(),cloth=new Batch();
   const group=new THREE.Group();group.name='炽雪城 · 雪中市棚';
   const ink=[0x812b20,0x253f47,0x2a4856,0x704333,0x283f49];

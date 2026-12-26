@@ -42,6 +42,75 @@ const scene = [
       { text: '清流入城', lines: [
         [0, '这回，总算能把那张报丧帖烧了。'], [1, '等等。上头的名字，得还给人家。']] }
     ]
+  },
+  {
+    entrance: 43,
+    guards: [
+      ['巡埠刀客', 2, 8, 660, -4, 21], ['守闸铁卫', 8, 7, 690, 6, 14],
+      ['纵火客', 10, 13, 760, 2, -22], ['坊主陆沉舟', 4, 17, 1420, -4, -34]
+    ],
+    steps: [
+      { text: '击败南埠守闸人', encounter: 0, lines: [
+        [1, '鲁七说，阿篱画的小船，篷下总藏着一颗星。'], [0, '看河对岸。那家纸坊门口挂的就是船灯。']] },
+      { text: '靠近西侧水车，扳动绞盘', at: [-11, 11], lines: [
+        [0, '桥闸的铁索缠在水车上。冷燕，搭把手。']] },
+      { text: '穿过桥闸，到达北岸', at: [0, -9], lines: [
+        [1, '闸开了！纸坊那边有火把，快！']] },
+      { text: '击败坊主陆沉舟和纵火客', encounter: 1, lines: [
+        [0, '沈衡刚死，印帖的人就急着灭口了。']] },
+      { text: '前往东侧纸坊，取出印版', at: [14, -31], lines: [
+        [1, '印床下还有一层。这里有十二张盖过手印的纸。']] },
+      { text: '到北埠放出十二盏船灯', at: [0, -49], lines: [
+        [0, '是河工们写给家里的信。一个字也没送出去。'], [1, '借阿篱的船，送它们回家。']] },
+      { text: '灯火归家', finalView: {depth:10, pitch:.59, distance:15}, lines: [
+        [0, '十一、十二。都齐了。'], [1, '孟星魂，你看下游。有人在岸上提灯接他们。']] }
+    ]
+  },
+  {
+    entrance: 45,
+    guards: [
+      ['守桥暗哨', 10, 5, 660, -5, 23], ['截路刀客', 2, 8, 800, 6, 17],
+      ['焚书人', 8, 7, 930, 2, -26], ['典簿蒋修', 4, 17, 1420, -6, -40]
+    ],
+    steps: [
+      { text: '击退南崖守桥人', encounter: 0, lines: [
+        [1, '鲁七断了半截拇指。谁替他按的这个手印？'], [0, '把信收好。有人在对岸烧东西。']] },
+      { text: '到东侧卷索机放下双扇桥', at: [10, 15], lines: [
+        [0, '桥索没断。右手那只铜轮还转得动。']] },
+      { text: '沿索桥前往北崖', at: [0, -14], lines: [
+        [1, '是纸灰！他们在烧库里的底册。']] },
+      { text: '截住焚书人和典簿蒋修', encounter: 1, lines: [
+        [0, '我拦住他们。冷燕，看看水往哪儿走。']] },
+      { text: '到西崖转动分水轮，引水灭火', at: [-16, -27], lines: [
+        [1, '瀑布旁有条旧水槽，直通藏书楼。']] },
+      { text: '到北阁开匣，核对账印', at: [0, -51], lines: [
+        [0, '火灭了。把匣子抬出来，别让墨洇开。']] },
+      { text: '底册现形', finalView: {depth:5, pitch:.27, distance:7.4}, lines: [
+        [1, '这十二个手印，连掌纹上的缺口都一模一样。'], [0, '掌库使裴度川的官印。走，赶在他上朝之前。']] }
+    ]
+  },
+  {
+    entrance: 51,
+    guards: [
+      ['封门校尉', 8, 7, 950, -6, 29], ['禁军刀卫', 2, 8, 800, 7, 19],
+      ['掌库亲卫', 4, 17, 950, -4, -25], ['掌库使裴度川', 10, 26, 1650, 4, -44]
+    ],
+    steps: [
+      { text: '突破午门封锁', encounter: 0, lines: [
+        [1, '裴度川说没有活口，谁也不许敲鼓。'], [0, '那就让他听听门外有多少人。']] },
+      { text: '到东鼓台击鼓', at: [16, 16], lines: [
+        [1, '东边一声，让门外的人听见。']] },
+      { text: '到西鼓台应鼓', at: [-16, 16], lines: [
+        [0, '鲁七应了。西边再敲一声，叫殿里也听见。']] },
+      { text: '穿过金水桥，到北岸接应', at: [0, -13], lines: [
+        [1, '看，桥那头的人怀里揣着渡船的账！']] },
+      { text: '击败裴度川与亲卫，夺回暗账', encounter: 1, lines: [
+        [0, '裴度川，这本账你还欠十二个人。']] },
+      { text: '在丹陛前呈上双账与鲁七的信', at: [0, -59], lines: [
+        [1, '拿上暗账。两边的数，咱们当面算。']] },
+      { text: '十二声应名', finalView: {depth:5, pitch:.055, distance:7.6}, lines: [
+        [1, '他们要我把信也留下。我说，这封信得还给阿篱。'], [0, '你听，他们开始点名了。']] }
+    ]
   }
 ];
 
@@ -80,6 +149,27 @@ function toll(game) {
     source.connect(gain).connect(master);
     source.onended = () => { source.disconnect(); gain.disconnect(); };
     source.start(now); source.stop(now + seconds);
+    return source;
+  });
+}
+
+// A struck drumhead loses tension during the transient. Use the engine
+// master so mute, pause and teardown work exactly as for the temple bell.
+function strikeDrum(game, west) {
+  const { audio, master } = game;
+  if (!audio || !master || game.muted) return [];
+  const now = audio.currentTime;
+  return [1, 1.59, 2.14, 5.38].map((ratio, i) => {
+    const source = audio.createOscillator(), gain = audio.createGain();
+    const hz = (west ? 76 : 87) * ratio;
+    source.frequency.setValueAtTime(hz * 1.8, now);
+    source.frequency.exponentialRampToValueAtTime(hz, now + .09);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(.56 / (i + 1), now + .004);
+    gain.gain.exponentialRampToValueAtTime(.0001, now + 2.36 / (i + 1));
+    source.connect(gain).connect(master);
+    source.onended = () => { source.disconnect(); gain.disconnect(); };
+    source.start(now); source.stop(now + 2.4);
     return source;
   });
 }
@@ -134,8 +224,26 @@ export class FerryStory extends NativeMissionHost {
   }
   enter(step) {
     this.step = step;
-    const { at, lines } = this.chapter.steps[step];
+    const { at, lines, finalView } = this.chapter.steps[step];
     this.map.setStoryStage(step);
+    if (finalView) {
+      // Frame the final objective beyond the player. Stop the easing on
+      // the first change of orbit or zoom by the player, including touch.
+      const g = this.game, start = this.clock;
+      const yaw = g.cameraAngle, pitch = g.cameraPitch, distance = g.cameraDistance;
+      const turn = Math.atan2(g.hero.root.position.x, finalView.depth) - yaw;
+      const arc = Math.atan2(Math.sin(turn), Math.cos(turn));
+      let lastYaw = yaw, lastPitch = pitch, lastDistance = distance;
+      this.frameFinale = () => {
+        if (g.cameraAngle !== lastYaw || g.cameraPitch !== lastPitch ||
+            g.cameraDistance !== lastDistance || g.hero.musketAim) return false;
+        const t = T.MathUtils.smoothstep(this.clock - start, .12, 1.86);
+        g.cameraAngle = lastYaw = yaw + arc * t;
+        g.cameraPitch = lastPitch = T.MathUtils.lerp(pitch, finalView.pitch, t);
+        g.cameraDistance = lastDistance = T.MathUtils.lerp(distance, finalView.distance, t);
+        return t < 1;
+      };
+    }
     this.beacon.group.visible = !!at;
     if (at) {
       const [x,z] = at;
@@ -149,11 +257,14 @@ export class FerryStory extends NativeMissionHost {
       }
       this.emit({type:'info', text:'稍事休整 · 孟星魂与冷燕恢复气血'});
     }
-    if (this.mission.stage === 1 && step === 2) {
+    if (this.mission.stage === 5 && (step === 2 || step === 3)) {
+      this.drums ??= [];
+      this.drums.push(...strikeDrum(this.game, step === 3));
+    } else if (this.mission.stage === 1 && step === 2) {
       this.bell = toll(this.game);
       this.secondStrike = this.clock + 1.08;
     }
-    else if (step > 0 && step % 2 === 0) this.game._soundDefinition('getitem', { position: this.game.hero.root.position });
+    else if (step > 0 && this.chapter.steps[step - 1].at) this.game._soundDefinition('getitem', { position: this.game.hero.root.position });
     // A fight may end inside the next marker. Keep its clue in the
     // dialogue queue, even if the next trigger fires on the very next tick.
     this.lines ??= [];
@@ -178,14 +289,18 @@ export class FerryStory extends NativeMissionHost {
       control.attackTarget = null;
       control.canAttack = false;
       control.speedScale = gap > 9 ? 1.55 : 1.18;
-      // Both levels have a clear north-south spine through their gates.
-      control.moveTarget = this.lineOfSight(ally, player) ? player.root.position
+      // Use the centre lane when a gate or building interrupts sight.
+      control.moveTarget = this.map.crossingTarget || this.lineOfSight(ally, player) ? player.root.position
         : new T.Vector3(0, 0, Math.abs(ally.root.position.x) > 1 ? ally.root.position.z : player.root.position.z);
+    }
+    if (control.moveTarget && this.map.crossingTarget) {
+      control.moveTarget = this.map.crossingTarget(ally.root.position, control.moveTarget);
     }
   }
   update(dt) {
     if (!this.started || this.disposed || this.completed || this.game.paused) return;
     this.clock += dt;
+    if (this.frameFinale && !this.frameFinale()) this.frameFinale = null;
     if (!this.actor(0, false)) return this.finish(false, 'player-death', this.provenance.story);
     if (this.revive) {
       // Rejoin at the place of rescue, including the far side of the bell gate.
@@ -207,7 +322,7 @@ export class FerryStory extends NativeMissionHost {
     else if (at && !this.reviveTarget()) {
       const player = this.game.hero, p = player.root.position;
       if (player.grounded && p.distanceToSquared(this.beacon.group.position) < 3.1 ** 2) this.enter(this.step + 1);
-    } else if (this.step === 4 && !this.lines.length && this.clock >= this.nextLine) {
+    } else if (this.step === this.chapter.steps.length - 1 && !this.lines.length && this.clock >= this.nextLine) {
       return this.finish(true, 'journey-complete', this.provenance.story);
     }
     this.publishState();
@@ -230,7 +345,7 @@ export class FerryStory extends NativeMissionHost {
   dispose() {
     if (this.disposed) return;
     this.beacon?.dispose();
-    for (const source of this.bell || []) source.stop();
+    for (const source of [...(this.bell || []), ...(this.drums || [])]) source.stop();
     this.map.setStoryStage(0);
     super.dispose();
   }

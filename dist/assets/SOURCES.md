@@ -56,9 +56,9 @@
 依据用户提供的双尖冰晶凤翼长枪概念图制作，运行模型为 `dist/phoenix-spear.js` 中的三维几何与程序纹理。图中背面、厚度、凤羽与挂饰连接按游戏模型需要推测；未直接使用画面背景或将概念图贴在平面上。外观沿用原版 W7_0 的握持方向与长度，原版模型继续承担攻击范围计算。参考图、几何导出、实际模型预览及 Blender 工程保存在 `work/phoenix-spear/`。
 
 
-## 栖云古庭原创战场（2026-11-10）
+## 共用石灰岩贴图（2026-11-10）
 
-`enhanced/maps/qiyun/` 的场景模型由本项目的 `scripts/blender/build_qiyun_courtyard.py` 在本机 Blender 中程序建模，包含石板庭院、山门、亭台、树木、植被、岩壁和远山。石材颜色贴图通过内置 image_gen 生成，最终提示词保存在 `work/qiyun-courtyard/stone-texture-prompt.txt`。运行模型按材质合批，并独立制作地面、台阶和建筑碰撞。天空、雾、水流与风由 `dist/qiyun-courtyard.js` 实现。可编辑 Blender 工程、GLB、预览和验收记录保存在 `work/qiyun-courtyard/`。
+`enhanced/maps/qiyun/limestone.webp` 最初为「栖云古庭」制作，由本项目通过内置 image_gen 生成，最终提示词保存在 `work/qiyun-courtyard/stone-texture-prompt.txt`。旧图的几何、专属素材与预览已移除。「四方阵-八卦」「一线天」「赤沙龙关」等战场仍使用这张石灰岩贴图，因此保留原文件与路径。
 
 
 ## 怒气技能视觉层（2026-11-06）
@@ -86,13 +86,23 @@ Web 视觉播放器读取原关键帧位置、旋转、缩放、透明度，使�
 
 ### 《宿仇4》演武地图和曲库
 
-「失落山谷」沿用用户本地提供的《宿仇4》V4.38 原包，登记为 `suchou-sn15`。GMB、DES、WP 和道具使用原包数据，贴图无损转为 WebP，保留原始透明通道及 JPEG 的同名 BMP 遮罩。GMC 火焰道具仅转换材质序号与 vt 字段。场景来源哈希保存在地图的 `provenance.json`。
+「失落山谷」原先来自用户提供的《宿仇4》V4.38。重建后已移除 `original/maps/suchou-sn15/` 下的旧场景、道具和专属贴图，战场标识 `suchou-sn15` 由「悬泉书谷」沿用。
 
-曲库保留此前导入的 13 个不同文件，来自原包 `Level/sn04_.pst` 和 `Level/sn15_.pst` 引用的音频。「失落山谷」与「赤沙龙关」的演武默认曲目分别为 music36 和 music32。
+曲库保留此前导入的 13 个不同文件，来自原包 `Level/sn04_.pst` 和 `Level/sn15_.pst` 引用的音频。「悬泉书谷」与「赤沙龙关」的演武默认曲目分别为 music36 和 music32。
 
 ### 外传《无名渡》
 
 第一关「听潮悬寺」由 `dist/tide-temple.js` 构建，第二关「赤沙龙关」由 `dist/red-gate.js` 构建。两处战场都使用新建的程序化场景和碰撞，沿用 `zhaoxuan`、`suchou-sn04` 两个存档标识。原照玄禅寺的几何、专属贴图与旧预览，以及原大漠寻宝的地图包和鸣沙古城的场景素材已移除。
+
+第三关「千灯水坞」沿用 `qiyun` 存档标识。南北两埠、水车、桥闸、印坊和十二盏船灯由 `dist/lantern-wharf.js`、`dist/lantern-water.js`、`dist/lantern-houses.js` 和 `dist/lantern-mill.js` 从头构建。场景复用 `enhanced/maps/` 下的 `feipeng/moon.webp`、`bagua/slate.webp`、`gorge/schist.webp`、`snowcity/paper.webp` 及 `zhaoxuan/` 共用纹理。实机封面为 `menu/maps/qiyun.webp`，大厅缩略图为 `menu/thumbs/qiyun.webp`。
+
+第四关「悬泉书谷」由 `dist/spring-valley.js`、`dist/spring-cliffs.js` 和 `dist/spring-library.js` 从头搭建峡谷、飞瀑和藏书楼。两岸由卷索机控制的双扇桥连接。选图封面 `menu/maps/suchou-sn15.webp` 已替换为新场景实机画面。
+
+第五关「承天玉阙」使用新标识 `yunque`。布局借鉴「紫禁城」的中轴和宫阙，`dist/vermilion-court.js` 和 `dist/vermilion-halls.js` 重新构建午门、金水桥、鼓台和丹陛。实机封面为 `menu/maps/yunque.webp`。原「紫禁城」`sn38` 和正传「皇天城」`sn05` 均保留。
+
+`dist/ferry-maps.js` 登记第四、五关的战场名称与封面，`dist/ferry-courts.js` 提供共用场景逻辑。两关使用项目内已有的共享贴图，包括 `enhanced/maps/gorge/` 的岩层、`zhaoxuan/` 的瓦木和 `karst/dragons.webp` 的双龙纹样。
+
+`dist/side-stories.js` 与 `dist/ferry-story.js` 收录本项目自创的关卡剧情与对白。孟星魂和冷燕循着龙关报丧帖背面的小船追到水坞，夺回印版，让十二名河工的平安信随船灯回家。
 
 `dist/assets/enhanced/maps/zhaoxuan/` 保留其他战场共用的 13 张纹理。其中砖石、屋瓦、木构和植被等 12 张来自用户提供的《宿仇4》原包，莲纹石刻 `lotus.webp` 由项目使用内置 imagegen 创作。来源和哈希见同目录 `texture-sources.json`。
 

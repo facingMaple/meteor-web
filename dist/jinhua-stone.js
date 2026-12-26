@@ -34,7 +34,7 @@ function streetAtlas(nodes,lights,low){
 // The camera below the paving mirrors the buildings, foliage and actors in
 // the shallow puddles. Only update the reflection while moving, at reduced
 // resolution. Clip at the wet surface so the lower canal never covers it.
-function streetMirror(mesh,clock,uniforms){
+export function streetMirror(mesh,clock,uniforms){
   const rt=new T.WebGLRenderTarget(576,324,{depthBuffer:true});
   const cam=new T.PerspectiveCamera(),aim=new T.Vector3(),plane=new T.Plane(),q=new T.Vector4();
   const clip=new T.Vector4(),up=new T.Vector3(0,1,0);

@@ -1,6 +1,7 @@
 // Choose from the installed music catalog. Some arenas share a track until
 // they have a dedicated one in the catalog.
 const arenaTracks = {
+  yunque: 's6',
   qiyun: 's1',
   zhaoxuan: 's1',
   sn03: 's6', sn04: 's2', sn05: 's6',

@@ -97,8 +97,24 @@ node test/e2e-mac.mjs --no-sandbox --shots=/tmp/meteor-e2e-shots
 
 - 构建前设置 `ELECTRON_MIRROR`（例如 `https://npmmirror.com/mirrors/electron/`）可显著加快 Electron 预编译包下载；`@electron/packager` 会按目标平台下载对应的 Electron zip。
 - macOS 产物在构建脚本内用 `codesign --force --deep --sign -` 做 ad-hoc 签名并 `codesign --verify --deep --strict` 校验；Windows 产物用 packager 内置的 `resedit` 写入图标与版本资源（纯 JS，无需 wine）。
-- 资源过滤规则见 `build.mjs` 顶部的 `EXCLUDED`：除上述五个运行文件外沿用 `scripts/private-runtime-files.json`，另排除 `performance-lab.html`、`pose-lab.html`、`.map`，以及存在同名原文件时的 `.br/.gz` 预压缩副本（`character.v1.ambpack.gz`、`knee-volume.js.br` 这类仅以压缩形式存在的运行时文件会保留）。
+- 桌面端和离线 Web 包共用 `desktop/scripts/stage-game.mjs` 和 `scripts/private-runtime-files.json`。桌面端保留上面列出的 5 个调试文件，另排除 `performance-lab.html`、`pose-lab.html`、`.map` 和 `.miora`。
 - 版本号只改 `app/package.json`；发布标签固定为 `desktop-v<version>`，客户端按此约定发现更新。
+
+## 离线资源与体积验证
+
+在仓库根目录运行以下命令。带 `--local` 的构建写入 `artifacts/compact/`，保留 `Windows_Mac/` 下的已有发行包。
+
+```sh
+node desktop/build.mjs --local --stage-only
+node desktop/build.mjs --local --skip-stage
+npm run package -- --local
+```
+
+第一条只生成 `desktop/build/game/`。第二条会复用此目录，校验资源清单和人物数据后打包。若修改了游戏代码或资产，请重新执行第一条，或去掉第二条的 `--skip-stage`。本机已下载 Electron 时，可把 `ELECTRON_ZIP_DIR` 设为含对应版本 ZIP 的目录，构建器会校验 SHA-256。
+
+游戏目录按文件字节合计须小于 700,000,000 字节，桌面壳与局域网服务另计。离线 Web ZIP 同时检查全部解压文件。人物网格和适配数据只存一份 gzip，构建时逐字节对比解压结果。桌面和 Web 本地服务继续提供原来的 JSON 地址。浏览器不接受 gzip 时，服务端流式解压。请通过随包启动器运行，直接托管压缩目录的普通静态服务器无法自动映射这些地址。
+
+离线清单保留特效声音事件和音乐选项。已转换的源贴图、已解析的 EF 文件和旧 COB 文件留在开发目录。七夜听雪两条音乐内容相同时共用一个文件。独立动作包 `character.v1.ambpack.gz` 与原始动作回退路径均保留。线上 `dist/` 仍然使用原始文件和按需生成的预压缩副本。
 
 ## 未做的加固（如有需要可后续补充）
 

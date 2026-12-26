@@ -11,6 +11,8 @@ const https = require('node:https');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+const { pipeline } = require('node:stream/promises');
+const { createGunzip } = require('node:zlib');
 const {PORT, VERSION, interfaces, sameNetwork} = require('./lan.cjs');
 
 const MIME_TYPES = {
@@ -111,6 +113,55 @@ function parseRange(header, size) {
   return { start, end: Math.min(end, size - 1) };
 }
 
+const PACKED_MODEL = /^\/assets\/enhanced\/[a-z0-9_-]+\/(?:mesh|fit)\.json$/;
+
+function modelEncoding(header = '') {
+  const weights = new Map();
+  for (const part of header.toLowerCase().split(',')) {
+    const [name, ...params] = part.split(';').map(token => token.trim());
+    const q = params.find(param => param.startsWith('q='));
+    const weight = q ? Number(q.slice(2)) : 1;
+    if (weight >= 0 && weight <= 1) weights.set(name, weight);
+  }
+  const gzip = weights.get('gzip') ?? weights.get('*') ?? 0;
+  const identity = weights.get('identity');
+  if (gzip > 0 && gzip >= (identity ?? 0)) return 'gzip';
+  if ((identity ?? weights.get('*')) === 0) return null;
+  return 'identity';
+}
+
+// The release keeps a single lossless copy. Only the JSON URL negotiates
+// encoding. Direct .gz requests (including the animation pack) stay binary.
+async function servePackedModel(req, res, target) {
+  const source = target + '.gz';
+  // Ignore stale compression sidecars left behind after removing a bundle.
+  const [info, manifest] = await Promise.all([
+    fsp.stat(source).catch(() => null),
+    fsp.stat(path.join(path.dirname(target), 'manifest.json')).catch(() => null),
+  ]);
+  if (!info?.isFile() || !manifest?.isFile()) return sendText(res, 404, '文件不存在');
+  const encoding = modelEncoding(req.headers['accept-encoding']);
+  if (!encoding) return sendText(res, 406, '不支持的资源编码', { Vary: 'Accept-Encoding' });
+  const etag = `W/"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}-${encoding}"`;
+  const headers = { Vary: 'Accept-Encoding', ETag: etag, 'Cache-Control': 'public, max-age=3600' };
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, headers);
+    return res.end();
+  }
+  // A partial gzip member cannot be decoded as a complete model.
+  headers['Accept-Ranges'] = 'none';
+  headers['Content-Type'] = mimeTypeFor(target);
+  headers['X-Content-Type-Options'] = 'nosniff';
+  if (encoding === 'gzip') {
+    headers['Content-Encoding'] = 'gzip';
+    headers['Content-Length'] = info.size;
+  }
+  res.writeHead(200, headers);
+  if (req.method === 'HEAD') return res.end();
+  const stream = fs.createReadStream(source);
+  return encoding === 'gzip' ? pipeline(stream, res) : pipeline(stream, createGunzip(), res);
+}
+
 function createStaticHandler({ root }) {
   const rootResolved = path.resolve(root);
   const rootPrefix = rootResolved.endsWith(path.sep) ? rootResolved : rootResolved + path.sep;
@@ -153,7 +204,10 @@ function createStaticHandler({ root }) {
         }
         info = await fsp.stat(target);
       }
-    } catch {
+    } catch (error) {
+      if (error.code === 'ENOENT' && PACKED_MODEL.test(relative)) {
+        return servePackedModel(req, res, target);
+      }
       sendText(res, 404, '文件不存在');
       return;
     }

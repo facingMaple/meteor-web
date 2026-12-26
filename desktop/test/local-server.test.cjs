@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
+const { gzipSync } = require('node:zlib');
 const { startLocalServer } = require('../app/local-server.cjs');
 
 function listen(server) {
@@ -147,6 +148,81 @@ test('serves static game files with correct types, HEAD, ETag and range', async 
 
   const post = await request(port, { method: 'POST', path: '/index.html', body: 'x' });
   assert.equal(post.status, 405);
+});
+
+test('packed models negotiate gzip and stream identity at their original JSON URLs', async (t) => {
+  const { root, port } = await setup(t);
+  const folder = 'assets/enhanced/xinghun-new';
+  const dir = path.join(root, folder);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'manifest.json'), '{"mesh":"mesh.json"}');
+  for (const name of ['mesh.json', 'fit.json']) {
+    const data = Buffer.from(JSON.stringify({ name, label: '孟星魂', values: [1.25, -8, 0] }));
+    const compressed = gzipSync(data);
+    fs.writeFileSync(path.join(dir, name + '.gz'), compressed);
+    const url = `/${folder}/${name}?v=1&fit=2`;
+    const get = (encoding, extras = {}, method = 'GET') => request(port, {
+      path: url, method, headers: { 'Accept-Encoding': encoding, ...extras }
+    });
+    const zipped = await get('br, gzip, deflate');
+    assert.equal(zipped.status, 200);
+    assert.equal(zipped.headers['content-type'], 'application/json; charset=utf-8');
+    assert.equal(zipped.headers['content-encoding'], 'gzip');
+    assert.equal(zipped.headers.vary, 'Accept-Encoding');
+    assert.equal(+zipped.headers['content-length'], compressed.length);
+    assert.deepEqual(zipped.body, compressed);
+
+    const head = await get('gzip', {}, 'HEAD');
+    assert.equal(head.status, 200);
+    assert.equal(head.headers.etag, zipped.headers.etag);
+    assert.equal(+head.headers['content-length'], compressed.length);
+    assert.equal(head.body.length, 0);
+    const cached = await get('gzip', { 'If-None-Match': head.headers.etag });
+    assert.equal(cached.status, 304);
+    assert.equal(cached.headers.vary, 'Accept-Encoding');
+    assert.equal(cached.body.length, 0);
+    const plain = await get('gzip;q=0, *;q=1', { 'If-None-Match': zipped.headers.etag });
+    assert.equal(plain.status, 200);
+    assert.notEqual(plain.headers.etag, zipped.headers.etag);
+    assert.equal(plain.headers['content-encoding'], undefined);
+    assert.deepEqual(plain.body, data);
+    assert.deepEqual((await request(port, { path: url })).body, data);
+    assert.equal((await get('identity', { 'If-None-Match': plain.headers.etag })).status, 304);
+    assert.equal((await get('identity;q=0, gzip;q=0')).status, 406);
+    const ranged = await get('gzip', { Range: 'bytes=0-3' });
+    assert.equal(ranged.status, 200);
+    assert.equal(ranged.headers['accept-ranges'], 'none');
+    assert.deepEqual(ranged.body, compressed);
+    assert.deepEqual((await get('identity', { Range: 'bytes=0-3' })).body, data);
+
+    fs.writeFileSync(path.join(dir, name), '{"original":true}');
+    const original = await get('gzip');
+    assert.equal(original.headers['content-encoding'], undefined);
+    assert.equal(original.body.toString(), '{"original":true}');
+  }
+});
+
+test('gzip fallback excludes other paths, direct animation data and media byte ranges', async (t) => {
+  const { root, port } = await setup(t);
+  const data = gzipSync('native data');
+  const animation = '/assets/original/characters/common/character.v1.ambpack';
+  for (const url of [animation, '/assets/enhanced/missing-manifest/mesh.json',
+    '/assets/enhanced/test/other.json', '/assets/mesh.json',
+    '/assets/enhanced/maps/qiyun/mesh.json']) {
+    const file = path.join(root, url + '.gz');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, data);
+    assert.equal((await request(port, { path: url })).status, 404);
+  }
+  const binary = await request(port, { path: animation + '.gz', headers: { 'Accept-Encoding': 'gzip' } });
+  assert.equal(binary.status, 200);
+  assert.equal(binary.headers['content-encoding'], undefined);
+  assert.deepEqual(binary.body, data);
+  fs.writeFileSync(path.join(root, 'assets', 'menu.mp3'), '0123456789');
+  const music = await request(port, { path: '/assets/menu.mp3', headers: { Range: 'bytes=4-6' } });
+  assert.equal(music.status, 206);
+  assert.equal(music.headers['content-type'], 'audio/mpeg');
+  assert.equal(music.body.toString(), '456');
 });
 
 test('blocks path traversal and invalid encodings', async (t) => {

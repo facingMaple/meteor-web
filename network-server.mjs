@@ -5,10 +5,10 @@ import http from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import {pipeline} from 'node:stream/promises';
-import {createGzip,gzip, brotliCompress, constants as zlibConstants} from 'node:zlib';
+import {createGunzip,createGzip,gzip, brotliCompress, constants as zlibConstants} from 'node:zlib';
 import {promisify} from 'node:util';
 const gzipAsync=promisify(gzip), brotliAsync=promisify(brotliCompress);
-import {resolve,extname,sep} from 'node:path';
+import {dirname,resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.bmp':'image/bmp','.svg':'image/svg+xml','.mp3':'audio/mpeg','.wav':'audio/wav','.avif':'image/avif','.woff2':'font/woff2','.webp':'image/webp','.mjs':'text/javascript; charset=utf-8','.txt':'text/plain; charset=utf-8','.md':'text/plain; charset=utf-8'};
 // Compressing already-compressed images wastes CPU for nothing.
@@ -83,24 +83,37 @@ export function createNetworkServer({rooms=new NetworkRooms(),allowRequest,root=
       }
       if(!['GET','HEAD'].includes(req.method))fail('方法不允许',405);
       const target=resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));if(!target.startsWith(root.endsWith(sep)?root:root+sep))fail('禁止访问',403);
-      let info;
+      let info, path = target;
       try {
         info = await stat(target);
       } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
         // A clean checkout has no local tools, even if a debug URL was shared.
-        if (error.code !== 'ENOENT' || url.pathname !== '/debugger/tools.js') throw error;
-        res.writeHead(200, {'Content-Type':'text/javascript', 'Cache-Control':'no-store'});
-        res.end(req.method === 'HEAD' ? undefined : 'export {};');
-        return;
+        if (url.pathname === '/debugger/tools.js') {
+          res.writeHead(200, {'Content-Type':'text/javascript', 'Cache-Control':'no-store'});
+          res.end(req.method === 'HEAD' ? undefined : 'export {};');
+          return;
+        }
+        // Offline builds only store the gzip representation of these two
+        // files. Never revive a removed asset from an orphaned sidecar.
+        if (!/^\/assets\/enhanced\/[a-z0-9_-]+\/(?:mesh|fit)\.json$/.test(url.pathname)) throw error;
+        if (!(await stat(resolve(dirname(target), 'manifest.json'))).isFile()) throw error;
+        path = target + '.gz';
+        info = await stat(path);
       }
       if (!info.isFile()) fail('文件不存在',404);
       const mime=types[extname(target)]||'application/octet-stream';
       const isHtml=extname(target).toLowerCase()==='.html';
-      const compressible=shouldCompress(target)&&info.size>1024;
-      const encoding = compressible ? acceptedEncodings(req.headers['accept-encoding'])[0] : null;
-      let path = target, size = info.size, dynamic = !!encoding;
+      const packed = path !== target;
+      const compressible = packed || (shouldCompress(target) && info.size > 1024);
+      const accepted = compressible ? acceptedEncodings(req.headers['accept-encoding']) : [];
+      const encoding = packed ? accepted.find(name => name === 'gzip') : accepted[0];
+      const decode = packed && !encoding;
+      let size = info.size, dynamic = !packed && !!encoding;
       let stamp = `${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}`;
-      if (encoding) {
+      if (packed) {
+        stamp += decode ? '-packed-identity' : '-packed-gzip';
+      } else if (encoding) {
         const sidecar = target + (encoding === 'br' ? '.br' : '.gz');
         try {
           const side = await stat(sidecar);
@@ -121,7 +134,7 @@ export function createNetworkServer({rooms=new NetworkRooms(),allowRequest,root=
       if(req.headers['if-none-match']===etag){res.writeHead(304,cacheHeaders);res.end();return;}
       const headers={...cacheHeaders,'Content-Type':mime};
       if(encoding)headers['Content-Encoding']=encoding;
-      if (!dynamic) headers['Content-Length'] = size;
+      if (!dynamic && !decode) headers['Content-Length'] = size;
       if (req.method === 'HEAD') { res.writeHead(200, headers); res.end(); return; }
       if (dynamic) {
         const payload = await encodeOnce(`${target}:${info.mtimeMs}:${encoding}`, await readFile(target), encoding);
@@ -129,7 +142,8 @@ export function createNetworkServer({rooms=new NetworkRooms(),allowRequest,root=
         res.end(payload);
       } else {
         res.writeHead(200, headers);
-        await pipeline(createReadStream(path), res);
+        if (decode) await pipeline(createReadStream(path), createGunzip(), res);
+        else await pipeline(createReadStream(path), res);
       }
     }catch(error){if(res.headersSent||res.destroyed){res.destroy();return;}json(error.status|| (error.code==='ENOENT'?404:500),{error:error.status?error.message:error.code==='ENOENT'?'文件不存在':'服务器处理失败'});}
   });

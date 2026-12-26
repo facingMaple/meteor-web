@@ -1,9 +1,12 @@
 """Package the complete browser runtime, including converted character assets."""
 from pathlib import Path
 from hashlib import sha256
+import gzip
 import json
 import posixpath
 import re
+import subprocess
+import sys
 import tempfile
 import zipfile
 from release_files import public_runtime_file
@@ -16,15 +19,24 @@ def digest(data):
 
 
 def main():
+    output = ROOT / 'artifacts'
+    if '--local' in sys.argv:
+        output /= 'compact'
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output) as temporary:
+        staged = Path(temporary) / 'dist'
+        subprocess.run(['node', str(ROOT / 'desktop/scripts/stage-game.mjs'), str(staged)], check=True)
+        package_game(staged, output)
+
+
+def package_game(staged, output):
     package = json.loads((ROOT / 'package.json').read_text())
     name = f"meteor-web-v{package['version']}"
-    output = ROOT / 'artifacts'
-    output.mkdir(exist_ok=True)
     target = output / f'{name}.zip'
     runtime_files = {
-        path.relative_to(ROOT).as_posix(): path
-        for path in (ROOT / 'dist').rglob('*')
-        if path.is_file() and public_runtime_file(path.relative_to(ROOT / 'dist').as_posix())
+        'dist/' + path.relative_to(staged).as_posix(): path
+        for path in staged.rglob('*')
+        if path.is_file() and public_runtime_file(path.relative_to(staged).as_posix())
     }
     for filename in ['server.mjs', 'network-server.mjs']:
         path = ROOT / filename
@@ -54,6 +66,7 @@ def main():
         '其他系统：在解压目录运行 npm start，打开 http://localhost:4173/ 。',
         '',
         'dist 包含游戏运行文件、人物转换网格、贴图、原骨架与动作、地图和声音。',
+        '人物网格和适配数据已无损压缩，请使用随包提供的启动脚本或 npm start。',
         '当前精选人物与换装的转换网格及贴图已随包包含。',
         '运行不需要原始 PMX、Blender、Downloads 目录或 npm 安装依赖。',
         '不能直接双击 index.html 启动；请使用上述 HTTP 服务。',
@@ -86,6 +99,7 @@ def main():
             def read(filename):
                 return archive.read(f'{name}/{filename}')
 
+            expanded = sum(info.file_size for info in archive.infolist())
             included = {record['path'] for record in records}
             for record in records:
                 data = read(record['path'])
@@ -103,7 +117,7 @@ def main():
                     if required not in included:
                         raise FileNotFoundError(f'{filename} imports missing packaged module {required}')
             characters = []
-            enhanced_root = ROOT / 'dist' / 'assets' / 'enhanced'
+            enhanced_root = staged / 'assets' / 'enhanced'
             families = sorted(
                 path.parent.name
                 for path in enhanced_root.glob('*/manifest.json')
@@ -115,7 +129,8 @@ def main():
                 if manifest.get('appearance') != family:
                     raise ValueError(f'{family}: packaged appearance identifier mismatch')
                 mesh_path = posixpath.normpath(f"{base}/{manifest['mesh']}")
-                skin = json.loads(read(mesh_path))
+                packed_path = mesh_path + '.gz'
+                skin = json.loads(gzip.decompress(read(packed_path)))
                 mesh_directory = posixpath.dirname(mesh_path)
                 textures = sorted({
                     material[field]
@@ -130,13 +145,15 @@ def main():
                     is_webp = data.startswith(b'RIFF') and data[8:12] == b'WEBP'
                     if not (is_png or is_jpeg or is_webp):
                         raise ValueError(f'{family}: invalid packaged PNG/JPEG/WebP {texture}')
-                characters.append({'id': family, 'label': manifest['label'], 'mesh': mesh_path, 'textures': len(textures)})
+                characters.append({'id': family, 'label': manifest['label'], 'mesh': packed_path, 'textures': len(textures)})
+        if expanded >= 700_000_000:
+            raise ValueError(f'Offline package too large: {expanded} bytes')
         temp_path.replace(target)
     finally:
         temp_path.unlink(missing_ok=True)
     summary = {
         'archive': str(target.relative_to(ROOT)), 'version': package['version'],
-        'bytes': target.stat().st_size, 'sha256': digest(target.read_bytes()),
+        'bytes': target.stat().st_size, 'unpackedBytes': expanded, 'sha256': digest(target.read_bytes()),
         'verifiedFiles': len(records), 'characters': characters,
         'originalPmxRequired': False,
     }

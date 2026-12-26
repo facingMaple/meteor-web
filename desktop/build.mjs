@@ -10,14 +10,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packager } from '@electron/packager';
+import { stageGame, verifyGame } from './scripts/stage-game.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const APP_DIR = path.join(HERE, 'app');
 const DIST_DIR = path.join(ROOT, 'dist');
-const OUT_ROOT = path.join(ROOT, 'Windows_Mac');
-const debuggerFiles = ['tools.js', 'tools.css', 'playback.js', 'orbit.js', 'orbit-panel.js']
-  .map(name => 'debugger/' + name);
+// Keep a local test release separate from the signed/published output.
+const OUT_ROOT = process.argv.includes('--local') ? path.join(ROOT, 'artifacts', 'compact', 'desktop') : path.join(ROOT, 'Windows_Mac');
 const BUILD_DIR = path.join(HERE, 'build');
 const STAGE_DIR = path.join(BUILD_DIR, 'game');
 const LAN_DIR = path.join(BUILD_DIR, 'lan');
@@ -41,19 +41,6 @@ const skipStage = args.has('skip-stage');
 const appPkg = JSON.parse(await fsp.readFile(path.join(APP_DIR, 'package.json'), 'utf8'));
 const VERSION = appPkg.version;
 
-// Use the same asset policy for the web archive, fresh builds and reused stages.
-const runtimePolicy = JSON.parse(await fsp.readFile(path.join(ROOT, 'scripts/private-runtime-files.json'), 'utf8'));
-const EXCLUDED = [
-  ...runtimePolicy.excludePatterns.map(pattern => new RegExp(pattern, 'i')),
-  /^(performance-lab|pose-lab)\.html$/i,
-  /\.(map|miora)$/i,
-];
-
-function excludedRuntimeFile(rel) {
-  const original = rel.replace(/(\.(br|gz))+$/i, '');
-  return EXCLUDED.some(pattern => pattern.test(original));
-}
-
 function log(message) {
   console.log(`[build] ${message}`);
 }
@@ -62,85 +49,6 @@ function formatBytes(bytes) {
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(2)} GB`;
   if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(1)} MB`;
   return `${(bytes / 1e3).toFixed(1)} KB`;
-}
-
-async function collectRuntimeFiles() {
-  const files = [];
-  let bytes = 0;
-  async function walk(dir) {
-    const entries = await fsp.readdir(dir, { withFileTypes: true });
-    for (const entry of entries) {
-      const abs = path.join(dir, entry.name);
-      const rel = path.relative(DIST_DIR, abs).split(path.sep).join('/');
-      if (excludedRuntimeFile(rel)) continue;
-      if (entry.isDirectory()) {
-        await walk(abs);
-        continue;
-      }
-      if (!entry.isFile()) continue;
-      if (/\.(gz|br)$/i.test(rel)) {
-        // Keep compressed-only runtime data (e.g. character.v1.ambpack.gz) and
-        // drop precompress sidecars whose original file is shipped.
-        const base = abs.replace(/\.(gz|br)$/i, '');
-        if (fs.existsSync(base)) continue;
-      }
-      const stat = await fsp.stat(abs);
-      files.push(rel);
-      bytes += stat.size;
-    }
-  }
-  await walk(DIST_DIR);
-  // The directory stays excluded. Only these runtime files may be added.
-  for (const rel of debuggerFiles) {
-    const stat = await fsp.lstat(path.join(DIST_DIR, rel)).catch(error => {
-      if (error.code !== 'ENOENT') throw error;
-      throw new Error('缺少开发者模式运行文件 dist/' + rel + '，请检查本地 dist/debugger 目录。');
-    });
-    if (!stat.isFile()) throw new Error('无效的开发者模式运行文件 ' + rel);
-    files.push(rel);
-    bytes += stat.size;
-  }
-  files.sort();
-  return { files, bytes };
-}
-
-async function stageGame(files) {
-  await fsp.rm(STAGE_DIR, { recursive: true, force: true });
-  await fsp.mkdir(STAGE_DIR, { recursive: true });
-  let cursor = 0;
-  let copied = 0;
-  const workers = Array.from({ length: 12 }, async () => {
-    while (cursor < files.length) {
-      const rel = files[cursor];
-      cursor += 1;
-      const source = path.join(DIST_DIR, ...rel.split('/'));
-      const destination = path.join(STAGE_DIR, ...rel.split('/'));
-      await fsp.mkdir(path.dirname(destination), { recursive: true });
-      await fsp.copyFile(source, destination);
-      copied += 1;
-      if (copied % 1500 === 0) log(`  staged ${copied}/${files.length}`);
-    }
-  });
-  await Promise.all(workers);
-  return STAGE_DIR;
-}
-
-async function verifyStage() {
-  // Verify even when reusing a previous build with --skip-stage.
-  const forbidden = [];
-  async function check(dir) {
-    for (const entry of await fsp.readdir(dir, { withFileTypes: true })) {
-      const abs = path.join(dir, entry.name);
-      const rel = path.relative(STAGE_DIR, abs).split(path.sep).join('/');
-      if (entry.isDirectory() && rel === 'debugger') { await check(abs); continue; }
-      if (entry.isFile() && debuggerFiles.includes(rel)) continue;
-      if (excludedRuntimeFile(rel)) forbidden.push(rel);
-      if (entry.isDirectory()) await check(abs);
-    }
-  }
-  await check(STAGE_DIR);
-  if (forbidden.length) throw new Error(`Staging contains excluded files: ${forbidden.slice(0, 5).join(', ')}`);
-  for (const rel of debuggerFiles) await fsp.access(path.join(STAGE_DIR, rel));
 }
 
 function run(command, commandArgs, options = {}) {
@@ -187,6 +95,15 @@ async function buildTarget(target) {
     extraResource: [STAGE_DIR, LAN_DIR],
     appCopyright: `Copyright © ${new Date().getFullYear()} facingMaple`,
   };
+  // Allow offline builds to reuse the exact Electron archives from the cache.
+  if (process.env.ELECTRON_ZIP_DIR) {
+    options.electronZipDir = path.resolve(process.env.ELECTRON_ZIP_DIR);
+    const zip = `electron-v${electronVersion}-${platform}-${arch}.zip`;
+    const sums = JSON.parse(await fsp.readFile(path.join(HERE, 'node_modules/electron/checksums.json'), 'utf8'));
+    if (sums[zip] !== await sha256(path.join(options.electronZipDir, zip))) {
+      throw new Error('Electron 校验失败 ' + zip);
+    }
+  }
   if (platform === 'darwin') {
     Object.assign(options, {
       icon: path.join(ASSETS_DIR, 'icon.icns'),
@@ -290,16 +207,12 @@ async function main() {
   await fsp.mkdir(OUT_ROOT, { recursive: true });
   await fsp.mkdir(RAW_DIR, { recursive: true });
 
-  if (!skipStage || !fs.existsSync(path.join(STAGE_DIR, 'index.html'))) {
-    log('整理离线游戏资源（包含开发者模式，排除工程文件、开发预览与压缩副本）…');
-    const { files, bytes } = await collectRuntimeFiles();
-    log(`  运行时文件 ${files.length} 个，共 ${formatBytes(bytes)}`);
-    await stageGame(files);
-  } else {
-    log(`复用已整理的资源目录 ${path.relative(ROOT, STAGE_DIR)}`);
-  }
-
-  await verifyStage();
+  const reuse = skipStage && fs.existsSync(path.join(STAGE_DIR, 'index.html'));
+  if (!reuse) await fsp.rm(STAGE_DIR, {recursive:true, force:true});
+  log(reuse ? '检查已有的离线游戏目录…' : '整理离线游戏资源，校验无损压缩后的人物模型…');
+  const game = await (reuse ? verifyGame : stageGame)(DIST_DIR, STAGE_DIR, true);
+  log(`游戏数据 ${game.files} 个文件，${formatBytes(game.bytes)}，已校验 ${game.packed} 个压缩模型或适配文件`);
+  if (args.has('stage-only')) return;
   // Keep the room server outside the static game tree. Copy its shared ESM
   // dependencies from the same snapshot as the renderer.
   await fsp.rm(LAN_DIR, {recursive:true, force:true});

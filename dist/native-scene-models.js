@@ -9,7 +9,7 @@ const unitScale = new THREE.Vector3(1, 1, 1);
 const vector = p => new THREE.Vector3(p[0], p[2], -p[1]);
 const quaternion = p => conversion.clone().multiply(new THREE.Quaternion(p[1], p[2], p[3], p[0]).normalize()).multiply(inverseConversion);
 let manifestPromise;
-export function loadSceneModelManifest() { return manifestPromise ||= readGameAsset(new URL('manifest.json?v=jin-1-imperial1', rootURL)).catch(error => { manifestPromise = null; throw error; }); }
+export function loadSceneModelManifest() { return manifestPromise ||= readGameAsset(new URL('manifest.json?v=jin-1-imperial1-stand1', rootURL)).catch(error => { manifestPromise = null; throw error; }); }
 
 export function parseRigidAnimation(text) {
   const counts = text.match(/SceneObjects\s+(\d+)\s+Dumm?eyObjects\s+(\d+)/i), timing = text.match(/FPS\s+(\d+)\s+Frames\s+(\d+)\s+Mode:\s*(\w+)/i);
@@ -51,7 +51,10 @@ export async function loadOriginalSceneModels(desObjects, { scale = .08, collisi
       const textureMap = {}, textureAlphaMap = {};
       if (!contactOnly) for (const t of entry.textures) { const url = t.url || t.frames?.[0]?.url; if (url) textureMap[normalize(t.reference)] = new URL(url, modelRootURL).href; if (t.alphaMask) textureAlphaMap[normalize(t.reference)] = new URL(t.alphaMask, modelRootURL).href; }
       const [desText, animationText, poseText] = await Promise.all([entry.description ? readGameAsset(new URL(entry.description, modelRootURL), 'text') : '', entry.animation ? readGameAsset(new URL(entry.animation, modelRootURL), 'text') : '', entry.poses ? readGameAsset(new URL(entry.poses, modelRootURL), 'text') : '']);
-      const modelURL = new URL(entry.model, modelRootURL), loader = entry.format === 'GMB' ? loadGmb : loadGmc;
+      const modelURL = new URL(entry.model, modelRootURL);
+      const loader = entry.terrainFormat === 'contact-v1'
+        ? (await import('./terrain-data.js')).loadTerrainData
+        : entry.format === 'GMB' ? loadGmb : loadGmc;
       const model = await loader(modelURL.href, { scale: 1, groundZ: 0, textureMap, textureAlphaMap, textureCutouts: entry.textureCutouts, nativeBlend: entry.nativeBlend, texturePath: contactOnly ? '' : new URL('textures/', modelRootURL).href, skipEffects: false, unlit: true, desText, name: id, source: `local:cmodel/${id}` });
       const animation = animationText ? parseRigidAnimation(animationText) : null, poses = poseText ? parseRigidPoses(poseText) : [];
       const objectNames = entry.stats.objects.map(o => o.name), inverseRest = animation ? animation.frames[0].map(matrixFor).map(m => m.invert()) : [];
@@ -82,6 +85,7 @@ export async function loadOriginalSceneModels(desObjects, { scale = .08, collisi
         }
       }
       instance.frame = frame; root.updateMatrixWorld(true); for (const record of colliders) record.collider.matrixWorld.copy(record.mesh.matrixWorld);
+      instance.onFrame?.();
     };
     instance.playPose = (id, { loop = false } = {}) => {
       const pose = asset.poses[Number(id)]; if (!pose?.valid || !asset.animation) return false;

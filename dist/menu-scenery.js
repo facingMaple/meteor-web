@@ -21,6 +21,14 @@ export const IMPERIAL_MAP = Object.freeze({
   id:'sn05',name:'皇天城',image:'./assets/menu/maps/sn05.webp?v=imperial-2',
   english:'IMPERIAL CITADEL',poem:'日落重楼，万树流金。',detail:'丹枫御道 · 暮照金阙',available:true
 });
+export const LAST_STAND_MAP = Object.freeze({
+  id:'sn09',name:'决死阵',image:'./assets/menu/maps/sn09.webp?v=stand1',
+  english:'LAST STAND',poem:'百石沉云，四锁悬天。',detail:'云巅悬台 · 百机石阵',available:true
+});
+export const IRON_PRISON_MAP = Object.freeze({
+  id:'sn10',name:'炼铁狱',image:'./assets/menu/maps/sn10.webp?v=crucible2',
+  english:'THE IRON FORGE',poem:'烈火淬刃，百炼成锋。',detail:'十二悬桥 · 熔金镇狱',available:true
+});
 export const FEATURED_MAPS = [
   {id:'sn06bg',name:'云海晨光 · 玄玉八卦台',image:'./assets/menu/maps/sn06bg.webp?v=peak-v1'},
   SNOW_CITY_MAP,
@@ -31,14 +39,15 @@ export const FEATURED_MAPS = [
   JINHUA_MAP,
   FEIPENG_MAP,
   IMPERIAL_MAP,
+  LAST_STAND_MAP,
+  IRON_PRISON_MAP,
   {...QIYUN_MAP,image:'./assets/enhanced/maps/qiyun/preview.webp'},
-  {...ZHAOXUAN_MAP,image:'./assets/enhanced/maps/zhaoxuan/preview.webp'},
+  ZHAOXUAN_MAP,
   {id:'suchou-sn15',name:'失落山谷',image:'./assets/menu/maps/suchou-sn15.webp'},
 ];
 export const SCENERY_MAPS = [
   ...FEATURED_MAPS,
   {id:'sn06',name:'四方阵',image:'./assets/menu/maps/sn06.webp'},
-  {id:'sn10',name:'炼铁狱',image:'./assets/menu/maps/sn10.webp'},
 ];
 export const sceneryMapId=id=>({sifang:'sn06',cave:'sn01',forge:'sn10'}[id]||id);
 // Retail maps run sn01-sn21; sn3x is the community-map range (紫禁城 is sn38).

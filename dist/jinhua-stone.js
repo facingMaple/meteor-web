@@ -97,8 +97,13 @@ export function streets(parent,nodes,assets,clock,lights,low,reflection){
     // Cut the quay walls in the fixed city frame. The lighting normal in
     // the fragment shader is in view space and flips axes as the camera turns.
     const vars='varying vec3 cityPos;varying vec2 facing;varying float zone;\n';
-    s.vertexShader=vars+'attribute float district;\n'+s.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\ncityPos=position;facing=vec2(dot(position.xz,normalize(vec2(normal.z,-normal.x)+vec2(.00001))),position.y);zone=district;');
+    s.vertexShader=vars+'attribute float district;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      cityPos=position;
+      zone=district;
+      vec2 wallAxis=vec2(normal.z,-normal.x);
+      facing=vec2(dot(position.xz,wallAxis)/max(.0001,length(wallAxis)),position.y);
+    `);
     s.fragmentShader=vars+'uniform sampler2D rainMap,skyColor,granite,slabs,garden,masonry,lanes;uniform mat4 rainView;uniform float reflectGain;\n'+s.fragmentShader
     .replace('#include <color_fragment>',`
       vec3 p=cityPos;

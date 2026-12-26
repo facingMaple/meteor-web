@@ -68,40 +68,76 @@ function afterRain(town,plan){
   });
 }
 
-// The leading edge of the pier can enter the whole orbit at once when
-// strafing. Look ahead only against the fixed arch, never the breakable deck.
+// In bridge coordinates u crosses the towpath and v runs along it. Near
+// the spring of the arch, a diagonal orbit would put the camera inside
+// the player's head. Slide the boom along the vault before reaching it.
+// Only the rendered offset changes, never movement yaw or target lock.
 function bridgeCamera(arch){
   const previous=new T.Vector3(),motion=new T.Vector3(),arm=new T.Vector3();
-  const probe=new T.Raycaster(),hits=[];
-  let length;
-  return (target,desired,safe,dt)=>{
+  const probe=new T.Raycaster(),hits=[],up=new T.Vector3(0,1,0);
+  const lastArm=new T.Vector3();
+  let length,slide=0;
+  return (target,desired,dt)=>{
     motion.subVectors(target,previous).setY(0);
     previous.copy(target);
-    const travel=motion.length(),limit=target.distanceTo(safe);
-    if(length==null||dt>.2||travel>2)length=limit;
+    const travel=motion.length(),limit=desired.distanceTo(target);
+    const reset=length==null||dt>.2||travel>2;
+    const u=(target.x+target.z)*Math.SQRT1_2;
+    const v=(target.z-target.x)*Math.SQRT1_2-53.36;
+    const near=target.y<0&&Math.abs(v)<34&&u>0&&u<27;
+    if(!near&&!slide){
+      length=limit;
+      return;
+    }
+    arm.subVectors(desired,target).normalize();
+    let offset=0;
+    if(near&&u<11.6){
+      const across=-(arm.x+arm.z)*Math.SQRT1_2;
+      const along=(arm.z-arm.x)*Math.SQRT1_2;
+      // At eye height the lower arch slopes 0.27 m per metre of rise.
+      // Reserve room for a raised camera and aim for a 4.45 m framing.
+      const clearance=Math.max(0,u-7.87-.27*(target.y+10.58));
+      const bend=Math.atan2(across,Math.abs(along))-Math.asin(Math.min(1,clearance/4.45));
+      const approach=1-T.MathUtils.smoothstep(Math.min(Math.abs(v),Math.abs(v+along*6)),17,27);
+      offset=Math.sign(along)*T.MathUtils.clamp(bend,0,.82)*approach*
+        T.MathUtils.smoothstep(Math.abs(along),.21,.54)*(1-T.MathUtils.smoothstep(u,10.9,11.6));
+    }
+    // Hold the correction during a mouse turn and at rest. Limit both
+    // angular speed and turn per metre so walking slowly cannot whip the view.
+    if(reset)slide=offset;
+    else if(arm.distanceToSquared(lastArm)<1e-10){
+      const step=Math.min(1.35*dt,.15*travel);
+      slide+=T.MathUtils.clamp(offset-slide,-step,step);
+    }
+    lastArm.copy(arm);
+    if(slide)arm.applyAxisAngle(up,slide);
     let cap=limit;
-    if(arch&&target.y<0&&travel>.0001&&travel<2&&dt>0&&dt<=.2){
-      motion.divideScalar(travel);
-      arm.subVectors(desired,target).normalize();
+    if(near&&arch){
+      if(travel>0)motion.divideScalar(travel);
       probe.ray.direction.copy(arm);
       probe.near=.001;
-      // Blend the future clearance with the distance left to travel. Start
-      // closing a bit early to account for the spring and discrete samples.
-      const lead=Math.min(7,travel/dt*.72);
-      for(let s=.5;s<=lead;s+=.5){
-        const margin=Math.max(0,s-1)*1.45;
+      // Sweep ahead against the fixed arch only. The full scene collision
+      // ray still clamps the final arm, including props and the breakable deck.
+      const lead=reset||dt<=0?0:Math.min(8,travel/dt*.91);
+      for(let s=0;s<=lead;s+=.5){
+        const margin=Math.max(0,s-1)*1.24;
         if(margin>=cap)break;
         probe.ray.origin.copy(target).addScaledVector(motion,s);
-        probe.far=cap-margin+.35;
+        probe.far=cap-margin+1.6;
         hits.length=0;
         probe.intersectObject(arch,false,hits);
-        if(hits.length)cap=Math.min(cap,Math.max(.3,hits[0].distance-.35)+margin);
+        if(hits.length){
+          // At a glancing angle a fixed setback along the ray leaves the
+          // corners of the near plane inside the stone. Pad along the normal.
+          const hit=hits[0],incidence=Math.abs(hit.face.normal.dot(arm));
+          const pad=T.MathUtils.clamp(.17/Math.max(.1,incidence),.35,1.6);
+          cap=Math.min(cap,Math.max(.3,hit.distance-pad)+margin);
+        }
       }
     }
-    // Smooth only the length. Direction always follows the user's input and
-    // the current frame's full scene collision ray remains a hard upper bound.
-    length=Math.min(limit,T.MathUtils.damp(length,cap,cap<length?19:5,dt));
-    return safe.sub(target).setLength(length).add(target);
+    const damped=reset?cap:T.MathUtils.damp(length,cap,cap<length?18:5,dt);
+    length=reset?cap:T.MathUtils.clamp(damped,length-12*dt,length+8*dt);
+    desired.copy(target).addScaledVector(arm,Math.min(length,limit));
   };
 }
 
@@ -140,13 +176,26 @@ export async function enhanceJinhua(model,props){
     sun.shadow.bias=-.00024;sun.shadow.normalBias=.081;
     const rim=new T.DirectionalLight(0xc6e2ff,.69);rim.position.set(23,17,18);
     model.add(town,eveningSky(assets,clock),sun,sun.target,rim,new T.HemisphereLight(0xc6ddff,0xb89788,1.68),candlelight(lights,clock));
+    // Below street level the bank hides the small street shadows. Keep the
+    // roofs, walls, bridge, trees and all moving actors in the shadow pass.
+    const streetShadows=[];
+    let below=false;
     model.traverse(o=>{
+      if(o.isMesh&&o.castShadow&&/^(?:榫木大?货箱|封泥陶缸|褶花肉包|紫褶毒肉包|鎏金鸱吻|朱漆榫梁)$| · (?:朱木梁柱|石基铜饰)$/.test(o.name))
+        streetShadows.push(o);
       for(const mat of Array.isArray(o.material)?o.material:[o.material])
         for(const v of Object.values(mat||{}))if(v?.isTexture)owned.delete(v);
     });
     return {enhanced:true,sun,exposure:1.025,background:0xceaea1,fog:new T.FogExp2(0x9cabc0,.00453),
       cameraDistance:8,cameraPitch:.235,followArm:bridgeCamera(nodes.find(n=>n.name==='bridge03')),
       openingYaw:({x,z})=>z>60&&x>-30?.7854:x>20?1.48:Math.atan2(x+42,z-10),
+      prepareRender(camera,quality,hero){
+        river.contact.value.copy(hero?.root?.position??camera.position);
+        const lower=camera.position.y<(below?-2:-4);
+        if(lower===below)return;
+        below=lower;
+        for(const detail of streetShadows)detail.castShadow=!below;
+      },
       update(dt,camera){clock.value+=dt;sync();river.update(camera);},onDispose:dispose};
   }catch(error){dispose();throw error;}
 }

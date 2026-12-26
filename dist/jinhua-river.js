@@ -91,13 +91,13 @@ function water(guide,assets,clock,low){
 
 // The flood wall and the playable path share a contact mesh, but need
 // different stone, UVs and roughness. Keep all ramps at their physical height.
-function wharf(guide,assets){
+function wharf(guide,assets,contact){
   const g=guide.geometry.toNonIndexed();
   g.computeVertexNormals();
   const m=new T.MeshStandardMaterial({side:T.DoubleSide});
   m.customProgramCacheKey=()=>'jinhua-wet-quay';
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{quayBlock:{value:assets.brick},quaySlab:{value:assets.slate},quayLime:{value:assets.grain}});
+    Object.assign(s.uniforms,{quayBlock:{value:assets.brick},quaySlab:{value:assets.slate},quayLime:{value:assets.grain},quayContact:contact});
     const vars='varying vec3 quayPos,quayUV;\n';
     s.vertexShader=vars+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
@@ -105,19 +105,20 @@ function wharf(guide,assets){
       vec2 tangent=vec2(normal.z,-normal.x);
       quayUV=vec3(dot(position.xz,tangent),position.y,abs(normal.y));
     `);
-    s.fragmentShader=vars+'uniform sampler2D quayBlock,quaySlab,quayLime;\n'+s.fragmentShader
+    s.fragmentShader=vars+'uniform sampler2D quayBlock,quaySlab,quayLime;uniform vec3 quayContact;\n'+s.fragmentShader
       .replace('#include <color_fragment>',`
         vec2 p=quayPos.xz;
         vec2 lane=vec2(p.x+p.y,p.y-p.x)*.70710678;
-        float sheen=0.,brass=0.,pool=0.,relief;
+        float sheen=0.,brass=0.,pool=0.,relief,shade=0.,glint=0.;
         if(quayUV.z>.65){
           // Long courses follow the diagonal cut through the bridge. A dark
           // coping with two bronze fillets and a running wave marks the drop.
-          float lip=max(16.13-lane.x,max(34.22-p.y,-42.75-p.x));
+          vec3 border=vec3(16.13-lane.x,34.22-p.y,-42.75-p.x);
+          float lip=max(border.x,max(border.y,border.z));
           float foot=min(lane.x-6.85,min(p.y-21.38,p.x+54.02));
           vec2 paving=lane.yx;
-          if(lip==34.22-p.y)paving=vec2(32.30-p.x-11.45,p.y-18.09);
-          else if(lip==-42.75-p.x)paving=p.yx+vec2(11.04,58.88);
+          if(border.y>=max(border.x,border.z))paving=vec2(20.85-p.x,p.y-18.09);
+          else if(border.z>=border.x)paving=p.yx+vec2(11.04,58.88);
           float ash=texture2D(quaySlab,paving*vec2(.123,.128)).r;
           float noise=texture2D(quayLime,p*.118).r;
           float grit=texture2D(quayLime,p*.63).g;
@@ -135,7 +136,18 @@ function wharf(guide,assets){
           vec2 light=vec2(lane.x-7.92,abs(lane.y-53.36)-7.41);
           pool=max(0.,1.-dot(light,light)*.043);
           pool*=pool;
-          sheen=smoothstep(.21,.54,noise*.82+grit*.27)*seam;
+          sheen=smoothstep(.26,.49,noise*.82+grit*.27)*seam;
+          // A broken pool of lamplight on damp slabs. Reflect the two
+          // fixed light centers analytically, without a second scene pass.
+          vec3 viewRay=cameraPosition-quayPos;
+          vec2 bounce=-viewRay.xz*(2.75/max(.25,viewRay.y));
+          vec2 image=lane+vec2(bounce.x+bounce.y,bounce.y-bounce.x)*.70710678;
+          vec2 gap=vec2(image.x-7.92,abs(image.y-53.36)-7.41)+.74*(grit-.44);
+          glint=sheen/(1.+dot(gap,gap)*1.85);
+          vec3 contact=quayPos-quayContact;
+          contact.xz*=vec2(1.09,1.36);
+          float penumbra=max(0.,1.-dot(contact,contact)*.74);
+          shade=.68*penumbra*penumbra;
           diffuseColor.rgb=flagstone*(.69+.31*openSky)*(.45+.55*edge)*(1.-.33*sheen);
           relief=.041*ash+.016*seam+.013*grit+.004*brass;
         }else{
@@ -156,6 +168,8 @@ function wharf(guide,assets){
         float grazing=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
         outgoingLight+=vec3(.083,.139,.183)*sheen*grazing*grazing;
         outgoingLight+=vec3(1.,.408,.10)*(.081*brass+pool*(diffuseColor.r*1.76+.12*sheen));
+        outgoingLight+=vec3(.97,.42,.11)*glint;
+        outgoingLight*=1.-shade;
         #include <opaque_fragment>
       `);
   };
@@ -278,11 +292,11 @@ function lotuses(parent,clock,low){
 export function buildJinhuaRiver(parent,nodes,assets,clock,low,props,reflection={}){
   const group=new T.Group();group.name='金华城 · 婺江双溪桥';
   parent.add(group);
-  const lights=[];
+  const lights=[],contact={value:xyz(0,1000,0)};
   group.add(water(nodes.find(n=>n.name==='Plane06'),assets,clock,low),
-    wharf(nodes.find(n=>n.name==='Plane04'),assets));
+    wharf(nodes.find(n=>n.name==='Plane04'),assets,contact));
   quays(group,assets,lights,low);
   lotuses(group,clock,low);
   const update=jinhuaBridge(group,nodes,assets,lights,low,props,reflection,clock);
-  return {lights,update};
+  return {lights,contact,update};
 }

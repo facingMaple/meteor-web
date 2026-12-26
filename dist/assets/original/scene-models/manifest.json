@@ -21019,105 +21019,54 @@
           "object": "D_sn09f23"
         }
       ],
-      "textures": [
-        {
-          "url": "textures/sn908.jpg",
-          "bytes": 17969,
-          "sha256": "ec8e09a07261d481b1d4c72dbb4346334bf2c2760d0df2ce42eab1ecab196a54",
-          "transform": "byte copy",
-          "source": {
-            "path": "ctexture.pak",
-            "bytes": 3788648,
-            "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-            "archiveMember": "ctexture/sn908.jpg",
-            "memberSha256": "ec8e09a07261d481b1d4c72dbb4346334bf2c2760d0df2ce42eab1ecab196a54",
-            "memberBytes": 17969,
-            "memberCrc32": "514af9a3"
-          },
-          "width": 256,
-          "height": 256,
-          "reference": "sn908.jpg"
-        }
-      ],
+      "textures": [],
       "available": true,
-      "model": "models/sn09f01/sn09f01.gmb",
-      "format": "GMB",
+      "model": "models/sn09f01/terrain.bin",
+      "format": "CT01",
       "stats": {
-        "format": "GMB",
-        "textures": [
-          "sn908.jpg"
-        ],
-        "shaders": [
-          {
-            "texture": 0,
-            "mode": "NORMAL",
-            "twoSide": false,
-            "blend": "DISABLE 1 0",
-            "opacity": 1.0
-          }
-        ],
         "objectCount": 1,
-        "dummyCount": 0,
         "vertexCount": 24,
         "triangleCount": 12,
         "bounds": {
           "min": [
-            -50.0,
-            -50.0,
-            0.0
+            -50,
+            0,
+            -50
           ],
           "max": [
-            50.0,
-            50.0,
-            10.858633995056152
+            50,
+            10.858633995056152,
+            50
           ]
         },
+        "space": "model",
         "objects": [
           {
             "name": "Box133",
             "vertices": 24,
-            "triangles": 12,
-            "shaders": [
-              0
-            ],
-            "bounds": {
-              "min": [
-                -50.0,
-                -50.0,
-                0.0
-              ],
-              "max": [
-                50.0,
-                50.0,
-                10.858633995056152
-              ]
-            }
+            "triangles": 12
           }
-        ],
-        "bytesConsumed": 1299,
-        "renderable": true,
-        "invalidVertexCount": 0,
-        "invalidVertexSamples": []
+        ]
       },
       "description": "models/sn09f01/sn09f01.des",
       "objects": [
         {
           "name": "Box133",
           "position": [
-            0.0,
-            0.0,
-            0.0
+            0,
+            0,
+            0
           ],
           "quaternion": [
-            -1.0,
-            0.0,
-            0.0,
-            0.0
+            -1,
+            0,
+            0,
+            0
           ],
           "textureAnimation": [
-            0.0,
-            0.0,
-            0.0
+            0,
+            0,
+            0
           ],
           "properties": {}
         }
@@ -21131,7 +21080,9 @@
         "sceneObjects": 1,
         "dummyObjects": 0
       },
-      "poses": "models/sn09f01/sn09f01.pos"
+      "poses": "models/sn09f01/sn09f01.pos",
+      "terrainFormat": "contact-v1",
+      "contactOnly": true
     },
     {
       "id": "sn11pd01",
@@ -37414,10 +37365,10 @@
       }
     },
     {
-      "url": "models/sn09f01/sn09f01.gmb",
-      "bytes": 1299,
-      "sha256": "7b1ccfc6412375a0fdccb8860a4be1bdbcab7768d6b707f9756f8663ddc51c29",
-      "transform": "byte copy",
+      "url": "models/sn09f01/terrain.bin",
+      "bytes": 480,
+      "sha256": "f56a804c14be17a9c2807ecd2ca9cb9facc2001e471402f1dcf1b858920643ea",
+      "transform": "FMC moving floor, model-space contact triangles only.",
       "source": {
         "path": "cmodel/sn09f01.gmb",
         "bytes": 1299,
@@ -37455,21 +37406,6 @@
         "path": "cmodel/sn09f01.pos",
         "bytes": 61,
         "sha256": "20a35d6e588af59b7b0d799a4804e68b897e6f8a8a0fc8498e2b06ab2cedead1"
-      }
-    },
-    {
-      "url": "textures/sn908.jpg",
-      "bytes": 17969,
-      "sha256": "ec8e09a07261d481b1d4c72dbb4346334bf2c2760d0df2ce42eab1ecab196a54",
-      "transform": "byte copy",
-      "source": {
-        "path": "ctexture.pak",
-        "bytes": 3788648,
-        "sha256": "cafc09da5636462f960f8c0550c347f6a8bbc19c009df86cbc5b58653b082dda",
-        "archiveMember": "ctexture/sn908.jpg",
-        "memberSha256": "ec8e09a07261d481b1d4c72dbb4346334bf2c2760d0df2ce42eab1ecab196a54",
-        "memberBytes": 17969,
-        "memberCrc32": "514af9a3"
       }
     },
     {
@@ -40126,8 +40062,8 @@
   "stats": {
     "modelCount": 114,
     "available": 114,
-    "uniqueFiles": 483,
-    "bytes": 11891134,
+    "uniqueFiles": 482,
+    "bytes": 11872346,
     "fmcCount": 37
   }
 }

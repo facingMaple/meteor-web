@@ -56,13 +56,6 @@
     "sha256": "6ff84e5a52e1a5eaf60cb614787ed8f69bb75712ead1430f7949b6e6413ac410"
   },
   {
-    "file": "water.webp",
-    "kind": "suchou4",
-    "source": "sn13.pak::sn23/water.tga",
-    "sourceSha256": "f071c44fb3a1d4eb8baaa135d652f8b7635f22e339676f0b99e4fdbb1baa65fd",
-    "sha256": "a9908c875f1d43f8366dacd64f31446bb7499a606553c250b501a041b8843757"
-  },
-  {
     "file": "rock.webp",
     "kind": "suchou4",
     "source": "assets/original/maps/suchou-sn15/textures/m_11.tga.webp",
@@ -79,8 +72,8 @@
   {
     "file": "bark.webp",
     "kind": "suchou4",
-    "source": "assets/original/maps/suchou-sn04/textures/hyshugan.jpg.webp",
-    "sourceSha256": "b38e428b34786b9e535d6c0de48cb1259a080aeeaab3593436b8d5383ef80df2",
+    "source": "sn04.pak::sn23/hyshugan.jpg",
+    "sourceSha256": "8ff0917ef5ff1edc312eab71b3680332ec862e9958d49d2de53aaeb15a0aee1b",
     "sha256": "b38e428b34786b9e535d6c0de48cb1259a080aeeaab3593436b8d5383ef80df2"
   },
   {

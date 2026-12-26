@@ -59,6 +59,16 @@ export function goldTrees(parent,nodes,assets,clock,low){
     }
     for(let k=0;k<(low?6:21);k++)fall.push(x+rand()*6-3,rand()*8.8,z+rand()*6-3);
   }
+  // Fallen leaves catch at the two ends of the arch, with a few carried
+  // along the waterline. Reuse the street litter batch and keep the lane clear.
+  for(const [u,w] of [[8.31,39.2],[14.86,42],[15.4,52.7],[8.25,60.3],[14.9,64.7],[9.8,68.6]]){
+    for(let j=0;j<(low?12:31);j++){
+      const a=rand()*PI*2,b=rand()*PI*2,r=.045+rand()*.077;
+      const x=u+cos(a)*rand()*.66,z=w+sin(a)*rand()*2.76;
+      const p=v((x-z)*Math.SQRT1_2,-12.232+rand()*.012,(x+z)*Math.SQRT1_2);
+      floor.quad(p,offset(p,b-.55,r*1.32,0),offset(p,b,r*2,.024),offset(p,b+.55,r*1.32,0),colors[j%2][j%4]);
+    }
+  }
   const bark=new T.MeshStandardMaterial({vertexColors:true,map:assets.bark,side:T.DoubleSide,bumpMap:assets.bark,bumpScale:.1});
   const litter=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   for(const [batch,material,name] of [[stems,bark,'老干'],[leaves,foliageMaterial(clock,assets.leaves),'秋冠'],[floor,litter,'落叶']]){

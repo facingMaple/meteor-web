@@ -14,6 +14,9 @@ export function prepareCharacterFit(skin,fit){
     !indices(j.bones,30)||j.bones.length!==j.weights.length)fail();
   for(const [side,h] of fit.hands.entries()){
     const m=h.weight?.length;
+    // Optional per-weapon sections store radial offsets, centre and taper.
+    if(h.handleProfiles!=null&&(typeof h.handleProfiles!=='object'||Array.isArray(h.handleProfiles)||
+      !Object.values(h.handleProfiles).every(profile=>array(profile,5))))fail();
     if(h.bone!==(side?17:25)||!m||!indices(h.fore,n)||!indices(h.remove,skin.faces.length)||
       !indices(h.triangles,m)||h.triangles.length%3||!array(h.anchor,3)||!array(h.basis,9)||
       !['positions','normals','closed','closedNormals','colors'].every(k=>array(h[k],3*m))||
@@ -105,7 +108,7 @@ const handles={
   knuckle:[0,0,0],qiankun:[0,0,0],wheel:[0,.26,0],dart:[0,.25,0],musket:[0,.34,0]
 };
 
-function makeHand(mesh,rig,spec,first){
+function makeHand(mesh,rig,spec,first,feixiGripY){
   const {bone,weight}=spec,hand=rig.bones[bone],fore=hand.parent;
   const local=rig.skeleton.boneInverses[bone];
   const anchor=new T.Vector3().fromArray(spec.anchor).applyMatrix4(local);
@@ -123,8 +126,9 @@ function makeHand(mesh,rig,spec,first){
   function setProfile(entry){
     if(!entry)return;
     const stock=!entry.modelId?.startsWith('collection-');
-    const next=entry.weapon==='hammer'&&stock?3:entry.weapon==='spear'&&stock?2:
-      (entry.weapon==='dual'||entry.weapon==='sword')&&stock?1:0;
+    const section=stock&&spec.handleProfiles&&Object.hasOwn(spec.handleProfiles,entry.weapon) ? spec.handleProfiles[entry.weapon] : null;
+    const next=section||(entry.weapon==='hammer'&&stock?3:entry.weapon==='spear'&&stock?2:
+      (entry.weapon==='dual'||entry.weapon==='sword')&&stock?1:0);
     if(next===profile)return;
     profile=next;amount=-1;
     wrapped=spec.closed;
@@ -134,9 +138,21 @@ function makeHand(mesh,rig,spec,first){
     for(let i=0;i<wrapped.length;i+=3){
       radial.fromArray(spec.closed,i).sub(center).applyMatrix3(basis);
       const r=Math.max(.15,Math.hypot(radial.x,radial.z));
-      const falloff=1-T.MathUtils.smoothstep(r,.63,1.23);
-      radial.x*=1+wide*falloff/r;
-      radial.z*=1+(wide||(entry.weapon==='dual'?-.101:-.076))*falloff/r;
+      const falloff=section ? 1-T.MathUtils.smoothstep(r,.445,1.535) : 1-T.MathUtils.smoothstep(r,.63,1.23);
+      if(section){
+        // Swept in the handle frame. A tapered blade grip shifts sideways along Y.
+        if(entry.weapon==='dual'){
+          // The twin dagger guard passes between the middle and ring fingers.
+          const bend=T.MathUtils.smoothstep(radial.x*(bone===25?-1:1),.02,.20);
+          radial.y+=bend*T.MathUtils.lerp(-.339-.304*radial.y,.088-.069*radial.y,T.MathUtils.smoothstep(radial.y,-.005,.005));
+        }
+        const [width,depth,x,z,taper]=section;
+        radial.x+=(width*radial.x/r+x+taper*radial.y)*falloff;
+        radial.z+=(depth*radial.z/r+z)*falloff;
+      }else{
+        radial.x*=1+wide*falloff/r;
+        radial.z*=1+(wide||(entry.weapon==='dual'?-.101:-.076))*falloff/r;
+      }
       radial.applyMatrix3(back).add(center).toArray(wrapped,i);
     }
   }
@@ -157,6 +173,8 @@ function makeHand(mesh,rig,spec,first){
     sliding=entry.weapon==='spear'||entry.weapon==='hammer';
     grip.fromArray(handles[entry.weapon]||handles.sword);
     if(entry.modelId?.startsWith('collection-'))grip.set(0,0,0);
+    // The replacement hands close 0.68 units past the centre of Feixi's wrap.
+    if(entry.modelId==='collection-meteor-feixi-sword')grip.y=feixiGripY;
     if(entry.modelId==='collection-butterfly-blade')grip.set(-.02,-1.36,-.015);
     if(entry.weapon==='dual'&&bone===17&&!entry.modelId?.startsWith('collection-'))grip.x=-.46;
   }
@@ -233,12 +251,146 @@ function createSleeveClearance(rig){
   };
 }
 
-export function createFittedGrip(mesh,rig,hands,createSupport,wideSleeves=false){
+// The fitted wrists sit inside loose cuffs. Check a few bind-space
+// landmarks on the display skeleton, never the skinned triangles.
+function createCuffClearance(rig,hands){
+  const {bones,restMatrices,skeleton}=rig;
+  const V=T.Vector3,frame=new T.Matrix4(),toWorld=new T.Matrix4();
+  const segment=new T.Line3(),nearest=new V(),d=new V(),p=new V(),q=new V(),head=new V();
+  const move=new V(),from=new V(),to=new V(),pos=new V(),temp=new V();
+  const parent=new T.Quaternion(),saved=new T.Quaternion(),axis=new T.Quaternion();
+  const local=(n,out)=>out.setFromMatrixPosition(bones[n].matrixWorld).applyMatrix4(frame);
+  const anchors=hands.map(h=>new V().fromArray(h.anchor).applyMatrix4(skeleton.boneInverses[h.bone]));
+  const tips=hands.map(h=>new V().set(h.bone===25?-18.60:18.60,.48,31.26).applyMatrix4(skeleton.boneInverses[h.bone]));
+  function setup(){
+    toWorld.copy(bones[11].matrixWorld);
+    frame.copy(restMatrices[11]).multiply(toWorld.invert());
+    toWorld.copy(frame).invert();
+    head.set(0,0,36.24).applyMatrix4(skeleton.boneInverses[13]).applyMatrix4(bones[13].matrixWorld).applyMatrix4(frame);
+  }
+  function aim(n,point,offset,amount){
+    const joint=bones[n];
+    from.subVectors(point,local(n,pos));
+    to.copy(from).addScaledVector(offset,amount);
+    joint.parent.getWorldQuaternion(parent).invert();
+    from.transformDirection(toWorld).applyQuaternion(parent);
+    to.transformDirection(toWorld).applyQuaternion(parent);
+    joint.quaternion.premultiply(axis.setFromUnitVectors(from,to));
+    joint.updateMatrixWorld(true);
+  }
+  // Distribute correction across elbow and shoulder. Restore the weapon
+  // hand's world orientation so both its grip and blade direction survive.
+  function shift(n,delta,hold){
+    if(delta.lengthSq()<.00001)return false;
+    if(hold)bones[n].getWorldQuaternion(saved);
+    aim(n-1,local(n,temp),delta,.60);
+    aim(n-2,local(n,temp),delta,.60);
+    if(hold){
+      bones[n].quaternion.copy(bones[n-1].getWorldQuaternion(parent).invert()).multiply(saved);
+      bones[n].updateMatrixWorld(true);
+    }
+    return true;
+  }
+  function avoid(v,center,radius){
+    d.subVectors(v,center);
+    const dist=d.length();
+    if(dist<radius){
+      const depth=radius-dist;
+      if(depth>move.length())move.copy(d).multiplyScalar(depth/Math.max(.01,dist));
+    }
+  }
+  function arm(n,other,held,weight=1){
+    const side=n===25?0:1;
+    move.set(0,0,0);
+    for(let j=0;j<(held?2:3);j++){
+      if(j===0)local(n,p);
+      else p.copy(j===1?anchors[side]:tips[side]).applyMatrix4(bones[n].matrixWorld).applyMatrix4(frame);
+      const radius=j===1?1.17:.93;
+      avoid(p,head,3.19+radius);
+      avoid(p,q.set(0,-.6,32.04),3.06+radius);
+      local(other-2,segment.start);
+      for(let k=other-1;k<=other;k++){
+        local(k,segment.end);
+        segment.closestPointToPoint(p,true,nearest);
+        avoid(p,nearest,1.53+radius);
+        segment.start.copy(segment.end);
+      }
+      q.copy(anchors[1-side]).applyMatrix4(bones[other].matrixWorld).applyMatrix4(frame);
+      avoid(p,q,1.16+radius);
+    }
+    return shift(n,move.multiplyScalar(weight),held);
+  }
+  return {
+    separate(right,left){
+      setup();
+      // Lift the free forearm over a crossing sword. Keep paired daggers
+      // on opposite sides of the head when both arms extend overhead.
+      if(right&&!left){
+        local(17,p);local(25,q);
+        const reach=T.MathUtils.smoothstep(local(16,d).z,34,37)*(1-T.MathUtils.smoothstep(p.distanceTo(q),2,5));
+        shift(17,move.set(.82,-.1,2.5).multiplyScalar(reach),false);
+      }
+      if(right&&left){
+        local(17,p);local(25,q);
+        const lift=T.MathUtils.smoothstep(Math.min(p.z,q.z),37,41);
+        const split=lift*Math.max(0,3.45-(p.x-q.x))*.54;
+        shift(17,move.set(split,0,0),true);
+        shift(25,move.set(-split,0,0),true);
+      }
+      for(let pass=0;pass<4;pass++){
+        const adjusted=arm(17,25,left);
+        if(!arm(25,17,right)&&!adjusted)break;
+      }
+    },
+    release(contact){
+      const weight=1-T.MathUtils.smoothstep(contact,.76,1);
+      if(weight<=0)return;
+      setup();
+      for(let pass=0;pass<3;pass++)if(!arm(17,25,false,weight))break;
+    },
+    // Move the prop before solving its support arm. Only a long shaft
+    // lets the off hand slide toward the centre to clear the skirt.
+    hem(matrix,other,shaft){
+      frame.copy(restMatrices[1]).multiply(toWorld.copy(bones[1].matrixWorld).invert());
+      toWorld.copy(frame).invert();
+      p.copy(other).applyMatrix4(matrix).applyMatrix4(frame);
+      const r=Math.hypot(p.x,p.y-.24);
+      const gap=Math.min(shaft?3.6:1.6,(shaft?8.64:7.58)-r)*T.MathUtils.smoothstep(p.z,15,18)*(1-T.MathUtils.smoothstep(p.z,21,24));
+      if(gap<=0)return;
+      d.set(p.x,p.y-.24,0).normalize();
+      if(shaft){
+        d.set(d.x*.7,d.y*1.5,-.34).normalize();
+        other.y-=T.MathUtils.clamp(other.y*.085,0,1.12)*gap;
+      }
+      shift(25,d.multiplyScalar(gap),true);
+      return true;
+    },
+    // In blade coordinates keep the primary cuff away from the other grip.
+    blade(matrix,other){
+      frame.copy(matrix).invert();
+      toWorld.copy(matrix);
+      local(24,segment.start);local(25,segment.end);
+      segment.closestPointToPoint(other,true,nearest);
+      d.subVectors(other,nearest);
+      const dist=d.length();
+      if(dist>3.53)return;
+      const offset=(3.53-dist)*1.65;
+      bones[25].getWorldQuaternion(saved);
+      aim(24,segment.end,d.normalize(),offset);
+      bones[25].quaternion.copy(bones[24].getWorldQuaternion(parent).invert()).multiply(saved);
+      bones[25].updateMatrixWorld(true);
+      return true;
+    }
+  };
+}
+
+export function createFittedGrip(mesh,rig,hands,createSupport,{wideSleeves=false,knit=false,feixiGripY=0}={}){
   const clear=wideSleeves?createSleeveClearance(rig):null;
+  const cuff=knit?createCuffClearance(rig,hands):null;
   const [right,left]=hands;
   const start=mesh.geometry.attributes.position.count-right.weight.length-left.weight.length;
-  const R=makeHand(mesh,rig,right,start),L=makeHand(mesh,rig,left,start+right.weight.length);
-  const support=createSupport(rig,left,R.hand);
+  const R=makeHand(mesh,rig,right,start,feixiGripY),L=makeHand(mesh,rig,left,start+right.weight.length,0);
+  const support=createSupport(rig,left,R.hand,knit);
   const other=new T.Vector3(),matrix=new T.Matrix4(),inverse=new T.Matrix4();
   return {
 
@@ -259,6 +411,7 @@ export function createFittedGrip(mesh,rig,hands,createSupport,wideSleeves=false)
       R.equip(r);L.equip(l,paired?r:null);
       if(!rig.restPose){
         R.relax();L.relax();
+        if(cuff&&!paired)cuff.separate(!!r,!!l);
         if(clear&&!l&&r?.weapon==='sword')clear();
         rig.skeleton.update();
       }
@@ -272,9 +425,13 @@ export function createFittedGrip(mesh,rig,hands,createSupport,wideSleeves=false)
           const stockHammer=r.weapon==='hammer'&&!r.modelId?.startsWith('collection-');
           other.set(0,T.MathUtils.clamp(other.y,stockHammer ? -4 : -15.7,15.2),stockHammer ? -.02 : 0);
         }else if(r.modelId==='collection-butterfly-blade')other.set(-.02,1.35,-.015);
-        else other.set(.42,4.13,-.03);
+        else other.set(.42,knit?4.95:4.13,-.03);
+        if(cuff&&!shaft&&cuff.blade(matrix,other))R.align(matrix,host,pivot,bones[25]);
+        if(cuff&&cuff.hem(matrix,other,shaft))R.align(matrix,host,pivot,bones[25]);
         if(clear&&!shaft&&clear(matrix,other))R.align(matrix,host,pivot,bones[25]);
-        L.close(support(matrix,other,pivot,bones,shaft));
+        const contact=support(matrix,other,pivot,bones,shaft);
+        L.close(contact);
+        cuff?.release(contact);
         rig.skeleton.update();
       }
     },

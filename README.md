@@ -239,7 +239,9 @@ npm run dev
 「豆包」采用完整豆姐 FBX 的修复版，保留原脸型、棕色短发、黑色上衣、浅色褶裙和白色鞋袜。重新蒙皮以修正腋下拉伸，独立分离裙摆并补齐裙下腿部衔接；12 个显示用裙摆骨骼随腿抬升，配合局部碰撞避让。原战斗骨架与武器挂点沿用。可编辑模型为 `assets/source/doubao/豆包.blend`，使用 `scripts/blender/build_doubao.py` 导出，运行资源位于 `dist/assets/enhanced/doubao/`。旧组合版豆包和「豆姐（穿模）」重复选项已移除，原「豆姐（穿模）」存档选择会迁移到修复后的豆包。
 
 
-Blender编辑源：`work/hutao-pmx-model/胡桃喵-完整模型-流星动作适配.blend`，含站姿、跑步、跳跃局部姿势和持剑攻击4段动作。孟星魂对照源：`work/character-hd/孟星魂-高清对照.blend`；本轮已修复其Blender静止骨骼方向。两者均保留原游戏武器挂点的数据。
+胡桃的 Blender 工程在 `work/hutao-pmx-model/胡桃喵-完整模型-流星动作适配.blend`，包含站姿、跑步、跳跃局部姿势和持剑攻击 4 段动作。
+
+剧情编号 0 和 1 分别使用[孟星魂-新](dist/assets/enhanced/xinghun-new/manifest.json)和[冷燕-新](dist/assets/enhanced/lengyan-new/manifest.json)。两人保留各自的剧情身份，沿用原游戏的动作与武器挂点。`p0/` 和 `p1/` 只保留骨架和动作数据，重新导入时无需恢复旧模型、贴图和头像。
 
 三个导入人物的头发现在采用轻微跟随：98%运动随头部传递，整束偏转上限约2.3°，强阻尼抑制停步后反复晃动。工坊「头发物理」开关可比较效果。头部、胸部、肩部有近似碰撞体；原MMD刚体求解器、头发自碰撞和衣裙物理仍未接入。
 

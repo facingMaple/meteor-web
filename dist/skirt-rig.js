@@ -152,6 +152,89 @@ function createArmClearance(spec,bones,legs,baseSkeleton){
   };
 }
 
+// Running and a tucked jump both lift the heel, but in a stride the feet
+// pass each other at different depths. Solve in actor space, before the hem
+// follows the legs. Only the display joints change, never the motion tracks.
+function createRuyanStride(spec,bones,base,space){
+  const rest=i=>base.boneInverses[i].clone().invert();
+  const legs=spec.legs.map(([upper,lower],i)=>{
+    const foot=spec.heelClearance.ankles[i];
+    const bind=rest(foot);
+    return {
+      thigh:bones[upper],shin:bones[lower],ankle:bones[foot],
+      hipX:rest(upper).elements[12],footX:bind.elements[12],ankleHeight:bind.elements[14],
+      footInverse:base.boneInverses[foot],footBind:new THREE.Quaternion().setFromRotationMatrix(bind),
+      hipTurn:new THREE.Quaternion(),kneeTurn:new THREE.Quaternion(),footTurn:new THREE.Quaternion()
+    };
+  });
+  const inv=new THREE.Matrix4(),matrix=new THREE.Matrix4();
+  const hip=new THREE.Vector3(),knee=new THREE.Vector3(),foot=new THREE.Vector3();
+  const target=new THREE.Vector3(),bend=new THREE.Vector3(),side=new THREE.Vector3(1,0,0);
+  const from=new THREE.Vector3(),to=new THREE.Vector3();
+  const parent=new THREE.Quaternion(),turn=new THREE.Quaternion(),world=new THREE.Quaternion();
+  // Convert the corrected segment orientation back to its parent frame.
+  function aim(joint,origin,end,goal,result){
+    from.subVectors(end,origin).normalize();
+    to.copy(goal).normalize();
+    turn.setFromUnitVectors(from,to);
+    world.setFromRotationMatrix(matrix.multiplyMatrices(inv,joint.matrixWorld)).premultiply(turn);
+    result.multiplyQuaternions(parent.invert(),world);
+    parent.copy(world);
+  }
+  function sample(){
+    inv.copy(space.matrixWorld).invert();
+    for(const leg of legs){
+      const {thigh,shin,ankle,hipX,footX,ankleHeight}=leg;
+      thigh.getWorldPosition(hip).applyMatrix4(inv);
+      shin.getWorldPosition(knee).applyMatrix4(inv);
+      ankle.getWorldPosition(foot).applyMatrix4(inv);
+      // Retain the animated heel roll. The rigid shoe's sole spans from
+      // -3.38 (toe) to +.96 (heel) at 3.26 below its ankle in bind space.
+      matrix.multiplyMatrices(inv,ankle.matrixWorld).multiply(leg.footInverse);
+      const angle=Math.atan2(matrix.elements[6],matrix.elements[5]);
+      const limit=angle<0 ? .13 : 1.85;
+      const swing=limit*Math.tanh(angle/limit);
+      const push=THREE.MathUtils.smoothstep(foot.y,5.5,14);
+      const pitch=swing+Math.max(0,.63-swing)*push;
+      const sole=ankleHeight*Math.cos(pitch)+(pitch>0 ? 3.38 : -.96)*Math.sin(pitch);
+      // Roll onto the toe without dragging it backwards across the floor.
+      const roll=(3.38*(Math.cos(swing)-Math.cos(pitch))+ankleHeight*(Math.sin(pitch)-Math.sin(swing)))
+        *(1-THREE.MathUtils.smoothstep(foot.z,4.5,8));
+      // The longer retargeted shins leave the planted shoe up to one unit
+      // above the floor. Ease out of contact and cap the lifted heel under
+      // the hem without re-timing the original stride.
+      const rise=Math.max(0,foot.z-ankleHeight-.97);
+      const lift=10*Math.tanh(rise/10)*THREE.MathUtils.smoothstep(rise,0,.72);
+      target.set(THREE.MathUtils.lerp(footX,foot.x,.14),foot.y-roll,sole+lift);
+      // Keep each ankle under its own knee despite the pelvis yaw. Solve
+      // the remaining two-link triangle in the forward / vertical plane.
+      const x=THREE.MathUtils.lerp(hipX,knee.x,.22);
+      const upper=Math.sqrt(Math.max(0,shin.position.lengthSq()-(x-hip.x)**2));
+      const lower=Math.sqrt(Math.max(0,ankle.position.lengthSq()-(target.x-x)**2));
+      const dy=target.y-hip.y,dz=target.z-hip.z;
+      const distance=Math.max(.001,Math.hypot(dy,dz));
+      const reach=THREE.MathUtils.clamp(distance,Math.abs(upper-lower)+.01,upper+lower-.01);
+      const along=(upper*upper-lower*lower+reach*reach)/(2*reach);
+      const height=Math.sqrt(Math.max(0,upper*upper-along*along));
+      bend.set(x-hip.x,(along*dy+height*dz)/distance,(along*dz-height*dy)/distance);
+      target.set(target.x-hip.x,reach*dy/distance,reach*dz/distance).sub(bend);
+      parent.setFromRotationMatrix(matrix.multiplyMatrices(inv,thigh.parent.matrixWorld));
+      aim(thigh,hip,knee,bend,leg.hipTurn);
+      aim(shin,knee,foot,target,leg.kneeTurn);
+      leg.footTurn.copy(parent).invert().multiply(turn.setFromAxisAngle(side,pitch)).multiply(leg.footBind);
+    }
+  }
+  function apply(weight){
+    for(const leg of legs){
+      leg.thigh.quaternion.slerp(leg.hipTurn,weight);
+      leg.shin.quaternion.slerp(leg.kneeTurn,weight);
+      leg.ankle.quaternion.slerp(leg.footTurn,weight);
+      leg.thigh.updateMatrixWorld(true);
+    }
+  }
+  return {sample,apply};
+}
+
 // A tucked jump brings the shoes together even when both knees clear the
 // hem. Keep the feet on their own side of one another in the pelvis frame.
 // Rotate the visual joints only. Bone lengths and animation sockets stay fixed.
@@ -288,7 +371,7 @@ function createSleeves(spec,bones,base,space){
 
 // A small set of display bones lifts the skirt panels with each thigh. The
 // original combat skeleton is never altered and source-rest viewing is exact.
-export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>false}){
+export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>false,ruyanStrideWeight=null}){
   validateSkirtRig(spec,bones.length);
   const pivot=new THREE.Vector3().fromArray(spec.pivot),restWorld=new THREE.Matrix4().makeTranslation(...spec.pivot),panels=[],restLocal=new THREE.Matrix4().multiplyMatrices(baseSkeleton.boneInverses[spec.pelvis],restWorld);
   const baseRotation=new THREE.Quaternion(),position=new THREE.Vector3(),scale=new THREE.Vector3();restLocal.decompose(position,baseRotation,scale);
@@ -327,13 +410,18 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
   const legs=spec.legs.map(()=>new THREE.Vector3());let disposed=false;
   const separateLegs=spec.bellSkirt?createLegClearance(spec,bones):null;
   const clearArms=createArmClearance(spec,bones,legs,baseSkeleton);
+  const stride=ruyanStrideWeight&&spec.bellSkirt?createRuyanStride(spec,bones,baseSkeleton,meshSpace):null;
   function sync(dt=0){
     if(disposed)return;
+    // Crossfade the two complete solutions during transitions. Scaling
+    // individual passes of the jump solver can still push a planted foot.
+    const run=stride&&!restPose()?THREE.MathUtils.clamp(ruyanStrideWeight(),0,1):0;
+    if(run>0)stride.sample();
     if(restPose()||dt>.25)reset();
     delta.copy(meshSpace.matrixWorld).invert().multiply(bones[spec.pelvis].matrixWorld).multiply(baseSkeleton.boneInverses[spec.pelvis]);inverse.copy(delta).invert().multiply(meshSpace.matrixWorld.clone().invert());
     // Retarget deep knee tucks to this short skirt: limit only the display
     // thigh swing. Native action bones, root motion and weapon sockets stay intact.
-    if(spec.maxLegTilt&&!restPose())for(const pair of spec.legs){
+    if(run<1&&spec.maxLegTilt&&!restPose())for(const pair of spec.legs){
       const thigh=bones[pair[0]],knee=bones[pair[1]];
       thigh.getWorldPosition(a);knee.getWorldPosition(b);
       const worldDirection=b.clone().sub(a).normalize(),localDirection=b.clone().applyMatrix4(inverse).sub(a.clone().applyMatrix4(inverse)).normalize();
@@ -346,7 +434,7 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
       }
     }
     // Limit deep heel tucks behind the hem without shortening the skirt.
-    if(spec.heelClearance&&!restPose())spec.legs.forEach((pair,i)=>{
+    if(run<1&&spec.heelClearance&&!restPose())spec.legs.forEach((pair,i)=>{
       const shin=bones[pair[1]],ankle=bones[spec.heelClearance.ankles[i]];
       shin.getWorldPosition(a).applyMatrix4(inverse);
       ankle.getWorldPosition(b).applyMatrix4(inverse);
@@ -370,7 +458,8 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
         shin.updateMatrixWorld(true);
       }
     });
-    if(separateLegs&&!restPose())separateLegs(inverse);
+    if(run<1&&separateLegs&&!restPose())separateLegs(inverse);
+    if(run>0)stride.apply(run);
     spec.legs.forEach((pair,i)=>{bones[pair[0]].getWorldPosition(a).applyMatrix4(inverse);bones[pair[1]].getWorldPosition(b).applyMatrix4(inverse);legs[i].subVectors(b,a);});
     if(spec.bellSkirt&&!restPose())liftPanels();
     for(let i=0;i<panels.length;i++){

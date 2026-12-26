@@ -60,12 +60,145 @@ const tideColour = `
   diffuseColor.rgb*=1.-vec3(.07,.107,.121)*lid;
 `;
 
+// A single clock and gaze target per face. Use a private sequence so cosmetic
+// changes never consume game randomness or synchronise two fighters.
+export function createDoujieEyes(seed){
+  const value=new Float32Array(3); // native x, z displacement and lid closure
+  function random(){
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    return seed/4294967296;
+  }
+  function ease(x){x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);}
+  let time,blink,speed,shift,shiftStart,duration,x,z,tx,tz;
+  function reset(){
+    time=x=z=tx=tz=0;
+    value.fill(0);
+    speed=.91+.18*random();
+    blink=1.65+2.4*random();
+    shift=.55+.84*random();
+    duration=0;
+  }
+  function update(dt){
+    if(!Number.isFinite(dt)||dt<=0)return;
+    time+=Math.min(dt,.1);
+    const phase=(time-blink)/speed;
+    // Faster downstroke, short contact, slower opening.
+    value[2]=ease(phase/.083)*(1-ease((phase-.109)/.148));
+    if(phase>=.257){
+      blink=time+2.65+random()*3.15;
+      speed=.91+.18*random();
+    }
+    if(time>=shift&&value[2]===0){
+      x=tx;z=tz;
+      const center=random()<.34;
+      tx=center?0:(random()-.5)*.030;
+      tz=center?0:(random()-.56)*.014;
+      shiftStart=time;
+      shift=time+1.05+random()*1.63;
+      duration=.08+random()*.055;
+    }
+    const t=duration?ease((time-shiftStart)/duration):0;
+    value[0]=x+(tx-x)*t;
+    value[1]=z+(tz-z)*t;
+  }
+  reset();
+  return {value,update,reset};
+}
+
+// Upper/lower lash margins fitted to the scan in its Z-up bind pose.
+// The lids roll over the cornea before the head's bone transform.
+const doujieBlink = `
+  float side=sign(position.x);
+  float d=position.y+.020*side;
+  float h=position.z-36.;
+  float t=(abs(position.x)-.728-.010*side)/.34;
+  if(t> -1.15 && t<1.39 && abs(h)<.47 && d< -1.39 && d> -2.12){
+    float edge=smoothstep(-2.12,-2.045,d)*smoothstep(-1.15,-.96,t)*(1.-smoothstep(1.02,1.39,t));
+    if(side<0.)edge*=smoothstep(-.024,.024,position.y+2.15-1.8*max(0.,abs(position.x)-.86));
+    t=clamp(t,-1.,1.06);
+    float upper=.0845+t*(.0207+t*(-.1872+t*(.0317+.027*t)))+side*(.0017+.0033*t);
+    float lower=-.1459+t*(.0212+t*(.1039+t*(.0363-.038*t)))+side*(.0009-.0017*t);
+    float gap=max(0.,upper-lower);
+    float topDepth=-1.925+t*(.107+t*(.21+.04*t));
+    float bottomDepth=-1.856+t*(.049+t*(.271+t*(.067-.109*t)));
+    float top=smoothstep(-.070,-.011,h-upper)*(1.-smoothstep(.105,.34,h-upper))
+              *(1.-smoothstep(topDepth+.036,topDepth+.095,d));
+    float bottom=(1.-smoothstep(lower-.012,lower+.033,h))*smoothstep(-.17,-.032,h-lower)
+                 *(1.-smoothstep(bottomDepth+.02,bottomDepth+.085,d));
+    float blink=eyeMotion.z*edge;
+    float seal=-.122+t*(.042+t*(.05+.012*t));
+    float outer=smoothstep(.08,.88,t);
+    float roll=1.-smoothstep(.129,.235,h-upper);
+    float closeZ=seal-.019-.020*outer-.54*(h-upper)*roll;
+    transformed.z+=blink*(top*(closeZ-upper)+bottom*.128*gap);
+    float closeY=bottomDepth-.035+mix(.36,.17,outer)*(d-topDepth);
+    transformed.y+=blink*top*roll*(closeY-d-.043*(1.-blink));
+    // Small conjugate eye rotations, tapered into the fixed corners.
+    vec2 offset=position.xz-vec2(.700*side+.008,35.985);
+    float globe=edge*(1.-max(top,bottom))*(1.-smoothstep(.132,.267,length(offset)));
+    transformed.xz+=eyeMotion.xy*globe;
+    transformed.y+=dot(offset,eyeMotion.xy)*2.7*globe;
+  }
+`;
+
+// The scan has a single atlas, including the hair in front of the left eye.
+// Work in bind space so the corneal reflection never slides onto the fringe.
+const doujieView = `
+  #include <project_vertex>
+  mat3 headAxes=mat3(modelViewMatrix);
+  #ifdef USE_SKINNING
+    headAxes*=mat3(skinMatrix);
+  #endif
+  vec3 toEye=isOrthographic?vec3(0.,0.,1.):-normalize(mvPosition.xyz);
+  faceView=toEye*mat3(normalize(headAxes[0]),normalize(headAxes[1]),normalize(headAxes[2]));
+`;
+
+const doujieLight = `
+  vec3 dye=diffuseColor.rgb;
+  float depth=facePoint.y+.020*sign(facePoint.x);
+  vec2 eye=facePoint.xz-vec2(.700*sign(facePoint.x)+.008,35.985);
+  float surface=smoothstep(-1.953,-1.885,depth)*(1.-smoothstep(-1.68,-1.55,depth));
+  float iris=surface*(1.-smoothstep(.125,.159,length(eye)));
+  float lids=spot(eye,vec2(.383,.229))*smoothstep(-2.13,-2.04,depth)*(1.-smoothstep(-1.53,-1.43,depth));
+  float skin=smoothstep(.08,.47,dye.r);
+  float lips=spot(facePoint.xz-vec2(.0,34.52),vec2(.53,.21))*smoothstep(1.65,1.91,-depth);
+  // Bounce some of the atlas colour into the cold shadow, retaining the key
+  // light's direction. Fade this out where the scene has no indirect light.
+  float bounce=smoothstep(.005,.12,reflectedLight.indirectDiffuse.r/max(dye.r,.001));
+  float fill=mix(.135,.475,skin);
+  fill=mix(fill,.48,lips);
+  fill=mix(fill,.65,lids);
+  fill=mix(fill,.75,iris);
+  float neck=1.-smoothstep(33.32,34.27,facePoint.z);
+  float up=inverseTransformDirection(normal,viewMatrix).y;
+  float wrap=.82+.23*up+.115*max(0.,normal.z)-.24*neck;
+  vec3 bounceColour=dye*vec3(1.,.977,.964)*mix(wrap,1.,max(lids,iris));
+  outgoingLight=mix(outgoingLight,bounceColour,fill*bounce);
+
+  // Keep the original brown iris and pupil. Soften the reflected window at
+  // distance and fade it out when the iris becomes smaller than a few pixels.
+  float pixel=lineWidth(eye);
+  float reflected=iris*bounce*smoothstep(.04,.67,-faceView.y)*(1.-smoothstep(.006,.043,pixel))
+                  *(1.-smoothstep(.22,.50,eyeMotion.z));
+  if(reflected>0.){
+    vec2 windowCoord=eye-.052*faceView.xz;
+    vec2 glint=windowCoord-vec2(-.044,.033);
+    vec3 reflection=vec3(.044,.058,.072)*spot(glint,vec2(.059,.028));
+    reflection+=vec3(.69,.72,.73)*spot(glint,vec2(.012,.010)+.24*pixel);
+    reflection+=vec3(.105,.091,.075)*spot(windowCoord-vec2(.065,-.050),vec2(.009,.007)+.18*pixel);
+    outgoingLight+=reflection*reflected;
+  }
+  #include <opaque_fragment>
+`;
+
 export function configurePortrait(material,profile){
   // The original Liuxi overlay sits in front of the sclera. Drawing both
   // surfaces would double the iris when viewed at a grazing angle.
   if(profile==='liuxi-overlay'){material.visible=false;return;}
   const iris=profile==='liuxi-iris';
-  if(!iris&&profile!=='liuxi'&&profile!=='liuxi-neck')return;
+  const doujie=profile==='doujie-new';
+  if(!doujie&&!iris&&profile!=='liuxi'&&profile!=='liuxi-neck')return;
+  const eyes=doujie?createDoujieEyes(Math.imul(material.id,2654435761)):null;
   const configure=material.onBeforeCompile;
   const key=material.customProgramCacheKey();
   material.customProgramCacheKey=()=>key+':portrait-'+profile;
@@ -75,6 +208,19 @@ export function configurePortrait(material,profile){
     shader.vertexShader='varying vec3 facePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nfacePoint=position;');
     let fragment=common+shader.fragmentShader;
+    if(doujie){
+      shader.uniforms.eyeMotion=eyes;
+      const varying='varying vec3 faceView;\nuniform vec3 eyeMotion;\n';
+      shader.vertexShader=varying+shader.vertexShader
+        .replace('#include <begin_vertex>','#include <begin_vertex>\n'+doujieBlink)
+        .replace('#include <project_vertex>',doujieView);
+      shader.fragmentShader=varying+fragment.replace('#include <color_fragment>',`
+        // Lift the dark atlas seam just under the left nostril to the local skin tone.
+        float seam=spot(facePoint.xz-vec2(-.088,34.855),vec2(.044,.088))*smoothstep(1.86,1.98,-facePoint.y);
+        diffuseColor.rgb=mix(diffuseColor.rgb,max(diffuseColor.rgb,vec3(.697,.398,.303)),seam);
+      `).replace('#include <opaque_fragment>',doujieLight);
+      return;
+    }
     if(iris){
       fragment=fragment.replace('#include <color_fragment>',`
         // Draw the entire eye on the fitted surface, down to the curved lid.
@@ -101,4 +247,5 @@ export function configurePortrait(material,profile){
       #include <lights_physical_fragment>
     `);
   };
+  return eyes;
 }

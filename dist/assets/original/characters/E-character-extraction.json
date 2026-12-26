@@ -2,7 +2,7 @@
   "case": "meteor-original",
   "type": "E-character-format",
   "quality": "validated-original-data",
-  "equivalentImportAnchor": "SKC texture names + bone indices reference ptexture ZIP and BNC; BANIM 30 bones / 6 dummies / per-frame records. Data files have no executable import table.",
+  "equivalentImportAnchor": "Replacement slots reference enhanced manifests for meshes and textures. Native skins use SKC texture names and BNC bone indices. BANIM records use 30 bones and 6 dummies per frame.",
   "manifest": {
     "sourceRoot": "/Users/dulinfeng/Downloads/流星86726/lxhdj_",
     "readOnlySource": true,
@@ -44,17 +44,13 @@
       {
         "id": 0,
         "name": "孟星魂",
-        "portrait": "./assets/original/characters/portraits/p0.jpg",
-        "portraitSource": "/Users/dulinfeng/Downloads/流星86726/lxhdj_/image/P001.JPG",
-        "vertices": 1290,
-        "triangles": 1482,
-        "maxBoneIndex": 29,
-        "maxWeightSumError": 9.99999999995449e-06,
+        "portrait": null,
+        "replacement": "xinghun-new",
+        "manifest": "./assets/enhanced/xinghun-new/manifest.json",
+        "characterId": 0,
+        "vertices": 56827,
+        "triangles": 55731,
         "files": {
-          "skc": {
-            "bytes": 135984,
-            "sha256": "044e29b3adf0c3207bd4681e5ec62820cbb0e274676679e15b814abcdbf5e34b"
-          },
           "bnc": {
             "bytes": 4899,
             "sha256": "1364f804c2703b91d373854c496c69b538fb098f348748281fc984017e0d2978"
@@ -98,33 +94,18 @@
           ],
           "sha256": "3f68efa6689191f654a22a4c777fec0b32f2bafb8276990b1c1182029b5e3bc9"
         },
-        "textures": [
-          {
-            "source": "nm001b01.tga",
-            "web": "nm001b01.png",
-            "sha256": "be9bd1e7337522797b95806e0bbe0f0473daf29fed31685eecba72c7fb4ab86c"
-          },
-          {
-            "source": "nm001f01.JPG",
-            "web": "nm001f01.jpg",
-            "sha256": "e0f6442a407706385f2959fddab1b77edb6da5d79f957d301d8ceda47390e994"
-          }
-        ]
+        "textures": []
       },
       {
         "id": 1,
         "name": "冷燕",
-        "portrait": "./assets/original/characters/portraits/p1.jpg",
-        "portraitSource": "/Users/dulinfeng/Downloads/流星86726/lxhdj_/image/P002.JPG",
-        "vertices": 1183,
-        "triangles": 1262,
-        "maxBoneIndex": 29,
-        "maxWeightSumError": 1.0000000000065512e-05,
+        "portrait": null,
+        "replacement": "lengyan-new",
+        "manifest": "./assets/enhanced/lengyan-new/manifest.json",
+        "characterId": 0,
+        "vertices": 229175,
+        "triangles": 344956,
         "files": {
-          "skc": {
-            "bytes": 124530,
-            "sha256": "7ccaebbb9abe927ac7b60e31e8a950c5da53cb4b7d7cc2b2a2a7776e02390130"
-          },
           "bnc": {
             "bytes": 4898,
             "sha256": "9ab23df27efa9b7aedd875e97c68176dab7cb384d5ad9b28c95f3057968a60d3"
@@ -168,18 +149,7 @@
           ],
           "sha256": "976877982329ffb4a3800fba8be4bdb60242b3b4b72cc41f6593f5b6f27d19c5"
         },
-        "textures": [
-          {
-            "source": "nw001b01.tga",
-            "web": "nw001b01.png",
-            "sha256": "4725219801614ac8f0ed8a85a1a27de48914ad388bee156621a786f4b532ead1"
-          },
-          {
-            "source": "nw001f01.jpg",
-            "web": "nw001f01.jpg",
-            "sha256": "b0791e70abf587688412805a91b82bc7331a5199bd6acfac691e3dfa92609fe7"
-          }
-        ]
+        "textures": []
       },
       {
         "id": 2,

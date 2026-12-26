@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 
 export function configureSourceMaterial(material,spec){
+  if(spec.fabricProfile==='ruyan-wrap')return configureRuyanWrap(material);
   if(spec.hairFinish==='pearl'){
     material.customProgramCacheKey=()=> 'xingling-hair-pearl';
     material.onBeforeCompile=shader=>{
@@ -470,12 +471,12 @@ function addRuyanFinish(shader,faceTexture){
     .replace('#include <lights_physical_fragment>',`
       metalnessFactor=mix(metalnessFactor,.0,ruSilk+ruHair+ruSkin);
       roughnessFactor=mix(roughnessFactor,.73,ruSkin);
-      roughnessFactor=mix(roughnessFactor,.58,ruHair);
+      roughnessFactor=mix(roughnessFactor,.6,ruHair);
       roughnessFactor=mix(roughnessFactor,.42+.10*roughnessFactor,ruSilk);
-      totalEmissiveRadiance+=diffuseColor.rgb*(lingSkinFill*ruSkin+.19*ruHair+.118*ruSilk);
-      diffuseColor.rgb*=1.-lingSkinAttenuation*ruSkin-.198*ruHair-.104*ruSilk;
+      totalEmissiveRadiance+=diffuseColor.rgb*(lingSkinFill*ruSkin+.41*ruHair+.118*ruSilk);
+      diffuseColor.rgb*=1.-lingSkinAttenuation*ruSkin-.46*ruHair-.104*ruSilk;
       #include <lights_physical_fragment>
-      material.sheenColor=ruSilk*vec3(.32,.21,.18)+ruHair*vec3(.084,.046,.058);
+      material.sheenColor=ruSilk*vec3(.32,.21,.18)+ruHair*vec3(.065,.044,.038);
     `);
 }
 const ruyanColor=`
@@ -484,7 +485,7 @@ const ruyanColor=`
   float ruFace=smoothstep(.21,.64,vColor.g);
   float ruHair=smoothstep(.19,.7,vColor.r)*(1.-ruFace);
   float ruSkin=ruFace+(1.-ruFace-ruHair)*smoothstep(.02,.91,vColor.b);
-  float ruGold=smoothstep(.11,.27,ruSource.g-ruSource.b);
+  float ruGold=smoothstep(.11,.27,ruSource.g-ruSource.b)*(1.-smoothstep(27.45,28.,h));
   ruSkin*=1.-ruGold*(1.-smoothstep(32.55,33.,h));
   float ruSilk=max(0.,1.-ruSkin-ruHair)*(1.-ruGold)*smoothstep(12.93,13.3,h);
   float pixel=clamp(.68*max(length(dFdx(ruPoint.xz)),length(dFdy(ruPoint.xz))),.001,.12);
@@ -501,24 +502,140 @@ const ruyanColor=`
     ruDye=mix(ruDye,vec3(.78,.37,.32),ear*.56);
     ruDye=mix(ruDye,faceColor,ruFace*front*temple*forehead);
   #endif
+  // Soft occlusion where the bodice meets the sternum. Bind coordinates
+  // keep the colour on the front skin as the torso turns.
+  float sternum=(1.-smoothstep(-1.42,-.91,ruPoint.y))*smoothstep(30.31,30.69,h)
+    *(1.-smoothstep(30.7,31.32,h));
+  float lateral=x/(.108+.28*smoothstep(30.64,31.45,h));
+  ruDye*=1.-vec3(.159,.274,.257)*sternum*exp(-lateral*lateral);
   diffuseColor.rgb=mix(ruSource,ruDye,ruSkin);
-  // Curved highlight follows the parting in bind space, including in motion.
+  // Use the crown's parting above the nape. Below it keep a constant strand
+  // spacing in bind space so the fine lines don't spread out towards the tips.
   float path=atan(ruPoint.x-.31,max(.65,39.8-h))+.044*sin(h*1.93+.33*ruPoint.y);
-  float fine=1.-smoothstep(.016,.109,fwidth(path));
+  float fall=(1.-smoothstep(32.4,35.8,h))*smoothstep(.15,1.65,ruPoint.y);
+  float sweep=ruPoint.x+.16*sin(.87*h+.6*ruPoint.x)+.28*sin(.44*h+.55*ruPoint.y);
+  float comb=mix(3.15*path,sweep,fall);
+  float fine=1.-smoothstep(.012,.061,fwidth(comb));
+  float part=abs(ruPoint.x-.29);
+  float root=part-.82;
+  float arch=h+.34*ruPoint.y+.31*root*root;
+  float topFine=1.-smoothstep(.016,.084,fwidth(arch));
   if(ruHair>0.){
-    float band=h-37.77+.19*x*x+.062*sin(path*17.);
-    float stroke=.5+.27*cos(path*52.)+.23*sin(path*96.);
-    vec3 chestnut=mix(vec3(.049,.019,.023),vec3(.145,.063,.048),smoothstep(.015,.149,ruSource.r)*(1.-smoothstep(.24,.68,ruSource.r)));
+    float stroke=.52*cos(comb*17.)+.3*sin(comb*31.)+.18*sin(comb*76.);
+    float crown=smoothstep(37.78,38.73,h);
+    float fibres=mix(stroke*fine,topFine*(.51*sin(arch*30.)+.27*cos(arch*57.)+.22*cos(arch*98.)),crown);
+    // Keep dark coffee tones in the portrait and compensate for the lower
+    // black point of the tone-mapped arenas without lifting the highlights.
+    float value=mix(smoothstep(.002,.083,ruSource.r),.35,smoothstep(.08,.18,ruSource.r));
+    vec3 chestnut=mix(vec3(.022,.014,.013),vec3(.077,.053,.044),value);
     float fringe=(1.-smoothstep(1.36,1.72,x))*smoothstep(35.83,36.11,h)*(1.-smoothstep(37.05,37.69,h));
-    chestnut=mix(chestnut,vec3(.087,.036,.027),fringe*.82);
-    chestnut*=.87+.18*smoothstep(28.,37.,h)+.105*fine*(stroke-.5);
-    chestnut+=vec3(.095,.062,.059)*exp(-band*band*6.)*(.58+.56*stroke);
+    chestnut=mix(chestnut,vec3(.052,.034,.029),fringe*.82);
+    #ifdef TONE_MAPPING
+      chestnut+=vec3(.030,.022,.021);
+    #endif
+    chestnut*=.92+.08*smoothstep(24.,32.,h)+.28*fibres;
+    // Keep the rear locks distinct in shadow. The strand direction uses
+    // the bind-space sweep so it does not slide over the moving surface.
+    float strand=sweep+.072*sin(3.7*sweep-.39*h)+.15*sin(.62*h+.53*ruPoint.y);
+    float curl=(1.-smoothstep(.012,.052,fwidth(strand)));
+    float bundle=sin(6.2*strand+.4*sin(strand*4.1))*.57+.43*cos(10.9*strand+.2*h);
+    float fineHair=(cos(42.*strand)+.62*sin(71.*strand)+.41*cos(103.*strand))*curl;
+    float taper=fall*(1.-smoothstep(34.,35.9,h));
+    chestnut*=1.+taper*(.10+.134*bundle+.079*fineHair);
+    float floss=sin(h*1.31+strand*.73);
+    chestnut+=vec3(.016,.012,.010)*taper*(.66+.34*floss)*(.64+.35*bundle+.13*fineHair);
+    chestnut*=1.-.5*exp(-part*part*46.)*smoothstep(37.2,38.2,h);
+    // The narrow shine splits along the parting, then turns with each lock.
+    float ribbon=part-.67-.17*(h-39.)+.07*sin(arch*4.);
+    float spec=crown*(.68*exp(-ribbon*ribbon*21.)+.32*exp(-ribbon*ribbon*5.));
+    float band=h-37.62+.22*part*part+.062*sin(path*17.);
+    float arc=h-29.35+.14*x*x+.28*sin(1.7*comb);
+    float glint=.15*exp(-band*band*8.)+.14*fall*exp(-arc*arc*.49);
+    chestnut+=vec3(.228,.164,.131)*(spec+glint)*(.84+.64*fibres);
+    // Thin wisps transmit some warm forehead colour near their ends.
+    float bangArc=ruPoint.x-.34+.64*pow(max(0.,37.14-h),1.75);
+    float across=1.-smoothstep(.009,.044,fwidth(bangArc));
+    float veil=(1.-smoothstep(.74,1.52,x))*smoothstep(2.04,2.46,-ruPoint.y)
+      *(1.-smoothstep(35.88,36.96,h));
+    float locks=.48+.32*cos(65.*bangArc)+.2*sin(94.*bangArc);
+    chestnut=mix(chestnut,vec3(.72,.37,.265),veil*(.33+across*(locks-.5)*.40));
     diffuseColor.rgb=mix(diffuseColor.rgb,chestnut,ruHair);
   }
   // Keep the sash, cloud embroidery, gold piping and jade clasp in the atlas.
   vec3 fabric=mix(ruSource,vec3(.985,.469,.423),.12);
   float sleeves=smoothstep(2.16,3.1,x)*smoothstep(27.43,28.06,h);
   fabric=mix(fabric,vec3(.906,.546,.494),sleeves*(1.-smoothstep(.18,.57,ruSource.r)));
+  // The lining on the back of the bodice used to share texels with the
+  // hair. Feather the clean silk across that old boundary in rest space.
+  float lining=smoothstep(.18,.76,ruPoint.y)*smoothstep(26.8,27.86,h)
+    *(1.-smoothstep(32.35,33.27,h))*(1.-smoothstep(3.07,4.11,x));
+  fabric=mix(fabric,vec3(.884,.475,.403),lining);
   float weave=sin(ruPoint.x*166.)*sin(h*194.)*(1.-smoothstep(.009,.046,pixel));
   diffuseColor.rgb+=ruSilk*(fabric*(1.+.012*weave)-ruSource);
+  // Continue the upper piping over the old scan's pointed side seams.
+  float sash=smoothstep(27.24,27.37,h)*(1.-smoothstep(27.80,28.08,h))*(1.-ruHair)*(1.-ruSkin);
+  float lip=abs(h-27.47);
+  float width=clamp(.55*fwidth(h),.006,.063);
+  vec3 gold=mix(vec3(.63,.285,.091),vec3(1.13,.832,.432),exp(-lip*lip*1390.));
+  vec3 liningTint=mix(vec3(.694,.14,.148),vec3(.915,.464,.39),smoothstep(27.50,27.57,h));
+  diffuseColor.rgb=mix(diffuseColor.rgb,mix(liningTint,gold,1.-smoothstep(.035-width,.035+width,lip)),sash);
+`;
+
+// Original FBX has part colours but no UV atlas. Sew the borders in the
+// garment's source coordinates so they follow the same folds during a strike.
+function configureRuyanWrap(material) {
+  material.sheen=1;
+  material.sheenColor.setRGB(.42,.29,.235);
+  material.sheenRoughness=.46;
+  material.specularIntensity=.44;
+  material.customProgramCacheKey=()=> 'ruyan-wrap';
+  material.onBeforeCompile=shader=>{
+    const varying='varying vec3 pattern;\n';
+    shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npattern=vec3(uv,abs(position.x));');
+    shader.fragmentShader=varying+shader.fragmentShader
+      .replace('#include <color_fragment>',ruyanWrap)
+      .replace('#include <lights_physical_fragment>',`
+        metalnessFactor=.26*thread;
+        roughnessFactor=mix(mix(.417,.63,cuff),.33,thread);
+        totalEmissiveRadiance+=diffuseColor.rgb*(.093+.04*thread+.481*gusset);
+        diffuseColor.rgb*=.906-.685*gusset;
+        #include <lights_physical_fragment>
+        material.sheenColor*=1.-.93*thread;
+      `);
+  };
+}
+const ruyanWrap=`
+  vec2 q=pattern.xy*1000.;
+  float x=abs(q.x), z=q.y;
+  float y=vColor.r*255.-128.;
+  float cuff=smoothstep(.04,.94,vColor.g);
+  float front=1.-smoothstep(-52.,-25.,y);
+  float height=914.65+.064*x;
+  float bottom=height-z;
+  float side=x-(56.3+10.5*smoothstep(-58.,4.,y)-14.*smoothstep(24.,47.,y));
+  float seam=max(bottom,side);
+  float seamZone=smoothstep(901.,911.,z)*(1.-cuff);
+  float edge=abs(seam-2.25);
+  float wrap=(q.x+41.5-1.042*(z-825.)-.00022*(z-859.)*(z-859.))*.72;
+  float overlap=front*(1.-smoothstep(53.,60.,x))*(1.-smoothstep(918.5,920.,z));
+  float delta=min(mix(55.,edge,seamZone),mix(55.,abs(wrap),overlap));
+  float aa=clamp(.55*fwidth(delta),.065,1.35);
+  float thread=1.-smoothstep(1.51-aa,1.51+aa,delta);
+  float hem=abs(mix(1.,vColor.b,smoothstep(4.1,4.57,pattern.z))-.68);
+  float dha=clamp(.5*fwidth(hem),.007,.1);
+  thread=max(thread,(1.-smoothstep(.123-dha,.123+dha,hem))*cuff);
+  float gusset=smoothstep(.003,.19,1.-vColor.b)*(1.-smoothstep(4.,4.54,pattern.z));
+  float yarn=exp(-delta*delta*.94);
+  yarn=max(yarn,exp(-hem*hem*240.)*cuff);
+  vec3 metallic=mix(vec3(.58,.244,.068),vec3(1.27,.937,.531),.18+.82*yarn);
+  vec3 silk=mix(vec3(.965,.495,.413),vec3(.981,.602,.528),cuff);
+  float fold=.053*sin(.27*z-.16*q.x+sin(.088*z))+.022*cos(.49*z-.18*q.x);
+  fold*=1.-smoothstep(867.,920.,z);
+  silk+=vec3(.10,.085,.071)*exp(-pow(abs(z-891.-.18*q.x)*.12,2.));
+  silk*=1.-.135*(1.-smoothstep(.0,2.9,abs(hem*22.-2.)))*cuff;
+  silk*=1.-.15*(1.-smoothstep(.004,.044,abs(vColor.g-.48)));
+  float twill=sin(q.x*4.2+z*4.1)*cos(z*3.9-q.x*4.8);
+  silk*=1.+fold*(1.-cuff)+.024*twill*(1.-smoothstep(.1,.43,fwidth(z)+fwidth(q.x)));
+  silk*=1.-.22*overlap*exp(-abs(wrap-1.74)*.30)-.11*exp(-abs(delta-1.87)*1.6);
+  diffuseColor.rgb=mix(silk,metallic,thread);
 `;

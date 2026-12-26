@@ -1,9 +1,9 @@
-import { DEFAULT_CHARACTER_APPEARANCE, NATIVE_APPEARANCES, NATIVE_CHARACTERS, resolveCharacterAppearance } from './character-catalog.js';
+import { DEFAULT_CHARACTER_APPEARANCE, NATIVE_APPEARANCES, NATIVE_CHARACTERS, resolveCharacterAppearance, resolveCharacterModel } from './character-catalog.js';
 
 // Shared presentation for the lobby, HUD and workshop. Native story identities
 // and character IDs remain in the original character data.
 const details = Object.freeze({
-  liuruyan: { name: '琉如烟', seal: '烟', shortLabel: '琉如烟', title: '琉如烟', kind: 'scan', note: '茶棕长发、棕色眼眸，桃粉长裙缀着金边与云纹。面部使用独立贴图，双手随武器调整握姿，十二片裙摆随抬腿和转身避让。' },
+  liuruyan: { name: '琉如烟-NEW', seal: '烟', shortLabel: '琉如烟-NEW', title: '琉如烟-NEW', kind: 'scan', note: '茶棕长发、棕色眼眸，桃粉长裙缀着金边与云纹。面部使用独立贴图，双手随武器调整握姿，十二片裙摆随抬腿和转身避让。' },
   liumu: { name: '琉暮-NEW', seal: '暮', shortLabel: '琉暮-NEW', title: '琉暮-NEW', kind: 'scan', note: '紫色短发、猫咪短袖与白色百褶裙。高清版使用四张 4K 贴图。由琉暮-紫发短发短袖短裙.fbx 的 A-pose 适配原生 30 骨，短袖随上臂转动，裙摆随腿部避让。' },
   liuxingling: { name: '琉星苓-NEW', seal: '苓', shortLabel: '琉星苓-NEW', title: '琉星苓-NEW', kind: 'scan', note: '浅紫缎面上衣、金属腰扣与深紫伞裙。高清版使用四张 4K 贴图，保留原生动作和裙摆避让。' },
   liutaojian: { name: '琉桃笺', seal: '笺', shortLabel: '琉桃笺', title: '琉桃笺', kind: 'scan', note: '桃色长发与层叠花裙。长袖与裙身分开绑定，适配原生 30 骨动作和裙摆避让。' },
@@ -13,6 +13,7 @@ const details = Object.freeze({
   'liuchao-wedding': { name: '琉潮-三', seal: '琉', shortLabel: '琉潮-三', title: '琉潮-三', kind: 'pmx', note: 'Odette 白色婚纱适配到琉潮底模 X，保留头冠、头纱、裙摆和配饰。' },
   'liuchao-yuzuha': { name: '琉潮-四', seal: '琉', shortLabel: '琉潮-四', title: '琉潮-四', kind: 'blend', note: '由作者提供的可编辑 .blend 场景原样导入：20 个部件、17.1 万三角面未减面，16 个材质槽与 7 张源贴图零重编码，保留原模型身高比例与白色编发、蓝白泳装裙摆、浅蓝软质颈带和大腿环。骨架映射到《流星》原生 30 骨，沿用原版动作；场景内 6 根头发骨没有权重，头发与发饰随头部和脊柱骨骼运动，暂无独立弹簧链，裙摆也未接布料解算。' },
   hutao: { name: 'YS-胡桃', seal: '胡', shortLabel: 'YS-胡桃', title: 'YS-胡桃 · 模型适配', kind: 'pmx', note: '采用本地完整「胡桃喵1.0.pmx」及配套贴图。资料署名 miHoYo／观海，目录署名摸鱼大水怪。适配原版骨架；发尾已加入独立弹簧骨骼、惯性和基础身体碰撞；衣摆与表情尚未接入原模型物理和控制。' },
+  'doujie-new': { name: '豆姐-NEW', seal: '豆', shortLabel: '豆姐-NEW', title: '豆姐-NEW', kind: 'scan', note: '棕色短发，红围巾搭配米色针织衫、百褶短裙和黑色短靴。双手随武器调整握姿，裙摆随跑跳和转身摆动。' },
   doubao: { name: '豆包', seal: '豆', shortLabel: '豆包', title: '豆包', kind: 'blend', note: '项目自制角色，由完整豆姐 FBX 修复。重新蒙皮，分离裙摆并补齐腿部衔接，独立裙摆骨骼配合腿部避让；保留原有脸型、短发与原衣装。' },
   ganyu: { name: '甘雨', seal: '甘', shortLabel: '甘雨', title: '甘雨 · 模型适配', kind: 'pmx', note: '保留原模型身高、躯干与四肢比例，网格与贴图未经压缩，沿用《流星》动作；长发与呆毛为轻量跟随。模型提供：miHoYo；模型改造：观海（BiliBili：观海子）。裙摆、流苏与表情尚未接入物理与控制。' },
   yaemiko: { name: '八重神子', seal: '八', shortLabel: '八重神子', title: '八重神子 · 模型适配', kind: 'pmx', note: '保留原模型身材比例、完整网格及原2K贴图，适配《流星》动作和武器；长发与发绳轻微跟随，可查看原模型姿态。模型提供：miHoYo；模型改造：观海（BiliBili：观海子）。袖摆、衣裙与表情尚未接入物理和控制。' },
@@ -34,7 +35,7 @@ export function battleCharacterSelection(selection) {
   const { character } = selection || {};
   const characterAppearance = resolveCharacterAppearance(selection?.characterAppearance);
   if (characterAppearance === 'original' && Number.isInteger(character) && NATIVE_CHARACTERS[character]) {
-    return { character, characterAppearance };
+    return resolveCharacterModel(character, characterAppearance);
   }
   if (FEATURED_APPEARANCES.includes(characterAppearance)) {
     return { character: NATIVE_APPEARANCES[characterAppearance].characterId, characterAppearance };
@@ -43,8 +44,9 @@ export function battleCharacterSelection(selection) {
 }
 
 export function savedBattleCharacterSelection(selection) {
-  // Old profiles saved original Meng even when the player never picked a character.
-  if (selection?.characterSelected !== true) {
+  // Early profiles auto-saved Meng, but Leng could only be selected manually.
+  const legacyLeng = selection?.character === 1 && selection.characterAppearance === 'original';
+  if (selection?.characterSelected !== true && !legacyLeng) {
     return battleCharacterSelection();
   }
   return battleCharacterSelection(selection);
@@ -55,13 +57,14 @@ export function appearanceDetails(id) {
   return details[id] || { name: NATIVE_APPEARANCES[id]?.label || '人物', shortLabel: NATIVE_APPEARANCES[id]?.label || '人物', title: NATIVE_APPEARANCES[id]?.label || '人物外观', kind: 'pmx', note: '本地模型与原版动作适配。' };
 }
 export function appearanceCharacterName(characterId, appearance) {
-  appearance = resolveCharacterAppearance(appearance);
+  const model = resolveCharacterModel(Number(characterId), appearance);
+  appearance = model.characterAppearance;
   const descriptor = NATIVE_APPEARANCES[appearance];
-  return descriptor?.characterId === Number(characterId) ? appearanceDetails(appearance).name : NATIVE_CHARACTERS.find(character => character.id === Number(characterId))?.name || '江湖人物';
+  return descriptor?.characterId === model.character ? appearanceDetails(appearance).name : NATIVE_CHARACTERS.find(character => character.id === Number(characterId))?.name || '江湖人物';
 }
 export function appearanceCharacterSeal(characterId, appearance) {
-  appearance = resolveCharacterAppearance(appearance);
-  const descriptor = NATIVE_APPEARANCES[appearance];
-  return (descriptor?.characterId === Number(characterId) && appearanceDetails(appearance).seal) ||
+  const model = resolveCharacterModel(Number(characterId), appearance);
+  const descriptor = NATIVE_APPEARANCES[model.characterAppearance];
+  return (descriptor?.characterId === model.character && appearanceDetails(model.characterAppearance).seal) ||
     Array.from(appearanceCharacterName(characterId, appearance))[0];
 }

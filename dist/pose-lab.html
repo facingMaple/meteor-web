@@ -5,7 +5,7 @@
 </head><body>
 <script type="module">
 import * as THREE from './vendor/three.module.js';
-import { loadNativeCharacter, loadNativeCharacterData } from './native-character.js';
+import { loadNativeCharacter } from './native-character.js';
 const W = 720, H = 560;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H); renderer.setPixelRatio(1); renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -26,7 +26,6 @@ if (params.get('side') === 'iso') { camera.position.set(5.5, 3, 5.5); camera.loo
 camera.lookAt(0, 1.1, 0);
 if (params.get('side') === 'iso') camera.lookAt(0, 1, 0);
 if (params.get('side') === 'side') camera.lookAt(0, 2.4, 0);
-const data = await loadNativeCharacterData(0);
 const character = await loadNativeCharacter(0);
 scene.add(character.group);
 // 枪代理：沿 d_wpnR 局部 +z 的细杆，红色一端为枪尖。

@@ -8,6 +8,12 @@ const clamp = THREE.MathUtils.clamp;
 
 export function validateHairRig(rig, nativeCount = 30) {
   if (!rig) return 0;
+  if (rig.type === 'draped-hair') {
+    if (rig.schema !== 1 || nativeCount < 14 || !Array.isArray(rig.anchors) ||
+        rig.anchors.length !== 7 || !rig.anchors.every((p,i) => finite3(p) && (!i || p[2] < rig.anchors[i-1][2])))
+      throw new Error('Invalid back hair guides');
+    return rig.anchors.length;
+  }
   if (rig.schema !== 1 || rig.type !== 'web-spring-bone' || rig.nativeBoneCount !== nativeCount || !Array.isArray(rig.bones) || !rig.bones.length || rig.bones.length > 128 || !Array.isArray(rig.colliders)) throw new Error('Invalid hair spring rig');
   const names = new Set();
   for (let i = 0; i < rig.bones.length; i++) {
@@ -21,8 +27,9 @@ export function validateHairRig(rig, nativeCount = 30) {
   return rig.bones.length;
 }
 
-export function createHairSprings({ rig, nativeBones, nativeSkeleton, root }) {
+export function createHairSprings({ rig, nativeBones, nativeSkeleton, root, restPose = () => false }) {
   validateHairRig(rig, nativeBones.length);
+  if (rig.type === 'draped-hair') return createDrapedHair(nativeBones, nativeSkeleton, rig.anchors, restPose);
   const nativeCount = nativeBones.length, bones = [], nodes = [], roots = [];
   const inverses = nativeSkeleton.boneInverses.map(m => m.clone());
   const bindMatrices = nativeSkeleton.boneInverses.map(m => m.clone().invert());
@@ -159,5 +166,186 @@ export function createHairSprings({ rig, nativeBones, nativeSkeleton, root }) {
     get status() { return { available:true, enabled, bones:bones.length, colliders:colliders.length, time, resets }; },
     snapshot() { return nodes.map(n => ({ name:n.spec.name, position:n.bone.getWorldPosition(new THREE.Vector3()).toArray(), tail:n.current.toArray(), previous:n.previous.toArray(), length:n.length*n.bone.getWorldScale(new THREE.Vector3()).x })); },
     dispose() { if(disposed)return; disposed=true; roots.forEach(b=>b.removeFromParent()); skeleton.dispose(); }
+  };
+}
+
+// A long curtain needs a torso-relative guide. A head-relative spring alone
+// would rotate the ends right through the shoulders on a full weapon swing.
+function createDrapedHair(nativeBones, skeleton, anchors, restPose) {
+  const [hips, chest, head] = [1, 11, 13];
+  const inv = skeleton.boneInverses;
+  const rest = anchors.map(p => new THREE.Vector3().fromArray(p));
+  const bones = rest.map((_, i) => {
+    const b = new THREE.Bone();
+    b.name = 'back-hair-' + i;
+    nativeBones[chest].add(b);
+    return b;
+  });
+  // Append AFTER the skirt panels. Their indices and bind matrices stay intact.
+  const display = new THREE.Skeleton([...skeleton.bones, ...bones], [
+    ...inv.map(m => m.clone()),
+    ...rest.map(p => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z))
+  ]);
+  const chestWorld = new THREE.Matrix4(), inverse = new THREE.Matrix4();
+  const headFrame = new THREE.Matrix4(), pelvisFrame = new THREE.Matrix4();
+  const headQ = new THREE.Quaternion(), rotation = new THREE.Quaternion();
+  const neck = new THREE.Vector3(0, .15, 34), neckShift = new THREE.Vector3();
+  const bindRotation = new THREE.Quaternion().setFromRotationMatrix(inv[chest]);
+  const down = new THREE.Vector3(), base = new THREE.Vector3(), target = new THREE.Vector3();
+  const guides = rest.map(() => new THREE.Vector3());
+  const rotations = rest.map(() => new THREE.Quaternion());
+  const velocity = rest.map(() => new THREE.Vector3());
+  const middle = new THREE.Vector3(), diff = new THREE.Vector3(), direction = new THREE.Vector3();
+  const tilt = new THREE.Quaternion(), twist = new THREE.Quaternion();
+  const tangents = rest.map((_,i) => rest[Math.min(rest.length-1,i+1)].clone().sub(rest[Math.max(i-1,0)]).normalize());
+  const previous = rest.map(() => new THREE.Vector3()), tips = rest.map(() => new THREE.Vector3());
+  const lag = rest.map(() => new THREE.Vector3()), motion = new THREE.Vector3();
+  const identity = new THREE.Quaternion(), world = new THREE.Vector3(), last = new THREE.Vector3();
+  const smooth = THREE.MathUtils.smoothstep;
+  let initialized = false, enabled = true, disposed = false, time = 0, resets = 0;
+  function solve(dt) {
+    if (disposed) return;
+    chestWorld.multiplyMatrices(nativeBones[chest].matrixWorld, inv[chest]);
+    inverse.copy(chestWorld).invert();
+    headFrame.multiplyMatrices(inverse, nativeBones[head].matrixWorld).multiply(inv[head]);
+    pelvisFrame.multiplyMatrices(inverse, nativeBones[hips].matrixWorld).multiply(inv[hips]);
+    headQ.setFromRotationMatrix(headFrame).normalize();
+    neckShift.copy(neck).applyMatrix4(headFrame).sub(neck);
+    const atRest = restPose();
+    // Project both edges of the sash onto the rear axis, including the
+    // skirt's flare when the hips swing back during a heavy strike.
+    const m = pelvisFrame.elements;
+    const sash = 22 * m[9] + m[13] + Math.hypot(3.25*m[1], 3.02*m[5]);
+    const spread = Math.abs(headFrame.elements[1]);
+    // A turn past the shoulder can fold the inside lock under the collar.
+    // Ease its twist and lift the root just for this part of the turn.
+    const turn = smooth(-headFrame.elements[5], -.27, .24);
+    down.set(0,-1,0).transformDirection(inverse);
+    // Signed velocity of the animated attachment, in the torso frame. Filter
+    // only the secondary lag, never the attachment or the collision envelope.
+    world.copy(rest[0]).applyMatrix4(headFrame).applyMatrix4(chestWorld);
+    const snap = !initialized || dt > .2 || world.distanceToSquared(last) > 2.25;
+    if (dt > 0 || snap) {
+      motion.copy(last).applyMatrix4(inverse).sub(target.copy(world).applyMatrix4(inverse));
+      motion.multiplyScalar(.016 / Math.max(dt, .004)).clampLength(0, .88);
+      last.copy(world);
+    }
+    for (let i = 0; i < bones.length; ++i) {
+      const p = rest[i], t = i / (bones.length - 1);
+      const follow = (1 - t) ** (2.25 + turn * 1.2);
+      rotation.copy(identity).slerp(headQ, follow);
+      // Transfer turn around the neck, without carrying full pitch into the
+      // lower locks when the actor looks up or leans into a jump.
+      target.copy(p).sub(neck).applyQuaternion(rotation).add(neck).addScaledVector(neckShift, follow);
+      const bend = smooth(t, -.10, .57);
+      target.z += bend * (p.z - target.z) * .88 + .58 * turn * (1 - smooth(t, 0, .42));
+      // Allow the hair to hang below the neck instead of inheriting head pitch.
+      const loose = smooth(t, .01, 1);
+      // Exact damped response over the frame. Tips trail the roots, with no
+      // accumulated energy on teleports or between preview poses.
+      if (snap || !enabled || atRest) {
+        lag[i].set(0,0,0);
+        velocity[i].set(0,0,0);
+      } else if (dt > 0) {
+        const rate = 39 - 24*t, decay = Math.exp(-rate*dt);
+        diff.subVectors(lag[i], motion);
+        velocity[i].addScaledVector(diff, rate);
+        diff.addScaledVector(velocity[i], dt);
+        lag[i].copy(motion).addScaledVector(diff, decay);
+        velocity[i].addScaledVector(diff, -rate).multiplyScalar(decay);
+      }
+      target.x += loose * (down.x * 1.86 + lag[i].x * 1.65);
+      target.y += loose * (down.y * 1.64 + lag[i].y * 1.39);
+      target.z += loose * (.50 * (down.z + 1) + lag[i].z * .32);
+      // Round the transition over the shoulders. Sample the lower back in the
+      // moving pelvis frame so a bent waist never drags the hair inward.
+      const lower = smooth(t, .36, 1);
+      base.set(0, 2.32, p.z).applyMatrix4(pelvisFrame);
+      const shoulder = (1 - smooth(t, .23, .67)) * (.25 + .48*spread + .43*turn);
+      const limit = Math.max(p.y - .36, 2.91 + shoulder,
+        2.91 + Math.max(0, Math.max(base.y + .5, sash) - 2.46) * 1.62 * lower);
+      const gap = limit - target.y;
+      target.y += smooth(t, -.045, .257) * .5 * (gap + Math.sqrt(gap*gap + .055));
+      guides[i].copy(atRest ? p : target);
+      rotations[i].copy(atRest ? identity : rotation);
+    }
+    if (!atRest) {
+      // A turned head and the rear clearance of the shoulder can be several
+      // units apart. Share this bend across the nape instead of hinging at it.
+      const g = guides, reach = g[1].y - g[0].y;
+      const ease = smooth(reach, 1.17, 2.87);
+      g[0].y += .273*ease*reach;
+      g[1].lerp(middle.lerpVectors(g[0],g[2],.5),.66*ease);
+      g[1].z += .08*ease;
+      g[2].lerp(middle.lerpVectors(g[1],g[3],.5),.29*ease);
+      g[2].z += .048*ease;
+      g[3].lerp(middle.lerpVectors(g[2],g[4],.5),.20*ease);
+      rotations[0].slerp(identity,.135*ease);
+      rotations[1].slerp(identity,.23*ease);
+      // The rearward sweep of a sleeve changes the shoulder clearance.
+      if (nativeBones[15] && nativeBones[23]) {
+        const left = base.set(4.6,0,31.3).applyMatrix4(inv[15]).applyMatrix4(nativeBones[15].matrixWorld).applyMatrix4(inverse).y;
+        const right = base.set(-4.6,0,31.3).applyMatrix4(inv[23]).applyMatrix4(nativeBones[23].matrixWorld).applyMatrix4(inverse).y;
+        const lift = .8*smooth(Math.max(left,right),.12,1.27);
+        g[0].y += .12*lift;
+        g[1].y += .50*lift;
+        g[2].y += lift;
+        g[3].y += .55*lift;
+        g[4].y += .16*lift;
+      }
+      // Distribute the change of direction down the locks. The slower
+      // stations near the tips may bend freely without moving the scalp.
+      for (let i=1;i<g.length-1;i++) {
+        const d = i<3 ? .55 : .37;
+        middle.lerpVectors(g[i-1],g[i+1],.5);
+        middle.y = Math.max(middle.y, g[i].y - .55);
+        g[i].lerp(middle,d);
+      }
+      // Follow the curve on the free section, including the tips. Bone
+      // positions stay in chest space, independent of the combat skeleton.
+      for (let i=2;i<g.length;i++) {
+        const t = i / (g.length-1);
+        direction.subVectors(g[Math.min(g.length-1,i+1)],g[i-1]).normalize();
+        tilt.setFromUnitVectors(tangents[i],direction);
+        tilt.slerp(identity,1-.67*smooth(t,.2,1));
+        // A small twist lets opposite edges of the wide sheet arrive at
+        // different times. No oscillation remains once motion settles.
+        const roll = .19 * smooth(t,.25,1) * lag[i].x;
+        twist.setFromAxisAngle(direction,roll);
+        rotations[i].premultiply(tilt).premultiply(twist);
+      }
+    }
+    for (let i=0;i<bones.length;i++) {
+      const b = bones[i];
+      target.copy(guides[i]);
+      b.position.copy(target).applyMatrix4(inv[chest]);
+      b.quaternion.copy(bindRotation).multiply(rotations[i]);
+      b.updateMatrixWorld(true);
+      if (dt > 0 || snap) previous[i].copy(tips[i]);
+      tips[i].copy(target).applyMatrix4(chestWorld);
+      if (snap) previous[i].copy(tips[i]);
+    }
+    initialized = true;
+    if (enabled) time += dt;
+  }
+  function reset() {
+    initialized = false;
+    resets++;
+    solve(0);
+  }
+  return {
+    skeleton:display, bones, reset,
+    syncPose(){ solve(0); },
+    update(dt){ if (Number.isFinite(dt) && dt > 0) solve(dt); },
+    setEnabled(value){ enabled = !!value; reset(); },
+    get status(){ return {available:true,enabled,bones:bones.length,colliders:2,time,resets}; },
+    snapshot(){
+      return bones.map((b,i) => {
+        const start = i ? tips[i-1] : nativeBones[head].getWorldPosition(new THREE.Vector3());
+        return {name:b.name, position:start.toArray(), tail:tips[i].toArray(),
+          previous:previous[i].toArray(), length:start.distanceTo(tips[i])};
+      });
+    },
+    dispose(){ if (disposed) return; disposed = true; bones.forEach(b=>b.removeFromParent()); display.dispose(); }
   };
 }

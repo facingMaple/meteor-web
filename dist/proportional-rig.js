@@ -8,6 +8,8 @@ export function validateProportionalRig(rig,nativeCount=30){
     const b=rig.bones[i];
     if(b.nativeBone!==i||typeof b.name!=='string'||!Number.isInteger(b.parent)||b.parent< -1||b.parent>=i||!vector(b.position)||!Array.isArray(b.rotation)||b.rotation.length!==4||!b.rotation.every(Number.isFinite)||Math.abs(Math.hypot(...b.rotation)-1)>.001)throw new Error('Invalid source-proportion bone');
   }
+  if(rig.neckArc && (rig.neckArc!==true || rig.bones[12]?.parent!==11 || rig.bones[13]?.parent!==12))
+    throw new Error('Invalid neck chain');
   if(rig.legChains!==undefined&&(!Array.isArray(rig.legChains)||rig.legChains.length!==2||
     rig.legChains.some(chain=>!Array.isArray(chain)||chain.length!==3||
       chain.some((i,j)=>!Number.isInteger(i)||!rig.bones[i]||(j>0&&rig.bones[i].parent!==chain[j-1])))))
@@ -28,7 +30,10 @@ export function createProportionalRig({rig,nativeBones,nativeSpace}){
     if(spec.parent<0)roots.push(bone);
     bones.push(bone);restMatrices.push(rest);
   }
-  const skeleton=new THREE.Skeleton(bones,restMatrices.map(m=>m.clone().invert()));
+  const neckGuide=rig.neckArc?createNeckGuide(bones,restMatrices):null;
+  const displayBones=neckGuide?bones.slice():bones;
+  if(neckGuide)displayBones[12]=neckGuide.guide;
+  const skeleton=new THREE.Skeleton(displayBones,restMatrices.map(m=>m.clone().invert()));
   const inverseSpace=new THREE.Matrix4(),nativeMatrix=new THREE.Matrix4();
   const position=new THREE.Vector3(),rotation=new THREE.Quaternion(),scale=new THREE.Vector3(),parentRotation=new THREE.Quaternion();
   const worldRotations=bones.map(()=>new THREE.Quaternion());
@@ -78,7 +83,38 @@ export function createProportionalRig({rig,nativeBones,nativeSpace}){
         }
       }
     }
-    roots.forEach(b=>b.updateMatrixWorld(true));skeleton.update();
+    roots.forEach(b=>b.updateMatrixWorld(true));neckGuide?.sync();skeleton.update();
   }
-  return{bones,skeleton,sync,restMatrices,setRestPose(value){restPose=!!value;sync(lastRunWeight);},get restPose(){return restPose;},dispose(){if(disposed)return;disposed=true;roots.forEach(b=>b.removeFromParent());skeleton.dispose();}};
+  return{bones:displayBones,skeleton,sync,restMatrices,setRestPose(value){restPose=!!value;sync(lastRunWeight);},get restPose(){return restPose;},dispose(){if(disposed)return;disposed=true;roots.forEach(b=>b.removeFromParent());skeleton.dispose();}};
+}
+
+// In this scan all the turn is in the head track. A direct blend from chest
+// to head shrinks the neck by cos(angle/2). Use the neck palette slot for
+// the control point of a quadratic arc through the half-rotation instead.
+// The actual neck and head joints (and their children) stay on the native pose.
+function createNeckGuide(bones, rest) {
+  const chest=bones[11], neck=bones[12], head=bones[13];
+  const guide=new THREE.Bone();
+  guide.name='source-display_neck-guide';
+  guide.matrixAutoUpdate=false;
+  chest.add(guide);
+  const neckRest=rest[11].clone().invert().multiply(rest[12]);
+  const headRest=rest[11].clone().invert().multiply(rest[13]);
+  const pivot=new THREE.Vector3().setFromMatrixPosition(headRest);
+  const inverseRest=headRest.clone().invert();
+  const delta=new THREE.Matrix4(), turn=new THREE.Quaternion();
+  const identity=new THREE.Matrix4();
+  function sync(){
+    delta.multiplyMatrices(neck.matrix,head.matrix).multiply(inverseRest);
+    turn.setFromRotationMatrix(delta).normalize();
+    turn.slerp(identityRotation,.5);
+    const control=guide.matrix.makeRotationFromQuaternion(turn);
+    // C = 2 R(half) - (I + R(full))/2, pivoted at the base of the skull.
+    for(let i=0;i<12;i++)control.elements[i]=2*control.elements[i]-.5*(identity.elements[i]+delta.elements[i]);
+    control.setPosition(pivot).multiply(unpivot).multiply(neckRest);
+    guide.updateMatrixWorld(true);
+  }
+  const identityRotation=new THREE.Quaternion();
+  const unpivot=new THREE.Matrix4().makeTranslation(-pivot.x,-pivot.y,-pivot.z);
+  return {guide,sync};
 }

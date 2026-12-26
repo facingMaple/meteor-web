@@ -76,7 +76,7 @@ function frame(now) {
   if (disposed) return;
   const dt = Math.min(.05, Math.max(0, (now - lastFrame) / 1000)); lastFrame = now;
   if (state.ready && state.playing && !document.hidden) { state.time += dt; const updateLabel = now - lastLabel > 65; renderPose(updateLabel); if (updateLabel) lastLabel = now; }
-  if(state.ready&&!document.hidden)actors.forEach(actor=>actor.updateSecondaryMotion(dt,{groundY:0}));
+  if(state.ready&&!document.hidden)actors.forEach(actor=>actor.updateSecondaryMotion(dt,{groundY:0,freezeEyes:!state.playing}));
   render(); raf = requestAnimationFrame(frame);
 }
 function studio(actor) {

@@ -2,12 +2,14 @@
   {
     "id": 0,
     "name": "孟星魂",
-    "portrait": "./assets/original/characters/portraits/p0.jpg"
+    "portrait": null,
+    "replacement": "xinghun-new"
   },
   {
     "id": 1,
     "name": "冷燕",
-    "portrait": "./assets/original/characters/portraits/p1.jpg"
+    "portrait": null,
+    "replacement": "lengyan-new"
   },
   {
     "id": 2,

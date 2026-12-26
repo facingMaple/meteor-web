@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "doujie-new",
+  "label": "豆姐-NEW",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false
+  },
+  "stats": {
+    "sourceVertices": 2019496,
+    "sourceTriangles": 3975869,
+    "vertices": 125436,
+    "triangles": 167560,
+    "sourceBones": 0,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 12,
+    "materials": 2,
+    "textures": 4
+  },
+  "retarget": {
+    "method": "Native 30-bone motion on fitted T-pose skeleton with independent leg and knit sleeve weights.",
+    "provisional": true,
+    "sourceSkeletonMissing": true,
+    "sourcePose": "T-pose",
+    "armAnglesFromVertical": {
+      "L": 90,
+      "R": 90
+    },
+    "hairPhysics": false,
+    "clothPhysics": false,
+    "skirtClearance": true,
+    "splitSleeves": false,
+    "face": "Full GLB hairstyle, facial mesh and original albedo. Neck transitions inside the scarf, jaw attached to the head.",
+    "displayFit": "Matched cuffs with independent five-finger grips. Twelve skirt panels avoid the legs, forearms and shoes."
+  },
+  "provenance": {
+    "sourceArchive": "local",
+    "sourceModel": "豆包真人-.fbx",
+    "upstreamSha256": "df665c443c5492e5446f7379b8a7915b5c3af7e5ca2b1e6cc6e2ba302c4813cd",
+    "modelAuthor": "未知",
+    "rigAuthor": "本地拟合原生 30 骨骨架",
+    "credit": "豆姐-新由用户提供的身体 FBX、头部 GLB 适配。",
+    "limits": [
+      "静态模型无独立表情和布料解算，极端动作仍可能有局部穿插。"
+    ]
+  },
+  "sourceFiles": [
+    {
+      "file": "豆包真人-.fbx",
+      "role": "body",
+      "bytes": 136356924,
+      "sha256": "df665c443c5492e5446f7379b8a7915b5c3af7e5ca2b1e6cc6e2ba302c4813cd"
+    },
+    {
+      "file": "豆姐真人的头.glb",
+      "role": "head",
+      "bytes": 10515212,
+      "sha256": "dd97c57d08516efc583c4a7afa716ea7e2ecbaaff9c6e22b527fa433a7d38ddd"
+    }
+  ]
+}

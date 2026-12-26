@@ -2,7 +2,7 @@
   "schema": 1,
   "characterId": 0,
   "appearance": "liuruyan",
-  "label": "琉如烟",
+  "label": "琉如烟-NEW",
   "mesh": "mesh.json",
   "complete": true,
   "completeness": {
@@ -16,15 +16,16 @@
   "stats": {
     "sourceVertices": 1262388,
     "sourceTriangles": 1990004,
-    "vertices": 147043,
-    "triangles": 185438,
+    "vertices": 170329,
+    "triangles": 198276,
     "sourceBones": 0,
     "bones": 30,
     "dummies": 6,
-    "secondaryBones": 12,
-    "materials": 1,
+    "secondaryBones": 19,
+    "materials": 2,
     "textures": 5,
-    "omittedTriangles": 5
+    "omittedTriangles": 5,
+    "hairBones": 7
   },
   "retarget": {
     "method": "Welded UV seam fitting. Smoothed portrait and limb normals, swept hair and shoulder masks, fitted sleeve caps, separate flood masks for the legs, 12 damped skirt panels with leg and arm clearance.",
@@ -35,12 +36,14 @@
       "L": 24.25,
       "R": 24.25
     },
-    "hairPhysics": false,
+    "hairPhysics": true,
     "clothPhysics": false,
     "skirtClearance": true,
     "splitSleeves": false,
     "face": "Transferred facial depth and albedo from the separate high resolution FBX bust. Continuous transition at the temples and chin.",
-    "displayFit": "Paired open and closed five-finger hands, aligned wrist seams and weapon grips, rigid face, independent skirt and leg weights with shin and heel clearance."
+    "displayFit": "Paired open and closed five-finger hands, aligned wrist seams and weapon grips, rigid face, independent skirt and leg weights with shin and heel clearance.",
+    "hair": "Seven guided stations with cubic skin weights at the nape, sleeve clearance, damped trailing ends and a small velocity-dependent twist.",
+    "garment": "Square-neck top and lined flutter sleeves from part_4 of the garment FBX, fitted separately from the shoulder skin. The embroidered sash and 12-panel skirt are retained. Restored the front contour under the original neckline."
   },
   "provenance": {
     "sourceArchive": "local",
@@ -63,7 +66,15 @@
       "file": "琉如烟.fbx",
       "role": "face",
       "bytes": 176816380,
-      "sha256": "a271dd914137d130d703b461ad153819c86a492f697410e2d4e11f2326a757a3"
+      "sha256": "a271dd914137d130d703b461ad153819c86a492f697410e2d4e11f2326a757a3",
+      "alias": "琉如烟的头.fbx"
+    },
+    {
+      "file": "琉如烟的衣服.fbx",
+      "role": "blouse",
+      "part": "part_4",
+      "bytes": 63159852,
+      "sha256": "d06814f2a7ada63e157b2d06869b21988da23806f1c7db326f784b70e6197108"
     }
   ]
 }

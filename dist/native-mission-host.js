@@ -725,6 +725,9 @@ export class TrainingMachines extends NativeMissionHost {
     this.sceneVm = await this.makeVm(`${this.mapId}/${this.mapId}.pst`);
     this.machines = [...this.sceneItems.values()].filter(item =>
       /^D_(?:[AB](?:Pdoor|Door|button)|ston)\d*$/i.test(item.name));
+    if (this.mapId === 'sn09') {
+      this.floors = [...this.sceneItems.values()].filter(item => /^D_sn09f\d+$/i.test(item.name));
+    }
     return this;
   }
   canHit(target) {
@@ -742,6 +745,26 @@ export class TrainingMachines extends NativeMissionHost {
     };
   }
   update(dt) {
+    if (this.floors) {
+      if (this.disposed || this.game.paused) return;
+      this.clock += Math.max(0, dt);
+      this.accumulator += dt;
+      if (this.accumulator < this.scriptCadence) return;
+      this.accumulator %= this.scriptCadence;
+      // Match story cadence. The scene PST owns the four rings, shuffle,
+      // effects and drop timing. No level script or story actors run here.
+      this.call(this.sceneVm, 'Scene_OnIdle');
+      if (this.sceneVm.getGlobal('g_iActiveCount') <= this.sceneVm.getGlobal('g_iMaxFloor')) return;
+      // The counter advances when the last animation starts, not when it ends.
+      if (!this.floors.every(({ instance }) => instance?.pose === 1 && instance.state === 3)) return;
+      this.floorResetAt ??= this.clock + 5;
+      if (this.clock >= this.floorResetAt) {
+        this.floorResetAt = null;
+        this.stdout.length = 0;
+        this.call(this.sceneVm, 'Scene_OnInit');
+      }
+      return;
+    }
     this.clock += dt;
     this.idleAccumulator += dt;
     if (this.idleAccumulator < .1) return;

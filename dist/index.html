@@ -47,7 +47,7 @@
 @media(max-width:410px){.topbar .brand>span:last-child{display:none}}
 </style>
   <link rel="stylesheet" href="./moon-shell.css?v=paper-4-dialogs">
-  <link rel="stylesheet" href="./moon-panels.css?v=tiers-2-sub1-jinhua-cure1">
+  <link rel="stylesheet" href="./moon-panels.css?v=tiers-2-sub1-jinhua-cure1-ferry1">
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true"><defs>
@@ -212,7 +212,7 @@
         <button id="active-room" class="secondary-button" data-open="network" hidden>返回我的房间</button>
       </section>
       <section id="prep-page" class="lobby-page" hidden aria-labelledby="prep-title"><div class="page-heading"><div><div class="eyebrow">江湖 / 自由演武</div><h2 id="prep-title">战前整装</h2></div><span><button class="game-back" data-route="home">← 返回大厅</button></span></div>
-      <div class="prep-character"><button class="hero-character" data-open="characters" aria-label="选择人物"><span class="hero-portrait"><img id="character-preview" alt="" hidden><span class="hero-character-seal" id="hero-character-seal" aria-hidden="true">汐</span></span><span class="hero-character-copy"><small>本局人物</small><strong id="hero-character-name">琉汐-NEW</strong><span class="character-change-action">更换人物 / 外观 <b aria-hidden="true">→</b></span></span></button><a href="./character-compare.html">人物工坊 ↗</a></div>
+      <div class="prep-character"><button class="hero-character" data-open="characters" aria-label="选择人物"><span class="hero-portrait"><img id="character-preview" alt="" hidden><span class="hero-character-seal" id="hero-character-seal" aria-hidden="true">烟</span></span><span class="hero-character-copy"><small>本局人物</small><strong id="hero-character-name">琉如烟-新</strong><span class="character-change-action">更换人物 / 外观 <b aria-hidden="true">→</b></span></span></button><a href="./character-compare.html">人物工坊 ↗</a></div>
       <div class="scene-caption"><div><small id="scene-english">ORIGINAL MAP · TAICHI STONE RING</small><strong id="scene-name">云海晨光 · 玄玉八卦台</strong><span id="scene-poem">一阴一阳，阵在其中。</span><small id="scene-load-status" role="status"></small></div><button class="secondary-button map-change-button" data-open="maps"><span>更换战场</span><span aria-hidden="true">→</span></button></div>
       <div class="preparation-layout">
       <section class="arena-selector" aria-label="选择战场">
@@ -221,18 +221,19 @@
           <!-- 置顶战场与 menu-scenery.js 同序 -->
           <button class="arena-card selected" data-map="sn06bg" aria-pressed="true"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn06bg.webp?v=peak-v1)"></div><span class="arena-number">太极</span><span class="arena-label"><strong>云海晨光 · 玄玉八卦台</strong><small>山巅演武 · 太极石阵</small></span><span class="arena-tag">默认</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card arena-qiyun" data-map="sn04" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn04.webp?v=icecourt-3)"></div><span class="arena-number">新</span><span class="arena-label"><strong>炽雪城</strong><small>双阙霜华 · 梅雪长街</small></span></button>
-          <button class="arena-card" data-map="suchou-sn04" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/enhanced/maps/mingsha/suchou-sn04.webp)"></div><span class="arena-number">新</span><span class="arena-label"><strong>落日流沙 · 鸣沙古城</strong><small>胡杨古道 · 落日雄关</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card" data-map="suchou-sn04" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/suchou-sn04.webp?v=ferry1)"></div><span class="arena-number">新</span><span class="arena-label"><strong>赤沙龙关</strong><small>赤崖商道 · 龙关悬闸</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card arena-qiyun" data-map="sn14" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn14.webp?v=solstice-2)"></div><span class="arena-number">新</span><span class="arena-label"><strong>炎硫岛-新</strong><small>金乌镇火 · 玄铁剑冢</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card arena-qiyun" data-map="sn01" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn01.webp?v=starvault-2)"></div><span class="arena-number">新</span><span class="arena-label"><strong>钟乳洞</strong><small>天枢水宫 · 神鸟镇潭</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card arena-qiyun" data-map="sn03" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn03.webp?v=gorge-2)"></div><span class="arena-number">新</span><span class="arena-label"><strong>一线天</strong><small>云栈飞瀑 · 晨雾雄关</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card arena-qiyun" data-map="sn13" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn13.webp?v=jin-1)"></div><span class="arena-number">新</span><span class="arena-label"><strong>金华城</strong><small>双溪斜照 · 婺州灯市</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card arena-qiyun" data-map="sn15" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn15.webp?v=peng-3)"></div><span class="arena-number">新</span><span class="arena-label"><strong>飞鹏堡</strong><small>月照重关 · 金鹏夜堡</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card arena-qiyun" data-map="sn05" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn05.webp?v=imperial-2)"></div><span class="arena-number">新</span><span class="arena-label"><strong>皇天城</strong><small>丹枫御道 · 暮照金阙</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card arena-qiyun" data-map="sn09" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn09.webp?v=stand1)"></div><span class="arena-number">新</span><span class="arena-label"><strong>决死阵</strong><small>云巅悬台 · 百机石阵</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card arena-qiyun" data-map="sn10" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn10.webp?v=crucible2)"></div><span class="arena-number">新</span><span class="arena-label"><strong>炼铁狱</strong><small>十二悬桥 · 熔金镇狱</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card arena-qiyun" data-map="qiyun" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/enhanced/maps/qiyun/preview.webp)"></div><span class="arena-number">新</span><span class="arena-label"><strong>栖云古庭</strong><small>山间遗迹 · 古树听瀑</small></span><span class="arena-tag">全新</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
-          <button class="arena-card arena-qiyun" data-map="zhaoxuan" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/enhanced/maps/zhaoxuan/preview.webp)"></div><span class="arena-number">新</span><span class="arena-label"><strong>照玄禅寺</strong><small>三进院落 · 钟鼓双楼</small></span><span class="arena-tag">全新</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card arena-qiyun" data-map="zhaoxuan" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/zhaoxuan.webp?v=ferry1)"></div><span class="arena-number">新</span><span class="arena-label"><strong>听潮悬寺</strong><small>悬崖梵钟 · 雾海孤渡</small></span><span class="arena-tag">全新</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card" data-map="suchou-sn15" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/suchou-sn15.webp)"></div><span class="arena-number">山谷</span><span class="arena-label"><strong>失落山谷</strong><small>宿仇4 · 原包场景与配乐</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card" data-map="sifang" aria-pressed="false"><div class="arena-art art-sifang" data-native="true" style="background-image:url(./assets/menu/maps/sn06.webp)"><span class="art-moon"></span><span class="art-hills"></span><span class="art-pavilion"></span></div><span class="arena-number">01</span><span class="arena-label"><strong>四方阵</strong><small>原版竞技场 · 四方交锋</small></span><span class="arena-tag">经典</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
-          <button class="arena-card" data-map="forge" aria-pressed="false"><div class="arena-art art-forge" data-native="true" style="background-image:url(./assets/menu/maps/sn10.webp)"><span class="art-moon"></span><span class="art-hills"></span><span class="art-gate"></span></div><span class="arena-number">03</span><span class="arena-label"><strong>炼铁狱</strong><small>原版第十图 · 熔炉试炼</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
         </div>
       </section>
       <section class="sword-wardrobe" aria-labelledby="sword-wardrobe-title">
@@ -290,12 +291,12 @@
           <span class="rage-debug-control"><input type="checkbox" role="switch" id="infinite-rage" checked aria-labelledby="infinite-rage-title" aria-describedby="infinite-rage-description"><span id="infinite-rage-status" aria-hidden="true">已开启</span></span>
         </label>
         </div><p class="sword-wardrobe-note">单机任务的起始兵器由关卡决定。</p>
-        <div class="loadout-settings"><span hidden><span id="character-label">琉汐-新</span><button id="appearance-toggle"><span id="appearance-label">琉汐-新</span></button></span><button class="difficulty-control" id="difficulty-toggle">对手难度 <strong id="difficulty-label">江湖高手</strong><svg><use href="#i-chevron"/></svg></button></div>
+        <div class="loadout-settings"><span hidden><span id="character-label">琉如烟-新</span><button id="appearance-toggle"><span id="appearance-label">琉如烟-新</span></button></span><button class="difficulty-control" id="difficulty-toggle">对手难度 <strong id="difficulty-label">江湖高手</strong><svg><use href="#i-chevron"/></svg></button></div>
 
       </section>
 
       </div>
-      <div class="prep-dock"><span id="prep-summary">琉汐-NEW / 长剑 / 云海晨光 · 玄玉八卦台</span><button id="start-low-bandwidth" type="button" class="secondary-button" title="使用原版人物外观，减少首次下载">轻量演武</button><button id="start-game" class="primary-button"><span>进入演武<small>原版场景 · 招式演武</small></span><svg><use href="#i-arrow"/></svg></button></div>
+      <div class="prep-dock"><span id="prep-summary">琉如烟-新 / 流星剑-绯曦 / 云海晨光 · 玄玉八卦台</span><button id="start-low-bandwidth" type="button" class="secondary-button" title="使用原版人物外观，减少首次下载">轻量演武</button><button id="start-game" class="primary-button"><span>进入演武<small>原版场景 · 招式演武</small></span><svg><use href="#i-arrow"/></svg></button></div>
       </section>
       <section id="page-content" class="lobby-page" hidden tabindex="-1" aria-label="游戏功能页面"></section>
     </main>
@@ -317,7 +318,7 @@
     <dialog id="moon-gallery" aria-labelledby="gallery-title">
       <header class="ink-head"><h2 class="modal-title" id="gallery-title">江湖图鉴</h2><div class="locale-switch" role="group" aria-label="界面语言"><button type="button" data-locale="zh-CN" aria-label="中文" aria-pressed="true">中</button><span aria-hidden="true">/</span><button type="button" data-locale="en" aria-label="英文" aria-pressed="false">英</button></div><form method="dialog"><button class="icon-button" aria-label="关闭"><svg aria-hidden="true"><use href="#i-close"/></svg></button></form></header>
       <div class="moon-landscape"><div><span id="menu-map-state"></span><strong id="menu-map-name"></strong><span id="menu-map-poem"></span></div></div>
-      <div class="scenery-controls" aria-label="首页背景轮换"><button data-scenery-action="previous" aria-label="上一张背景">‹</button><div class="scenery-dots"><button class="scenery-dot" data-scenery="sn06bg" aria-label="展示云海晨光 · 玄玉八卦台背景" aria-pressed="false"><span>云海晨光 · 玄玉八卦台</span></button><button class="scenery-dot" data-scenery="sn04" aria-label="展示炽雪城背景" aria-pressed="false"><span>炽雪城</span></button><button class="scenery-dot" data-scenery="suchou-sn04" aria-label="展示落日流沙 · 鸣沙古城背景" aria-pressed="false"><span>鸣沙古城</span></button><button class="scenery-dot" data-scenery="sn14" aria-label="展示炎硫岛-新背景" aria-pressed="false"><span>炎硫岛-新</span></button><button class="scenery-dot" data-scenery="sn01" aria-label="展示钟乳洞背景" aria-pressed="false"><span>钟乳洞</span></button><button class="scenery-dot" data-scenery="sn03" aria-label="展示一线天背景" aria-pressed="false"><span>一线天</span></button><button class="scenery-dot" data-scenery="sn13" aria-label="展示金华城背景" aria-pressed="false"><span>金华城</span></button><button class="scenery-dot" data-scenery="sn15" aria-label="展示飞鹏堡背景" aria-pressed="false"><span>飞鹏堡</span></button><button class="scenery-dot" data-scenery="sn05" aria-label="展示皇天城背景" aria-pressed="false"><span>皇天城</span></button><button class="scenery-dot" data-scenery="qiyun" aria-label="展示栖云古庭背景" aria-pressed="false"><span>栖云古庭</span></button><button class="scenery-dot" data-scenery="zhaoxuan" aria-label="展示照玄禅寺背景" aria-pressed="false"><span>照玄禅寺</span></button><button class="scenery-dot" data-scenery="suchou-sn15" aria-label="展示失落山谷背景" aria-pressed="false"><span>失落山谷</span></button><button class="scenery-dot" data-scenery="sn06" aria-label="展示四方阵背景" aria-pressed="false"><span>四方阵</span></button><button class="scenery-dot" data-scenery="sn10" aria-label="展示炼铁狱背景" aria-pressed="false"><span>炼铁狱</span></button></div><button data-scenery-action="next" aria-label="下一张背景">›</button><button data-scenery-action="pause" aria-label="暂停背景轮换" aria-pressed="false">Ⅱ</button></div>
+      <div class="scenery-controls" aria-label="首页背景轮换"><button data-scenery-action="previous" aria-label="上一张背景">‹</button><div class="scenery-dots"><button class="scenery-dot" data-scenery="sn06bg" aria-label="展示云海晨光 · 玄玉八卦台背景" aria-pressed="false"><span>云海晨光 · 玄玉八卦台</span></button><button class="scenery-dot" data-scenery="sn04" aria-label="展示炽雪城背景" aria-pressed="false"><span>炽雪城</span></button><button class="scenery-dot" data-scenery="suchou-sn04" aria-label="展示赤沙龙关背景" aria-pressed="false"><span>赤沙龙关</span></button><button class="scenery-dot" data-scenery="sn14" aria-label="展示炎硫岛-新背景" aria-pressed="false"><span>炎硫岛-新</span></button><button class="scenery-dot" data-scenery="sn01" aria-label="展示钟乳洞背景" aria-pressed="false"><span>钟乳洞</span></button><button class="scenery-dot" data-scenery="sn03" aria-label="展示一线天背景" aria-pressed="false"><span>一线天</span></button><button class="scenery-dot" data-scenery="sn13" aria-label="展示金华城背景" aria-pressed="false"><span>金华城</span></button><button class="scenery-dot" data-scenery="sn15" aria-label="展示飞鹏堡背景" aria-pressed="false"><span>飞鹏堡</span></button><button class="scenery-dot" data-scenery="sn05" aria-label="展示皇天城背景" aria-pressed="false"><span>皇天城</span></button><button class="scenery-dot" data-scenery="sn09" aria-label="展示决死阵背景" aria-pressed="false"><span>决死阵</span></button><button class="scenery-dot" data-scenery="sn10" aria-label="展示炼铁狱背景" aria-pressed="false"><span>炼铁狱</span></button><button class="scenery-dot" data-scenery="qiyun" aria-label="展示栖云古庭背景" aria-pressed="false"><span>栖云古庭</span></button><button class="scenery-dot" data-scenery="zhaoxuan" aria-label="展示听潮悬寺背景" aria-pressed="false"><span>听潮悬寺</span></button><button class="scenery-dot" data-scenery="suchou-sn15" aria-label="展示失落山谷背景" aria-pressed="false"><span>失落山谷</span></button><button class="scenery-dot" data-scenery="sn06" aria-label="展示四方阵背景" aria-pressed="false"><span>四方阵</span></button></div><button data-scenery-action="next" aria-label="下一张背景">›</button><button data-scenery-action="pause" aria-label="暂停背景轮换" aria-pressed="false">Ⅱ</button></div>
     </dialog>
   </div>
 
@@ -408,11 +409,11 @@
       "./bagua-preset.js":"./bagua-preset.js?v=peak-v1",
       "./bagua-stone.js":"./bagua-stone.js?v=peak-v1",
       "./bagua-rim.js":"./bagua-rim.js?v=peak-v1",
-      "./zhaoxuan-temple.js":"./zhaoxuan-temple.js?v=20261216-asset-retry",
       "./weapon-sweep.js":"./weapon-sweep.js?v=20261215-butterfly-sweep",
       "./butterfly-sweep.js":"./butterfly-sweep.js?v=liuli-qiankun-v1",
       "./frost-vfx.js":"./frost-vfx.js?v=20261215-butterfly-sweep",
       "./frost-material.js":"./frost-material.js?v=20261215-icefx",
+      "./meteor-sword-vfx.js":"./meteor-sword-vfx.js?v=feixi-hilt-alpha-1",
       "./menu-snapshots.js":"./menu-snapshots.js?v=liuli-qiankun-v1",
       "./karst.js":"./karst.js?v=starvault2",
       "./karst-cavern.js":"./karst-cavern.js?v=starvault2",
@@ -431,7 +432,7 @@
       "./gorge-props.js":"./gorge-props.js?v=gorge2-terrain1",
       "./gorge-gates.js":"./gorge-gates.js?v=gorge2-terrain1-cliffs-1",
       "./gorge-pass.js":"./gorge-pass.js?v=gorge2-terrain1",
-      "./engine.js":"./engine.js?v=fit-365fa9c57a67-starvault2-gorge2-terrain1-icecourt3-chain907-suchou-act2-pursuit1-wheel2-cliffs-1-blink-21e0ce597b36-jin1-cast2-peng1-imperial1-peng2-palace2-jinhua-cure1-quay1",
+      "./engine.js":"./engine.js?v=fit-365fa9c57a67-starvault2-gorge2-terrain1-icecourt3-chain907-suchou-act2-pursuit1-wheel2-cliffs-1-blink-21e0ce597b36-jin1-cast2-peng1-imperial1-peng2-palace2-jinhua-cure1-quay2-stand1-crucible2-walk1-movement2-ferry1",
       "./snow-city-map.js":"./snow-city-map.js?v=icecourt-3",
       "./snow-city-props.js":"./snow-city-props.js?v=icecourt-3-jin1-peng1-imperial1-peng2",
       "./snow-city-material.js":"./snow-city-material.js?v=icecourt-3",
@@ -440,25 +441,33 @@
       "./snow-homes.js":"./snow-homes.js?v=icecourt-3",
       "./snow-plum.js":"./snow-plum.js?v=icecourt-3",
       "./autumn-canopy.js":"./autumn-canopy.js?v=jin-1",
-      "./jinhua-autumn.js":"./jinhua-autumn.js?v=jin-1-quay1",
-      "./jinhua-bridge.js":"./jinhua-bridge.js?v=jin-1-quay1",
+      "./jinhua-autumn.js":"./jinhua-autumn.js?v=jin-1-quay2",
+      "./jinhua-bridge.js":"./jinhua-bridge.js?v=jin-1-quay2",
       "./jinhua-fort.js":"./jinhua-fort.js?v=jin-1",
       "./jinhua-hall.js":"./jinhua-hall.js?v=jin-1",
       "./jinhua-homes.js":"./jinhua-homes.js?v=jin-1",
-      "./jinhua-river.js":"./jinhua-river.js?v=jin-1-quay1",
-      "./jinhua-stone.js":"./jinhua-stone.js?v=jin-1-quay1",
+      "./jinhua-river.js":"./jinhua-river.js?v=jin-1-quay2",
+      "./jinhua-stone.js":"./jinhua-stone.js?v=jin-1-quay2",
       "./feipeng-bastion.js":"./feipeng-bastion.js?v=peng-3",
       "./feipeng-court.js":"./feipeng-court.js?v=peng-3",
       "./feipeng-hall.js":"./feipeng-hall.js?v=peng-3",
       "./feipeng-ravine.js":"./feipeng-ravine.js?v=peng-3",
       "./feipeng.js":"./feipeng.js?v=peng-3",
+      "./iron-prison.js":"./iron-prison.js?v=crucible2",
+      "./iron-wall.js":"./iron-wall.js?v=crucible2",
+      "./iron-walk.js":"./iron-walk.js?v=crucible2",
+      "./iron-furnace.js":"./iron-furnace.js?v=crucible2",
+      "./laststand.js":"./laststand.js?v=stand1-walk1",
+      "./laststand-tiles.js":"./laststand-tiles.js?v=stand1",
+      "./laststand-rim.js":"./laststand-rim.js?v=stand1",
+      "./laststand-dais.js":"./laststand-dais.js?v=stand1-walk1",
       "./imperial.js":"./imperial.js?v=imperial-1-peng2-palace2",
       "./imperial-halls.js":"./imperial-halls.js?v=imperial-1-palace2",
       "./imperial-stone.js":"./imperial-stone.js?v=imperial-1-palace2",
       "./imperial-garden.js":"./imperial-garden.js?v=imperial-1-palace2",
       "./imperial-horizon.js":"./imperial-horizon.js?v=imperial-1-palace2",
       "./imperial-craft.js":"./imperial-craft.js?v=imperial-1-palace2",
-      "./jinhua.js":"./jinhua.js?v=jin-1-quay1",
+      "./jinhua.js":"./jinhua.js?v=jin-1-quay2",
       "./snow-city.js":"./snow-city.js?v=icecourt-3",
       "./snow-city-weather.js":"./snow-city-weather.js?v=icecourt-3",
       "./liuli-spear-vfx.js":"./liuli-spear-vfx.js?v=liuli-trio-v1",
@@ -471,12 +480,12 @@
       "./native-camera.js":"./native-camera.js?v=20261203-camera-guard-v1",
       "./native-audio.js":"./native-audio.js?v=20261201-native-audio-loops-suchou-act2-jinhua-cure1",
       "./native-missions.js":"./native-missions.js?v=opponents-loadout-v3-caldera-jinhua-cure1",
-      "./native-mission-host.js":"./native-mission-host.js?v=scene-machines-1-pursuit1-imperial1-jinhua-cure1",
+      "./native-mission-host.js":"./native-mission-host.js?v=scene-machines-1-pursuit1-imperial1-jinhua-cure1-stand1",
       "./native-mission-treasure.js":"./native-mission-treasure.js?v=20261129-complete-campaign",
-      "./native-scene-models.js":"./native-scene-models.js?v=20261216-asset-retry-jin1-imperial1-peng2",
-      "./original-manifest.js":"./original-manifest.js?v=mingsha-1-caldera-starvault2-gorge2-terrain1-icecourt3-jin1-peng1-imperial1-cast3",
+      "./native-scene-models.js":"./native-scene-models.js?v=20261216-asset-retry-jin1-imperial1-peng2-stand1",
+      "./original-manifest.js":"./original-manifest.js?v=mingsha-1-caldera-starvault2-gorge2-terrain1-icecourt3-jin1-peng1-imperial1-cast3-stand1-crucible2-ferry1",
       "./battle-music.js":"./battle-music.js?v=chixue-1",
-      "./training-settings.js":"./training-settings.js?v=opponents-loadout-v3-cast2",
+      "./training-settings.js":"./training-settings.js?v=opponents-loadout-v3-cast2-ruyan-feixi1",
       "./network-rooms.js":"./network-rooms.js?v=cast2",
       "./network-rules.js":"./network-rules.js?v=duel-6",
       "./network-lobby.js":"./network-lobby.js?v=moon-2027-1-cast2",
@@ -484,9 +493,9 @@
       "./network-push-stream.js":"./network-push-stream.js?v=duel-6",
       "./network-client.js":"./network-client.js?v=duel-6",
       "./network-frame-buffer.js":"./network-frame-buffer.js?v=20261125-network-prediction",
-      "./character-appearances.js":"./character-appearances.js?v=hands-4694f01fa79e-cast2",
-      "./character-catalog.js":"./character-catalog.js?v=ruyan-dd4fddb70522-cast2",
-      "./native-character.js":"./native-character.js?v=ruyan-92670a06b45a",
+      "./character-appearances.js":"./character-appearances.js?v=hands-4694f01fa79e-cast4",
+      "./character-catalog.js":"./character-catalog.js?v=ruyan-0ed5ba07d3f3-movement2-cast4",
+      "./native-character.js":"./native-character.js?v=stride-c8421be24ae3",
       "./native-items.js":"./native-items.js?v=20261120-crystals",
       "./native-npc-combat.js":"./native-npc-combat.js?v=suchou-act2",
       "./native-impact-feedback.js":"./native-impact-feedback.js?v=suchou-act2",
@@ -502,24 +511,32 @@
       "./sword-snow.js":"./sword-snow.js?v=snow-clock-r4",
       "./suchou-styles.js":"./suchou-styles.js?v=forge-v1-suchou-act2",
       "./suchou-dual-sword.js":"./suchou-dual-sword.js?v=forge-v1-suchou-act2",
-      "./forge-light.js":"./forge-light.js?v=hammer-wind-v1-brush3",
+      "./forge-light.js":"./forge-light.js?v=hammer-glass-v1",
       "./ranged-light.js":"./ranged-light.js?v=ranged-v1-wheel2",
       "./stance-light.js":"./stance-light.js?v=ranged-v1",
-      "./skill-light.js":"./skill-light.js?v=ranged-v1-suchou-act2-wheel2-brush3",
+      "./skill-light.js":"./skill-light.js?v=lycoris-v1",
+      "./burst-bloom.js":"./burst-bloom.js?v=lycoris-v2",
       "./light-brush.js":"./light-brush.js?v=ranged-v1-brush3",
       "./short-light.js":"./short-light.js?v=forge-v1",
       "./blade-light.js":"./blade-light.js?v=short-v1-brush3",
       "./spear-light.js":"./spear-light.js?v=spear-tide-v2-brush3",
       "./phoenix-spirit.js":"./phoenix-spirit.js?v=sword-light-v1",
-      "./skill-aura.js":"./skill-aura.js?v=hammer-wind-v2",
+      "./skill-aura.js":"./skill-aura.js?v=hammer-glass-v1",
       "./native-weapon-trails.js":"./native-weapon-trails.js?v=20261215-butterfly-sweep",
       "./native-qiankun-grip.js":"./native-qiankun-grip.js?v=stance-v2",
       "./weapon-skill-accents.js":"./weapon-skill-accents.js?v=20261206-spear-tiparc",
-      "./mingsha-map.js":"./mingsha-map.js?v=mingsha-1",
-      "./mingsha.js":"./mingsha.js?v=mingsha-1",
-      "./mingsha-craft.js":"./mingsha-craft.js?v=mingsha-1",
-      "./mingsha-material.js":"./mingsha-material.js?v=mingsha-1",
-      "./menu-scenery.js":"./menu-scenery.js?v=mingsha-1-caldera-starvault2-gorge2-terrain1-icecourt3-jin1-peng1-imperial1-palace2",
+      "./tide-temple-bay.js":"./tide-temple-bay.js?v=ferry1",
+      "./red-gate-market.js":"./red-gate-market.js?v=ferry1",
+      "./side-stories.js":"./side-stories.js?v=ferry1",
+      "./ferry-story.js":"./ferry-story.js?v=ferry1",
+      "./zhaoxuan-map.js":"./zhaoxuan-map.js?v=ferry1",
+      "./tide-temple.js":"./tide-temple.js?v=ferry1",
+      "./tide-temple-craft.js":"./tide-temple-craft.js?v=ferry1",
+      "./red-gate.js":"./red-gate.js?v=ferry1",
+      "./red-gate-craft.js":"./red-gate-craft.js?v=ferry1",
+      "./red-gate-city.js":"./red-gate-city.js?v=ferry1",
+      "./mingsha-map.js":"./mingsha-map.js?v=mingsha-1-ferry1",
+      "./menu-scenery.js":"./menu-scenery.js?v=mingsha-1-caldera-starvault2-gorge2-terrain1-icecourt3-jin1-peng1-imperial1-palace2-stand1-crucible2-ferry1",
       "./qiyun-courtyard.js":"./qiyun-courtyard.js?v=20261216-asset-retry",
       "./rage-burst.js":"./rage-burst.js?v=20261120-native-burst",
       "./keybindings.js":"./keybindings.js?v=20261120-burst-jinhua-cure1",
@@ -610,6 +627,6 @@
       root.querySelector('.desktop-download-button').addEventListener('click', () => setOpen(false));
     })();
   </script>
-  <script type="module" src="./app.js?v=moon-2027-1-shots-modes-starvault2-ink-paper3-gorge2-terrain1-icecourt3-hud3-dialog1-jin1-cast2-peng1-imperial1-tiers1-palace2-jinhua-cure1"></script>
+  <script type="module" src="./app.js?v=moon-2027-1-shots-modes-starvault2-ink-paper3-gorge2-terrain1-icecourt3-hud3-dialog1-jin1-cast2-peng1-imperial1-tiers1-palace2-jinhua-cure1-stand1-crucible2-movement2-ferry1-cast4-ruyan-feixi1"></script>
 </body>
 </html>

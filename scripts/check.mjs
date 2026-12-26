@@ -12,7 +12,13 @@ for (const file of files) {
 console.log(`Syntax checked ${files.length} runtime modules.`);
 
 // Catch a legacy re-import before a release silently filters out the old files.
-const { NATIVE_APPEARANCES, NATIVE_CHARACTERS, resolveCharacterModel } = await import('../dist/character-catalog.js');
+const { NATIVE_APPEARANCES, NATIVE_CHARACTERS, resolveCharacterModel, MOVEMENT_STYLES, characterMovementStyle } = await import('../dist/character-catalog.js');
+for (const {id, name} of NATIVE_CHARACTERS) {
+  assert.ok(Object.hasOwn(MOVEMENT_STYLES, characterMovementStyle(id)), `请为原版人物 ${name} 选择身法预设`);
+}
+for (const {id, movementStyle} of Object.values(NATIVE_APPEARANCES)) {
+  if (id !== 'original') assert.ok(Object.hasOwn(MOVEMENT_STYLES, movementStyle), `请为外观 ${id} 设置 movementStyle（${Object.keys(MOVEMENT_STYLES).join(' / ')}）`);
+}
 const dist = new URL('dist/', root);
 const original = new URL('assets/original/', dist);
 const roster = JSON.parse(await readFile(new URL('characters/roster.json', original), 'utf8'));

@@ -1012,3 +1012,40 @@ html:lang(zh-CN) #prep-page #prep-title {
   font-family:var(--moon-brush); font-weight:400; letter-spacing:.085em;
   -webkit-text-stroke:.012em; color:var(--ink-text);
 }
+
+/* The campaign switch sits above both the lobby and the post-battle list. */
+:is(#page-content,#modal) .campaigns {
+  display:flex; gap:clamp(12px,2vw,30px); border-bottom:1px solid #866e4d55;
+  margin:4px 0 16px; align-items:stretch;
+}
+:is(#page-content,#modal) .campaigns button {
+  border:0; padding:9px 8px 10px; background:transparent;
+  font:clamp(17px,1.5vw,22px)/1.3 var(--title); letter-spacing:var(--tracking);
+  color:#65543f; border-bottom:3px solid transparent;
+}
+:is(#page-content,#modal) .campaigns button:is([aria-pressed=true],:hover) {
+  color:#8f321f; border-bottom-color:currentColor;
+}
+:is(#page-content,#modal) .campaigns + .mission-layout { margin-top:0; }
+:is(#page-content,#modal) .ferry-layout .mission-list .mission-card {
+  overflow:hidden; padding:0 0 14px; gap:5px; align-items:stretch;
+}
+:is(#page-content,#modal) .ferry-layout .mission-card img {
+  display:block; width:100%; aspect-ratio:2.1; object-fit:cover; margin:0 0 6px;
+}
+:is(#page-content,#modal) .ferry-layout .mission-card :is(strong,small) { padding:0 14px; }
+@media (max-width:800px), (max-height:520px) {
+  :is(#page-content,#modal) .campaigns { margin:0 0 9px; }
+  :is(#page-content,#modal) .ferry-layout .mission-list .mission-card { padding:8px 0; flex:1 0 125px; }
+  :is(#page-content,#modal) .ferry-layout .mission-card img { display:none; }
+}
+@media (min-width:801px) and (max-height:520px) {
+  :is(#page-content,#modal) .ferry-layout .mission-list .mission-card { flex:0 0 auto; min-height:65px; }
+}
+@media (min-width:801px) and (max-height:900px) {
+  #page-content .campaigns { margin:-46px 120px 16px 220px; border:0; }
+  #page-content .campaigns + .mission-layout .mission-detail { padding:20px 26px; }
+  #page-content .campaigns + .mission-layout :is(.modal-note,.mission-objective) { margin:10px 0; padding:7px 12px; }
+  #page-content .campaigns + .mission-layout dl { margin:12px 0; row-gap:7px; }
+  #page-content .campaigns + .mission-layout .page-dock { margin-top:10px; }
+}

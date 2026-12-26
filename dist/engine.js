@@ -12,6 +12,7 @@ import {nativeStrideSpeed} from './native-movement-profile.js';
 import { traversalTap, NATIVE_AIR_PHYSICS, NATIVE_ACTION_MOTION, nativeActionMomentum, NATIVE_JUMP_HOLD_SECONDS, nativeAirPose, stepNativeAirMotion, NATIVE_ROLL_POSES, nativeDashPose, NATIVE_CROUCH_POSES, NATIVE_GROUND_MOVE_POSES, NATIVE_JUMP_POSES, nativeTraversalDirection } from './native-traversal.js';
 import { FixedStepClock } from './fixed-step.js';
 import { ActorRenderMotion } from './actor-render-motion.js';
+import { MovementPresentation } from './movement-presentation.js?v=movement2';
 import { NATIVE_WALL_POSES, NATIVE_WALL_PHYSICS, NATIVE_AIR_WALL_PHYSICS, nativeWallVerticalVelocity, nativeWallJumpVelocity, nativeAirWallJumpVelocity, WALL_TRAVERSAL_ADAPTER as WALL } from './native-wall-traversal.js';
 import { FrameMeter, RenderScaleController, createFrameOverlay } from './frame-meter.js';
 import { ColliderCoverageIndex, installColliderGrids } from './collider-grid.js';
@@ -67,7 +68,7 @@ import { createPhoenixSpear, disposePhoenixSpear } from './phoenix-spear.js';
 import { ButterflySwordVfx } from './butterfly-vfx.js';
 import { MeteorSwordVfx, isMeteorSwordAppearance, seatFeixiGrip, weaponContactBounds } from './meteor-sword-vfx.js';
 import { loadQiyunCourtyard, QIYUN_MAP } from './qiyun-courtyard.js';
-import { loadZhaoxuanTemple, ZHAOXUAN_MAP } from './zhaoxuan-temple.js';
+import { sideMission } from './side-stories.js';
 
 const SCALE = .08;
 // 2026-12-02 武器跟随的拖尾/残影光效暂时停用（作者要求，实现与数据全部保留）武器残影光效开关：
@@ -360,7 +361,7 @@ export class MeteorGame {
         result.actor.pickupSerial=(result.actor.pickupSerial||0)+1;
         if(this.droppedWeapons.has(result.objectName)){result.instance.root.removeFromParent();this.droppedWeapons.delete(result.objectName);this.items.visuals.delete(result.instance);}
         const callback = `${result.objectName}_OnPickUp`;
-        if (this.missionHost?.sceneVm.hasFunction(callback)) this.missionHost.call(this.missionHost.sceneVm, callback, []);
+        if (this.missionHost?.sceneVm?.hasFunction(callback)) this.missionHost.call(this.missionHost.sceneVm, callback, []);
         this._soundDefinition('getitem', { position: result.actor.root.position });this.rageVfx?.playItem(result.actor,'getitem');
         this._emit(`${result.name} · ${result.healed>0?'气血 +'+result.healed:result.description}${result.refreshed?'（已刷新）':''}`, 'pickup');
       }
@@ -385,9 +386,9 @@ export class MeteorGame {
     // Map ids are not always snNN: the retail aliases, the hand-built scene
     // and manifest-only variants (e.g. 四方阵-八卦 / sn06bg) all have to
     // survive the guard, otherwise picking them silently falls back to sifang.
-    const known = value => MAP_IDS[value] || /^sn\d+$/.test(value) || value === QIYUN_MAP.id || value === ZHAOXUAN_MAP.id || this.manifest?.maps?.some(map => map.id === value);
+    const known = value => MAP_IDS[value] || /^sn\d+$/.test(value) || value === QIYUN_MAP.id || sideMission(value) || this.manifest?.maps?.some(map => map.id === value);
     name = known(name) ? name : 'sifang'; const request = ++this.mapRequest, id = MAP_IDS[name] || name;
-    const label = id === QIYUN_MAP.id ? QIYUN_MAP.name : id === ZHAOXUAN_MAP.id ? ZHAOXUAN_MAP.name : this.manifest.maps.find(m => m.id === id)?.name || id; this._loadStatus(`正在读取${label}…`);
+    const label = id === QIYUN_MAP.id ? QIYUN_MAP.name : sideMission(id)?.name || this.manifest.maps.find(m => m.id === id)?.name || id; this._loadStatus(`正在读取${label}…`);
     if (!this.mapCache.has(id)) {
       this.pendingMaps.add(id);
       this.mapCache.set(id, this._readMap(id).then(result => { this.pendingMaps.delete(id); if (this.disposed) this._disposeMap(result); else this.mapData.set(id, result); return result; }).catch(error => { this.pendingMaps.delete(id); this.mapCache.delete(id); throw error; }));
@@ -437,7 +438,8 @@ export class MeteorGame {
   }
   async _readMap(id) {
     if (id === QIYUN_MAP.id) return loadQiyunCourtyard({ collisionMaterial: this.collisionMaterial });
-    if (id === ZHAOXUAN_MAP.id) return loadZhaoxuanTemple({ collisionMaterial: this.collisionMaterial });
+    if (id === 'zhaoxuan') return import('./tide-temple.js').then(m => m.loadTideTemple({ collisionMaterial: this.collisionMaterial }));
+    if (id === 'suchou-sn04') return import('./red-gate.js').then(m => m.loadRedGate({ collisionMaterial: this.collisionMaterial }));
     const entry = this.manifest.maps.find(m => m.id === id); if (!entry || entry.available === false) throw new Error(entry?.unavailableReason || `Original map ${id} absent`);
     const [metadata, desText] = await Promise.all([
       readGameAsset(new URL(entry.metadata, originalRoot)),
@@ -470,7 +472,8 @@ export class MeteorGame {
     const props = await loadOriginalSceneModels(des?.objects || [], {
       scale: SCALE, collisionMaterial: this.collisionMaterial,
       manifestURL: entry.sceneModels ? new URL(entry.sceneModels, originalRoot) : undefined,
-      contactModels: id === 'sn15' || id === 'sn05' ? new Set(['bbbox01', 'bbox01', 'bbox02', 'chair02', 'desk02', 'jug01']) : undefined
+      contactModels: id === 'sn10' ? new Set(['bbox02','jug01'])
+        : id === 'sn15' || id === 'sn05' ? new Set(['bbbox01', 'bbox01', 'bbox02', 'chair02', 'desk02', 'jug01']) : undefined
     });
     model.add(props.group); model.updateMatrixWorld(true);
     // Install the visual layer after collecting collision geometry and script objects.
@@ -479,9 +482,10 @@ export class MeteorGame {
       : id === 'sn03' ? await import('./gorge.js').then(m => m.enhanceGorge(model, props))
       : id === 'sn05' ? await import('./imperial.js').then(m => m.enhanceImperial(model, props))
       : id === 'sn13' ? await import('./jinhua.js').then(m => m.enhanceJinhua(model, props))
+      : id === 'sn10' ? await import('./iron-prison.js').then(m => m.enhanceIronPrison(model, props))
+      : id === 'sn09' ? await import('./laststand.js').then(m => m.enhanceLastStand(model, props))
       : id === 'sn15' ? await import('./feipeng.js').then(m => m.enhanceFeipeng(model, props))
-      : id === 'sn04' ? await import('./snow-city.js').then(m => m.enhanceSnowCity(model, props))
-      : id === 'suchou-sn04' ? await import('./mingsha.js').then(m => m.enhanceMingsha(model, props)) : null;
+      : id === 'sn04' ? await import('./snow-city.js').then(m => m.enhanceSnowCity(model, props)) : null;
     const userSpawns = (des?.objects || []).filter(o => /^D_user\d+$/i.test(o.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map(o => ({ name: o.name, position: nativePosition(o.position), rotation: o.quaternion }));
     const points = (metadata.waypoints?.points || []).map(p => ({ ...p, native: p.position, position: nativePosition(p.position) }));
     const spawnIndex = metadata.level?.integers.PlayerSpawn;
@@ -505,6 +509,9 @@ export class MeteorGame {
       if (spawns.length >= 8) break;
     }
     if (!spawns.length || bounds.isEmpty()) throw new Error(`Map ${id} has no usable original spawn/collision data`);
+    // Contact-only walkways participate in the terrain index, without
+    // turning suspended scenery into additional spawn points.
+    if (enhancement?.walkSurfaces) colliders.push(...enhancement.walkSurfaces);
     return { id, entry, metadata, model, colliders, props, environment, sceneObjects: props.instances, bounds, points, spawns, skippedSpawns, ...(entry.menuCamera ? { menuCamera: entry.menuCamera } : {}), ...(entry.background !== undefined ? { background: entry.background } : {}), ...(presentation || enhancement || {}) };
   }
   async _createFighter(characterId, name, hero = false, team = null, appearance = hero ? this.characterAppearance ?? 'original' : 'original') {
@@ -530,6 +537,7 @@ export class MeteorGame {
   _placeFighter(f, spawn, { reviving = false } = {}) {
     this._stopSounds(f);
     this.actorRenderMotion?.forget(f);
+    this.footwork?.forget(f);
     f.weapon2Id=f.scriptConfig?Number(f.scriptConfig.weapon2Id??f.weapon2Id)||0:0;
     this.rageVfx?.clearActor(f, { keepReborn: reviving });
     this.effectContacts?.clearActor(f);
@@ -540,6 +548,9 @@ export class MeteorGame {
     f.rageBurstContacts = null;
     f.wallJumpReady=false;f.wallJumpAge=0;
     f.standingTurn=null;f.nativeAirGroundContact=false;
+    if (this.mode === 'training' && this.currentMap.practiceReturn && !this.networkCombat) {
+      spawn = this.currentMap.practiceReturn(this, f, f.hero ? this._trainingStart() : spawn);
+    }
     const p = spawn?.position || this.currentMap.spawns[0].position; f.root.position.copy(p);
     // D_user DES quaternions use wxyz in the native Z-up coordinates.
     // Project their facing onto the walking plane instead of facing the player.
@@ -731,7 +742,7 @@ export class MeteorGame {
   _ground(x, z, ceiling) {
     if (!this.currentMap) return null;
     this.raycaster.set(v3(x, ceiling, z), v3(0, -1, 0));
-    return this.raycaster.intersectObjects(this._collisionCandidates(x, z), false).find(hit => surfaceY(hit) > .38) || null;
+    return this.raycaster.intersectObjects(this._collisionCandidates(x, z, 1, true), false).find(hit => surfaceY(hit) > .38) || null;
   }
   _footSupport(position, rise, drop) {
     const center = this._ground(position.x, position.z, position.y + rise);
@@ -756,7 +767,7 @@ export class MeteorGame {
     const radius = Math.hypot(to.x - from.x, to.z - from.z) + 1;
     this.raycaster.far = length + .035;
     try {
-      return this.raycaster.intersectObjects(this._collisionCandidates(from.x, from.z, radius), false)
+      return this.raycaster.intersectObjects(this._collisionCandidates(from.x, from.z, radius, true), false)
         .find(hit => {
           if (!terrain) return hit.point.y <= from.y + .04 && hit.point.y >= to.y - .04 && surfaceY(hit) > .38;
           // An uphill jump can cross the ground from above while still rising.
@@ -768,12 +779,14 @@ export class MeteorGame {
       this.raycaster.far = Infinity;
     }
   }
-  _collisionCandidates(x, z, radius = 1) {
+  _collisionCandidates(x, z, radius = 1, feet = false) {
     const map = this.currentMap;
     if (!map.collisionIndex || map.collisionIndex.objects !== map.colliders || map.collisionIndex.length !== map.colliders.length) map.collisionIndex = new ColliderCoverageIndex(map.colliders);
     const nearby = [...map.collisionIndex.near(x, z, radius), ...(map.props?.getCollidersNear(x, z, radius) || [])];
     map.streetSolids?.addNearby(nearby,x,z,radius);
-    return nearby;
+    // A narrow chain supports feet, but shouldn't pull the camera inward
+    // or act like a wall when a character or projectile passes underneath.
+    return !feet && map.walkSurfaces ? nearby.filter(o => !map.walkSurfaces.includes(o)) : nearby;
   }
   get sceneHost() { return this.missionHost ?? this.trainingBreakables?.sceneHost; }
   get sceneObjects() { return this.currentMap?.sceneObjects || new Map(); }
@@ -897,7 +910,8 @@ export class MeteorGame {
     this.currentMap?.streetSolids?.release(position,radius);
     // Bound the climb per sample even at the steepest accepted floor normal.
     // A dash must follow the slope, without increasing the allowed step height.
-    const steps=walls ? Math.max(1,Math.ceil(Math.hypot(dx,dz)/(radius*.5))) : 1;
+    const followSlope=walls || (walk && this.currentMap?.walkSurfaces);
+    const steps=followSlope ? Math.max(1,Math.ceil(Math.hypot(dx,dz)/(radius*.5))) : 1;
     const start=walls && position.clone();
     let blockedX=false,blockedZ=false;
     dx/=steps; dz/=steps;
@@ -907,11 +921,11 @@ export class MeteorGame {
       else position.x+=dx;
       if(this._horizontalBlocked(position,0,dz))blockedZ=true;
       else position.z+=dz;
-      if(!walls)break;
+      if(!followSlope)break;
       // Airborne feet cannot step up a ledge. Keep the ankle in the test
       // until the body's footprint has cleared the lip of a platform.
       const step=this._stepHeight(position);
-      clearCliffs(walls,start,position,radius,walk ? step : 0,WALL.bodyHeight);
+      if(walls)clearCliffs(walls,start,position,radius,walk ? step : 0,WALL.bodyHeight);
       if(walk && i+1<steps){
         const floor=this._footSupport(position,step,.8);
         if(floor)position.y=floor.point.y+FLOOR_CLEARANCE;
@@ -1186,7 +1200,7 @@ export class MeteorGame {
     lowBandwidth = false, enemyCount, enemyOpponents, enemyWeapons, enemyWeaponAppearances } = {}) {
     map ??= DEFAULT_TRAINING_MAP;
     if (mode === 'story') {
-      const mission = getNativeMission(map);
+      const mission = sideMission(map) || getNativeMission(map);
       if (!mission) throw new Error(`Original story mission ${map} is not available yet`);
       map = mission.mapId;
     }
@@ -1206,12 +1220,16 @@ export class MeteorGame {
       }
       characterAppearance = 'original';
     }
+    if (!this.footwork) this.setMovementStyle('auto');
+    this.footwork.reset();
+    // The lobby and classic-only matches do not need the extra motion track.
+    if (this.footwork.styleFor(character,characterAppearance,true)!=='classic') this.footwork.prepare();
     await this._prepareWorld(map, character, characterAppearance, request, status => this._loadStatus(status, 3));
     if (request !== this.sessionRequest || this.disposed) return;
     this.currentMap.props?.reset?.();
     this.trainingBreakables = null;
     if (mode === 'training') {
-      const machines = ['sn03', 'sn04'].includes(this.currentMap.id) ? await new TrainingMachines(this).initialize() : null;
+      const machines = ['sn03', 'sn04', 'sn09'].includes(this.currentMap.id) ? await new TrainingMachines(this).initialize() : null;
       if (request !== this.sessionRequest || this.disposed) return;
       machines?.startScene();
       this.trainingBreakables = new TrainingBreakables(this.currentMap.props?.instances);
@@ -1226,7 +1244,10 @@ export class MeteorGame {
       // 任务页自选兵器：将玩家主兵器替换为所选流派，未选时沿用关卡脚本 PlayerWeapon。
       const requested = typeof weapon === 'string' && weapon ? weapon : null;
       const selectedItemId = requested ? (styleItemId(requested) ?? NATIVE_WEAPONS[nativeWeaponFamily(requested)]?.weaponId) : null;
-      const host = await NativeMissionHost.create(this, { mapId: this.currentMap.id, playerWeaponId: selectedItemId });
+      const options = { mapId: this.currentMap.id, playerWeaponId: selectedItemId };
+      const host = sideMission(options.mapId)
+        ? new (await import('./ferry-story.js')).FerryStory(this, options)
+        : await NativeMissionHost.create(this, options);
       if (request !== this.sessionRequest || this.disposed) { host.dispose(); return; }
       this._loadStatus('正在布置剧情人物和道具…', 5);
       this.missionHost = host; await host.start();
@@ -1695,6 +1716,11 @@ export class MeteorGame {
     if (this.muted) this._stopSounds();
     if (!this.muted && this.running) this._unlockAudio();
     if (this.master) this.master.gain.value = this.muted || this.paused ? 0 : .25;
+  }
+  setMovementStyle(value) {
+    this.footwork ??= new MovementPresentation((x,z,y) => this._ground(x,z,y)?.point.y);
+    this.footwork.setPreference(value);
+    if (this.running && this.hero && this.footwork.styleFor(this.hero.modelId,this.hero.character.appearance,true)!=='classic') this.footwork.prepare();
   }
   setQuality(value) { this.quality = value; this.rageVfx?.setQuality(value); this.meteorSwordVfx?.setQuality(value); for (const actor of [this.hero, ...(this.enemies || [])]) this._butterflyVfxFor(actor)?.setQuality(value); this._applyMapPresentation(); this.renderScale.reset(Math.min(window.devicePixelRatio || 1, value === 'low' ? 1 : 2)); this.pendingRenderRatio = this.renderScale.ratio; this.resize(); }
   setDamageResolver(resolver) { if (resolver !== null && typeof resolver !== 'function') throw new Error('Damage resolver must be a function or null'); this.damageResolver = resolver; }
@@ -2586,7 +2612,7 @@ export class MeteorGame {
   _acceptsSceneAttack(object) {
     const target = this._sceneAttackTarget(object);
     if (Number(target.attributes?.active) === 0 || Number(target.attributes?.interactive) === 0) return false;
-    return this.missionHost?.sceneVm.hasFunction(`${target.name}_OnAttack`) || this.trainingBreakables?.canHit(target)
+    return this.missionHost?.sceneVm?.hasFunction(`${target.name}_OnAttack`) || this.trainingBreakables?.canHit(target)
       || this.trainingBreakables?.sceneHost?.canHit(target);
   }
   _applySceneAttack(context) {
@@ -2738,6 +2764,7 @@ export class MeteorGame {
       return;
     }
     const p = this.hero.root.position, eye = p.clone().add(v3(0, 1.65, 0)), target = eye.clone(); let desired;
+    let followArm;
     // Carry the camera rig with physical ascent/descent before smoothing its
     // framing. Two independent lerps otherwise lag a fast jump by several
     // body lengths, especially with a short camera distance.
@@ -2768,21 +2795,22 @@ export class MeteorGame {
         const focus = opponent.root.position.clone().add(v3(0, 1.35, 0)).sub(eye).multiplyScalar(.25);
         if (focus.length() > 3) focus.setLength(3);
         target.copy(this._safeCameraPosition(eye, eye.clone().add(focus)));
+      } else if (this.running && !this.paused && !opponent) {
+        followArm = this.currentMap.followArm;
       }
       desired = target.clone().add(cameraOrbitOffset(this.cameraAngle, this.cameraPitch, this.cameraDistance));
     }
     this.cameraTarget.lerp(target, 1 - Math.exp(-dt * 8));
     const hasLiveLock = this.locked && !this.locked.dead && !this.locked.disposed;
     const directLook = this.running && !this.paused && !hasLiveLock && (directLookRequested || this.mouseLook?.locked || this.pointer?.moved);
-    const followArm = this.running && !this.paused && !hasLiveLock && !this.hero.snowOrigin && this.currentMap.followArm;
     if (directLook || followArm) {
       // Follow translation smoothly, but apply the sampled mouse orbit in this
       // render frame. Position lerp here added ~100ms of angular chase/drag.
       desired = this.cameraTarget.clone().add(cameraOrbitOffset(this.cameraAngle, this.cameraPitch, this.cameraDistance));
     }
+    if (followArm) followArm(this.cameraTarget, desired, dt);
     const safe = this._safeCameraPosition(this.cameraTarget, desired);
-    if (followArm) this.camera.position.copy(followArm(this.cameraTarget, desired, safe, dt));
-    else if (directLook) this.camera.position.copy(safe);
+    if (directLook || followArm) this.camera.position.copy(safe);
     else this.camera.position.lerp(safe, 1 - Math.exp(-dt * 10));
     // Recheck the interpolated point too: smoothing must not cross a wall while
     // the player or locked target moves around a corner.
@@ -2851,6 +2879,11 @@ export class MeteorGame {
       this.stealthFeedback?.update([this.hero,...this.enemies],this.hero);
       this.items?.updateVisuals(this.elapsed);
       this.weather?.update(dt, this.hero?.root.position);
+      // Guest prediction also runs before this point. Keep all changes cosmetic.
+      if (this.running && this.footwork) {
+        this.footwork.apply(this.hero,dt);
+        for (const actor of this.enemies) this.footwork.apply(actor,dt);
+      }
       // Run cosmetic springs once, after final body motion and separation.
       for (const actor of [this.hero,...this.enemies]) if(actor?.root.visible&&!actor.disposed)actor.character.updateSecondaryMotion?.(dt,{groundY:actor.grounded?actor.root.position.y:undefined,freezeEyes:actor.dead});
       const feedbackStep=this.paused?0:dt;
@@ -2943,7 +2976,7 @@ export class MeteorGame {
   _updateLoot(){if(this.running&&!this.paused&&!this.lootReplica)for(const actor of [this.hero,...this.enemies])if(actor&&this._controlFor(actor)&&actor.grounded)this._tryPickupActor(actor);}
   _renderScene() {
     if (this.renderSizePending) this._applyRenderSize();
-    this.currentMap?.prepareRender?.(this.camera, this.quality);
+    this.currentMap?.prepareRender?.(this.camera, this.quality, this.hero);
     const render = () => this.godRays && this.quality !== 'low' && this.currentMap && !this.currentMap.enhanced
       ? this.godRays.render(this.scene,this.camera,this.sceneKeyLight) : this.renderer.render(this.scene,this.camera);
     if (this.debugTools?.flying || !this.effects?.length) return render();
@@ -2978,6 +3011,10 @@ export class MeteorGame {
         motion.apply([this.hero, ...(this.enemies || [])], clamp(clock.accumulator / clock.step, 0, 1));
       }
       if (this.hero && !this.paused) this._updatePresentation(dt);
+      else if (this.running && this.hero && this.footwork) {
+        this.footwork.apply(this.hero,0,true);
+        for (const actor of this.enemies) this.footwork.apply(actor,0,true);
+      }
       worldEnd = performance.now();
       if (!this.debugTools?.frame(dt)) this._tickCamera(dt);
       if (!this.paused && this.soundPlayback?.groups.size) {
@@ -2993,6 +3030,7 @@ export class MeteorGame {
         if (offset) this.camera.position.sub(offset);
       }
     } finally {
+      this.footwork?.restore();
       motion?.restore();
     }
     const ended = performance.now();

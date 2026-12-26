@@ -1,6 +1,6 @@
 import {DirectClient,isDirectInvite} from './network-direct.js';
 import {TRAINING_OPPONENTS} from './training-settings.js';
-import {appearanceCharacterName} from './character-appearances.js';
+import {appearanceCharacterName,battleCharacterSelection} from './character-appearances.js';
 import {NATIVE_WEAPON_MENU} from './native-weapon-menu.js';
 import {NETWORK_MAP_NAME,NETWORK_MODES,MAX_NETWORK_PLAYERS} from './network-rules.js';
 import {NetworkClient} from './network-client.js';
@@ -138,6 +138,7 @@ export class NetworkLobby{
     const seats=node('div',undefined,'room-seats duel-seats');
     for(const p of room.players){
       const mine=p.id===this.client.playerId;
+      const selection={...p.selection,...battleCharacterSelection(p.selection)};
       const row=node('section',undefined,'room-seat',seats);
       if(room.mode==='deathmatch')row.dataset.team=p.team;
       node('strong',p.name+(p.id===room.hostId?' · 房主':'')+(mine?'（你）':''),'',row);
@@ -152,17 +153,17 @@ export class NetworkLobby{
         field.onchange=async()=>{
           if(this.changing)return;
           this.changing=true;this.render();
-          try{await this.client.command('loadout',{selection:{...p.selection,...change(field.value)}});}
+          try{await this.client.command('loadout',{selection:{...selection,...change(field.value)}});}
           catch(e){this.onNotice(e.message);}
           finally{this.changing=false;this.render();}
         };
       };
       if(mine&&room.phase==='waiting'){
-        const key=p.selection.characterAppearance==='original'?'original:'+p.selection.character:p.selection.characterAppearance;
+        const key=selection.characterAppearance==='original'?'original:'+selection.character:selection.characterAppearance;
         pick('出战角色',key,fighters.map(f=>[f.key,fighterName(f)]),v=>fighters.find(f=>f.key===v));
         pick('出战兵器',p.selection.weapon,Object.entries(NATIVE_WEAPON_MENU).map(([id,w])=>[id,w.name]),weapon=>({weapon}));
       }else{
-        node('span',fighterName(p.selection),'duel-choice',row);
+        node('span',fighterName(selection),'duel-choice',row);
         node('span',NATIVE_WEAPON_MENU[p.selection.weapon]?.name||'长剑','',row);
       }
     }

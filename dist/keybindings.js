@@ -1,6 +1,6 @@
 export const KEY_BINDINGS_STORAGE = 'meteor-web-keybindings-v1';
-export const ACTION_LABELS = Object.freeze({ forward:'前进', back:'后退', left:'左移', right:'右移', attack:'攻击', guard:'防御', burst:'爆气', jump:'跳跃', crouch:'蹲下', lock:'锁定 / 解除', switch:'切换兵器', drop:'丢弃副兵器' });
-export const DEFAULT_BINDINGS = Object.freeze(Object.fromEntries(Object.entries({forward:['KeyW'],back:['KeyS'],left:['KeyA'],right:['KeyD'],attack:['Mouse0'],guard:['Space'],burst:['KeyF'],jump:['Mouse2'],crouch:['ControlLeft','ControlRight'],lock:['KeyQ'],switch:['KeyE'],drop:['KeyG']}).map(([action,codes])=>[action,Object.freeze(codes)])));
+export const ACTION_LABELS = Object.freeze({ forward:'前进', back:'后退', left:'左移', right:'右移', attack:'攻击', guard:'防御', burst:'爆气', jump:'跳跃', crouch:'蹲下', lock:'锁定 / 解除', switch:'切换兵器', drop:'丢弃副兵器', revive:'救治队友' });
+export const DEFAULT_BINDINGS = Object.freeze(Object.fromEntries(Object.entries({forward:['KeyW'],back:['KeyS'],left:['KeyA'],right:['KeyD'],attack:['Mouse0'],guard:['Space'],burst:['KeyF'],jump:['Mouse2'],crouch:['ControlLeft','ControlRight'],lock:['KeyQ'],switch:['KeyE'],drop:['KeyG'],revive:['KeyT']}).map(([action,codes])=>[action,Object.freeze(codes)])));
 export const defaultBindings = () => Object.fromEntries(Object.entries(DEFAULT_BINDINGS).map(([action,codes])=>[action,[...codes]]));
 export function keyLabel(code) {
   return ({Mouse0:'鼠标左键',Mouse1:'鼠标中键',Mouse2:'鼠标右键',ControlLeft:'左 Ctrl',ControlRight:'右 Ctrl',Space:'空格',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'左 Shift',ShiftRight:'右 Shift',Enter:'Enter',Tab:'Tab',Backspace:'Backspace',Delete:'Delete',Insert:'Insert',Home:'Home',End:'End',PageUp:'PageUp',PageDown:'PageDown',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Backslash:'\\',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backquote:'`'})[code] || code.replace(/^Key|^Digit/,'').replace(/^Numpad/,'数字键盘 ');
@@ -27,9 +27,9 @@ export function loadBindings(storage) {
     if (bindings && typeof bindings === 'object' && !Array.isArray(bindings)) {
       const used = new Set(Object.keys(DEFAULT_BINDINGS).flatMap(action => bindings[action] ?? []));
       const letterKeys = Array.from({ length: 26 }, (_, i) => `Key${String.fromCharCode(65 + i)}`);
-      for (const action of ['burst', 'drop']) {
+      for (const action of ['burst', 'drop', 'revive']) {
         if (bindings[action] !== undefined) continue;
-        const preferred = action === 'burst' ? ['KeyF', 'KeyR'] : ['KeyG'];
+        const preferred = { burst: ['KeyF', 'KeyR'], drop: ['KeyG'], revive: ['KeyT', 'KeyH'] }[action];
         const free = [...preferred, ...letterKeys].find(code => !used.has(code));
         if (free) { bindings[action] = [free]; used.add(free); }
       }

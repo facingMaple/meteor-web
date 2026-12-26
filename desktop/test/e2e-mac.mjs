@@ -201,7 +201,7 @@ async function main() {
   check('弹窗显示当前版本与发布日期', popup.current?.includes(`v${PRODUCT_VERSION}`) && popup.current?.includes('2026-12-24'), popup.current);
   check('更新说明来自 release notes', popup.notes.includes('新增两把可切换的演武兵器皮肤'), `${popup.notes.length} 字`);
   check('匹配本机安装包', popup.asset?.includes(FEED_MAC_ASSET), popup.asset);
-  check('弹窗标题显示产品名', popup.title?.includes(PRODUCT_NAME), popup.title);
+  check('弹窗标题显示游戏名和副标题', popup.title?.includes('流星蝴蝶剑 2027') && popup.title?.includes('疯疯重制版'), popup.title);
   check('下载按钮默认获得焦点', popup.focused === 'download', String(popup.focused));
   await page.screenshot({ path: path.join(shotsDir, 'e2e-02-update-popup.png') });
 

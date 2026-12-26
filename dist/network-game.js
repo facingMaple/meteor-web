@@ -267,7 +267,7 @@ export class NetworkGame{
       if(['blade','spear','sheath'].includes(state.weaponMode))f.combat.weaponMode=state.weaponMode;
       if(state.weapon2Id!==undefined)f.weapon2Id=state.weapon2Id;
       if(Array.isArray(state.statuses))f.networkItemStatuses=state.statuses.map(item=>({...item}));
-      if(Number.isInteger(state.pickupSerial)){if(f.pickupSerial!==undefined&&state.pickupSerial>f.pickupSerial){g._soundDefinition?.('getitem');g.rageVfx?.playItem(f,'getitem');}f.pickupSerial=state.pickupSerial;}
+      if(Number.isInteger(state.pickupSerial)){if(f.pickupSerial!==undefined&&state.pickupSerial>f.pickupSerial){g._soundDefinition?.('getitem',{position:f.root.position});g.rageVfx?.playItem(f,'getitem');}f.pickupSerial=state.pickupSerial;}
       const serial=weaponChanged||f.networkSerial!==state.serial||f.combat.timeline?.pose.id!==state.pose;
       if(serial){f.combat.play(state.pose,{force:true,context:state.context,attack:f.combat.data.poses.get(state.pose).attacks.length>0});f.networkSerial=state.serial;}
       this.presentation.receive(f,state,duration,{poseChanged:serial});

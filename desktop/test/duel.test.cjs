@@ -24,7 +24,10 @@ test('Each seat controls its own fighter and weapon until ready, then both must 
   const pick=selection=>call(b,'loadout',{playerId:a.playerId,selection});
   assert.throws(()=>pick(original(2,'invalid')),/兵器/);
   assert.throws(()=>pick(original(999,'sword')),/人物/);
-  assert.deepEqual(pick(original(2,'dual-sword')).players.map(p=>[p.selection.character,p.selection.weapon]),[[1,'spear'],[2,'dual-sword']]);
+  assert.equal(pick(original(0,'sword')).players[1].selection.characterAppearance,'xinghun-new');
+  assert.equal(pick(original(1,'sword')).players[1].selection.characterAppearance,'lengyan-new');
+  assert.deepEqual(pick(original(2,'dual-sword')).players.map(p=>[p.selection.character,p.selection.characterAppearance,p.selection.weapon]),
+    [[0,'lengyan-new','spear'],[2,'original','dual-sword']]);
   call(b,'ready',{ready:true});
   assert.throws(()=>pick(original(3,'hammer')),/取消准备/);
   call(b,'ready',{ready:false});

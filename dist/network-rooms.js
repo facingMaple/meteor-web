@@ -1,6 +1,7 @@
 import { NATIVE_WEAPON_MENU } from './native-weapon-menu.js';
 import { DUAL_SWORD_ITEM_ID, SUCHOU_STYLE_ITEMS } from './weapon-selections.js';
 import {NETWORK_PROTOCOL,NETWORK_MAP,roomRules} from './network-rules.js';
+import { resolveCharacterModel } from './character-catalog.js';
 import { battleCharacterSelection } from './character-appearances.js';
 import { normalizeNativeWeaponAppearances } from './native-weapon-appearances.js';
 
@@ -79,7 +80,9 @@ export class NetworkRooms{
     if(operation==='loadout'){
       if(r.phase!=='waiting'||p.ready)fail('请在备战时取消准备后再更换装备',409);
       const next=loadout(data.selection);
-      if(!data.selection||next.character!==data.selection.character||next.characterAppearance!==data.selection.characterAppearance)fail('请选择有效的人物');
+      const {character,characterAppearance}=data.selection || {};
+      const requested=resolveCharacterModel(character,characterAppearance);
+      if(!Number.isInteger(character)||typeof characterAppearance!=='string'||next.character!==requested.character||next.characterAppearance!==requested.characterAppearance)fail('请选择有效的人物');
       p.selection=next;
     }
     else if(operation==='team'){if(r.phase!=='waiting'||![1,2].includes(data.team))fail('当前不能切换队伍');p.team=data.team;for(const x of r.players)x.ready=false;}

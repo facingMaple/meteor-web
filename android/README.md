@@ -2,7 +2,7 @@
 
 应用地址固定为 https://linfengya.cn/lx/ 。安装后横屏全屏打开游戏，需要联网；地图、人物、音效由服务器加载。网页内容更新不需要重新发 APK。
 
-- 包名：`cn.linfengya.meteorweb`；版本：`0.1.0`。
+- 包名：`cn.linfengya.meteorweb`；版本：`0.2.0`。
 - Android 8.0（API 26）及以上，需要支持 OpenGL ES 3.0，并保持 Android System WebView 更新。
 - 禁用 WebView 页面缩放、双击缩放、Ctrl 滚轮和 Ctrl 加减缩放；页面文字固定 100%。不取消多指触摸事件，游戏移动和攻击可以同时操作。
 - 隐藏状态栏和导航栏，允许从屏幕边缘临时呼出系统栏；旋转设备不重新载入对局。
@@ -29,9 +29,9 @@ python3 android/build.py --sdk /你的/Android/sdk
 
 默认生成以下文件，位于 `android/apk/release/`。每次构建会先删除并重建该目录，旧安装包及其校验文件不会残留：
 
-- `流星蝴蝶剑-base.apk`：安装包。
-- `流星蝴蝶剑-base.apk.sha256`：安装包校验值。
-- `流星蝴蝶剑-base.build.json`：包名、版本、地址和体积记录。
+- `流星蝴蝶剑-2027重制版.apk`：安装包。
+- `流星蝴蝶剑-2027重制版.apk.sha256`：安装包校验值。
+- `流星蝴蝶剑-2027重制版.build.json`：包名、版本、地址和体积记录。
 
 可用 `--output 目录` 改存到其他位置；此时只清理该目录里旧的同名产物。
 
@@ -41,10 +41,10 @@ python3 android/build.py --sdk /你的/Android/sdk
 
 ## 安装
 
-将 APK 发送到安卓手机，打开文件并允许该文件来源安装应用，然后启动“流星蝴蝶剑-base.apk”。或者使用自己的已连接设备：
+将 APK 发送到安卓手机，打开文件并允许该文件来源安装应用，然后启动“流星蝴蝶剑-2027重制版.apk”。或者使用自己的已连接设备：
 
 ```sh
-adb install -r android/apk/release/流星蝴蝶剑-base.apk
+adb install -r android/apk/release/流星蝴蝶剑-2027重制版.apk
 ```
 
 ## Android 自动验收
@@ -53,7 +53,7 @@ adb install -r android/apk/release/流星蝴蝶剑-base.apk
 
 ```sh
 python3 android/build-smoke-test.py
-adb install -r android/apk/release/流星蝴蝶剑-base.apk
+adb install -r android/apk/release/流星蝴蝶剑-2027重制版.apk
 adb install -r android/.local/smoke-build/smoke.apk
 adb shell am instrument -w cn.linfengya.meteorweb.smoke/.SmokeInstrumentation
 ```

@@ -1,0 +1,11 @@
+{
+  "package": "cn.linfengya.meteorweb",
+  "app_name": "流星蝴蝶剑-2027重制版",
+  "version": "0.2.0",
+  "url": "https://linfengya.cn/lx/",
+  "minSdk": 26,
+  "targetSdk": 35,
+  "bytes": 423396,
+  "sha256": "16629b25b68f8d24c782b33bfdfb4e097ce3e761a3afa35d5d90f7a5c0148dd4",
+  "signed": true
+}

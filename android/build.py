@@ -58,7 +58,7 @@ def main():
     version = manifest.get(ANDROID + 'versionName')
     package = manifest.get('package')
     app_name = ET.parse(MAIN / 'res' / 'values' / 'strings.xml').find("string[@name='app_name']").text
-    output = output_dir / '流星蝴蝶剑-base.apk'
+    output = output_dir / (app_name + '.apk')
     # Remove stale artifacts from earlier builds, including the apksigner .idsig file.
     for suffix in ['.apk', '.apk.idsig', '.apk.sha256', '.build.json']:
         Path(str(output) + suffix).unlink(missing_ok=True)

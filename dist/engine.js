@@ -36,7 +36,7 @@ import { loadSpearPillar, spearPillarCombat, applySpearPillar, spearPillarSoundC
 import { recordNativeDirection, selectNativeMove, NATIVE_RECOVERY_INPUT_WINDOW } from './native-input.js';
 import { loadOriginalSceneModels } from './native-scene-models.js';
 import { TrainingBreakables } from './training-breakables.js';
-import { NativeMissionHost } from './native-mission-host.js';
+import { NativeMissionHost, TrainingMachines } from './native-mission-host.js';
 import { getNativeMission } from './native-missions.js';
 import { createNativeEnvironment } from './native-environment.js';
 import { applyBaguaPreset } from './bagua-preset.js';
@@ -72,7 +72,7 @@ const SCALE = .08;
 const WEAPON_TRAIL_VFX = false;
 // 自由演武（本地训练）双方血量。剧情关卡仍读原版 PlayerHP，联机沿用各自数值。
 const TRAINING_MAX_HP = 3000;
-const MAP_IDS = { sifang: 'sn06', cave: 'sn01', forge: 'sn10' };
+const MAP_IDS = { snowcity: 'sn04', sifang: 'sn06', cave: 'sn01', forge: 'sn10' };
 // Manifest entries may opt into a material preset instead of a texture set:
 // the geometry and collision still come from the retail map, the preset only
 // re-materials it and hands back its own lighting/fog presentation.
@@ -238,7 +238,7 @@ export class MeteorGame {
         if (!this.currentMap) return [];
         const center = from.clone().add(to).multiplyScalar(.5), radius = from.distanceTo(to) / 2 + 1;
         const machines = (this.currentMap.props?.getInstancesNear?.(center.x, center.z, radius, { attack: true }) || [])
-          .filter(object => this.missionHost?.sceneVm.hasFunction(`${object.name}_OnAttack`));
+          .filter(object => this._acceptsSceneAttack(object));
         return [...new Set([...this._collisionCandidates(center.x, center.z, radius), ...machines.flatMap(object => object.colliders.map(c => c.collider))])];
       },
       onActorHit: (shot, target, point) => this._applyNativeHit(shot.context.attacker, target, shot.context.state, shot.context.attack, point, { musketId: shot.id }),
@@ -305,14 +305,17 @@ export class MeteorGame {
     }
   }
   _projectileWorldHit(shot, hit) {
-    const object = hit.object?.userData.nativeSceneInstance;
+    const object = this._sceneAttackTarget(hit.object?.userData.nativeSceneInstance);
     if (!object || !this._acceptsSceneAttack(object)) return;
     this._applySceneAttack({ ...shot.context, object, point: hit.point.clone(), projectileId: shot.id });
   }
   _loadStatus(text, completedSteps) { this.onEvent({ text, type: 'load', completedSteps }); }
   setNativeScene(name, ...values) {
     this.weather ||= new NativeWeather(this.scene);
-    return this.weather.set(name, ...values);
+    const accepted = this.weather.set(name, ...values);
+    // Keep the mission weather clock and commands, with one roof-aware snow pass.
+    if (this.currentMap?.fallingSnow && this.weather.points) this.weather.points.visible = false;
+    return accepted;
   }
   clearNativeScene() { this.weather?.clear(); }
   async _initialize(deferWorld = false) {
@@ -447,6 +450,8 @@ export class MeteorGame {
     const des = metadata.files.find(f => f.parsed?.format === 'DES')?.parsed;
     const environment = createNativeEnvironment(des?.objects || [], model);
     const props = await loadOriginalSceneModels(des?.objects || [], { scale: SCALE, collisionMaterial: this.collisionMaterial, manifestURL: entry.sceneModels ? new URL(entry.sceneModels, originalRoot) : undefined }); model.add(props.group); model.updateMatrixWorld(true);
+    // Keep SN04's authored geometry, DES objects and all script bindings intact.
+    const winter = id === 'sn04' ? await import('./snow-city.js').then(m => m.enhanceSnowCity(model, props)) : null;
     const userSpawns = (des?.objects || []).filter(o => /^D_user\d+$/i.test(o.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map(o => ({ name: o.name, position: nativePosition(o.position), rotation: o.quaternion }));
     const points = (metadata.waypoints?.points || []).map(p => ({ ...p, native: p.position, position: nativePosition(p.position) }));
     const spawnIndex = metadata.level?.integers.PlayerSpawn;
@@ -470,7 +475,7 @@ export class MeteorGame {
       if (spawns.length >= 8) break;
     }
     if (!spawns.length || bounds.isEmpty()) throw new Error(`Map ${id} has no usable original spawn/collision data`);
-    return { id, entry, metadata, model, colliders, props, environment, sceneObjects: props.instances, bounds, points, spawns, skippedSpawns, ...(entry.menuCamera ? { menuCamera: entry.menuCamera } : {}), ...(entry.background !== undefined ? { background: entry.background } : {}), ...(presentation || {}) };
+    return { id, entry, metadata, model, colliders, props, environment, sceneObjects: props.instances, bounds, points, spawns, skippedSpawns, ...(entry.menuCamera ? { menuCamera: entry.menuCamera } : {}), ...(entry.background !== undefined ? { background: entry.background } : {}), ...(presentation || winter || {}) };
   }
   async _createFighter(characterId, name, hero = false, team = null, appearance = hero ? this.characterAppearance ?? 'original' : 'original') {
     const character = await loadNativeCharacter(characterId, { scale: SCALE, inPlace: true, appearance });
@@ -720,14 +725,18 @@ export class MeteorGame {
   _collisionCandidates(x, z, radius = 1) {
     const map = this.currentMap;
     if (!map.collisionIndex || map.collisionIndex.objects !== map.colliders || map.collisionIndex.length !== map.colliders.length) map.collisionIndex = new ColliderCoverageIndex(map.colliders);
-    return [...map.collisionIndex.near(x, z, radius), ...(map.props?.getCollidersNear(x, z, radius) || [])];
+    const nearby = [...map.collisionIndex.near(x, z, radius), ...(map.props?.getCollidersNear(x, z, radius) || [])];
+    map.streetSolids?.addNearby(nearby,x,z,radius);
+    return nearby;
   }
+  get sceneHost() { return this.missionHost ?? this.trainingBreakables?.sceneHost; }
   get sceneObjects() { return this.currentMap?.sceneObjects || new Map(); }
   getSceneObject(name) { return typeof name === 'number' ? [...this.sceneObjects.values()].find(o => o.id === name || o.runtimeId === name) : this.sceneObjects.get(String(name).toLowerCase()); }
   playScenePose(name, pose, loop = false) { return this.getSceneObject(name)?.playPose(pose, { loop: !!loop }) || false; }
   setSceneActive(name, active) { const object = this.getSceneObject(name); if (object) object.setActive(!!active); return !!object; }
   setSceneCollision(name, active) { const object = this.getSceneObject(name); if (object) object.setCollision(!!active); return !!object; }
   _horizontalBlocked(position, dx, dz) {
+    if (this.currentMap?.streetSolids?.blocks(position,dx,dz,this.hostPhysics.radius)) return true;
     const distance = Math.hypot(dx, dz); if (!distance) return false;
     const direction = v3(dx / distance, 0, dz / distance);
     for (const height of [(this.hostPhysics.step ?? .6) + .02, 1.4, 2.2]) {
@@ -829,6 +838,7 @@ export class MeteorGame {
     this.raycaster.far=Infinity;return false;
   }
   _slideAgainstWorld(position,dx,dz){
+    this.currentMap?.streetSolids?.release(position,this.hostPhysics.radius);
     const blockedX=this._horizontalBlocked(position,dx,0);
     if(!blockedX)position.x+=dx;
     const blockedZ=this._horizontalBlocked(position,0,dz);
@@ -879,6 +889,7 @@ export class MeteorGame {
       momentum.x=nativeActionMomentum(momentum.x,dt,f.grounded);momentum.z=nativeActionMomentum(momentum.z,dt,f.grounded);
       dx+=momentum.x*dt;dz+=momentum.z*dt;
     }else f.actionMomentum=null;
+    this.currentMap?.streetSolids?.lift(p,FLOOR_CLEARANCE);
     const from = p.clone();
     const {blockedX,blockedZ}=this._slideAgainstWorld(p,dx,dz);
     if(blockedX){if(momentum)momentum.x=0;if(drifting)f.velocity.x=0;}
@@ -913,6 +924,8 @@ export class MeteorGame {
         }
       }
     }
+    this.currentMap.streetSolids?.release(p,this.hostPhysics.radius);
+    this.currentMap.streetSolids?.lift(p,FLOOR_CLEARANCE);
     const hazard = this.currentMap.environment?.sweep(from, p);
     if (hazard && !f.dead) {
       // Original hell contact takes the direct death-state path (004ebc10),
@@ -1054,7 +1067,14 @@ export class MeteorGame {
     await this._prepareWorld(map, character, characterAppearance, request, status => this._loadStatus(status, 3));
     if (request !== this.sessionRequest || this.disposed) return;
     this.currentMap.props?.reset?.();
-    this.trainingBreakables = mode === 'training' ? new TrainingBreakables(this.currentMap.props?.instances) : null;
+    this.trainingBreakables = null;
+    if (mode === 'training') {
+      const machines = ['sn03', 'sn04'].includes(this.currentMap.id) ? await new TrainingMachines(this).initialize() : null;
+      if (request !== this.sessionRequest || this.disposed) return;
+      machines?.startScene();
+      this.trainingBreakables = new TrainingBreakables(this.currentMap.props?.instances);
+      this.trainingBreakables.sceneHost = machines;
+    }
     this.difficulty = difficulty ?? (mode === 'training' ? DEFAULT_TRAINING_DIFFICULTY : 'normal');
     for (const f of this.enemies) { f.disposed = true; this._disposeNameplate(f); this._disposeActorWeaponVisuals(f); f.character.dispose(); f.root.removeFromParent(); } this.enemies = [];
     this.hero.scriptConfig = null; this.hero.scriptControl = null; this.hero.scriptInputBlocked = false; this.hero.team = this.hero.teamMask = 1;
@@ -1826,6 +1846,12 @@ export class MeteorGame {
     if (f.hero && this.infiniteRage) f.rage = 100;
     if (f.weapon === 'wheel' && f.weaponModel) f.weaponModel.visible = !this.wheels?.hasOwner(f);
     (f.previousPosition ||= v3()).copy(f.root.position);
+    const hazards = this.sceneHost?.hazards;
+    if (hazards && !f.dead && f.hp > 0) {
+      const hit = hazards.contact(f, this.matchElapsed, this.hostPhysics.radius, WALL.bodyHeight);
+      if (hit) this._applySceneHazard(f, hit);
+      if (f.dead) return;
+    }
     updateNativeScriptItems(f, dt, result => this._onFighterItemTick(f, result), { time: this.elapsed });
     // 004affd0 handles periodic-stat death without an attacker/kill award.
     if (!f.dead && f.hp <= 0) this._kill(f, { awardKill: false });
@@ -2225,6 +2251,19 @@ export class MeteorGame {
     if (control) control.directionBuffer = [];
     return true;
   }
+  _applySceneHazard(actor, { objectName, amount }) {
+    actor.hp = Math.max(0, actor.hp - amount);
+    const label = /^D_sn03t/i.test(objectName) ? '地刺' : /^D_ston/i.test(objectName) ? '落石' : '石门';
+    this.onEvent?.({ type: 'scene-damage', objectName, actorId: actor.scriptId ?? actor.id, amount,
+      ...(actor.hero ? { text: `${label} · 气血 -${amount}` } : {}) });
+    if (!actor.hp) {
+      actor.environmentDeath = { type: 'machine', object: objectName };
+      this._kill(actor, { awardKill: false });
+    } else if (!['down', 'recover'].includes(actor.combat.reactionPhase)) {
+      actor.musketAim = false;
+      this._reactFighter(actor, NATIVE_LOCOMOTION.hit, { motionScale: 0, duration: .2 });
+    }
+  }
   _onFighterItemTick(actor, result) {
     const poisonBun = result.itemId === 18 && result.amount > 0;
     this.onEvent?.({ type: 'item-tick', actorId: actor.scriptId ?? actor.id, ...result,
@@ -2251,28 +2290,40 @@ export class MeteorGame {
     const objects = (this.currentMap.props.getInstancesNear?.(attacker.root.position.x, attacker.root.position.z, 7, { attack: true }) || [])
       .filter(object => this._acceptsSceneAttack(object));
     if (!objects.length) return;
+    const colliders = objects.flatMap(o => o.colliders.map(c => c.collider));
+    const nearGate = objects.some(o => this._sceneAttackTarget(o) !== o);
     // Cast through actual original collision triangles toward source attack
     // bones. Contact generation is a host adapter; the scene damage argument
     // follows the independently recovered 004af570 -> OnAttack numeric path.
     const origin = attacker.root.position.clone().add(v3(0, 1.3, 0)), points = [];
     for (const name of attack.bones) {
       if (name === 'weapon' && attacker.weaponModel) {
-        for (const model of attacker.weaponModels?.length ? attacker.weaponModels : [attacker.weaponModel]) { const box = weaponContactBounds(model); points.push(box.min.clone(), box.max.clone(), box.getCenter(v3())); }
+        for (const model of attacker.weaponModels?.length ? attacker.weaponModels : [attacker.weaponModel]) {
+          const box = weaponContactBounds(model);
+          points.push(box.min.clone(), box.max.clone(), box.getCenter(v3()));
+          if (nearGate) points.push(...weaponShaftPoints(model));
+        }
       } else { const bone = getNativeAttackAttachment(attacker.character, name); if (bone) points.push(bone.getWorldPosition(v3())); }
     }
     for (const point of points) {
       const direction = point.clone().sub(origin), length = direction.length(); if (length < .01) continue;
       this.raycaster.set(origin, direction.normalize()); this.raycaster.far = length + .12;
-      const hit = this.raycaster.intersectObjects(objects.flatMap(o => o.colliders.map(c => c.collider)), false)[0]; this.raycaster.far = Infinity;
-      const object = hit?.object.userData.nativeSceneInstance; if (!object) continue;
+      const hit = this.raycaster.intersectObjects(colliders, false)[0]; this.raycaster.far = Infinity;
+      const object = this._sceneAttackTarget(hit?.object.userData.nativeSceneInstance); if (!object) continue;
       const key = `${attack.index}:scene:${object.name}`; if (attacker.attackHits.has(key)) continue;
       if (!this._acceptsSceneAttack(object)) continue;
       attacker.attackHits.add(key);
       this._applySceneAttack({ attacker, object, state, attack, point: hit.point.clone() });
     }
   }
+  _sceneAttackTarget(object) {
+    return this.sceneHost?.gateTargets?.get(object) ?? object;
+  }
   _acceptsSceneAttack(object) {
-    return this.missionHost?.sceneVm.hasFunction(`${object.name}_OnAttack`) || this.trainingBreakables?.canHit(object);
+    const target = this._sceneAttackTarget(object);
+    if (Number(target.attributes?.active) === 0 || Number(target.attributes?.interactive) === 0) return false;
+    return this.missionHost?.sceneVm.hasFunction(`${target.name}_OnAttack`) || this.trainingBreakables?.canHit(target)
+      || this.trainingBreakables?.sceneHost?.canHit(target);
   }
   _applySceneAttack(context) {
     const { attacker, object, state, projectileId } = context;
@@ -2281,8 +2332,20 @@ export class MeteorGame {
       this.onEvent?.({ type: 'scene-contact', objectName: object.name, attackerId: attacker.scriptId, poseId: state.poseId, projectileId, damagePending: true });
       return;
     }
-    if (this.missionHost?.sceneVm.hasFunction(`${object.name}_OnAttack`)) {
-      this.missionHost.sceneItemAttack(object.name, attacker.scriptId, damage);
+    const host = this.sceneHost;
+    if (host && (this.missionHost || host.canHit(object))) {
+      host.sceneItemAttack(object.name, attacker.scriptId ?? 0, damage);
+      const side = /^D_([AB])Pdoor(?:01)?$/i.exec(object.name)?.[1];
+      if (side && attacker.hero) {
+        const remaining = host.sceneVm.getGlobal(`g_i${side}PdoorHP`);
+        const friendly = this.missionHost && attacker.team === (side === 'A' ? 1 : 2);
+        if (friendly && !host.friendlyGateHint) {
+          host.friendlyGateHint = true;
+          this._emit('这是己方栅栏，请攻击对面的敌方栅栏', 'info');
+        } else if (!friendly) {
+          this.onEvent?.({ type: 'hit', attackerHero: true, amount: damage, objectName: object.name, remaining });
+        }
+      }
       return;
     }
     const outcome = this.trainingBreakables?.hit(object, damage);
@@ -2484,6 +2547,7 @@ export class MeteorGame {
     this.items?.prepareWorld?.(dt);
     if (this.running) this.missionHost?.update(dt); this.currentMap.props?.update(dt); this.currentMap.update?.(dt);
     this.trainingBreakables?.update();
+    if (this.running) this.trainingBreakables?.sceneHost?.update(dt);
     if (this.running) { this.matchElapsed += dt; this._updateFighter(this.hero, dt); for (const f of this.enemies) { if (!this.running) break; this._updateFighter(f, dt); } this._separateCharacters(dt); if (this.running) { this._updateTrainingFields(); this.projectiles?.update(dt); this.wheels?.update(dt); } }
     else { const state = this.hero.combat.update(dt); if (state) this.hero.character.setPoseFrame(state.source, state.frame); }
     this._updateLoot();

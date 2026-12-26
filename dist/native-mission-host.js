@@ -6,6 +6,7 @@ import { validNativeWeatherSetting, NATIVE_WEATHER_PROVENANCE } from './native-w
 import { findNativeEnemy, NATIVE_AWARENESS } from './native-awareness.js';
 import { NATIVE_NPC_COMBAT_PROVENANCE } from './native-npc-combat.js';
 import {nativeSameTeam} from './native-teams.js';
+import { SceneHazards } from './native-scene-hazards.js';
 import { NativeMissionTreasure } from './native-mission-treasure.js';
 
 const ORIGINAL_ROOT = new URL('./assets/original/', import.meta.url);
@@ -110,6 +111,31 @@ export class NativeMissionHost {
       this.disabledCallbacks.add(key); if (fatal) throw error; return undefined;
     }
   }
+  bindScene(map) {
+    const des = map.metadata.files.find(file => file.parsed?.format === 'DES')?.parsed;
+    for (const [index, object] of (des?.objects || []).entries()) {
+      const instance = this.game.getSceneObject?.(object.name) || map.sceneObjects?.get(object.name.toLowerCase()) || null;
+      const record = { id: index + 1, name: object.name, source: object, instance, pose: instance?.pose ?? 0, state: instance?.state ?? 0,
+        attributes: instance?.attributes || { active: 1, collision: object.properties.blockplayer === 'no' ? 0 : 1, interactive: 0 },
+        scriptClass: plain(object.properties.name || ''), position: position(object.position || [0, 0, 0]) };
+      this.sceneItems.set(record.id, record); this.sceneNames.set(object.name.toLowerCase(), record);
+    }
+    // These invisible blockers belong to the matching visible barricades.
+    // Keep movement on the blocker and dispatch damage to the PST owner.
+    this.gateTargets = new Map();
+    if (this.mapId !== 'sn03' && this.mapId !== 'sn04') return;
+    const suffix = this.mapId === 'sn03' ? '01' : '';
+    for (const side of ['A', 'B']) {
+      const box = this.sceneItem(`D_${side}Pd02Box${suffix}`)?.instance;
+      const gate = this.sceneItem(`D_${side}Pdoor${suffix}`)?.instance;
+      if (box && gate) this.gateTargets.set(box, gate);
+    }
+  }
+  startScene() {
+    this.call(this.sceneVm, 'Scene_OnLoad', [], true);
+    this.call(this.sceneVm, 'Scene_OnInit', [], true);
+    if (this.mapId === 'sn03') this.hazards = new SceneHazards(this.sceneItems.values());
+  }
   async initialize() {
     const map = this.game.currentMap;
     if (!map || map.id !== this.mapId) throw new Error('Mission host requires its actual original map to be loaded first');
@@ -120,14 +146,7 @@ export class NativeMissionHost {
       const floor = this.game._ground?.(point.position.x, point.position.z, point.position.y + 3);
       point.navigationPosition = floor ? new THREE.Vector3(point.position.x, floor.point.y + .015, point.position.z) : point.position;
     }
-    const des = map.metadata.files.find(file => file.parsed?.format === 'DES')?.parsed;
-    for (const [index, object] of (des?.objects || []).entries()) {
-      const instance = this.game.getSceneObject?.(object.name) || map.sceneObjects?.get(object.name.toLowerCase()) || null;
-      const record = { id: index + 1, name: object.name, source: object, instance, pose: instance?.pose ?? 0, state: instance?.state ?? 0,
-        attributes: instance?.attributes || { active: 1, collision: object.properties.blockplayer === 'no' ? 0 : 1, interactive: 0 },
-        scriptClass: plain(object.properties.name || ''), position: position(object.position || [0, 0, 0]) };
-      this.sceneItems.set(record.id, record); this.sceneNames.set(object.name.toLowerCase(), record);
-    }
+    this.bindScene(map);
     this.levelVm = await this.makeVm(`level/${this.mapId}_.pst`);
     this.sceneVm = await this.makeVm(`${this.mapId}/${this.mapId}.pst`);
     this.level = this.levelVm.snapshot(); this.rule = this.level.Rule; this.roundTime = this.level.RoundTime;
@@ -153,7 +172,7 @@ export class NativeMissionHost {
     }
     if (this.disposed) return this;
     this.actors.set(0, hero); this.started = true;
-    this.call(this.sceneVm, 'Scene_OnLoad', [], true); this.call(this.sceneVm, 'Scene_OnInit', [], true);
+    this.startScene();
     this.call(this.levelVm, 'OnInit', [0], true); this.call(this.levelVm, 'OnStart', [], true);
     await this.flushPending();
     if (this.disposed) return this;
@@ -602,5 +621,38 @@ export class NativeMissionHost {
     this.disposed = true; this.started = false;
     for (const actor of this.actors.values()) { clearNativeScriptItems(actor); actor.awarenessTarget = null; actor.scriptControlled = false; actor.scriptControl = null; actor.scriptIntent = null; actor.scriptPerform = null; actor.scriptQueue = []; actor.scriptAttackRequested = false; actor.scriptCrouched = false; }
     this.actors.clear(); this.npcVms.clear(); this.targets.clear(); this.randomSeries.clear(); this.sourceCache.clear(); this.programCache.clear();
+  }
+}
+
+// Free practice runs only the map machinery. No level script, story actors,
+// victory logic or changes to the practice container/loot system.
+export class TrainingMachines extends NativeMissionHost {
+  async initialize() {
+    this.bindScene(this.game.currentMap);
+    this.sceneVm = await this.makeVm(`${this.mapId}/${this.mapId}.pst`);
+    this.machines = [...this.sceneItems.values()].filter(item =>
+      /^D_(?:[AB](?:Pdoor|Door|button)|ston)\d*$/i.test(item.name));
+    return this;
+  }
+  canHit(target) {
+    return this.machines.some(item => item.instance === target) && this.sceneVm.hasFunction(`${target.name}_OnAttack`);
+  }
+  natives() {
+    return { ...super.natives(),
+      SetScene: () => 1,
+      GetTeam: () => 0, // Both sides can be practised without a siege team.
+      GameCallBack: (command, team) => {
+        if (this.mapId !== 'sn04' || command !== 'end') return 0;
+        this.setSceneItem(team === 1 ? 'D_BPd02Box' : 'D_APd02Box', 'attribute', 'active', 0);
+        return 1;
+      }
+    };
+  }
+  update(dt) {
+    this.clock += dt;
+    this.idleAccumulator += dt;
+    if (this.idleAccumulator < .1) return;
+    this.idleAccumulator %= .1;
+    for (const item of this.machines) this.sceneItemIdle(item.id);
   }
 }

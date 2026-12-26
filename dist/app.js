@@ -25,6 +25,7 @@ import { NATIVE_MISSIONS, getNativeMission } from './native-missions.js';
 import { NATIVE_WEAPON_MENU, QIANKUN_MODE_NAMES } from './native-weapon-menu.js';
 import { DEFAULT_NATIVE_WEAPON_APPEARANCES, NATIVE_WEAPON_APPEARANCES, nativeWeaponAppearance, nativeWeaponAppearanceName, normalizeNativeWeaponAppearances } from './native-weapon-appearances.js';
 import { renderNativeMoveGuide } from './native-move-guide.js';
+import { SNOW_CITY_MAP } from './snow-city-map.js';
 import { QIYUN_MAP } from './qiyun-map.js';
 import { ZHAOXUAN_MAP } from './zhaoxuan-map.js';
 import { DEFAULT_TRAINING_DIFFICULTY, DEFAULT_TRAINING_MAP, TRAINING_RAGE_DEFAULT_VERSION, trainingInfiniteRagePreference, TRAINING_ENEMY_COUNT, TRAINING_OPPONENTS, trainingEnemyCount, trainingOpponentSelection, trainingOpponentWeapons, trainingOpponentWeaponAppearances } from './training-settings.js?v=opponents-loadout-v3';
@@ -33,6 +34,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const maps={sifang:{name:'四方阵',english:'THE FOUR SQUARES',poem:'方寸之间，自有天地。'},cave:{name:'钟乳洞',english:'LIMESTONE CAVERN',poem:'暗流无声，剑影初现。'},forge:{name:'炼铁狱',english:'THE IRON FORGE',poem:'烈火淬刃，百炼成锋。'}};
+maps[SNOW_CITY_MAP.id] = SNOW_CITY_MAP;
 maps[QIYUN_MAP.id] = QIYUN_MAP;
 maps[ZHAOXUAN_MAP.id] = ZHAOXUAN_MAP;
 for(const mission of NATIVE_MISSIONS)maps[mission.mapId]={name:mission.name,english:'ORIGINAL MISSION · '+mission.id.toUpperCase(),poem:'原版单机任务'};
@@ -133,7 +135,7 @@ async function ensureGame() {
     game = gamePromise = null;
     setMobileTextureQuality(prefs.quality);
   }
-  gamePromise ||= import('./engine.js?v=opponents-loadout-v3').then(async ({ MeteorGame }) => {
+  gamePromise ||= import('./engine.js?v=chixue-2').then(async ({ MeteorGame }) => {
     if (loadingMatch) updateMatchLoad('正在准备资源清单和战斗数据…', 1);
     const instance = new MeteorGame($('#world'), { onUpdate: updateHUD, onEvent: handleEvent, onEnd: handleEnd, deferWorld: true });
     try {
@@ -202,6 +204,7 @@ function loadMapList() {
     for (const map of data.maps || []) maps[map.id] = map.variantOf
       ? { name: map.name || map.id.toUpperCase(), english: map.variantPresentation?.english || 'ORIGINAL MAP · ' + map.id.toUpperCase(), poem: map.variantPresentation?.poem || '故地重游，原样重逢。', detail: variantDetail(map), available: map.available !== false, variant: true }
       : { name: map.name || map.id.toUpperCase(), english: 'ORIGINAL MAP · ' + map.id.toUpperCase(), poem: '故地重游，原样重逢。', available: map.available !== false };
+    maps[SNOW_CITY_MAP.id] = SNOW_CITY_MAP;
     renderArenaMaps();
     renderTrainingMusic();
     updateSelection();
@@ -308,8 +311,8 @@ function renderArenaMaps(){
   const grid=$('.arena-grid');if(!grid||!originalManifest)return;
   grid.querySelectorAll('[data-generated-map]').forEach(node=>node.remove());
   for(const map of [ZHAOXUAN_MAP,...(originalManifest.maps||[])]){
-    // sn01/sn06/sn10 与四张置顶战场在 index.html 里是手写卡片（带实景图），这里只补其余地图。
-    if(['sn01','sn06','sn10',...FEATURED_MAP_IDS].includes(map.id))continue;
+    // sn01/sn06/sn10 与五张置顶战场在 index.html 里是手写卡片（带实景图），这里只补其余地图。
+    if(['sn01','sn06','sn10',SNOW_CITY_MAP.id,...FEATURED_MAP_IDS].includes(map.id))continue;
     const button=document.createElement('button');button.className='arena-card arena-card-extra';button.dataset.map=map.id;button.dataset.generatedMap='true';button.disabled=map.available===false;button.setAttribute('aria-pressed','false');
     const number=document.createElement('span');number.className='arena-number';number.textContent=map.id.toUpperCase();
     const label=document.createElement('span');label.className='arena-label';const title=document.createElement('strong');title.textContent=map.name||map.id.toUpperCase();const detail=document.createElement('small');detail.textContent=map.available===false?'原文件数据异常 · 暂不可用':map.id===ZHAOXUAN_MAP.id?ZHAOXUAN_MAP.detail:map.sourceGame==='suchou4'?'宿仇4 · 原包场景':map.variantOf?variantDetail(map):map.community?'社区地图 · 非原版场景':map.name?'原版战场':'原版战场 · 名称待核实';label.append(title,detail);
@@ -717,14 +720,14 @@ function mapsHTML() {
   const christmas = originalMaps.find(map => map.id === 'sn21' && map.available !== false);
   // 置顶战场（默认战场 + 栖云古庭 + 两张宿仇图）排最前，圣诞夜保留在精选位，其余按清单顺序。
   const featured = FEATURED_MAP_IDS.map(id => id === QIYUN_MAP.id ? QIYUN_MAP : originalMaps.find(map => map.id === id)).filter(Boolean);
-  const options = [ZHAOXUAN_MAP, ...featured, ...(christmas ? [christmas] : []), ...originalMaps.filter(map => !FEATURED_MAP_IDS.includes(map.id) && map !== christmas)];
+  const options = [SNOW_CITY_MAP, ZHAOXUAN_MAP, ...featured, ...(christmas ? [christmas] : []), ...originalMaps.filter(map => !FEATURED_MAP_IDS.includes(map.id) && map.id !== SNOW_CITY_MAP.id && map !== christmas)];
   const selected = canonicalMap(prefs.map);
   const cards = options.map(map => {
     const image = sceneryImage(map.id);
     const number = map.id === QIYUN_MAP.id ? '古庭' : map.id === ZHAOXUAN_MAP.id ? '禅寺' : map.id.toUpperCase();
     const art = image ? `<img class="map-card-image" src="${image}" alt="" loading="lazy">`
       : `<span class="map-card-placeholder" aria-hidden="true">${number}</span>`;
-    const detail = map.id === ZHAOXUAN_MAP.id ? ZHAOXUAN_MAP.detail : map.id === QIYUN_MAP.id ? '山间古庭 · 演武'
+    const detail = map.id === SNOW_CITY_MAP.id ? SNOW_CITY_MAP.detail : map.id === ZHAOXUAN_MAP.id ? ZHAOXUAN_MAP.detail : map.id === QIYUN_MAP.id ? '山间古庭 · 演武'
       : map.available === false ? '原文件数据异常'
       : map.sourceGame === 'suchou4' ? '宿仇4 · 原包场景与配乐'
       : map.variantOf ? variantDetail(map)

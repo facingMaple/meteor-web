@@ -137,8 +137,9 @@
       <section class="arena-selector" aria-label="选择战场">
         <div class="section-heading"><div><span class="section-index">壹</span><h2>选一处江湖</h2><span class="section-en">CHOOSE YOUR BATTLEGROUND</span></div><span class="selection-hint">全部战场 · 滚动查看</span></div>
         <div class="arena-grid" role="region" aria-label="全部战场，滚动查看更多" tabindex="0">
-          <!-- 置顶战场：默认战场（太极盘变体）+ 栖云古庭 + 两张宿仇图；其余原版图由 app.js 的 renderArenaMaps 追加 -->
+          <!-- 置顶战场：默认战场（太极盘变体）+ 炽雪城 + 栖云古庭 + 两张宿仇图；其余原版图由 app.js 的 renderArenaMaps 追加 -->
           <button class="arena-card selected" data-map="sn06bg" aria-pressed="true"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn06bg.webp?v=peak-v1)"></div><span class="arena-number">太极</span><span class="arena-label"><strong>云海晨光 · 玄玉八卦台</strong><small>山巅演武 · 太极石阵</small></span><span class="arena-tag">默认</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card arena-qiyun" data-map="sn04" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/enhanced/maps/snowcity/preview.webp?v=chixue-1)"></div><span class="arena-number">新</span><span class="arena-label"><strong>炽雪城</strong><small>雪覆雄关 · 风雪长街</small></span></button>
           <button class="arena-card arena-qiyun" data-map="qiyun" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/enhanced/maps/qiyun/preview.webp)"></div><span class="arena-number">新</span><span class="arena-label"><strong>栖云古庭</strong><small>山间遗迹 · 古树听瀑</small></span><span class="arena-tag">全新</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card" data-map="suchou-sn04" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/suchou-sn04.webp)"></div><span class="arena-number">大漠</span><span class="arena-label"><strong>大漠寻宝</strong><small>宿仇4 · 原包场景与配乐</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card" data-map="suchou-sn15" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/suchou-sn15.webp)"></div><span class="arena-number">山谷</span><span class="arena-label"><strong>失落山谷</strong><small>宿仇4 · 原包场景与配乐</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
@@ -288,7 +289,13 @@
       "./frost-vfx.js":"./frost-vfx.js?v=20261215-butterfly-sweep",
       "./frost-material.js":"./frost-material.js?v=20261215-icefx",
       "./menu-snapshots.js":"./menu-snapshots.js?v=liuli-blade-v1",
-      "./engine.js":"./engine.js?v=opponents-loadout-v3",
+      "./engine.js":"./engine.js?v=chixue-2",
+      "./snow-city-map.js":"./snow-city-map.js?v=chixue-1",
+      "./snow-city-props.js":"./snow-city-props.js?v=chixue-1",
+      "./snow-city-material.js":"./snow-city-material.js?v=chixue-1",
+      "./snow-city-craft.js":"./snow-city-craft.js?v=chixue-2",
+      "./snow-city.js":"./snow-city.js?v=chixue-2",
+      "./snow-city-weather.js":"./snow-city-weather.js?v=chixue-2",
       "./liuli-spear-vfx.js":"./liuli-spear-vfx.js?v=liuli-blade-v1",
       "./spear-pillar-smash.js":"./spear-pillar-smash.js?v=20261214-pillar-kick",
       "./native-move-catalog.js":"./native-move-catalog.js?v=snow-clock-r4",
@@ -299,11 +306,11 @@
       "./native-camera.js":"./native-camera.js?v=20261203-camera-guard-v1",
       "./native-audio.js":"./native-audio.js?v=20261201-native-audio-loops",
       "./native-missions.js":"./native-missions.js?v=opponents-loadout-v3",
-      "./native-mission-host.js":"./native-mission-host.js?v=opponents-loadout-v3",
+      "./native-mission-host.js":"./native-mission-host.js?v=scene-machines-1",
       "./native-mission-treasure.js":"./native-mission-treasure.js?v=20261129-complete-campaign",
       "./native-scene-models.js":"./native-scene-models.js?v=20261216-asset-retry",
       "./original-manifest.js":"./original-manifest.js?v=bagua-name-v2",
-      "./battle-music.js":"./battle-music.js?v=20261206-zhaoxuan",
+      "./battle-music.js":"./battle-music.js?v=chixue-1",
       "./training-settings.js":"./training-settings.js?v=opponents-loadout-v3",
       "./network-lobby.js":"./network-lobby.js?v=20261125-network-prediction",
       "./network-game.js":"./network-game.js?v=20261201-native-audio-loops",
@@ -327,7 +334,7 @@
       "./native-weapon-trails.js":"./native-weapon-trails.js?v=20261215-butterfly-sweep",
       "./native-qiankun-grip.js":"./native-qiankun-grip.js?v=skill-socket-fix-20261203",
       "./weapon-skill-accents.js":"./weapon-skill-accents.js?v=20261206-spear-tiparc",
-      "./menu-scenery.js":"./menu-scenery.js?v=peak-v2",
+      "./menu-scenery.js":"./menu-scenery.js?v=chixue-1",
       "./qiyun-courtyard.js":"./qiyun-courtyard.js?v=20261216-asset-retry",
       "./rage-burst.js":"./rage-burst.js?v=20261120-native-burst",
       "./keybindings.js":"./keybindings.js?v=20261120-burst",
@@ -400,6 +407,6 @@
       root.querySelector('.desktop-download-button').addEventListener('click', () => setOpen(false));
     })();
   </script>
-  <script type="module" src="./app.js?v=opponents-loadout-v3-bagua"></script>
+  <script type="module" src="./app.js?v=chixue-2"></script>
 </body>
 </html>

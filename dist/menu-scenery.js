@@ -1,9 +1,11 @@
+import { SNOW_CITY_MAP } from './snow-city-map.js';
 // 顺序即首页背景轮换顺序：默认战场（太极盘变体）与三张精选图排最前。
 export const SCENERY_MAPS = [
   {id:'sn06bg',name:'云海晨光 · 玄玉八卦台',image:'./assets/menu/maps/sn06bg.webp?v=peak-v1'},
   {id:'qiyun',name:'栖云古庭',image:'./assets/enhanced/maps/qiyun/preview.webp'},
   {id:'suchou-sn04',name:'大漠寻宝',image:'./assets/menu/maps/suchou-sn04.webp'},
   {id:'suchou-sn15',name:'失落山谷',image:'./assets/menu/maps/suchou-sn15.webp'},
+  SNOW_CITY_MAP,
   {id:'zhaoxuan',name:'照玄禅寺',image:'./assets/enhanced/maps/zhaoxuan/preview.webp'},
   {id:'sn06',name:'四方阵',image:'./assets/menu/maps/sn06.webp'},
   {id:'sn01',name:'钟乳洞',image:'./assets/menu/maps/sn01.webp'},

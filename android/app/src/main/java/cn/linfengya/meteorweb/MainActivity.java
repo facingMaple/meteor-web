@@ -3,7 +3,12 @@ package cn.linfengya.meteorweb;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Build;
@@ -245,22 +250,54 @@ public final class MainActivity extends Activity {
 
     private void handleBack() {
         if (customView != null) { hideCustomView(); return; }
-        if (webView == null || mainFrameFailed) { confirmExit(); return; }
-        if (!isGameUrl(webView.getUrl())) { if (webView.canGoBack()) webView.goBack(); else confirmExit(); return; }
-        webView.evaluateJavascript("(function(){return window.__meteorAndroid?window.__meteorAndroid.handleBack():'history';})()", result -> {
+        if (webView == null || mainFrameFailed) { confirmExit(false); return; }
+        if (!isGameUrl(webView.getUrl())) { if (webView.canGoBack()) webView.goBack(); else confirmExit(false); return; }
+        webView.evaluateJavascript("(function(){"
+            + "const action=window.__meteorAndroid?window.__meteorAndroid.handleBack():'history';"
+            + "const page=document.documentElement;"
+            + "return action!=='handled' && page && page.lang==='en'?'en-'+action:action;})()", result -> {
             if ("\"handled\"".equals(result)) return;
-            if ("\"history\"".equals(result) && webView != null && webView.canGoBack()) webView.goBack();
-            else confirmExit();
+            boolean history = "\"history\"".equals(result) || "\"en-history\"".equals(result);
+            if (history && webView != null && webView.canGoBack()) webView.goBack();
+            else confirmExit("\"en-exit\"".equals(result) || "\"en-history\"".equals(result));
         });
     }
 
-    private void confirmExit() {
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("退出游戏？")
-            .setMessage("当前对局进度可能不会保留。")
-            .setNegativeButton("继续游戏", (d, which) -> immersive())
-            .setPositiveButton("退出", (d, which) -> finish()).create();
+    private void confirmExit(boolean english) {
+        TextView title = new TextView(this);
+        title.setText(english ? "Exit game?" : "退出游戏？");
+        title.setTextColor(INK);
+        title.setTextSize(22);
+        title.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        title.setPadding(dp(24), dp(20), dp(24), dp(8));
+        AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
+            .setCustomTitle(title)
+            .setMessage(english ? "Your progress in this match may be lost." : "当前对局进度可能不会保留。")
+            .setNegativeButton(english ? "Resume" : "继续游戏", (d, which) -> immersive())
+            .setPositiveButton(english ? "Exit" : "退出", (d, which) -> finish()).create();
+        GradientDrawable paper = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[] {0xffedeae4, 0xffe2dfd7, 0xffdcd9d1});
+        paper.setStroke(dp(1), 0xff796951);
+        dialog.getWindow().setBackgroundDrawable(new InsetDrawable(paper, dp(12)));
         dialog.setOnDismissListener(d -> immersive());
         dialog.show();
+        TextView message = dialog.findViewById(android.R.id.message);
+        if (message != null) message.setTextColor(0xff48443f);
+        styleExitButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE), true);
+        styleExitButton(dialog.getButton(AlertDialog.BUTTON_POSITIVE), false);
+    }
+
+    private void styleExitButton(Button button, boolean primary) {
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(primary ? 0xff282725 : 0xffedeae4);
+        surface.setStroke(dp(1), primary ? INK : 0xff796951);
+        button.setBackgroundTintList(null);
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(primary ? 0x40ffffff : 0x30000000),
+            new InsetDrawable(surface, dp(4)), null));
+        button.setAllCaps(false);
+        button.setTextColor(primary ? 0xfffbf9f3 : INK);
+        button.setPadding(dp(18), dp(6), dp(18), dp(6));
+        button.setMinHeight(dp(48));
     }
 
     @SuppressWarnings("deprecation") @Override public void onBackPressed() { handleBack(); }

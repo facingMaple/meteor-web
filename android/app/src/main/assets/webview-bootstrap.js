@@ -24,7 +24,8 @@
   }, true);
   window.addEventListener('resize', fixViewport);
   function handleBack() {
-    const dialog = document.querySelector('dialog[open]');
+    // A zoomed QR code opens above the community dialog. Close the focused layer first.
+    const dialog = document.activeElement?.closest('dialog[open]') || document.querySelector('dialog[open]');
     if (dialog) {
       if (dialog.dispatchEvent(new Event('cancel', {cancelable:true})) && dialog.open) dialog.close();
       return 'handled';

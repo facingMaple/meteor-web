@@ -311,3 +311,21 @@
 .developer-settings #developer-feedback {color:#ffb491}
 #developer-feedback:empty {display:none}
 .developer-keys kbd {display:inline-block;border:1px solid #bca77b70;padding:0 7px;color:var(--copper);border-radius:3px}
+
+/* Desktop network selection and direct LAN invitations */
+#network-lobby .network-tabs{display:flex;gap:8px;margin:18px 0 0}
+#network-lobby .network-tabs button[aria-pressed=true]{color:#182124;background:#e2c58b;border-color:#e2c58b}
+#network-lobby .lan-join{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;border-top:1px solid #bfcec044;padding-top:18px}
+#network-lobby .lan-join input{min-width:0;flex:1 1 235px;letter-spacing:normal}
+#network-lobby .lan-invitation{user-select:text;color:#e2c58b;overflow-wrap:anywhere}
+
+#network-lobby .duel-limit{padding:10px 14px;background:#b89c5b13;border-left:2px solid #bb9e63;color:#e3cfac}
+#network-lobby .duel-seats{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+#network-lobby .duel-seats .room-seat{gap:12px;min-height:180px;padding:20px;justify-content:center;overflow-wrap:anywhere}
+#network-lobby .duel-seats .room-seat:not(.empty):before{display:none}
+.duel-seats strong,.duel-choice{font:22px var(--serif);color:#f1dfbd}
+.duel-pick{display:grid;align-items:center;grid-template-columns:5em minmax(0,1fr);gap:8px;width:100%;max-width:380px;color:#cbbd9d}
+.duel-pick select{width:100%;min-width:0}
+.duel-pick select:disabled{opacity:.8}
+.duel-ready{color:#90d5b2}
+@media(max-width:660px){#network-lobby .duel-seats{grid-template-columns:1fr}#network-lobby .duel-seats .room-seat{min-height:100px;padding:12px}}

@@ -2,14 +2,14 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0c1215">
-  <meta name="description" content="刀剑相逢，江湖再启。流星蝴蝶剑 Web 实验重构，浏览器中的 3D 武侠对战。">
-  <title>流星蝴蝶剑 · 江湖再启 web版</title>
+  <meta name="theme-color" content="#e6e4df">
+  <meta name="description" content="刀剑相逢，江湖再启。流星蝴蝶剑 2027 · 疯疯重制版，个人非商业学习项目。">
+  <title>流星蝴蝶剑 2027 · 疯疯重制版</title>
   <link rel="icon" href="./assets/emblem.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css?v=opponents-loadout-v3-bagua">
   <link rel="stylesheet" href="./keybindings.css?v=20261210-recovery-mouse-v1">
   <link rel="stylesheet" href="./cold-ink.css?v=20261129-lock-hint">
-  <link rel="stylesheet" href="./game-shell.css?v=developer-1">
+  <link rel="stylesheet" href="./game-shell.css?v=duel-6">
   <link rel="stylesheet" href="./disclaimer.css">
   <link rel="stylesheet" href="./touch-controls.css?v=touch-bottom-row-v1">
 <style>
@@ -44,44 +44,10 @@
 .guestbook-comment-form button:hover{background:#a78b5926}
 .guestbook-comment-form [role=status]{flex-basis:100%;font-size:12px;color:#d6bd8f}
 .guestbook-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-/* 顶栏桌面版下载：主按钮进 Releases，下拉直达三平台安装包 */
-.topbar{z-index:10} /* 高于 .side-nav(z-index:2)，避免侧栏横条盖住下拉菜单的前 58px 导致命中/悬停中断 */
-.desktop-download{position:relative;display:flex;align-items:stretch;height:40px;flex:0 0 auto}
-.desktop-download-button{display:inline-flex;align-items:center;gap:7px;padding:0 12px;border:1px solid #c5a675a6;border-right:0;background:linear-gradient(180deg,#c5a6752e,#c5a67514);color:#f4e2bd;font:600 12px/1 var(--sans);letter-spacing:1.5px;white-space:nowrap;transition:background .2s,border-color .2s,color .2s}
-.desktop-download-button:hover,.desktop-download-button:focus-visible{background:linear-gradient(180deg,#c5a67552,#c5a67526);border-color:#e6c88f;color:#fff4dc}
-.desktop-download-button svg{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.desktop-download-toggle{display:grid;place-items:center;width:26px;padding:0;border:1px solid #c5a675a6;background:#c5a6751c;color:#eed9ae;transition:background .2s,border-color .2s,color .2s}
-.desktop-download-toggle:hover,.desktop-download-toggle:focus-visible{background:#c5a67538;border-color:#e6c88f;color:#fff4dc}
-.desktop-download-toggle svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
-.desktop-download.is-open .desktop-download-toggle svg{transform:rotate(180deg)}
-.desktop-download-button:focus-visible,.desktop-download-toggle:focus-visible{outline:2px solid #e6c88f;outline-offset:2px;position:relative;z-index:1}
-.desktop-download-menu{display:none;position:absolute;top:calc(100% + 10px);right:0;z-index:40;width:min(290px,calc(100vw - 24px));padding:14px;background:#0c1418f7;border:1px solid #c5a67580;box-shadow:0 22px 54px #000c;text-align:left}
-.desktop-download-menu::before{content:'';position:absolute;left:0;right:0;top:-12px;height:12px}
-.desktop-download.is-open .desktop-download-menu{display:block}
-@media(hover:hover) and (pointer:fine){.desktop-download:hover .desktop-download-menu{display:block}}
-.desktop-download-kicker{display:block;padding:0 2px 8px;color:#c5a675;font:10px/1.4 var(--sans);letter-spacing:2px}
-.desktop-download-list{display:flex;flex-direction:column;gap:7px}
-.desktop-download-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 11px;border:1px solid #d0bb8c2e;background:#ffffff06;transition:background .18s,border-color .18s}
-.desktop-download-item:hover,.desktop-download-item:focus-visible{background:#c5a6751c;border-color:#c5a6758c}
-.desktop-download-item>span{display:flex;flex-direction:column;gap:4px;min-width:0}
-.desktop-download-item strong{color:#f0e3ca;font:600 13px/1.25 var(--sans);letter-spacing:.5px}
-.desktop-download-item small{color:#97a096;font:10px/1.3 var(--sans);letter-spacing:.4px}
-.desktop-download-item b{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;color:#d9bd8b;font:500 10px/1 var(--sans);letter-spacing:.5px}
-.desktop-download-item b::after{content:'↓';font-size:13px;line-height:1}
-.desktop-download-all{display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding:10px 2px 0;border-top:1px solid #d0bb8c26;color:#cdb88f;font:11px/1.4 var(--sans);letter-spacing:1px}
-.desktop-download-all:hover,.desktop-download-all:focus-visible{color:#f6e3ba}
-@media(max-width:700px){
-  .desktop-download{height:40px}
-  .desktop-download-button{width:40px;padding:0;justify-content:center;border-right:1px solid #c5a675a6}
-  .desktop-download-button span{display:none}
-  .desktop-download-toggle{display:none}
-}
-@media(max-width:410px){
-  .desktop-download{height:44px}
-  .desktop-download-button{width:44px}
-  .topbar .brand>span:last-child{display:none}
-}
+@media(max-width:410px){.topbar .brand>span:last-child{display:none}}
 </style>
+  <link rel="stylesheet" href="./moon-shell.css?v=paper-4">
+  <link rel="stylesheet" href="./moon-panels.css?v=hud-3">
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true"><defs>
@@ -112,39 +78,92 @@
     <button id="cancel-match-load" class="secondary-button" type="button">取消加载，返回大厅</button>
   </div>
 
-  <div id="lobby" class="screen">
+  <div id="lobby" class="screen" data-page="home">
     <header class="topbar">
-      <a class="brand" href="#" data-route="home" aria-label="流星蝴蝶剑首页"><span class="brand-emblem">星</span><span>流星蝴蝶剑<small>刀光起处 · 故人重逢</small></span></a>
-      <div class="header-actions"><span class="web-badge">冷墨江湖 · WEB</span><div class="desktop-download" data-desktop-download><a class="desktop-download-button" href="https://github.com/facingMaple/meteor-web/releases" target="_blank" rel="noopener noreferrer" aria-label="桌面版下载：Windows 与 macOS 离线安装包（前往 GitHub Releases）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.2-4.2L12 15l4.2-4.2M5 19h14"/></svg><span>桌面版下载</span></a><button class="desktop-download-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="desktop-download-menu" aria-label="选择系统直接下载安装包"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="desktop-download-menu" id="desktop-download-menu"><span class="desktop-download-kicker" data-desktop-download-kicker>离线免安装版 · v1.0.0</span><div class="desktop-download-list" data-desktop-download-list><a class="desktop-download-item" data-platform="mac-arm64" href="https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.0.0/-2027.-1.0.0-Mac.Apple.zip" target="_blank" rel="noopener noreferrer"><span><strong>macOS · Apple 芯片</strong><small>M1 / M2 / M3 / M4 等</small></span><b data-size>554 MB</b></a><a class="desktop-download-item" data-platform="mac-x64" href="https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.0.0/-2027.-1.0.0-Mac.Intel.zip" target="_blank" rel="noopener noreferrer"><span><strong>macOS · Intel 芯片</strong><small>Intel 处理器 Mac</small></span><b data-size>561 MB</b></a><a class="desktop-download-item" data-platform="win-x64" href="https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.0.0/-2027.-1.0.0-win-x64-portable.zip" target="_blank" rel="noopener noreferrer"><span><strong>Windows · x64 便携版</strong><small>Windows 10 / 11 · 解压即玩</small></span><b data-size>589 MB</b></a></div><a class="desktop-download-all" href="https://github.com/facingMaple/meteor-web/releases" target="_blank" rel="noopener noreferrer"><span>查看全部版本与更新说明</span><span aria-hidden="true">↗</span></a></div></div><a class="icon-button github-link" href="https://github.com/facingMaple/meteor-web" target="_blank" rel="noopener noreferrer" aria-label="GitHub 开源项目"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.11.82-.26.82-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.084 1.84 1.237 1.84 1.237 1.07 1.835 2.807 1.304 3.492.997.108-.775.42-1.305.763-1.605-2.665-.304-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.135-.303-.536-1.527.117-3.176 0 0 1.008-.322 3.3 1.23a11.49 11.49 0 0 1 6.006 0c2.29-1.552 3.297-1.23 3.297-1.23.655 1.65.253 2.873.118 3.176.77.84 1.233 1.91 1.233 3.22 0 4.61-2.807 5.624-5.48 5.922.43.37.815 1.102.815 2.222v3.293c0 .32.216.694.825.576C20.565 21.796 24 17.3 24 12 24 5.37 18.63 0 12 0Z"/></svg></a><a class="icon-button gitee-link" href="https://gitee.com/facingMaple/meteor-web" target="_blank" rel="noopener noreferrer" aria-label="Gitee 开源项目">Gitee</a><button class="icon-button contact-icon" data-open="contact" aria-label="江湖传言" title="江湖传言"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2M18 5v8m-4-4h8"/></svg></button><button class="icon-button sound-toggle" aria-label="开启音效"><svg><use href="#i-muted"/></svg></button><button class="icon-button guestbook-link" data-open="guestbook" aria-label="留言">留言</button><button class="icon-button" data-open="settings" aria-label="游戏设置"><svg><use href="#i-settings"/></svg></button></div>
+      <a class="brand" href="#" data-route="home" aria-label="流星蝴蝶剑首页"><span class="brand-emblem" aria-hidden="true">星</span><span>流星蝴蝶剑 2027<small>疯疯重制版</small></span></a>
+      <div class="moon-notices">
+        <button class="group-entry" data-open="contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM2 6l10 8L22 6M2 18l7-7m13 7-7-7"/></svg>江湖传言</button>
+        <a href="./disclaimer.html" class="disclaimer-footer-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h13v15M6 3v15H2q0 4 4 4h13q4 0 3-4H6m13 4q-3 0-3-4M6 3Q2 3 2 7h4m3 1h7m-7 4h6"/></svg>免责声明</a>
+        <small class="moon-project" data-en="Unofficial · Noncommercial learning project">个人非商业学习项目 · 非官方</small>
+      </div>
+      <div class="moon-tools">
+        <div class="moon-shortcuts">
+          <div class="desktop-download" data-desktop-download><a class="desktop-download-button" href="https://github.com/facingMaple/meteor-web/releases" target="_blank" rel="noopener noreferrer" aria-label="桌面版下载：Windows 与 macOS 离线安装包（前往 GitHub Releases）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.2-4.2L12 15l4.2-4.2M5 19h14"/></svg><span>桌面版下载</span></a><button class="desktop-download-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="desktop-download-menu" aria-label="选择系统直接下载安装包"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="desktop-download-menu" id="desktop-download-menu"><span class="desktop-download-kicker" data-desktop-download-kicker>离线免安装版 · v1.0.1</span><div class="desktop-download-list" data-desktop-download-list><a class="desktop-download-item" data-platform="mac-arm64" href="https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.0.1/-2027.-1.0.1-Mac.Apple.zip" target="_blank" rel="noopener noreferrer"><span><strong>macOS · Apple 芯片</strong><small>M1 / M2 / M3 / M4 等</small></span><b data-size>554 MB</b></a><a class="desktop-download-item" data-platform="mac-x64" href="https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.0.1/-2027.-1.0.1-Mac.Intel.zip" target="_blank" rel="noopener noreferrer"><span><strong>macOS · Intel 芯片</strong><small>Intel 处理器 Mac</small></span><b data-size>561 MB</b></a><a class="desktop-download-item" data-platform="win-x64" href="https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.0.1/-2027.-1.0.1-win-x64-portable.zip" target="_blank" rel="noopener noreferrer"><span><strong>Windows · x64 便携版</strong><small>Windows 10 / 11 · 解压即玩</small></span><b data-size>589 MB</b></a></div><a class="desktop-download-all" href="https://github.com/facingMaple/meteor-web/releases" target="_blank" rel="noopener noreferrer"><span>查看全部版本与更新说明</span><span aria-hidden="true">↗</span></a></div></div>
+          <button class="moon-guestbook" data-open="guestbook" aria-label="江湖留言" title="江湖留言"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 17 7M6 18l1-5 9-9a3.5 3.5 0 1 1 5 5l-8 8-7 1Zm5-9 5 5M3 6v8m0-9a2 2 0 0 1 2-2h6M10 21h9a2 2 0 0 0 2-2v-5"/></svg><span>江湖留言</span></button>
+          <a class="moon-repo" aria-label="Gitee 开源项目" title="Gitee 开源项目" href="https://gitee.com/facingMaple/meteor-web" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24ZM18 5.8H9.6A4 4 0 0 0 5.5 10v7.7c0 .5.3.8.8.8H14a4 4 0 0 0 4.1-4.1v-3.7c0-.4-.3-.7-.7-.7H12c-.4 0-.7.3-.7.7v1.5c0 .4.3.7.7.7h3.2v1.5q0 1.3-1.3 1.3H8.4v-5.6c0-1 .4-1.4 1.4-1.4H18c.4 0 .7-.3.7-.7V6.5c0-.4-.3-.7-.7-.7Z"/></svg></a>
+          <a class="moon-repo" aria-label="GitHub 开源项目" title="GitHub 开源项目" href="https://github.com/facingMaple/meteor-web" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.11.82-.26.82-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.084 1.84 1.237 1.84 1.237 1.07 1.835 2.807 1.304 3.492.997.108-.775.42-1.305.763-1.605-2.665-.304-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.135-.303-.536-1.527.117-3.176 0 0 1.008-.322 3.3 1.23a11.49 11.49 0 0 1 6.006 0c2.29-1.552 3.297-1.23 3.297-1.23.655 1.65.253 2.873.118 3.176.77.84 1.233 1.91 1.233 3.22 0 4.61-2.807 5.624-5.48 5.922.43.37.815 1.102.815 2.222v3.293c0 .32.216.694.825.576C20.565 21.796 24 17.3 24 12 24 5.37 18.63 0 12 0Z"/></svg></a>
+        </div>
+        <button class="icon-button sound-toggle" aria-label="开启音效"><svg aria-hidden="true"><use href="#i-muted"/></svg></button>
+        <button class="icon-button" data-open="settings" aria-label="游戏设置" title="游戏设置"><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
+        <div class="locale-switch" role="group" aria-label="界面语言"><button type="button" data-locale="zh-CN" aria-label="中文" aria-pressed="true">中</button><span aria-hidden="true">/</span><button type="button" data-locale="en" aria-label="英文" aria-pressed="false">英</button></div>
+      </div>
     </header>
     <nav class="side-nav" aria-label="主导航"><button aria-label="江湖" data-route="home" aria-current="page">江湖</button><button aria-label="联机" data-open="network">联机</button><button aria-label="单机" data-open="mission">单机</button><button aria-label="演武" data-route="prep">演武</button><button aria-label="武学" data-open="guide">武学</button><button aria-label="典藏" data-open="resources" class="side-secondary">典藏</button></nav>
     <main class="lobby-main">
       <section id="home-page" class="lobby-page" aria-labelledby="home-title">
-        <aside class="disclaimer-notice" aria-label="重要项目说明">
-          <span class="disclaimer-notice-mark" aria-hidden="true">!</span>
-          <p><strong>个人非商业学习项目 · 非官方</strong><span>本站用于 AI Coding、Web 开发与部署学习，与《流星蝴蝶剑.net》权利方无隶属关系。</span></p>
-          <a href="./disclaimer.html">查看免责声明 <span aria-hidden="true">↗</span></a>
-        </aside>
-        <div class="home-hero"><div><div class="eyebrow">流星 · 蝴蝶 · 剑</div><div class="hero-title-row"><h1 id="home-title">剑未入鞘<br>江湖未远</h1><button class="group-entry" data-open="contact">江湖传言 <span aria-hidden="true">↗</span></button></div><p>执剑入场。</p><span class="ink-tag">浏览器武侠对战</span></div><div class="ink-landscape" aria-label="所选地图场景画卷"><div class="landscape-top"><span>江湖图鉴</span><span id="menu-map-state" role="status">当前战场</span></div><span class="landscape-inscription" aria-hidden="true">江湖</span><div class="landscape-caption"><span class="landscape-seal" aria-hidden="true">江湖</span><div><strong id="menu-map-name">云海晨光 · 玄玉八卦台</strong><small id="menu-map-poem">一阴一阳，阵在其中。</small></div><span class="landscape-coordinate" aria-hidden="true">山 / 水 / 剑</span></div><div class="scenery-controls" aria-label="首页背景轮换"><button data-scenery-action="previous" aria-label="上一张背景">‹</button><div class="scenery-dots"><button class="scenery-dot" data-scenery="sn06bg" aria-label="展示云海晨光 · 玄玉八卦台背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn06bg.webp?v=peak-v1" alt="" loading="lazy"><span>云海晨光 · 玄玉八卦台</span></button><button class="scenery-dot" data-scenery="qiyun" aria-label="展示栖云古庭背景" aria-pressed="false"><img src="./assets/menu/thumbs/qiyun.webp" alt="" loading="lazy"><span>栖云古庭</span></button><button class="scenery-dot" data-scenery="suchou-sn04" aria-label="展示大漠寻宝背景" aria-pressed="false"><img src="./assets/menu/thumbs/suchou-sn04.webp" alt="" loading="lazy"><span>大漠寻宝</span></button><button class="scenery-dot" data-scenery="suchou-sn15" aria-label="展示失落山谷背景" aria-pressed="false"><img src="./assets/menu/thumbs/suchou-sn15.webp" alt="" loading="lazy"><span>失落山谷</span></button><button class="scenery-dot" data-scenery="sn06" aria-label="展示四方阵背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn06.webp" alt="" loading="lazy"><span>四方阵</span></button><button class="scenery-dot" data-scenery="sn01" aria-label="展示钟乳洞背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn01.webp" alt="" loading="lazy"><span>钟乳洞</span></button><button class="scenery-dot" data-scenery="sn10" aria-label="展示炼铁狱背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn10.webp" alt="" loading="lazy"><span>炼铁狱</span></button><button class="scenery-dot" data-scenery="sn14" aria-label="展示炎硫岛背景" aria-pressed="false"><img src="./assets/menu/thumbs/sn14.webp" alt="" loading="lazy"><span>炎硫岛</span></button></div><button data-scenery-action="next" aria-label="下一张背景">›</button><button data-scenery-action="pause" aria-label="暂停背景轮换" aria-pressed="false">Ⅱ</button></div></div></div>
-        <div class="mode-grid"><button class="mode-card mode-primary" data-open="network"><span class="mode-emblem" aria-hidden="true"><svg><use href="#i-sword"/></svg></span><small>壹 / 与人交锋</small><strong>联机对战</strong><span>盟主 / 死斗 · 2–16 人</span><b>↗</b></button><button class="mode-card" data-open="mission"><span class="mode-emblem" aria-hidden="true"><svg><use href="#i-book"/></svg></span><small>贰 / 重走旧路</small><strong>单机任务</strong><span>重走江湖</span><b>→</b></button><button class="mode-card" data-route="prep"><span class="mode-emblem" aria-hidden="true"><svg><use href="#i-sword"/></svg></span><small>叁 / 磨砺招式</small><strong>自由演武</strong><span>自由练招</span><b>→</b></button></div>
-        <div class="home-bottom"><span id="home-loadout">琉汐-一 · 原版长剑</span><button class="secondary-button prep-entry-button" data-route="prep"><span class="prep-entry-mark" aria-hidden="true"><svg><use href="#i-sword"/></svg></span><span class="prep-entry-copy"><strong>战前整装</strong><small>切换人物 · 兵器与外观</small></span><span class="prep-entry-arrow" aria-hidden="true">→</span></button><button class="guide-button" data-open="guide">操作指南</button><button id="active-room" class="secondary-button" data-open="network" hidden>返回我的房间</button></div>
-
+        <h1 id="home-title"><span class="moon-wordmark">流星蝴蝶剑 2027</span><img class="moon-art" src="./assets/menu/moon.avif?v=paper1" fetchpriority="high" alt="" width="1536" height="864"></h1>
+        <div class="moon-edition"><i></i><span data-en="Fengfeng Remastered">疯疯重制版</span><i></i></div>
+        <nav class="moon-modes" aria-label="游戏模式">
+  <svg id="swash" viewBox="0 0 500 96" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="ink" x2="1" y2=".09">
+        <stop stop-color="#353431" stop-opacity="0"/>
+        <stop offset=".1" stop-color="#3b3831" stop-opacity=".85"/>
+        <stop offset=".33" stop-color="#23231f"/>
+        <stop offset=".65" stop-color="#191917"/>
+        <stop offset=".84" stop-color="#34332c" stop-opacity=".88"/>
+        <stop offset="1" stop-color="#46433d" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="fiber" x="-6%" y="-20%" width="112%" height="140%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".064 .48" numOctaves="3" seed="11" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="13" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+    <g fill="url(#ink)" filter="url(#fiber)">
+      <path d="M12 26L84 14 48 13 175 7 136 5Q266 3 431 14L377 14 485 24 437 25 491 35 460 36 490 46 410 45 496 55 438 55 484 64 392 64 445 69 377 73 406 75 311 81 341 83 100 91 113 87 19 88 40 81 7 80 28 70 12 68 24 62 0 57 28 51 10 42 34 38 10 34 63 24Z"/>
+      <path d="M6 20L225 2 106 15ZM25 94L351 78 201 90ZM261 3L487 20 366 15ZM297 78L480 70 352 80Z"/>
+    </g>
+    <path d="M65 19Q157 9 275 9M47 76L165 71M86 84L254 81M299 15L436 23M339 68L477 64" stroke="#f4d89b" stroke-width=".55" opacity=".42"/>
+    <path d="M317 76L490 56M45 25L222 11M340 15L466 33M13 59L80 55" stroke="#99825d" opacity=".5"/>
+    <path d="M91 8L173 4M297 84L381 79M355 9L441 15M32 87L212 88" stroke="#c9b78e" stroke-width=".7" opacity=".55"/>
+  </svg>
+  <button class="active" data-open="network">
+    <svg class="symbol" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65"><path d="m6 4 7 3 22 24-4 4L8 11ZM28 38l10-10M33 34l7 8 3-3-8-7M31 31 9 8M19 26l-7 7 4 4 7-7M29 23l12-12 2-7-7 3-11 12M20 39 9 28m5 7-7 8-3-3 8-7"/><path d="M21 21 8 7l23 26Z" fill="currentColor"/></svg>
+    <span data-en="Multiplayer">联机对战</span>
+  </button>
+  <button data-open="mission">
+    <svg class="symbol" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"><g transform="rotate(10 24 24)"><path d="M12 6h27c-6 0-5 6-5 12v15c0 5-2 9-6 9H8c4-2 5-5 0-9V11q0-5 4-5Zm27 0q5 0 4 8h-9M8 33h19q7 4 1 9M7 33c-5 0-5 8 1 9M14 14h13m-13 6h13m-13 6h8"/></g></svg>
+    <span data-en="Story Missions">单机任务</span>
+  </button>
+  <button data-route="prep">
+    <svg class="symbol" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65"><path d="m5 43 4-9 19-21 6 6-21 20Zm0 0 26-27M23 13q8 2 11 11M27 10l11 11M32 13l8-9 4 4-9 8M38 7l3 3M24 9l2 2m11 11 2 2"/><path d="m5 43 26-27-3-2L9 35Z" fill="currentColor" opacity=".55"/></svg>
+    <span data-en="Free Practice">自由演武</span>
+  </button>
+  <button data-route="prep" class="prep-entry-button" data-loadout title="切换人物、兵器与外观">
+    <svg class="symbol" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="M18 5 9 9 3 25l7 3 5-10 1 7-5 16q13 3 26 0l-5-16 1-7 5 10 7-3-6-16-9-4Zm0 0 6 11M30 5 19 25m13-19L22 25m-6-19 7 13M15 25h18m-18 3h18m-12 0-3 14M5 22l7 3m24 0 7-3M26 28l3 7m0-7 4 4"/></svg>
+    <span data-en="Loadout">战前整装</span>
+  </button>
+</nav>
+        <button id="active-room" class="secondary-button" data-open="network" hidden>返回我的房间</button>
       </section>
       <section id="prep-page" class="lobby-page" hidden aria-labelledby="prep-title"><div class="page-heading"><div><div class="eyebrow">江湖 / 自由演武</div><h2 id="prep-title">战前整装</h2></div><span><button class="game-back" data-route="home">← 返回大厅</button></span></div>
-      <div class="prep-character"><button class="hero-character" data-open="characters" aria-label="选择人物"><span class="hero-portrait"><img id="character-preview" alt="" hidden><span class="hero-character-seal" id="hero-character-seal" aria-hidden="true">汐</span></span><span class="hero-character-copy"><small>本局人物</small><strong id="hero-character-name">琉汐-一</strong><span class="character-change-action">更换人物 / 外观 <b aria-hidden="true">→</b></span></span></button><a href="./character-compare.html">人物工坊 ↗</a></div>
+      <div class="prep-character"><button class="hero-character" data-open="characters" aria-label="选择人物"><span class="hero-portrait"><img id="character-preview" alt="" hidden><span class="hero-character-seal" id="hero-character-seal" aria-hidden="true">汐</span></span><span class="hero-character-copy"><small>本局人物</small><strong id="hero-character-name">琉汐-NEW</strong><span class="character-change-action">更换人物 / 外观 <b aria-hidden="true">→</b></span></span></button><a href="./character-compare.html">人物工坊 ↗</a></div>
       <div class="scene-caption"><div><small id="scene-english">ORIGINAL MAP · TAICHI STONE RING</small><strong id="scene-name">云海晨光 · 玄玉八卦台</strong><span id="scene-poem">一阴一阳，阵在其中。</span><small id="scene-load-status" role="status"></small></div><button class="secondary-button map-change-button" data-open="maps"><span>更换战场</span><span aria-hidden="true">→</span></button></div>
       <div class="preparation-layout">
       <section class="arena-selector" aria-label="选择战场">
         <div class="section-heading"><div><span class="section-index">壹</span><h2>选一处江湖</h2><span class="section-en">CHOOSE YOUR BATTLEGROUND</span></div><span class="selection-hint">全部战场 · 滚动查看</span></div>
         <div class="arena-grid" role="region" aria-label="全部战场，滚动查看更多" tabindex="0">
-          <!-- 置顶战场：默认战场（太极盘变体）+ 炽雪城 + 栖云古庭 + 两张宿仇图；其余原版图由 app.js 的 renderArenaMaps 追加 -->
+          <!-- 置顶战场与 menu-scenery.js 同序 -->
           <button class="arena-card selected" data-map="sn06bg" aria-pressed="true"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn06bg.webp?v=peak-v1)"></div><span class="arena-number">太极</span><span class="arena-label"><strong>云海晨光 · 玄玉八卦台</strong><small>山巅演武 · 太极石阵</small></span><span class="arena-tag">默认</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card arena-qiyun" data-map="sn04" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/enhanced/maps/snowcity/preview.webp?v=chixue-1)"></div><span class="arena-number">新</span><span class="arena-label"><strong>炽雪城</strong><small>雪覆雄关 · 风雪长街</small></span></button>
+          <button class="arena-card" data-map="suchou-sn04" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/enhanced/maps/mingsha/suchou-sn04.webp)"></div><span class="arena-number">新</span><span class="arena-label"><strong>落日流沙 · 鸣沙古城</strong><small>胡杨古道 · 落日雄关</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card arena-qiyun" data-map="sn14" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn14.webp?v=caldera-1)"></div><span class="arena-number">新</span><span class="arena-label"><strong>炎硫岛-新</strong><small>火山孤岛 · 熔河断崖</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card arena-qiyun" data-map="sn01" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn01.webp?v=karst-1)"></div><span class="arena-number">新</span><span class="arena-label"><strong>钟乳洞</strong><small>天井幽光 · 双龙石台</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card arena-qiyun" data-map="sn03" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/sn03.webp?v=gorge-2)"></div><span class="arena-number">新</span><span class="arena-label"><strong>一线天</strong><small>云栈飞瀑 · 晨雾雄关</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card arena-qiyun" data-map="qiyun" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/enhanced/maps/qiyun/preview.webp)"></div><span class="arena-number">新</span><span class="arena-label"><strong>栖云古庭</strong><small>山间遗迹 · 古树听瀑</small></span><span class="arena-tag">全新</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
-          <button class="arena-card" data-map="suchou-sn04" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/suchou-sn04.webp)"></div><span class="arena-number">大漠</span><span class="arena-label"><strong>大漠寻宝</strong><small>宿仇4 · 原包场景与配乐</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
+          <button class="arena-card arena-qiyun" data-map="zhaoxuan" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/enhanced/maps/zhaoxuan/preview.webp)"></div><span class="arena-number">新</span><span class="arena-label"><strong>照玄禅寺</strong><small>三进院落 · 钟鼓双楼</small></span><span class="arena-tag">全新</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card" data-map="suchou-sn15" aria-pressed="false"><div class="arena-art" data-native="true" style="background-image:url(./assets/menu/maps/suchou-sn15.webp)"></div><span class="arena-number">山谷</span><span class="arena-label"><strong>失落山谷</strong><small>宿仇4 · 原包场景与配乐</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card" data-map="sifang" aria-pressed="false"><div class="arena-art art-sifang" data-native="true" style="background-image:url(./assets/menu/maps/sn06.webp)"><span class="art-moon"></span><span class="art-hills"></span><span class="art-pavilion"></span></div><span class="arena-number">01</span><span class="arena-label"><strong>四方阵</strong><small>原版竞技场 · 四方交锋</small></span><span class="arena-tag">经典</span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
-          <button class="arena-card" data-map="cave" aria-pressed="false"><div class="arena-art art-butterfly" data-native="true" style="background-image:url(./assets/menu/maps/sn01.webp)"><span class="art-moon"></span><span class="art-hills"></span><span class="art-bamboo"></span></div><span class="arena-number">02</span><span class="arena-label"><strong>钟乳洞</strong><small>原版第一关 · 洞窟交锋</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
           <button class="arena-card" data-map="forge" aria-pressed="false"><div class="arena-art art-forge" data-native="true" style="background-image:url(./assets/menu/maps/sn10.webp)"><span class="art-moon"></span><span class="art-hills"></span><span class="art-gate"></span></div><span class="arena-number">03</span><span class="arena-label"><strong>炼铁狱</strong><small>原版第十图 · 熔炉试炼</small></span><span class="arena-check"><svg><use href="#i-check"/></svg></span></button>
         </div>
       </section>
@@ -211,18 +230,40 @@
       </section>
 
       </div>
-      <div class="prep-dock"><span id="prep-summary">琉汐-一 / 长剑 / 云海晨光 · 玄玉八卦台</span><button id="start-low-bandwidth" type="button" class="secondary-button" title="使用原版人物外观，减少首次下载">轻量演武</button><button id="start-game" class="primary-button"><span>进入演武<small>原版场景 · 招式演武</small></span><svg><use href="#i-arrow"/></svg></button></div>
+      <div class="prep-dock"><span id="prep-summary">琉汐-NEW / 长剑 / 云海晨光 · 玄玉八卦台</span><button id="start-low-bandwidth" type="button" class="secondary-button" title="使用原版人物外观，减少首次下载">轻量演武</button><button id="start-game" class="primary-button"><span>进入演武<small>原版场景 · 招式演武</small></span><svg><use href="#i-arrow"/></svg></button></div>
       </section>
       <section id="page-content" class="lobby-page" hidden tabindex="-1" aria-label="游戏功能页面"></section>
     </main>
-    <footer class="lobby-footer"><a class="comparison-link" href="./character-compare.html">人物工坊 · 高清与模组外观 ↗</a><a class="disclaimer-footer-link" href="./disclaimer.html">免责声明</a><span><i></i> 原版资源移植 · v0.7.6</span><p>江湖不老，故人重逢。</p><button data-open="resources">本地原版素材 · 资源鸣谢 <span>↗</span></button></footer>
+    <footer class="moon-footer">
+      <div class="moon-links">
+        <button class="guide-button" data-open="guide"><svg aria-hidden="true"><use href="#i-book"/></svg>武学指南</button>
+        <button data-gallery>江湖图鉴</button>
+        <details class="moon-more">
+          <summary>更多 <svg aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+          <div class="moon-menu">
+            <button data-route="prep">战前整装 <small id="home-loadout"></small></button>
+            <a class="comparison-link" href="./character-compare.html">人物工坊 ↗</a>
+            <button data-open="resources">流星典藏 · 资源鸣谢</button>
+          </div>
+        </details>
+      </div>
+      <div class="moon-verse"><span data-en="Blade unsheathed, the old paths beckon.">剑未入鞘，江湖未远</span><span class="moon-seal" aria-hidden="true">江湖</span></div>
+    </footer>
+    <dialog id="moon-gallery" aria-labelledby="gallery-title">
+      <form method="dialog"><button class="icon-button" aria-label="关闭"><svg aria-hidden="true"><use href="#i-close"/></svg></button></form>
+      <div class="locale-switch" role="group" aria-label="界面语言"><button type="button" data-locale="zh-CN" aria-label="中文" aria-pressed="true">中</button><span aria-hidden="true">/</span><button type="button" data-locale="en" aria-label="英文" aria-pressed="false">英</button></div>
+      <h2 id="gallery-title">江湖图鉴</h2>
+      <div class="moon-landscape"><div><span id="menu-map-state"></span><strong id="menu-map-name"></strong><span id="menu-map-poem"></span></div></div>
+      <div class="scenery-controls" aria-label="首页背景轮换"><button data-scenery-action="previous" aria-label="上一张背景">‹</button><div class="scenery-dots"><button class="scenery-dot" data-scenery="sn06bg" aria-label="展示云海晨光 · 玄玉八卦台背景" aria-pressed="false"><span>云海晨光 · 玄玉八卦台</span></button><button class="scenery-dot" data-scenery="sn04" aria-label="展示炽雪城背景" aria-pressed="false"><span>炽雪城</span></button><button class="scenery-dot" data-scenery="suchou-sn04" aria-label="展示落日流沙 · 鸣沙古城背景" aria-pressed="false"><span>鸣沙古城</span></button><button class="scenery-dot" data-scenery="sn14" aria-label="展示炎硫岛-新背景" aria-pressed="false"><span>炎硫岛-新</span></button><button class="scenery-dot" data-scenery="sn01" aria-label="展示钟乳洞背景" aria-pressed="false"><span>钟乳洞</span></button><button class="scenery-dot" data-scenery="sn03" aria-label="展示一线天背景" aria-pressed="false"><span>一线天</span></button><button class="scenery-dot" data-scenery="qiyun" aria-label="展示栖云古庭背景" aria-pressed="false"><span>栖云古庭</span></button><button class="scenery-dot" data-scenery="zhaoxuan" aria-label="展示照玄禅寺背景" aria-pressed="false"><span>照玄禅寺</span></button><button class="scenery-dot" data-scenery="suchou-sn15" aria-label="展示失落山谷背景" aria-pressed="false"><span>失落山谷</span></button><button class="scenery-dot" data-scenery="sn06" aria-label="展示四方阵背景" aria-pressed="false"><span>四方阵</span></button><button class="scenery-dot" data-scenery="sn10" aria-label="展示炼铁狱背景" aria-pressed="false"><span>炼铁狱</span></button></div><button data-scenery-action="next" aria-label="下一张背景">›</button><button data-scenery-action="pause" aria-label="暂停背景轮换" aria-pressed="false">Ⅱ</button></div>
+    </dialog>
   </div>
 
   <div id="game-hud" class="screen hidden">
     <div class="hud-top">
       <div class="player-stats">
-        <div class="player-heading"><span class="player-seal" aria-hidden="true">胡</span><strong id="player-name">YS-胡桃</strong></div>
-        <p id="hud-weapon">长剑 · 剑气纵横</p>
+        <div class="player-heading"><span class="player-seal" aria-hidden="true">胡</span><strong id="player-name">YS-胡桃</strong>
+          <span id="hud-weapon">长剑</span><span id="hud-secondary" hidden></span>
+        </div>
         <div class="stat-line"><span>气血</span><div class="bar health"><i id="hp-bar"></i></div><b id="hp-label">1000 / 1000</b></div>
         <div class="stat-line"><span>怒气</span><div class="bar rage"><i id="rage-bar"></i></div><b id="rage-mode-label" hidden>无限</b></div>
         <div id="mission-goal" class="hidden" aria-live="polite"></div>
@@ -233,11 +274,20 @@
           <div class="bar enemy"><i id="enemy-bar"></i></div>
         </section>
       </div>
-      <div class="match-status"><span id="hud-map"></span><strong id="timer">00:00</strong><div><span><span id="battle-counter-label">命中</span> <b id="kills">0</b></span><span>倒下 <b id="deaths">0</b></span></div><em id="lock-hint" class="lock-hint" aria-live="polite"></em></div>
+      <div class="match-status">
+        <span id="hud-map" hidden></span>
+        <strong id="timer">00:00</strong>
+        <div class="match-counters">
+          <span><span id="battle-counter-label">命中</span> <b id="kills">0</b></span>
+          <span>倒下 <b id="deaths">0</b></span>
+        </div>
+        <em id="lock-hint" class="lock-hint" aria-live="polite"></em>
+        <div id="game-announcement" aria-live="polite"></div>
+      </div>
       <div class="hud-actions"><button class="icon-button sound-toggle" aria-label="开启音效"><svg><use href="#i-muted"/></svg></button><button class="icon-button" id="pause-button" aria-label="暂停游戏"><svg><use href="#i-pause"/></svg></button><button class="icon-button" id="fullscreen" aria-label="全屏游戏"><svg><use href="#i-full"/></svg></button><canvas id="minimap" width="150" height="150" aria-label="战场小地图"></canvas></div>
     </div>
     <div id="musket-reticle" class="hidden" aria-label="火铳瞄准准星"><span></span><small>移动鼠标瞄准 · 攻击射击 · 防御或跳跃收枪</small></div>
-    <button id="pickup-hint" class="hidden" data-action="pickup" aria-label="拾取附近道具">拾取道具</button><div id="game-announcement" aria-live="polite"></div><div id="hit-feedback"></div><div id="combo-feedback"></div>
+    <button id="pickup-hint" class="hidden" data-action="pickup" aria-label="拾取附近道具">拾取道具</button><div id="hit-feedback"></div><div id="combo-feedback"></div>
     <div class="hud-bottom"><span class="hud-shortcut">Esc 暂停 / 操作说明</span><span class="battle-hint"><i class="status-dot"></i> <span id="battle-hint-text">原版招式演武 · 鼠标左键出招</span></span><div class="key-guide" hidden><span><kbd>W A S D</kbd> 移动</span><span><kbd>鼠标左键</kbd> 出招</span><span><kbd>Space</kbd> 防御</span><span><kbd>鼠标右键</kbd> 跃起</span><span><kbd>Q</kbd> 锁定</span><span><kbd>E</kbd> 换兵器</span><span>靠近自动拾取</span><span><kbd>Esc</kbd> 暂停</span></div></div>
     <div class="touch-controls">
       <div class="touch-joystick" role="group" aria-label="移动轮盘，拖动可向八个方向移动，松手停止">
@@ -261,7 +311,7 @@
     </div>
   </div>
 
-  <dialog id="modal"><button id="close-modal" class="icon-button modal-close" aria-label="关闭"><svg><use href="#i-close"/></svg></button><div id="modal-content"></div></dialog>
+  <dialog id="modal"><div class="locale-switch" role="group" aria-label="界面语言"><button type="button" data-locale="zh-CN" aria-label="中文" aria-pressed="true">中</button><span aria-hidden="true">/</span><button type="button" data-locale="en" aria-label="英文" aria-pressed="false">英</button></div><button id="close-modal" class="icon-button modal-close" aria-label="关闭"><svg><use href="#i-close"/></svg></button><div id="modal-content"></div></dialog>
   <div id="mission-dialogue" class="hidden" aria-live="polite"><strong id="dialogue-speaker"></strong><p id="dialogue-text"></p></div><div id="toast" role="status"></div>
   <noscript><div class="fatal-error">请开启 JavaScript 后进入江湖。</div></noscript>
   <script>
@@ -278,6 +328,9 @@
   <script src="./analytics.js?v=client-sources-v2"></script>
   <script type="importmap">
     {"imports":{
+      "./sulfur-map.js":"./sulfur-map.js?v=caldera-1",
+      "./sulfur-island.js":"./sulfur-island.js?v=caldera-1",
+      "./sulfur-rim.js":"./sulfur-rim.js?v=caldera-1",
       "./game-assets.js":"./game-assets.js?v=20261216-asset-retry",
       "./mobile-resources.js":"./mobile-resources.js?v=20261216-asset-retry",
       "./bagua-preset.js":"./bagua-preset.js?v=peak-v1",
@@ -285,63 +338,97 @@
       "./bagua-rim.js":"./bagua-rim.js?v=peak-v1",
       "./zhaoxuan-temple.js":"./zhaoxuan-temple.js?v=20261216-asset-retry",
       "./weapon-sweep.js":"./weapon-sweep.js?v=20261215-butterfly-sweep",
-      "./butterfly-sweep.js":"./butterfly-sweep.js?v=20261215-butterfly-sweep",
+      "./butterfly-sweep.js":"./butterfly-sweep.js?v=liuli-qiankun-v1",
       "./frost-vfx.js":"./frost-vfx.js?v=20261215-butterfly-sweep",
       "./frost-material.js":"./frost-material.js?v=20261215-icefx",
-      "./menu-snapshots.js":"./menu-snapshots.js?v=liuli-blade-v1",
-      "./engine.js":"./engine.js?v=chixue-2",
+      "./menu-snapshots.js":"./menu-snapshots.js?v=liuli-qiankun-v1",
+      "./karst.js":"./karst.js?v=karst1",
+      "./karst-stone.js":"./karst-stone.js?v=karst1",
+      "./karst-vault.js":"./karst-vault.js?v=karst1",
+      "./karst-props.js":"./karst-props.js?v=karst1",
+      "./karst-bridge.js":"./karst-bridge.js?v=karst1",
+      "./karst-pool.js":"./karst-pool.js?v=karst1",
+      "./gorge-air.js":"./gorge-air.js?v=gorge2",
+      "./gorge-heights.js":"./gorge-heights.js?v=gorge2",
+      "./gorge-range.js":"./gorge-range.js?v=gorge2",
+      "./gorge.js":"./gorge.js?v=gorge2",
+      "./gorge-stone.js":"./gorge-stone.js?v=gorge2",
+      "./gorge-grove.js":"./gorge-grove.js?v=gorge2",
+      "./gorge-props.js":"./gorge-props.js?v=gorge2",
+      "./gorge-gates.js":"./gorge-gates.js?v=gorge2",
+      "./gorge-pass.js":"./gorge-pass.js?v=gorge2",
+      "./engine.js":"./engine.js?v=fit-365fa9c57a67-karst1-gorge2-chain907-suchou-act2-pursuit1",
       "./snow-city-map.js":"./snow-city-map.js?v=chixue-1",
       "./snow-city-props.js":"./snow-city-props.js?v=chixue-1",
       "./snow-city-material.js":"./snow-city-material.js?v=chixue-1",
-      "./snow-city-craft.js":"./snow-city-craft.js?v=chixue-2",
+      "./snow-city-craft.js":"./snow-city-craft.js?v=mingsha-1",
       "./snow-city.js":"./snow-city.js?v=chixue-2",
       "./snow-city-weather.js":"./snow-city-weather.js?v=chixue-2",
-      "./liuli-spear-vfx.js":"./liuli-spear-vfx.js?v=liuli-flow-v3",
+      "./liuli-spear-vfx.js":"./liuli-spear-vfx.js?v=liuli-hammer-v1",
       "./spear-pillar-smash.js":"./spear-pillar-smash.js?v=20261214-pillar-kick",
-      "./native-move-catalog.js":"./native-move-catalog.js?v=snow-clock-r4",
-      "./native-move-guide.js":"./native-move-guide.js?v=snow-clock-r4",
+      "./native-move-catalog.js":"./native-move-catalog.js?v=short-v1",
+      "./native-move-guide.js":"./native-move-guide.js?v=snow-clock-r4-chain907-suchou-act2",
       "./mouse-settings.js":"./mouse-settings.js?v=20261210-recovery-mouse-v1",
       "./mouse-look.js":"./mouse-look.js?v=20261210-recovery-mouse-v1",
-      "./player-control.js":"./player-control.js?v=20261203-camera-guard-v1",
+      "./player-control.js":"./player-control.js?v=20261203-camera-guard-v1-chain907",
       "./native-camera.js":"./native-camera.js?v=20261203-camera-guard-v1",
-      "./native-audio.js":"./native-audio.js?v=20261201-native-audio-loops",
-      "./native-missions.js":"./native-missions.js?v=opponents-loadout-v3",
-      "./native-mission-host.js":"./native-mission-host.js?v=scene-machines-1",
+      "./native-audio.js":"./native-audio.js?v=20261201-native-audio-loops-suchou-act2",
+      "./native-missions.js":"./native-missions.js?v=opponents-loadout-v3-caldera",
+      "./native-mission-host.js":"./native-mission-host.js?v=scene-machines-1-pursuit1",
       "./native-mission-treasure.js":"./native-mission-treasure.js?v=20261129-complete-campaign",
       "./native-scene-models.js":"./native-scene-models.js?v=20261216-asset-retry",
-      "./original-manifest.js":"./original-manifest.js?v=bagua-name-v2",
+      "./original-manifest.js":"./original-manifest.js?v=mingsha-1-caldera-karst1-gorge2",
       "./battle-music.js":"./battle-music.js?v=chixue-1",
       "./training-settings.js":"./training-settings.js?v=opponents-loadout-v3",
-      "./network-lobby.js":"./network-lobby.js?v=20261125-network-prediction",
-      "./network-game.js":"./network-game.js?v=20261201-native-audio-loops",
-      "./network-client.js":"./network-client.js?v=20261126-melee-history",
+      "./network-rules.js":"./network-rules.js?v=duel-6",
+      "./network-lobby.js":"./network-lobby.js?v=moon-2027-1",
+      "./network-game.js":"./network-game.js?v=moon-2027-1-suchou-act2",
+      "./network-push-stream.js":"./network-push-stream.js?v=duel-6",
+      "./network-client.js":"./network-client.js?v=duel-6",
       "./network-frame-buffer.js":"./network-frame-buffer.js?v=20261125-network-prediction",
-      "./character-appearances.js":"./character-appearances.js?v=20261219-liumu-dbabb2a92dd0",
-      "./character-catalog.js":"./character-catalog.js?v=20261219-liumu-dbabb2a92dd0",
-      "./native-character.js":"./native-character.js?v=snow-clock-r4",
+      "./character-appearances.js":"./character-appearances.js?v=ruyan-5ca4ea4a3999",
+      "./character-catalog.js":"./character-catalog.js?v=ruyan-509713b48a49",
+      "./native-character.js":"./native-character.js?v=ruyan-f0a3d2d5f502",
       "./native-items.js":"./native-items.js?v=20261120-crystals",
-      "./native-combat.js":"./native-combat.js?v=pillar-chop-recovery-v1",
-      "./native-effect-transforms.js":"./native-effect-transforms.js?v=blade-light-v1",
-      "./native-effect-contacts.js":"./native-effect-contacts.js?v=blade-thunder-v1",
+      "./native-npc-combat.js":"./native-npc-combat.js?v=suchou-act2",
+      "./native-impact-feedback.js":"./native-impact-feedback.js?v=suchou-act2",
+      "./native-awareness.js":"./native-awareness.js?v=pursuit1",
+      "./training-awareness.js":"./training-awareness.js?v=pursuit1",
+      "./training-tactics.js":"./training-tactics.js?v=suchou-act2-pursuit1",
+      "./suchou-particles.js":"./suchou-particles.js?v=suchou-act2",
+      "./native-combat.js":"./native-combat.js?v=pillar-chop-recovery-v1-chain907-suchou-act2",
+      "./native-effect-transforms.js":"./native-effect-transforms.js?v=ranged-v1",
+      "./native-effect-contacts.js":"./native-effect-contacts.js?v=blade-thunder-v1-suchou-act2",
       "./native-blood-feedback.js":"./native-blood-feedback.js?v=20261119-subtle",
-      "./native-rage-vfx.js":"./native-rage-vfx.js?v=blade-light-v1",
+      "./native-rage-vfx.js":"./native-rage-vfx.js?v=ranged-v1-suchou-act2",
       "./sword-snow.js":"./sword-snow.js?v=snow-clock-r4",
-      "./skill-light.js":"./skill-light.js?v=blade-vortex-v1",
-      "./blade-light.js":"./blade-light.js?v=blade-wind-v5",
+      "./suchou-styles.js":"./suchou-styles.js?v=forge-v1-suchou-act2",
+      "./suchou-dual-sword.js":"./suchou-dual-sword.js?v=forge-v1-suchou-act2",
+      "./forge-light.js":"./forge-light.js?v=hammer-wind-v1",
+      "./ranged-light.js":"./ranged-light.js?v=ranged-v1",
+      "./stance-light.js":"./stance-light.js?v=ranged-v1",
+      "./skill-light.js":"./skill-light.js?v=ranged-v1-suchou-act2",
+      "./light-brush.js":"./light-brush.js?v=ranged-v1",
+      "./short-light.js":"./short-light.js?v=forge-v1",
+      "./blade-light.js":"./blade-light.js?v=short-v1",
       "./spear-light.js":"./spear-light.js?v=spear-tide-v2",
       "./phoenix-spirit.js":"./phoenix-spirit.js?v=sword-light-v1",
-      "./skill-aura.js":"./skill-aura.js?v=spear-tide-v2",
+      "./skill-aura.js":"./skill-aura.js?v=hammer-wind-v2",
       "./native-weapon-trails.js":"./native-weapon-trails.js?v=20261215-butterfly-sweep",
-      "./native-qiankun-grip.js":"./native-qiankun-grip.js?v=skill-socket-fix-20261203",
+      "./native-qiankun-grip.js":"./native-qiankun-grip.js?v=stance-v2",
       "./weapon-skill-accents.js":"./weapon-skill-accents.js?v=20261206-spear-tiparc",
-      "./menu-scenery.js":"./menu-scenery.js?v=chixue-1",
+      "./mingsha-map.js":"./mingsha-map.js?v=mingsha-1",
+      "./mingsha.js":"./mingsha.js?v=mingsha-1",
+      "./mingsha-craft.js":"./mingsha-craft.js?v=mingsha-1",
+      "./mingsha-material.js":"./mingsha-material.js?v=mingsha-1",
+      "./menu-scenery.js":"./menu-scenery.js?v=mingsha-1-caldera-karst1-gorge2",
       "./qiyun-courtyard.js":"./qiyun-courtyard.js?v=20261216-asset-retry",
       "./rage-burst.js":"./rage-burst.js?v=20261120-native-burst",
       "./keybindings.js":"./keybindings.js?v=20261120-burst",
-      "./native-weapon-appearances.js":"./native-weapon-appearances.js?v=liuli-blade-v1",
+      "./native-weapon-appearances.js":"./native-weapon-appearances.js?v=liuli-hammer-v1",
       "./weapon-collection-catalog.js":"./weapon-collection-catalog.js?v=20261119-weapon-names",
-      "./weapon-collection-assets.js":"./weapon-collection-assets.js?v=liuli-blade-v1",
-      "./butterfly-vfx.js":"./butterfly-vfx.js?v=20261215-yaodao-wheel",
+      "./weapon-collection-assets.js":"./weapon-collection-assets.js?v=liuli-hammer-v1",
+      "./butterfly-vfx.js":"./butterfly-vfx.js?v=liuli-hammer-v1",
       "./butterfly-light.js":"./butterfly-light.js?v=20261130-butterfly-flight",
       "./butterfly-flight.js":"./butterfly-flight.js?v=20261130-butterfly-giant-blade",
       "./gmc-loader.js":"./gmc-loader.js?v=20261216-asset-retry",
@@ -350,7 +437,7 @@
     }}
   </script>
   <script>
-    // 顶栏「桌面版下载」：下拉展开/收起；首次展开时向 GitHub 拉取最新桌面版附件并更新三平台直链，失败则保留静态兜底。
+    // 底栏「桌面版下载」：下拉展开/收起；首次展开时向 GitHub 拉取最新桌面版附件并更新三平台直链，失败则保留静态兜底。
     (() => {
       const root = document.querySelector('[data-desktop-download]');
       if (!root) return;
@@ -364,7 +451,9 @@
         {key: 'mac-x64', match: /mac.*intel/i},
         {key: 'win-x64', match: /win-x64/i}
       ];
+      let pinned = false;
       const setOpen = open => {
+        if (!open) pinned = false;
         root.classList.toggle('is-open', open);
         toggle.setAttribute('aria-expanded', String(open));
       };
@@ -394,19 +483,35 @@
         } catch {}
       };
       toggle.addEventListener('click', () => {
-        const open = !root.classList.contains('is-open');
-        setOpen(open);
-        if (open) refresh();
+        pinned = !pinned;
+        setOpen(pinned);
+        if (pinned) refresh();
       });
-      root.addEventListener('pointerenter', refresh, {once: true});
-      document.addEventListener('pointerdown', e => { if (!root.contains(e.target)) setOpen(false); });
-      document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && root.classList.contains('is-open')) { setOpen(false); toggle.focus(); }
+      root.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'mouse' || !matchMedia('(hover:hover)').matches) return;
+        setOpen(true);
+        refresh();
+      });
+      root.addEventListener('pointerleave', () => {
+        if (!pinned && !menu.contains(document.activeElement)) setOpen(false);
+      });
+      root.addEventListener('focusout', event => {
+        if (event.relatedTarget && !root.contains(event.relatedTarget)) setOpen(false);
+      });
+      document.addEventListener('pointerdown', event => {
+        if (!root.contains(event.target)) setOpen(false);
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && root.classList.contains('is-open')) {
+          event.preventDefault();
+          setOpen(false);
+          toggle.focus();
+        }
       });
       menu.addEventListener('click', e => { if (e.target.closest('a')) setOpen(false); });
       root.querySelector('.desktop-download-button').addEventListener('click', () => setOpen(false));
     })();
   </script>
-  <script type="module" src="./app.js?v=chixue-2-developer-1"></script>
+  <script type="module" src="./app.js?v=moon-2027-1-shots-modes-karst1-ink-paper3-gorge2-hud3"></script>
 </body>
 </html>

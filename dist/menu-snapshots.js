@@ -47,7 +47,10 @@ export class MenuSnapshots {
   constructor(game){this.game=game;this.maps=new SnapshotCache(3);this.weapons=new SnapshotCache(6);this.characters=new SnapshotCache(1);}
   allowed(){return !this.game.disposed&&this.game.menuIdle&&!this.game.running;}
   showWeaponEffects(scene, models) {
-    const liuliModels=models?.filter(hasLiuliEffect);
+    // 人物预览可能保留收刀姿势。武器特写用独立的刀、鞘副本，仍各自显示流光。
+    const hero=this.game.hero;
+    const seatedBlade=hero?.weapon==='qiankun' && hero.qiankunSheathWeight>.82 ? hero.weaponModel : null;
+    const liuliModels=models?.filter(model=>model!==seatedBlade && hasLiuliEffect(model));
     if (liuliModels?.length) {
       this.liuli ??= new LiuliSpearVfx();
       this.liuli.update(scene,liuliModels,performance.now()/1000,this.game.quality==='low');

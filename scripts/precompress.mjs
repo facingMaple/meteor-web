@@ -18,7 +18,7 @@ function isPrivate(path) {
 }
 
 // Same policy as the server: never re-compress already-compressed formats.
-const SKIP = new Set(['.png', '.jpg', '.jpeg', '.webp', '.mp3', '.wav', '.bmp', '.gif', '.zip', '.br', '.gz', '.woff2']);
+const SKIP = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif', '.mp3', '.wav', '.bmp', '.gif', '.zip', '.br', '.gz', '.woff2']);
 const MIN_BYTES = 4096;
 
 async function* walk(dir) {

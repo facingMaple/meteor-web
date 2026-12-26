@@ -97,3 +97,15 @@ Web 视觉播放器读取原关键帧位置、旋转、缩放、透明度，使�
 使用用户提供《宿仇4》原包中的衡阳砖石、屋瓦、木构及山谷岩壁、树叶等13张材质，具体来源、源文件SHA256与运行贴图SHA256保存在地图的`texture-sources.json`。莲纹石刻为本项目使用内置imagegen创作的第14张贴图；原始PNG及完整提示词保存在上述忽略的源目录，生产贴图为`lotus.webp`。地面UV、几何纹饰、雕刻和匾额均为地图原创设计。地图纹理保持早期武侠场景的绘制风格。
 
 运行文件位于`dist/assets/enhanced/maps/zhaoxuan/`；其中`preview.webp`是战场选择所需的正式素材。检查截图、贴图接触表只保存在被Git忽略的`assets/model-previews/zhaoxuan-temple/`，work目录不新增预览图片。BGM复用已导入的原版S1，支持现有的音乐自选与静音设置。
+
+### 炎硫岛-新（sn14）
+
+沿用项目中已有的 sn14 地形、碰撞、机关、出生点与关卡脚本。重制的外圈山石、镇火塔、铁索和旗幡由 `dist/sulfur-rim.js` 生成。 `dist/sulfur-island.js` 负责天空、岩面、熔岩和光照。
+
+`dist/assets/enhanced/maps/sulfur/` 下的四张 WebP 由本项目用 imagegen 创作。caldera 和 ridge 用于远景，basalt 和 current 用于岩石及熔岩。地图选择与大厅轮播使用重制战场的实机画面，存放于 `assets/menu/maps/sn14.webp` 和 `assets/menu/thumbs/sn14.webp`。
+
+### 一线天（sn03）
+
+关卡沿用项目内的任务、机关时序、碰撞和路点。原场景静态网格在加载后隐藏。地表与关台使用地形和台阶的接触面重新生成，独立的崖峰、双关楼、悬寺、吊桥、松枫、瀑布与雾气由 `dist/gorge*.js` 绘制。水晶、兵器等互动拾取物仍使用项目共用的资源。
+
+`dist/assets/enhanced/maps/gorge/` 内的 dawn、schist 和 shale 为本项目制作的天空、片岩与地表贴图。另复用项目中八卦台、栖云古庭、照玄禅寺与炽雪城的远景、石材、瓦木和织物。大厅与战场卡片共用游戏内场景渲染的 `dist/assets/menu/maps/sn03.webp`。

@@ -22,6 +22,8 @@ import { cameraOrbitOffset } from './native-camera.js';
 import { bindKeyboard, defaultBindings } from './keybindings.js';
 import * as THREE from './vendor/three.module.js';
 import { findNativeEnemy, NATIVE_AWARENESS } from './native-awareness.js';
+import { forgetTrainingHero, observeTrainingEnemy, resetTrainingAwareness, safeTrainingStep } from './training-awareness.js';
+import { prepareTrainingTactics } from './training-tactics.js';
 import { NativeNpcCombat, nativeNpcMove, nativeNpcInRange, nativeNpcFacing } from './native-npc-combat.js';
 import { loadGmb, loadGmc } from './gmc-loader.js';
 import { DEFAULT_CHARACTER_APPEARANCE, loadNativeCharacter, NATIVE_APPEARANCES } from './native-character.js';
@@ -101,6 +103,12 @@ const TRAINING_WEAPONS = ['sword', 'blade', 'spear'];
 const BLADE_SPIN_REHIT_FRAMES = 10;
 // Limit spin recoil to the unscaled reaction motion so the next turn can connect.
 const BLADE_SPIN_RECOIL_LIMIT = 1;
+// 宿仇4 P6, in order: 虎探爪、擘虎须、断虎牙.
+const KNUCKLE_RECOIL = new Map([
+  [407, { targetmove:3, defensemove:3, defensevalue:0 }],
+  [408, { targetmove:4, defensemove:4, defensevalue:.1 }],
+  [409, { targetmove:5, defensemove:5, defensevalue:.2 }]
+]);
 // Poses whose one POS attack window spans the whole sweep rather than a single
 // swing (blade spins 312/313/374/572, spear 293 枪怒无影旋风棍). The native
 // victim contact timer only blocks a repeat inside the same step, so these
@@ -264,7 +272,8 @@ export class MeteorGame {
       const key = `release:${state.serial}:${attack.index}`; if (f.attackHits.has(key)) continue; f.attackHits.add(key);
       const origin = f.character.getAttachment('d_wpnR').getWorldPosition(v3());
       const control=this._controlFor(f);
-      const target = control ? control.locked || this._nearest(8,f) : f.scriptControl?.attackTarget || this.hero;
+      const target = control ? control.locked || this._nearest(8,f) : f.scriptControlled
+        ? f.scriptControl?.attackTarget : f.trainingAwareness?.phase === 'chase' ? f.awarenessTarget : null;
       const aimPoint = target && !target.dead ? target.root.position.clone().add(v3(0, 1.35, 0))
         : origin.clone().add(v3(Math.sin(f.root.rotation.y), 0, Math.cos(f.root.rotation.y)).multiplyScalar(10));
       const direction = aimNativeDart(origin, aimPoint);
@@ -286,7 +295,9 @@ export class MeteorGame {
     if (control && f.musketAim) direction = musketAimDirection(control);
     const attacker = { id: f.id, hero: f.hero, scriptId: f.scriptId, root: f.root, name: f.name, weapon: f.weapon, weaponId: f.weaponId,
       weaponRecord: f.weaponRecord, nativeStats: { ...f.nativeStats }, activeItems: [...(f.activeItems || [])], team: f.team, teamMask: f.teamMask };
-    this.muskets?.firePose({ owner: f, state, position: origin, direction, context: { attacker } });
+    const shots=this.muskets?.firePose({ owner: f, state, position: origin, direction, context: { attacker } });
+    // The hitscan has already resolved the wall and the aim pitch.
+    if(shots?.length)f.musketTrace={serial:state.serial,end:shots[0].position.clone()};
   }
   _launchNativeWheel(f, state) {
     if (!NATIVE_WHEEL_PROFILE.poseIds.includes(state.poseId) || !f.weaponModel || !this.running) return;
@@ -430,13 +441,15 @@ export class MeteorGame {
       readGameAsset(new URL(entry.description, originalRoot),'text')
     ]);
     const textureMap = {}, textureAlphaMap = {};
-    const preset = entry.materialPreset ? MATERIAL_PRESETS[entry.materialPreset] : null;
+    const preset = id === 'sn14'
+      ? (await import('./sulfur-island.js')).applySulfurIsland
+      : entry.materialPreset ? MATERIAL_PRESETS[entry.materialPreset] : null;
     if (entry.materialPreset && !preset) throw new Error(`Map ${id} asks for an unknown material preset "${entry.materialPreset}"`);
     // A preset paints the whole arena itself, so the retail diffuse set is not
     // fetched at all (that would download ~1.5 MB only to be replaced).
     if (!preset) for (const t of entry.textures) { const url = t.url || t.frames?.[0]?.url; if (url) textureMap[t.reference.toLowerCase()] = new URL(url, originalRoot).href; if (t.alphaMask) textureAlphaMap[t.reference.toLowerCase()] = new URL(t.alphaMask, originalRoot).href; }
     const modelURL = new URL(entry.model, originalRoot);
-    const model = await loadGmb(modelURL.href, { scale: SCALE, groundZ: 0, texturePath: preset ? '' : new URL('textures/', modelURL).href, textureMap, textureAlphaMap, textureCutouts: entry.textureCutouts, desText, unlit: !preset, anisotropy: entry.textureAnisotropy, name: entry.name || entry.id, source: `local:${entry.id}` });
+    const model = await loadGmb(modelURL.href, { scale: SCALE, groundZ: 0, texturePath: preset || id === 'sn03' || id === 'sn01' ? '' : new URL('textures/', modelURL).href, textureMap, textureAlphaMap, textureCutouts: entry.textureCutouts, desText, unlit: !preset, anisotropy: entry.textureAnisotropy, name: entry.name || entry.id, source: `local:${entry.id}` });
     const presentation = preset ? await preset(model, { entry }) : null;
     model.updateMatrixWorld(true); model.visible = false;
     const colliders = [], bounds = new THREE.Box3();
@@ -450,8 +463,11 @@ export class MeteorGame {
     const des = metadata.files.find(f => f.parsed?.format === 'DES')?.parsed;
     const environment = createNativeEnvironment(des?.objects || [], model);
     const props = await loadOriginalSceneModels(des?.objects || [], { scale: SCALE, collisionMaterial: this.collisionMaterial, manifestURL: entry.sceneModels ? new URL(entry.sceneModels, originalRoot) : undefined }); model.add(props.group); model.updateMatrixWorld(true);
-    // Keep SN04's authored geometry, DES objects and all script bindings intact.
-    const winter = id === 'sn04' ? await import('./snow-city.js').then(m => m.enhanceSnowCity(model, props)) : null;
+    // Install the visual layer after collecting collision geometry and script objects.
+    const enhancement = id === 'sn01' ? await import('./karst.js').then(m => m.enhanceKarst(model, props))
+      : id === 'sn03' ? await import('./gorge.js').then(m => m.enhanceGorge(model, props))
+      : id === 'sn04' ? await import('./snow-city.js').then(m => m.enhanceSnowCity(model, props))
+      : id === 'suchou-sn04' ? await import('./mingsha.js').then(m => m.enhanceMingsha(model, props)) : null;
     const userSpawns = (des?.objects || []).filter(o => /^D_user\d+$/i.test(o.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map(o => ({ name: o.name, position: nativePosition(o.position), rotation: o.quaternion }));
     const points = (metadata.waypoints?.points || []).map(p => ({ ...p, native: p.position, position: nativePosition(p.position) }));
     const spawnIndex = metadata.level?.integers.PlayerSpawn;
@@ -475,7 +491,7 @@ export class MeteorGame {
       if (spawns.length >= 8) break;
     }
     if (!spawns.length || bounds.isEmpty()) throw new Error(`Map ${id} has no usable original spawn/collision data`);
-    return { id, entry, metadata, model, colliders, props, environment, sceneObjects: props.instances, bounds, points, spawns, skippedSpawns, ...(entry.menuCamera ? { menuCamera: entry.menuCamera } : {}), ...(entry.background !== undefined ? { background: entry.background } : {}), ...(presentation || winter || {}) };
+    return { id, entry, metadata, model, colliders, props, environment, sceneObjects: props.instances, bounds, points, spawns, skippedSpawns, ...(entry.menuCamera ? { menuCamera: entry.menuCamera } : {}), ...(entry.background !== undefined ? { background: entry.background } : {}), ...(presentation || enhancement || {}) };
   }
   async _createFighter(characterId, name, hero = false, team = null, appearance = hero ? this.characterAppearance ?? 'original' : 'original') {
     const character = await loadNativeCharacter(characterId, { scale: SCALE, inPlace: true, appearance });
@@ -528,6 +544,12 @@ export class MeteorGame {
     f.velocity.set(0, 0, 0); f.vy = 0; f.grounded = true; f.guard = false; f.dead = false; f.environmentDeath = null; f.hitstop = 0; f.scriptCrouched = false; f.scriptItems = []; f.root.visible = true; f.hp = f.maxHp; f.rage = f.hero && this.infiniteRage ? 100 : 0; f.contacts = 0; f.previousPosition?.copy(f.root.position);
     clearPlayerCommands(this._controlFor(f));
     f.awarenessTarget = null; f.npcCombat?.reset();
+    if (f.hero) this.trainingTactics = null;
+    else this.trainingTactics?.members.delete(f);
+    if (this.mode === 'training' && !this.networkCombat) {
+      if (f.hero) forgetTrainingHero(this.enemies, this.matchElapsed);
+      else if (!f.playerControl && !f.scriptControlled) resetTrainingAwareness(f, this.matchElapsed);
+    }
     f.heldPose = null; f.attackHits.clear(); f.combat.play(f.combat.stance ?? NATIVE_WEAPONS[f.weapon].stance, { loop: true, force: true });
   }
   // 自研招式「立棍劈棍」的动作包：全站共享一份，读取失败时长枪只剩原版招式（指令不生效，不出替代招式）。
@@ -669,7 +691,7 @@ export class MeteorGame {
           if (!this.butterflyEnvironment) { try { this.butterflyEnvironment = createSwordEnvironment(this.renderer); } catch (error) { console.warn('兵器环境贴图不可用：', error); } }
           const variant = createPhoenixSpear({ environment: this.butterflyEnvironment });
           variant.rotation.x = Math.PI / 2;
-          f.character.getAttachment('d_wpnR').add(variant); f.character.registerVisualAttachment?.(variant,'d_wpnR'); f.phoenixSpear = variant;
+          f.character.getAttachment('d_wpnR').add(variant); f.character.registerVisualAttachment?.(variant,'d_wpnR','spear'); f.phoenixSpear = variant;
         }
         this._syncSpearStyle(f);
       }
@@ -931,7 +953,10 @@ export class MeteorGame {
       // Original hell contact takes the direct death-state path (004ebc10),
       // not periodic damage. HP=0 is the Web/PST state mapping; the foot-point
       // sweep is a browser adapter for the original actor-bounds overlap.
-      f.hp = 0; f.environmentDeath = { type: hazard.type, object: hazard.name }; this._kill(f);
+      f.hp = 0; f.environmentDeath = { type: hazard.type, object: hazard.name };
+      // A training opponent walking into lava is not a kill. Keep credit for
+      // a recent player hit or burst that sent the opponent over the edge.
+      this._kill(f, { awardKill: !f.trainingAwareness || this.matchElapsed - f.trainingAwareness.lastHitAt < 2 });
       this.onEvent({ type: 'environment-death', text: f.hero ? '坠入险地' : `${f.name}坠入险地`, actorId: f.scriptId ?? f.id, objectName: hazard.name, provenance: hazard.provenance });
       return;
     }
@@ -1103,7 +1128,7 @@ export class MeteorGame {
     }
     if (request !== this.sessionRequest || this.disposed) return;
     this._loadStatus('正在初始化战场镜头…', 6);
-    this._resetWorldClock(); this.running = true; this.cameraManualUntil = 0; this.cameraAngle = this.currentMap.id === 'sn01' ? Math.PI / 2 : 0; this.cameraPitch = this.currentMap.cameraPitch ?? .4; this.cameraDistance = this.currentMap.cameraDistance ?? 8;
+    this._resetWorldClock(); this.running = true; this.cameraManualUntil = 0; this.cameraAngle = this.currentMap.openingYaw?.(this.hero.root.position) ?? (this.currentMap.id === 'sn01' ? Math.PI / 2 : 0); this.cameraPitch = this.currentMap.cameraPitch ?? .4; this.cameraDistance = this.currentMap.cameraDistance ?? 8;
     this.cameraTarget.copy(this.hero.root.position).add(v3(0, 1.5, 0)); this._tickCamera(1); this._unlockAudio();
     this._emit(this.mode === 'story' ? `原版${this.currentMap.entry.name || this.currentMap.id}` : '原版动作演练开始', 'info'); this._hud();
   }
@@ -1233,6 +1258,7 @@ export class MeteorGame {
     for (const actor of this.enemies) this.scene.add(actor.root);
   }
   exitToMenu() {
+    this.trainingTactics = null;
     this.butterflySweep?.clear();
     this.liuliSpearVfx?.clear();
     this.frostVfx?.clear();
@@ -1491,7 +1517,7 @@ export class MeteorGame {
       if (local) this._emit('爆气', 'info');
       return;
     }
-    this.impactFeedback?.emit({point,direction,guarded:event.guarded,knockdown:event.knockdown,local});
+    this.impactFeedback?.emit({point,direction,guarded:event.guarded,knockdown:event.knockdown,finisher:event.finisher,local});
     this.bloodFeedback?.emit({point,direction,guarded:event.guarded,damage:event.blood?1:0,style:event.bloodStyle});
     if(event.sound)this._soundDefinition(event.sound);
   }
@@ -1673,6 +1699,7 @@ export class MeteorGame {
       const reaction = guarded ? nativeGuardPose(target.weapon, hit.direction, this.combatRandom || Math.random) : hit.poseId;
       if (this.debugTools?.armor?.(target) || !target.combat.react(reaction, { guarded, ...nativeReactionParameters(attack, { guarded }), fromPose: target.character?.capturePose?.() })) continue;
       cast.targets.add(target);
+      if (actor.hero && target.trainingAwareness) target.trainingAwareness.lastHitAt = this.matchElapsed;
       this._stopSounds(target);
       target.hitstop = 0;
       target.musketAim = false;
@@ -1726,7 +1753,10 @@ export class MeteorGame {
       if (actor.combat.reacting) control.recoveryAttack = { actor, weaponId: actor.weaponId,
         expires: this.elapsed + NATIVE_RECOVERY_INPUT_WINDOW, time: inputTime, air: !actor.grounded,
         buffer: [...control.directionBuffer], held: [...control.keys] };
-      else { control.recoveryAttack = null; this._beginAttack(actor); }
+      else {
+        control.recoveryAttack = null;
+        if (!this._bufferChainAttack(actor, control)) this._beginAttack(actor);
+      }
     }
     else if (name === 'lock' && !actor.musketAim) { this._toggleCombatLock(actor,control); if(actor===this.hero){this.cameraManualUntil = 0;this._hud();} }
   }
@@ -1740,10 +1770,67 @@ export class MeteorGame {
     else if (/^pose:\d+$/.test(name)) this.hero.combat.play(Number(name.slice(5)));
 
   }
-  _selectPlayerAttack(f,control,savedInput){
-    return selectNativeMove(f.combat.data?.moveCatalog || NATIVE_MOVE_CATALOG, { weapon: f.weapon, weaponMode: f.combat.weaponMode, includeOtherModes: true, air: !f.grounded, buffer: savedInput?.buffer ?? control.directionBuffer,
+  _selectPlayerAttack(f,control,savedInput,stage = null){
+    const combat = f.combat, catalog = combat.data?.moveCatalog || NATIVE_MOVE_CATALOG;
+    const poseId = stage?.poseId ?? combat.timeline?.pose.id, current = stage?.move ?? combat.currentMove;
+    const input = { weapon: f.weapon, weaponMode: stage?.weaponMode ?? combat.weaponMode, includeOtherModes: true,
+      air: !f.grounded, buffer: savedInput?.buffer ?? control.directionBuffer,
       held: (savedInput?.held ?? [...control.keys]).map(key => ({ forward: 'up', back: 'down', left: 'left', right: 'right' }[key])).filter(Boolean),
-      time: savedInput?.time ?? control.inputTime ?? this.elapsed, poseId: f.combat.timeline?.pose.id, movePoseId: f.combat.currentMove?.poseId, busy: f.combat.busy });
+      time: savedInput?.time ?? control.inputTime ?? this.elapsed, poseId, movePoseId: current?.poseId, busy: combat.busy };
+    // Some ground attacks (notably spear 562→563) lift the actor before
+    // landing. Preserve their ground commands when ACT only offers ground
+    // exits. The actual start still requires floor contact.
+    const actions = combat.data?.actions;
+    if (input.air && input.busy && current?.stance === 'ground' && actions?.links?.get(poseId)?.size &&
+        !catalog.some(m => m.weapon === f.weapon && m.stance === 'air' && actions.resolveTransition(poseId, m.poseId) != null)) {
+      input.air = false;
+      input.buffer = input.buffer.map(event => ({ ...event, air: false }));
+    }
+    const move = selectNativeMove(catalog, input);
+    if (!move || !combat.busy) return move;
+    // A command group can enter a named later strike, e.g. 563 + A is
+    // 进 (280). Use that name and predecessor for the following input.
+    const id = actions?.resolveTransition?.(poseId, move.poseId);
+    if (id == null || id === move.poseId) return move;
+    return catalog.find(m => m.weapon === move.weapon && m.poseId === id && m.stance === move.stance &&
+      m.weaponMode === move.weaponMode && m.rage === move.rage && m.continuationOf?.length) ?? move;
+  }
+  _bufferChainAttack(f, control) {
+    const combat = f.combat, stage = combat.nextComboStage;
+    if (!stage || f.disposed || f.scriptRemoved || f.scriptCrouched || f.wallRun) return false;
+    const actions = combat.data.actions, prior = control.chainAttack;
+    const move = this._selectPlayerAttack(f, control, null, stage);
+    // Even an A that is illegal from the next pose can acknowledge the old
+    // locked request. Do not let that acknowledgement erase a direction.
+    if (prior && prior.serial === combat.serial && prior.expires >= this.elapsed &&
+        prior.move.input.length > 1 && move?.input.length === 1) return true;
+    if (stage.automatic) {
+      // Direct transitions and explicitly authored wind-ups retain priority.
+      const direct = this._selectPlayerAttack(f, control);
+      if (direct && (actions.resolveTransition(combat.timeline.pose.id, direct.poseId) != null ||
+          direct.continuationOf?.includes(combat.currentMove?.poseId))) return false;
+    }
+    if (!move || move.pending || move.weaponMode && move.weaponMode !== stage.weaponMode ||
+        actions.resolveTransition(stage.poseId, move.poseId) == null) return false;
+    // Keep a single uncommitted press per player, using the native token
+    // lifetime on the simulation clock. It cannot reserve rage or an item.
+    control.chainAttack = { actor: f, weaponId: f.weaponId, serial: combat.serial, stage, move,
+      expires: this.elapsed + NATIVE_RECOVERY_INPUT_WINDOW, viewDelay: control.attackViewDelay };
+    control.directionBuffer = [];
+    return true;
+  }
+  _resumeChainAttack(f, control) {
+    const input = control.chainAttack, { stage, serial } = input, combat = f.combat;
+    if (input.actor !== f || input.weaponId !== f.weaponId || this.elapsed > input.expires ||
+        f.scriptInputBlocked || combat.reacting || !combat.busy) {
+      control.chainAttack = null;
+      return;
+    }
+    if (combat.serial === serial) return;
+    control.chainAttack = null;
+    if (combat.serial !== serial + 1 || combat.timeline.pose.id !== stage.poseId ||
+        combat.currentMove !== stage.move || combat.weaponMode !== stage.weaponMode || combat.queued != null) return;
+    this._beginAttack(f, input, input.move);
   }
   _beginAttack(f, savedInput = null, selectedMove = null) {
     const control=this._controlFor(f);
@@ -1776,7 +1863,7 @@ export class MeteorGame {
     if (target && (!f.combat.busy || f.combat.currentMove?.kind==='dash') && !savedInput?.npcMove) this._face(f, target.root.position);
     const outgoingSelfCast=f.combat.busy&&f.combat.timeline?.canCancel&&!f.combat.poseBlend
       ?{pose:f.combat.timeline.pose,source:f.combat.timeline.pose.source,frame:f.combat.timeline.frame,serial:f.combat.serial,context:f.combat.currentMove,effectTime:f.combat._effectElapsed}:null;
-    const viewDelay=control?.attackViewDelay;
+    const viewDelay=savedInput?.viewDelay ?? control?.attackViewDelay;
     const previousTimeline = f.combat.timeline;
     const accepted = f.combat.attack({ air: !f.grounded, poseId: move?.poseId ?? null, context: move,
       // Input posture is checked when the command is accepted. An ACT-legal
@@ -1807,7 +1894,11 @@ export class MeteorGame {
       // into native state2. Early Web buffering alone must not grant the item.
       if(outgoingSelfCast)this._commitNativeSelfItem(f,outgoingSelfCast);
       f.guard = false; f.heldPose = 'attack';
-      if (control) { control.directionBuffer = []; control.recoveryAttack = null; }
+      if (control) {
+        if (!savedInput?.stage) control.directionBuffer = [];
+        control.recoveryAttack = null;
+        control.chainAttack = null;
+      }
     }
     return accepted;
   }
@@ -1822,8 +1913,8 @@ export class MeteorGame {
     return control.locked;
   }
   _nearest(range = Infinity, actor = this.hero) { let best = null; for (const f of [this.hero,...this.enemies]) { if(!f||f===actor)continue; const d = flatDistance(f.root.position, actor.root.position); if (!f.dead && !f.disposed && !f.scriptRemoved && !nativeIsInvisible(f) && !nativeSameTeam(f,actor) && d < range) { range = d; best = f; } } return best; }
-  _npcCombatAction(f, target, due, { requested = false, allowed = true, reach = 0 } = {}) {
-    if (!target || !allowed || target.dead || target.disposed || target.scriptRemoved || !this.hasScriptLineOfSight(f, target)) return;
+  _npcCombatAction(f, target, due, { requested = false, allowed = true, reach = 0, tactics } = {}) {
+    if (!target || !allowed || target.dead || target.disposed || target.scriptRemoved || !(tactics?.visible ?? this.hasScriptLineOfSight(f, target))) return;
     if (requested) {
       if (flatDistance(f.root.position, target.root.position) <= reach && !f.combat.busy && this._beginAttack(f)) f.scriptAttackRequested = false;
       return;
@@ -1831,7 +1922,7 @@ export class MeteorGame {
     if (!due || !f.npcCombat) return;
     const profile = f.npcCombat.data.profiles[f.weapon];
     if (!nativeNpcInRange(f, target, profile)) { f.npcCombat.guard = false; f.npcCombat.crouch = false; f.guard = false; return; }
-    const choice = f.npcCombat.choose(f, { canAttack: () => nativeNpcFacing(f, target, profile) });
+    const choice = f.npcCombat.choose(f, { canAttack: () => nativeNpcFacing(f, target, profile), weights: tactics?.weights });
     if (choice.kind === 'attack' && choice.program != null) {
       const move = nativeNpcMove(f, choice.program, this.elapsed);
       const accepted = !!move && this._beginAttack(f, { npcMove: move });
@@ -1840,7 +1931,7 @@ export class MeteorGame {
     } else this.onEvent?.({ type: 'npc-decision', actorId: f.scriptId ?? f.id, kind: choice.kind, defense: choice.defense });
     f.guard = f.npcCombat.guard && f.grounded && !f.wallRun && !f.combat.busy;
   }
-  _updateFighter(f, dt) {
+  _updateFighter(f, dt, tactics) {
     if (f.disposed || f.scriptRemoved) return;
     const control=this._controlFor(f);
     if (f.hero && this.infiniteRage) f.rage = 100;
@@ -1856,8 +1947,12 @@ export class MeteorGame {
     // 004affd0 handles periodic-stat death without an attacker/kill award.
     if (!f.dead && f.hp <= 0) this._kill(f, { awardKill: false });
     if (f.dead) { const state = f.combat.update(dt); if (state) f.character.setPoseFrame(state.source, state.frame); f.respawn -= dt; if (f.respawn <= 0) this._placeFighter(f, f.trainingSpawn ?? this.currentMap.spawns[(f.spawnIndex||0)%this.currentMap.spawns.length]); return; }
+    if (!tactics && !control && !f.scriptControlled && this.mode === 'training' &&
+        !this.networkCombat && !this.missionHost && this.running && !this.hero.dead) {
+      tactics = observeTrainingEnemy(this, f);
+    }
     const npcDue = !control && f.npcCombat?.advance(dt, f.scriptConfig, {
-      hasTarget: !!(f.scriptControl?.attackTarget || f.awarenessTarget), paused: !!f.scriptControl?.paused });
+      hasTarget: tactics?.wasAware ?? !!(f.scriptControl?.attackTarget || f.awarenessTarget), paused: !!f.scriptControl?.paused });
     // Only the two contacting actors pause; mission time, projectiles and
     // other fighters keep running. These short durations are Web feedback.
     if (f.hitstop > 0) { const pause = Math.min(dt, f.hitstop); f.hitstop -= pause; dt -= pause; if (dt <= 1e-7) return; }
@@ -1903,12 +1998,18 @@ export class MeteorGame {
         } else if (direction.lengthSq() > 0) this._face(f, f.root.position.clone().add(direction), dt);
       }
     } else if (this.running && !this.hero.dead) {
-      const target = findNativeEnemy(f, [this.hero], (observer, enemy) => this.hasScriptLineOfSight(observer, enemy));
+      const target = tactics ? (tactics.visible && tactics.target) : findNativeEnemy(f, [this.hero], (observer, enemy) => this.hasScriptLineOfSight(observer, enemy));
       if (target) {
-        f.guard = !!f.npcCombat?.guard && f.grounded && !f.wallRun && !f.combat.busy;
+        f.guard = (tactics?.support ? tactics.brace : !!f.npcCombat?.guard) && f.grounded && !f.wallRun && !f.combat.busy;
         const delta = target.root.position.clone().sub(f.root.position); delta.y = 0; const distance = delta.length();
         this._face(f, target.root.position, dt); speed *= this.difficulty === 'hard' ? .9 : .68;
-        const reach = f.weaponReach || (f.weapon === 'spear' ? 3.8 : 2.3);
+        const weaponReach = f.weaponReach || (f.weapon === 'spear' ? 3.8 : 2.3);
+        // The visible mesh can be longer than the command table permits.
+        // Leave room for braking and circling inside the strict attack range.
+        const profile = f.npcCombat?.data?.profiles?.[f.weapon];
+        const strike = tactics && profile && !profile.ranged
+          ? Math.min(weaponReach, profile.maximumDistance * SCALE - .9) : weaponReach;
+        const reach = tactics?.support ? Math.max(4.2, weaponReach + 1.2) : strike;
         if (distance > reach + .2) direction.copy(delta).normalize();
         else if (distance < reach - .45) { direction.copy(delta).normalize().negate(); speed *= .4; }
         if (distance < reach + 3 && !f.combat.busy) {
@@ -1916,8 +2017,22 @@ export class MeteorGame {
           const slot = target.root.position.clone().add(v3(Math.sin(angle) * reach, 0, Math.cos(angle) * reach)).sub(f.root.position); slot.y = 0;
           if (slot.length() > .7) direction.lerp(slot.normalize(), .55).normalize();
         }
-        this._npcCombatAction(f, target, npcDue, { reach: reach + .7 });
+        this._npcCombatAction(f, target, npcDue, { reach: reach + .7, allowed: !tactics?.hold, tactics });
+      } else if (tactics) {
+        f.guard = false;
+        if (f.npcCombat) f.npcCombat.guard = f.npcCombat.crouch = false;
+        if (tactics.moveTarget) {
+          direction.copy(tactics.moveTarget).sub(f.root.position);
+          direction.y = 0;
+          direction.normalize();
+          this._face(f, tactics.moveTarget, dt);
+          speed *= .55;
+        } else if (tactics.lookYaw != null && !f.combat.busy) {
+          const angle = tactics.lookYaw - f.root.rotation.y;
+          f.root.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * Math.min(1, dt * 6);
+        }
       }
+      if (tactics && !safeTrainingStep(this, f, direction)) direction.set(0, 0, 0);
     }
     if(f.musketAim&&(f.weapon!=='musket'||f.combat.reacting||!f.grounded||f.scriptInputBlocked))f.musketAim=false;
     if(f.musketAim){direction.set(0,0,0);f.root.rotation.y=(control?.cameraAngle??f.root.rotation.y-Math.PI)+Math.PI;}
@@ -2040,6 +2155,7 @@ export class MeteorGame {
       // 联机/剧情在建人之后才写 team，角色归属可能这一帧才确定，这里按需重绘。
       this._refreshNameplate(f);
     }
+    if (control?.chainAttack) this._resumeChainAttack(f,control);
   }
   _commitNativeSelfItem(actor,state){
     if(['roll','dash'].includes(state.context?.kind)||state.context?.poseId!==state.pose.id||actor.selfItemSerial===state.serial)return null;
@@ -2159,6 +2275,7 @@ export class MeteorGame {
     // Native004f3360 and004f0ee0 share the victim's +858 contact timer.
     if (!extra.musketId && !extra.projectileId) this.wheels?.noteActorContact?.(target);
     target.contacts = (target.contacts || 0) + 1; if (attacker.hero) this.contactHits++;
+    if (attacker.hero && target.trainingAwareness) target.trainingAwareness.lastHitAt = this.matchElapsed;
     const raw = { targetValue: attack.targetvalue, targetMove: attack.targetmove, defenseValue: attack.defensevalue, defenseMove: attack.defensemove, attackType: attack.attacktype, targetPose: attack.targetpose, moveRecord: (attacker.combat?.data || this.combatData).moveRecords.get(state.poseId), weaponRecord: attacker.weaponRecord || this.combatData.weaponRecords.get(NATIVE_WEAPONS[attacker.weapon]?.model) };
     // Original POS parser rule 0x30 stores AttackType at record+0x30;
     // 004f3380 packs its six bits, and 004af630 applies the guard branch only
@@ -2167,7 +2284,14 @@ export class MeteorGame {
     // direction chooses its source reaction, not an invented guard cone.
     const guarded = !!target.guard && ((attack.attacktype ?? 0) & 0x3f) === 0;
     const guardBypassed = !!target.guard && !guarded;
-    const reaction = nativeReactionParameters(attack, { guarded });
+    // 宿仇 P6: keep the first two punches in reach. P0: a successful
+    // guard against the bomb recovers quickly. Same-numbered style attacks
+    // (especially 太刀 473) retain their own reactions and damage records.
+    const punch = attacker.weapon === 'knuckle' && !attacker.weaponProfile && KNUCKLE_RECOIL.get(state.poseId);
+    const shortBlock = guarded && attacker.weapon === 'ninja' && state.poseId === 473 && !attacker.weaponProfile;
+    const response = punch ? { ...attack, ...punch }
+      : shortBlock ? { ...attack, defensevalue:.2 } : attack;
+    const reaction = nativeReactionParameters(response, { guarded });
     const capSpinRecoil = !guarded && isSustainedSweep(attacker, state.poseId);
     if (capSpinRecoil) reaction.motionScale = Math.min(reaction.motionScale, BLADE_SPIN_RECOIL_LIMIT);
     const selection = nativeHitSelection(attack, nativeHitAngle(attacker.root.position, target.root.position, target.root.rotation.y));
@@ -2211,12 +2335,15 @@ export class MeteorGame {
       }
     }
     if (training) this.effectContacts?.noteTrainingFieldHit(attacker, target, state);
-    const feedback = this.impactFeedback?.emit({ point: contact, direction: target.root.position.clone().sub(attacker.root.position), guarded, knockdown, local: !!(attacker.hero || target.hero) });
+    const basic = NATIVE_WEAPONS[attacker.weapon]?.basic;
+    const finisher = !guarded && !armored && (basic?.length >= 3 && state.poseId === basic.at(-1) ||
+      attacker.weapon === 'sword' && state.poseId === 560 && attack.index === 1);
     const direction=target.root.position.clone().sub(attacker.root.position);
+    const feedback = this.impactFeedback?.emit({ point: contact, direction, guarded, knockdown, finisher, local: !!(attacker.hero || target.hero) });
     const prefix = { sword: 'W00', blade: 'W05', spear: 'W07', dagger: 'W01', dart: 'W03', musket: 'W02', wheel: 'W06', qiankun: 'W09', ninja: 'W11', dual: 'W08', hammer: 'W04', knuckle: 'W10' }[attacker.weapon];
     let lift=0;
     const reactionAnimation=this.combatData.poses?.get(reactionPose),sample=target.character?.sampleSceneMotion;
-    const force = capSpinRecoil ? reaction.motionScale : attack.targetmove;
+    const force = capSpinRecoil || punch ? reaction.motionScale : attack.targetmove;
     if(reactionAnimation?.valid&&sample){
       const key=`${target.character.nativeCharacterId??0}:${reactionPose}`,cache=this.bloodLiftCache||=new Map();
       if(!cache.has(key)){const origin=sample(reactionAnimation.source,reactionAnimation.start).z;let peak=0;for(let i=1;i<=8;i++){const z=sample(reactionAnimation.source,reactionAnimation.start+(reactionAnimation.end-reactionAnimation.start)*i/8).z-origin;if(Number.isFinite(z))peak=Math.max(peak,z);}cache.set(key,peak*.08);}
@@ -2225,7 +2352,7 @@ export class MeteorGame {
     const bloodStyle=bloodStyleForHit({damage,force,weapon:attacker.weapon,knockdown,lift,reactionPose});
     this.bloodFeedback?.emit({point:contact,direction,guarded,damage:confirmedDamage,style:bloodStyle});
     const actors=[this.hero,...(this.enemies||[])];
-    this._recordCombatFeedback({point:contact.toArray(),direction:direction.normalize().toArray(),guarded,knockdown,blood:!guarded&&confirmedDamage>0,bloodStyle:!guarded&&confirmedDamage>0?bloodStyle:undefined,
+    this._recordCombatFeedback({point:contact.toArray(),direction:direction.normalize().toArray(),guarded,knockdown,finisher,blood:!guarded&&confirmedDamage>0,bloodStyle:!guarded&&confirmedDamage>0?bloodStyle:undefined,
       attackerId:actors.find(actor=>actor?.root===attacker.root)?.networkId,targetId:target.networkId,projectile:Number.isInteger(extra.projectileId)?{kind:'dart',id:extra.projectileId}:Number.isInteger(extra.wheelId)?{kind:'wheel',id:extra.wheelId}:undefined,sound:prefix&&Number.isInteger(reactionPose)?`${prefix}${guarded?'GD':'BL'}${String(reactionPose).padStart(3,'0')}`:null});
     if (['sword', 'spear', 'blade', 'dagger', 'dual', 'hammer', 'ninja', 'wheel'].includes(attacker.weapon) && !nativeIsInvisible(attacker)) {
       this._butterflyVfxFor(attacker)?.burst(contact, { guarded, knockdown, camera: this.camera });
@@ -2248,7 +2375,7 @@ export class MeteorGame {
     actor.velocity?.set(0, 0, 0);
     this._showCurrentCombatPose(actor);
     const control = this._controlFor(actor);
-    if (control) control.directionBuffer = [];
+    if (control) { control.directionBuffer = []; control.chainAttack = null; }
     return true;
   }
   _applySceneHazard(actor, { objectName, amount }) {
@@ -2395,7 +2522,10 @@ export class MeteorGame {
   _paintNameplate(f) {
     const canvas = f?.nameplateCanvas, texture = f?.nameplateTexture;
     if (!canvas || !texture) return;
-    const { role, color, text } = nameplateSpec(f, this.hero);
+    const { role, color, text: source } = nameplateSpec(f, this.hero);
+    const text = this.translate
+      ? this.translate(NAMEPLATE_STYLE[role].label)+' · '+(f.networkId ? f.name : this.translate(f.name || ''))
+      : source;
     f.nameplateRole = role;
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -2545,10 +2675,20 @@ export class MeteorGame {
     this.debugTools?.step(dt);
     this.elapsed += dt;
     this.items?.prepareWorld?.(dt);
-    if (this.running) this.missionHost?.update(dt); this.currentMap.props?.update(dt); this.currentMap.update?.(dt);
+    if (this.running) this.missionHost?.update(dt); this.currentMap.props?.update(dt); this.currentMap.update?.(dt, this.camera);
     this.trainingBreakables?.update();
     if (this.running) this.trainingBreakables?.sceneHost?.update(dt);
-    if (this.running) { this.matchElapsed += dt; this._updateFighter(this.hero, dt); for (const f of this.enemies) { if (!this.running) break; this._updateFighter(f, dt); } this._separateCharacters(dt); if (this.running) { this._updateTrainingFields(); this.projectiles?.update(dt); this.wheels?.update(dt); } }
+    if (this.running) {
+      this.matchElapsed += dt;
+      this._updateFighter(this.hero, dt);
+      const tactics = prepareTrainingTactics(this);
+      for (const f of this.enemies) {
+        if (!this.running) break;
+        this._updateFighter(f, dt, tactics?.get(f));
+      }
+      this._separateCharacters(dt);
+      if (this.running) { this._updateTrainingFields(); this.projectiles?.update(dt); this.wheels?.update(dt); }
+    }
     else { const state = this.hero.combat.update(dt); if (state) this.hero.character.setPoseFrame(state.source, state.frame); }
     this._updateLoot();
     this.updateAccum += dt; if (this.updateAccum > .08) { this.updateAccum = 0; this._hud(); }
@@ -2571,7 +2711,7 @@ export class MeteorGame {
       this.bloodFeedback?.update(feedbackStep,this.camera,this.renderer?.domElement?.height||900);
       this.poisonFeedback?.update(feedbackStep,[this.hero,...this.enemies]);
       this.slowFeedback?.update(feedbackStep,[this.hero,...this.enemies]);
-      this.rageVfx?.update(feedbackStep, this.camera);
+      this.rageVfx?.update(feedbackStep, this.camera, this);
       this._updateWeaponVisuals(feedbackStep, this.elapsed + (this.debugTools?.visualOffset || 0));
   }
   _updateWeaponVisuals(dt, time, allowPaused = false) {

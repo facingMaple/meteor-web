@@ -1,3 +1,4 @@
+import { SPRING_MAP, VERMILION_MAP } from './ferry-maps.js';
 import { SULFUR_MAP } from './sulfur-map.js';
 import { SNOW_CITY_MAP } from './snow-city-map.js';
 import { MINGSHA_MAP } from './mingsha-map.js';
@@ -41,9 +42,10 @@ export const FEATURED_MAPS = [
   IMPERIAL_MAP,
   LAST_STAND_MAP,
   IRON_PRISON_MAP,
-  {...QIYUN_MAP,image:'./assets/enhanced/maps/qiyun/preview.webp'},
+  QIYUN_MAP,
   ZHAOXUAN_MAP,
-  {id:'suchou-sn15',name:'失落山谷',image:'./assets/menu/maps/suchou-sn15.webp'},
+  SPRING_MAP,
+  VERMILION_MAP,
 ];
 export const SCENERY_MAPS = [
   ...FEATURED_MAPS,

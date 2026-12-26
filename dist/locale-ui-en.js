@@ -106,7 +106,11 @@ export const strings = {
   '原文件数据异常': 'Damaged data',
   '未命名地图': 'Unnamed map',
   '名称待核实': 'Unconfirmed name',
-  '山间古庭 · 演武': 'Mountain courtyard · Practice',
+  '水坞': 'Wharf',
+  '书谷': 'Archives',
+  '玉阙': 'Court',
+  '无名渡 · 任务引路灯': 'The Nameless Ferry · Objective Lantern',
+  '无名渡 · 自创外传': 'The Nameless Ferry · Original Side Story',
   '选一处江湖，再执剑入场。': 'Choose where to fight.',
   '搜索战场': 'Find an arena',
   '搜索战场名称或编号': 'Search by arena name or ID',
@@ -351,13 +355,6 @@ export const strings = {
   '高清提高人物和场景清晰度，占用更多内存。渲染倍率立即调整，贴图下局生效。': 'High quality uses more memory for sharper detail. Render scale changes now, textures next match.',
   '进入大厅前选择画质': 'Ask about quality before entering the lobby',
   '画面品质': 'Graphics quality',
-  '身法风格': 'Movement style',
-  '仅为当前人物保存，不影响移速和战斗判定。': 'Saved for this fighter only. Speed and combat rules stay the same.',
-  '角色预设': 'Fighter preset',
-  '飘逸': 'Graceful',
-  '迅捷': 'Swift',
-  '刚劲': 'Powerful',
-  '轻灵': 'Agile',
   '根据帧率自动调整渲染倍率；流畅优先降低像素密度': 'Resolution scales with frame rate. Performance mode uses fewer pixels.',
   '精致画面': 'Quality',
   '流畅优先': 'Performance',
@@ -659,9 +656,6 @@ export const strings = {
   '人物模型资源尚不完整，当前只能查看不完整预览': 'Character assets incomplete. Partial preview only.',
   '预览图编码失败': 'Could not encode the preview.',
   '钟乳洞材质未能载入': 'Cavern materials failed to load.',
-  '栖云古庭几何数据不完整': 'Cloud Court geometry is incomplete.',
-  '栖云古庭顶点数据不匹配': 'Cloud Court vertex data mismatch.',
-  '栖云古庭资源版本不匹配': 'Cloud Court asset version mismatch.',
   '双剑动作与当前骨架不匹配': 'Twin-sword animations do not match this rig.',
   '流派专属动作与人物骨架不匹配': 'Style animations do not match this rig.',
   '立棍劈棍动作与当前骨架不匹配': 'Pillar Smash animation does not match this rig.',
@@ -1020,7 +1014,9 @@ export function dynamic(text, t = key => strings[key] || key) {
   if ((m = /^受击中 · 按 (.+) 爆气解围$/u.exec(text))) return 'Under attack · ' + t(m[1]) + ' to burst free';
   if ((m = /^受击中 · 按住 (.+) 防御，恢复后接招$/u.exec(text))) return 'Hold ' + t(m[1]) + ' to guard · Counter on recovery';
   if ((m = /^按 (.+) 爆气震倒近身敌人$/u.exec(text))) return t(m[1]) + ' · Burst to knock down nearby foes';
-  if ((m = /^镜头跟随锁定目标 · (.+) 解除 · 战斗镜头固定方向$/u.exec(text))) return 'Tracking target · ' + t(m[1]) + ' to unlock · Fixed combat camera';
+  if (text === '镜头跟随锁定目标 · 战斗镜头固定方向') return 'Tracking target · Fixed combat camera';
+  if ((m = /^(.+) · ([^·]+) 格挡 · ([^·]+) (锁敌|解除锁定)$/u.exec(text)))
+    return t(m[1]) + ' · ' + t(m[2]) + ' to guard · ' + t(m[3]) + (m[4] === '锁敌' ? ' to lock on' : ' to unlock');
   if ((m = /^七星飞镖 · (.+) 投掷 · 暂停后可查看招式$/u.exec(text))) return 'Darts · ' + t(m[1]) + ' to throw · Pause for moves';
   if ((m = /^已接招：(.+)$/u.exec(text))) return 'Queued: ' + t(m[1]);
   if ((m = /^爆气需要 (\d+) 点怒气$/u.exec(text))) return 'Rage Burst requires ' + m[1] + ' rage';

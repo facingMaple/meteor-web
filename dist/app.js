@@ -1,4 +1,5 @@
-import { t, initLocale, uiText } from './locale.js?v=tiers-1-palace2-jinhua-cure1-crucible2-movement2-ferry1-cast4';
+import { SPRING_MAP, VERMILION_MAP } from './ferry-maps.js';
+import { t, initLocale, uiText } from './locale.js?v=tiers-1-palace2-jinhua-cure1-crucible2-ferry1-cast4-wharf1-archives1-hudkeys1';
 import { mobileGraphics, mobileTextureQuality, setMobileTextureQuality } from './mobile-resources.js';
 import { mountTouchControls } from './touch-controls.js?v=touch-wheel-v2';
 import {selectedWeapon,nativeWeaponFamily,isSuchouStyle} from './weapon-selections.js';
@@ -15,6 +16,9 @@ import { RAGE_BURST } from './rage-burst.js';
 let keyStorage; try { keyStorage=window.localStorage; } catch {}
 let keyBindings=loadBindings(keyStorage), disposeKeySettings=null;
 const keyHint=action=>keyBindings[action].map(keyLabel).join(' / ');
+function withBattleKeys(hint, locked = false) {
+  return `${hint} · ${keyHint('guard')} 格挡 · ${keyHint('lock')} ${locked ? '解除锁定' : '锁敌'}`;
+}
 function refreshKeyGuide(){
   const guide=document.querySelector('.key-guide');if(!guide)return;
   guide.replaceChildren();
@@ -22,7 +26,7 @@ function refreshKeyGuide(){
   for(const [keys,label] of items){const span=document.createElement('span'),kbd=document.createElement('kbd');kbd.textContent=keys;span.append(kbd,' '+label);guide.append(span);}
 }
 refreshKeyGuide();
-import { DEFAULT_CHARACTER_APPEARANCE, NATIVE_CHARACTERS, SELECTABLE_ORIGINALS, NATIVE_APPEARANCES, resolveCharacterAppearance, characterMovementStyle, MOVEMENT_STYLES } from './character-catalog.js';
+import { DEFAULT_CHARACTER_APPEARANCE, NATIVE_CHARACTERS, SELECTABLE_ORIGINALS, NATIVE_APPEARANCES, resolveCharacterAppearance } from './character-catalog.js';
 import { FEATURED_APPEARANCES, appearanceDetails, appearanceCharacterName, appearanceCharacterSeal, battleCharacterSelection, savedBattleCharacterSelection } from './character-appearances.js';
 import { NATIVE_MISSIONS, getNativeMission } from './native-missions.js';
 import { SIDE_TITLE, SIDE_MISSIONS, sideMission } from './side-stories.js';
@@ -44,6 +48,8 @@ maps[SNOW_CITY_MAP.id] = SNOW_CITY_MAP;
 maps[MINGSHA_MAP.id] = MINGSHA_MAP;
 maps[QIYUN_MAP.id] = QIYUN_MAP;
 maps[ZHAOXUAN_MAP.id] = ZHAOXUAN_MAP;
+maps[SPRING_MAP.id] = SPRING_MAP;
+maps[VERMILION_MAP.id] = VERMILION_MAP;
 for(const mission of NATIVE_MISSIONS)maps[mission.mapId]??={name:mission.name,english:'ORIGINAL MISSION · '+mission.id.toUpperCase(),poem:'原版单机任务'};
 maps[SULFUR_MAP.id] = SULFUR_MAP;
 maps.sn01 = maps.cave;
@@ -59,24 +65,11 @@ const FEATURED_MAP_IDS=FEATURED_MAPS.map(map=>map.id);
 // 这样默认战场在首页/演武一打开就能选中，不至于点不动。
 for(const [id,info] of Object.entries({
   'sn06bg':{name:'云海晨光 · 玄玉八卦台',english:'ORIGINAL MAP · TAICHI STONE RING',poem:'一阴一阳，阵在其中。',detail:BAGUA_DETAIL,available:true,variant:true},
-  'suchou-sn15':{name:'失落山谷',english:'ORIGINAL MAP · SUCHOU-SN15',poem:'故地重游，原样重逢。',available:true}
 }))maps[id]??=info;
 const weapons=NATIVE_WEAPON_MENU;
-const movementStyles={auto:'角色预设',...MOVEMENT_STYLES};
-function movementSelection(player) {
-  const id=player.character, appearance=player.characterAppearance;
-  const key=appearance==='original' ? 'native-'+id : appearance;
-  const saved=prefs.movementByCharacter[key];
-  const value=typeof saved==='string' && Object.hasOwn(MOVEMENT_STYLES,saved) ? saved : 'auto';
-  return {key,value,preset:characterMovementStyle(id,appearance) || 'classic'};
-}
-function currentMovementSelection() {
-  const hero=running && game?.hero;
-  return movementSelection(hero ? {character:hero.modelId,characterAppearance:hero.character.appearance} : trainingLoadout(prefs));
-}
-let prefs={movementByCharacter:{},mouseSensitivity:MOUSE_SENSITIVITY.defaultValue,showFps:false,weapon:'sword',map:DEFAULT_TRAINING_MAP,character:0,characterAppearance:DEFAULT_CHARACTER_APPEARANCE,characterSelected:false,swordAppearanceSelected:false,swordStyle:'original',spearStyle:'original',weaponAppearances:{...DEFAULT_NATIVE_WEAPON_APPEARANCES},mission:NATIVE_MISSIONS[0].id,missionWeapon:'',completedMissions:[],difficulty:DEFAULT_TRAINING_DIFFICULTY,enemyCount:TRAINING_ENEMY_COUNT.defaultValue,enemyOpponents:[],enemyWeapons:{},enemyWeaponAppearances:{},trainingMusic:'',infiniteRage:true,muted:true,quality:mobileGraphics?'low':'high',showMobileQuality:true,best:0};
+let prefs={mouseSensitivity:MOUSE_SENSITIVITY.defaultValue,showFps:false,weapon:'sword',map:DEFAULT_TRAINING_MAP,character:0,characterAppearance:DEFAULT_CHARACTER_APPEARANCE,characterSelected:false,swordAppearanceSelected:false,swordStyle:'original',spearStyle:'original',weaponAppearances:{...DEFAULT_NATIVE_WEAPON_APPEARANCES},mission:NATIVE_MISSIONS[0].id,missionWeapon:'',completedMissions:[],difficulty:DEFAULT_TRAINING_DIFFICULTY,enemyCount:TRAINING_ENEMY_COUNT.defaultValue,enemyOpponents:[],enemyWeapons:{},enemyWeaponAppearances:{},trainingMusic:'',infiniteRage:true,muted:true,quality:mobileGraphics?'low':'high',showMobileQuality:true,best:0};
 let hasSavedWeaponAppearances=false;
-try{const p=JSON.parse(localStorage.getItem('meteor-web-original-v2')||'{}');hasSavedWeaponAppearances=!!p.weaponAppearances&&typeof p.weaponAppearances==='object';for(const k of ['movementByCharacter','mouseSensitivity','showFps','weapon','character','characterAppearance','characterSelected','swordAppearanceSelected','swordStyle','spearStyle','weaponAppearances','mission','missionWeapon','completedMissions','enemyCount','enemyOpponents','enemyWeapons','enemyWeaponAppearances','trainingMusic','infiniteRage','muted','quality','showMobileQuality','best'])if(p[k]!==undefined)prefs[k]=p[k];prefs.difficulty=p.trainingDifficulty??DEFAULT_TRAINING_DIFFICULTY;prefs.infiniteRage=trainingInfiniteRagePreference(p);}catch{}
+try{const p=JSON.parse(localStorage.getItem('meteor-web-original-v2')||'{}');hasSavedWeaponAppearances=!!p.weaponAppearances&&typeof p.weaponAppearances==='object';for(const k of ['mouseSensitivity','showFps','weapon','character','characterAppearance','characterSelected','swordAppearanceSelected','swordStyle','spearStyle','weaponAppearances','mission','missionWeapon','completedMissions','enemyCount','enemyOpponents','enemyWeapons','enemyWeaponAppearances','trainingMusic','infiniteRage','muted','quality','showMobileQuality','best'])if(p[k]!==undefined)prefs[k]=p[k];prefs.difficulty=p.trainingDifficulty??DEFAULT_TRAINING_DIFFICULTY;prefs.infiniteRage=trainingInfiniteRagePreference(p);}catch{}
 
 if(typeof prefs.weapon !== 'string' || !Object.hasOwn(weapons,prefs.weapon))prefs.weapon='sword';if(!['normal','hard'].includes(prefs.difficulty))prefs.difficulty=DEFAULT_TRAINING_DIFFICULTY;if(!['low','high'].includes(prefs.quality))prefs.quality=mobileGraphics?'low':'high';
 prefs.showMobileQuality = prefs.showMobileQuality !== false;
@@ -88,10 +81,6 @@ prefs.weaponAppearances=normalizeNativeWeaponAppearances(hasSavedWeaponAppearanc
 prefs.swordStyle=prefs.weaponAppearances.sword;prefs.spearStyle=prefs.weaponAppearances.spear;
 prefs.infiniteRage=prefs.infiniteRage===true;
 prefs.mouseSensitivity=mouseSensitivity(prefs.mouseSensitivity);
-if (!prefs.movementByCharacter || typeof prefs.movementByCharacter!=='object' || Array.isArray(prefs.movementByCharacter)) prefs.movementByCharacter={};
-const retiredMovementKeys = Object.keys(prefs.movementByCharacter)
-  .filter(key => !key.startsWith('native-') && !Object.hasOwn(NATIVE_APPEARANCES, key));
-for (const key of retiredMovementKeys) delete prefs.movementByCharacter[key];
 prefs.enemyCount = trainingEnemyCount(prefs.enemyCount);
 const savedOpponents = trainingOpponentSelection(prefs.enemyOpponents, prefs.enemyCount).map(option => option.key);
 const migratedOpponents = Array.isArray(prefs.enemyOpponents) && prefs.enemyOpponents.some((key, i) => key !== savedOpponents[i]);
@@ -149,7 +138,8 @@ gallery.addEventListener('click',event=>{if(event.target===gallery){
   if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)gallery.close();
 }});
 
-const modes=$$('.moon-modes button');
+const modes=$$('.moon-modes > :is(button,a)');
+const defaultMode=$('.moon-modes > .moon-mode.active');
 function highlightMode(index){
   $('.moon-modes').style.setProperty('--row',index);
   modes.forEach((button,i)=>button.classList.toggle('active',i===index));
@@ -660,7 +650,7 @@ function updateSelection(){
   $('#difficulty-label').textContent=prefs.difficulty==='hard'?'江湖高手':'江湖新手';
   if(gallery.open)displayScenery(canonicalMap(loadout.map));
   $('#scene-name').textContent=maps[loadout.map].name;$('#scene-english').textContent=maps[loadout.map].english;$('#scene-poem').textContent=maps[loadout.map].poem;
-  $('#start-game small').textContent=loadout.map===QIYUN_MAP.id?'全新战场 · 招式演武':maps[loadout.map]?.detail||'原版场景 · 招式演武';
+  $('#start-game small').textContent=maps[loadout.map]?.detail||'原版场景 · 招式演武';
   $$('.sound-toggle').forEach(el=>{el.innerHTML=icon(prefs.muted?'muted':'volume');el.setAttribute('aria-label',prefs.muted?'开启音效':'关闭音效');el.title=prefs.muted?'开启音效':'关闭音效';});
   if(!running)uiText($('#hud-weapon'),weapons[weapon].name);
   const name=appearanceCharacterName(loadout.character,loadout.characterAppearance),descriptor=NATIVE_APPEARANCES[loadout.characterAppearance];
@@ -681,7 +671,27 @@ function guideHTML(){return header('THE WAY OF THE WARRIOR','武学招式','方�
 function weaponsHTML(){const w=weapons[prefs.weapon];const moves=nativeCombat?.moves?.[prefs.weapon]||[];return header('THE ARMORY','兵器谱','兵无常势，水无常形。选一柄趁手兵器，再入江湖。')+`<div class="weapon-options">${Object.entries(weapons).map(([key,v])=>`<button class="weapon-option ${key===prefs.weapon?'selected':''}" data-weapon="${key}" aria-pressed="${key===prefs.weapon}"><span class="weapon-glyph">${v.glyph}</span><strong>${v.name}</strong><small>${v.motto}<br>${(isSuchouStyle(key)?'宿仇 · ':'原版 · ')+v.sourceName}</small></button>`).join('')}</div><p class="modal-desc" id="weapon-description">${w.desc}</p>${moves.length?`<div class="native-moves">${moves.map(move=>`<div><strong>${move.name||'第'+move.id+'式'}</strong><span>${move.frameCount} 帧 · ${move.duration.toFixed(2)} 秒</span></div>`).join('')}</div>`:''}<p class="modal-note">当前随身兵器：${w.name}。演武中按 ${keyHint('switch')} 打开兵器列表；单机任务按 ${keyHint('switch')} 切换原随身兵器。按 ${keyHint('attack')} 连击或投掷。</p><div class="modal-actions"><button class="primary-button" data-do="play"><span>返回战前整装</span>${icon('arrow')}</button></div>`;}
 
 function resourcesHTML(){return header('THE METEOR ARCHIVE','流星典藏','优先读取本地客户端的原始素材，流星资源网提供格式资料与缺失资源补充。')+`<div class="resource-list"><a class="resource-link" href="./assets/original/manifest.json" target="_blank" rel="noopener noreferrer"><span>本</span><div><strong>本地客户端原素材</strong><small>20 位人物 · 23 份地图 · 原始招式与配乐</small></div><span>↗</span></a><a class="resource-link" href="https://www.lxres.com/" target="_blank" rel="noopener noreferrer"><span>源</span><div><strong>流星资源网</strong><small>原版客户端 · 单机任务 · 人物兵器 · 地图资源</small></div><span>↗</span></a><a class="resource-link" href="https://www.lxres.com/LiuXingBiJi/1566.html" target="_blank" rel="noopener noreferrer"><span>图</span><div><strong>地图 GMC 结构笔记</strong><small>原生地图格式的 Web 解析依据</small></div><span>↗</span></a><a class="resource-link" href="./assets/SOURCES.md" target="_blank" rel="noopener noreferrer"><span>记</span><div><strong>本项目素材来源清单</strong><small>已使用的地图、贴图与转换记录</small></div><span>↗</span></a></div><p class="modal-note">这是《流星蝴蝶剑.net》的非官方 Web 实验重构。读取本地原版模型、骨骼、动画与招式表，在浏览器运行；剧情脚本与联网协议仍在逐项移植。原游戏与社区素材的权利归各自权利人所有。</p>`;}
-function contactHTML(){return `<h2 class="modal-title">江湖传言</h2><section class="contact-panel"><div class="contact-copy"><p>《流星蝴蝶剑》网页重制，聊寄怀旧，纯出热爱。</p><p>此乃小团体（疯疯、华少）为爱发电项目，网页点开即玩。<br/>兼供 Windows（exe）与 macOS（app）桌面版。</p><p><strong>今尚为半成品，完善开发未竟</strong>，入群可先观进度、知其可玩，再定去留。</p><p>群内惟谈体验、反馈、怀旧，无广告，不推销。欢迎老玩家重温，新朋友建言。</p><p><strong>抖音群号：</strong>639386069126</p><p><strong>抖音号：</strong>489163</p></div><figure><button class="qr-zoom" type="button" aria-label="放大抖音群二维码"><img src="./assets/douyin-group.jpg" alt="流星蝴蝶剑抖音群二维码"></button><figcaption><svg class="douyin-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.83 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>抖音扫码进群</figcaption></figure></section>`;}
+function contactHTML(){
+  return `<h2 class="modal-title">江湖传言</h2>
+    <section class="contact-panel">
+      <div class="contact-letter">
+        <div class="contact-copy">
+          <p>《流星蝴蝶剑》网页重制，聊寄怀旧，纯出热爱。</p>
+          <p>此乃小团体（疯疯、华少）为爱发电项目，网页点开即玩。<br/>兼供 Windows（exe）与 macOS（app）桌面版。</p>
+          <p><strong>今尚为半成品，完善开发未竟</strong>，入群可先观进度、知其可玩，再定去留。</p>
+          <p>群内惟谈体验、反馈、怀旧，无广告，不推销。欢迎老玩家重温，新朋友建言。</p>
+        </div>
+        <span class="contact-seal" aria-hidden="true" translate="no">江湖<br>传言</span>
+      </div>
+      <aside class="contact-channel">
+        <figure><button class="qr-zoom" type="button" aria-label="放大抖音群二维码"><img src="./assets/douyin-group.jpg" alt="流星蝴蝶剑抖音群二维码"></button><figcaption><svg class="douyin-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.83 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>抖音扫码进群</figcaption></figure>
+        <div class="contact-ids">
+          <p><strong>抖音群号：</strong>639386069126</p>
+          <p><strong>抖音号：</strong>489163</p>
+        </div>
+      </aside>
+    </section>`;
+}
 function guestbookHTML(){return header('MESSAGES FROM THE JIANGHU','江湖留言','留下你的只言片语，来去皆可匿名。')+`<form id="guestbook-form" class="guestbook-form"><label for="guestbook-message">写给江湖</label><textarea id="guestbook-message" name="message" maxlength="300" rows="3" required placeholder="最多 300 字，文明交流"></textarea><div class="guestbook-form-footer"><small>留言经管理员审核后公开显示为「匿名侠客」。</small><button class="primary-button" type="submit">落笔留言 →</button></div><p id="guestbook-status" class="guestbook-status" role="status" aria-live="polite"></p></form><section class="guestbook-list" aria-label="近期江湖留言"><h3>近来留言 <span id="guestbook-count"></span></h3><div id="guestbook-messages" aria-live="polite"><p class="modal-note">正在听取江湖消息…</p></div></section>`;}
 function guestbookEscape(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 function guestbookTime(value) {
@@ -816,13 +826,6 @@ function settingsHTML(){
     <select id="quality" class="setting-select"><option value="low" ${prefs.quality==='low'?'selected':''}>流畅</option><option value="high" ${prefs.quality==='high'?'selected':''}>高清</option></select>
   </div><label class="settings-row quality-prompt-toggle">进入大厅前选择画质<input id="show-mobile-quality" type="checkbox" ${prefs.showMobileQuality?'checked':''}></label>`;
   const contents={picture:mobileGraphics?mobilePicture:row('画面品质','根据帧率自动调整渲染倍率；流畅优先降低像素密度',`<select aria-label="画面品质" id="quality" class="setting-select"><option value="high" ${prefs.quality==='high'?'selected':''}>精致画面</option><option value="low" ${prefs.quality==='low'?'selected':''}>流畅优先</option></select>`),sound:row('音乐与音效','立即切换背景音乐与战斗音效',`<button class="secondary-button" data-do="sound" aria-label="音乐与音效" aria-pressed="${!prefs.muted}">${prefs.muted?'开启声音':'关闭声音'}</button>`),controls:mouseRow+row('自定义按键','按移动、战斗和视角配置；支持保存与恢复默认','<button class="secondary-button" data-open="keys">设置按键</button>')+'<p>进入游戏后点击画面锁定鼠标，移动鼠标转动视角。Esc 打开暂停菜单。倒地落地后按移动方向键翻滚起身，无需下蹲或双击。</p>',interface:row('实时帧率','排查性能时开启；显示 FPS、帧耗时与渲染倍率',`<input id="show-fps" aria-label="实时帧率" type="checkbox" ${prefs.showFps?'checked':''}>`)};
-  const movement=currentMovementSelection();
-  contents.picture+=`<div class="settings-row">
-    <label for="movement-style"><span id="movement-style-label">身法风格</span><small id="movement-style-help"><span>角色预设</span> · <span>${MOVEMENT_STYLES[movement.preset]}</span>　<span>仅为当前人物保存，不影响移速和战斗判定。</span></small></label>
-    <select id="movement-style" class="setting-select" aria-labelledby="movement-style-label" aria-describedby="movement-style-help">
-      ${Object.entries(movementStyles).map(([id,label])=>`<option value="${id}" ${movement.value===id?'selected':''}>${label}</option>`).join('')}
-    </select>
-  </div>`;
   if(showDeveloperSettings)contents.developer=developerSettingsHTML();
   return header('JIANGHU / SETTINGS','游戏设置','画面、声音与界面设置即时保存到本机。')+`<div class="settings-layout"><nav class="settings-tabs" aria-label="设置分类">${Object.entries(tabs).map(([id,name])=>`<button data-settings-tab="${id}" aria-pressed="${settingsTab===id}">${name}</button>`).join('')}</nav><section class="settings-content"><h3>${tabs[settingsTab]}</h3>${contents[settingsTab]}<p class="modal-note" ${settingsTab==='developer'?'hidden':''}>角色与兵器在战前整装中选择，对手难度和无限怒气仅放在演武选项中。${running?'关闭后返回暂停菜单。':''}</p></section></div>`;
 }
@@ -895,18 +898,14 @@ function missionHTML() {
       </section>
     </div>`;
 }
-function featuredMovementLabel(appearance){
-  const {value,preset}=movementSelection({character:0,characterAppearance:appearance});
-  return MOVEMENT_STYLES[value==='auto' ? preset : value];
-}
 function charactersHTML(){
   const player = (running ? currentMode === 'training' : lobbyPage === 'prep') ? trainingLoadout(prefs) : prefs;
-  const choices=['xinghun-new','lengyan-new',...FEATURED_APPEARANCES.filter(id=>!['xinghun-new','lengyan-new'].includes(id))].map(id=>[id,appearanceDetails(id).name,featuredMovementLabel(id)]);
+  const choices=['xinghun-new','lengyan-new',...FEATURED_APPEARANCES.filter(id=>!['xinghun-new','lengyan-new'].includes(id))].map(id=>[id,appearanceDetails(id).name,'模型外观']);
   return header('CHOOSE YOUR FIGHTER','选择人物','先选一位人物，再执剑入江湖。')+`<div class="character-section-label">精选人物 <span>FEATURED</span></div><div class="featured-characters">${choices.map(([appearance,name,subtitle])=>{const selected=player.character===0&&player.characterAppearance===appearance,available=readyAppearances.has(appearance);return `<button class="featured-character ${selected?'selected':''} featured-${appearance}" data-pick-appearance="${appearance}" aria-pressed="${selected}" ${characterSelectionBusy||!available?'disabled':''}><span class="featured-seal" aria-hidden="true">${appearanceCharacterSeal(0,appearance)}</span><span class="featured-copy"><strong>${name}</strong><small>${available?subtitle:'资源未就绪'}</small></span><span class="featured-check" aria-hidden="true">✓</span></button>`;}).join('')}</div><div class="character-section-label">更多原版人物 <span>ORIGINAL CAST</span></div><div class="character-grid">${SELECTABLE_ORIGINALS.map(c=>`<button class="character-option ${c.id===player.character&&player.characterAppearance==='original'?'selected':''}" data-pick-character="${c.id}" aria-pressed="${c.id===player.character&&player.characterAppearance==='original'}" ${characterSelectionBusy?'disabled':''}>${c.portrait?`<img src="${c.portrait}" alt="" loading="lazy">`:`<span class="featured-seal" aria-hidden="true">纱</span>`}<span>${c.name}</span></button>`).join('')}</div><p class="modal-note" id="character-pick-status" role="status">${characterSelectionBusy?'正在载入人物…':'单机任务使用所选人物出战，剧情身份仍是孟星魂。'}</p>`;
 }
 function refreshCharacterOptions(){
   if(!modal.open||modalKind!=='characters')return;
-  for(const button of $$('[data-pick-appearance]')){const id=button.dataset.pickAppearance,ready=readyAppearances.has(id);button.disabled=characterSelectionBusy||!ready;const small=button.querySelector('small');if(small)small.textContent=ready?featuredMovementLabel(id):'资源未就绪';}
+  for(const button of $$('[data-pick-appearance]')){const id=button.dataset.pickAppearance,ready=readyAppearances.has(id);button.disabled=characterSelectionBusy||!ready;const small=button.querySelector('small');if(small)small.textContent=ready?({original:'原版人物',hd:'高清试版',hutao:'模型外观'}[id]||'人物外观'):'资源未就绪';}
 
 }
 async function selectCharacter(id,appearance){
@@ -916,10 +915,7 @@ async function selectCharacter(id,appearance){
   for(const button of $$('[data-pick-character], [data-pick-appearance]'))button.disabled=true;
   const status=$('#character-pick-status');if(status)status.textContent='正在载入人物…';
   try{
-    if (running) {
-      await game.setCharacter(id, appearance);
-      game.setMovementStyle?.(movementSelection({character:id,characterAppearance:appearance}).value);
-    }
+    if (running) await game.setCharacter(id, appearance);
     prefs.character=id;prefs.characterAppearance=appearance;prefs.characterSelected=true;save();updateSelection();
     if(modal.open&&modalKind==='characters')closeModal();
   }catch(error){
@@ -939,11 +935,10 @@ function mapsHTML() {
   const selected = canonicalMap(prefs.map);
   const cards = options.map(map => {
     const image = sceneryImage(map.id);
-    const number = map.id === SULFUR_MAP.id ? '炎硫' : map.id === MINGSHA_MAP.id ? '龙关' : map.id === SNOW_CITY_MAP.id ? '雪城' : map.id === QIYUN_MAP.id ? '古庭' : map.id === ZHAOXUAN_MAP.id ? '悬寺' : map.id.toUpperCase();
+    const number = map.id === SULFUR_MAP.id ? '炎硫' : map.id === MINGSHA_MAP.id ? '龙关' : map.id === SNOW_CITY_MAP.id ? '雪城' : map.id === QIYUN_MAP.id ? '水坞' : map.id === ZHAOXUAN_MAP.id ? '悬寺' : map.id === SPRING_MAP.id ? '书谷' : map.id === VERMILION_MAP.id ? '玉阙' : map.id.toUpperCase();
     const art = image ? `<img class="map-card-image" src="${image}" alt="" loading="lazy">`
       : `<span class="map-card-placeholder" aria-hidden="true">${number}</span>`;
-    const detail = map.detail || maps[map.id]?.detail || (map.id === QIYUN_MAP.id ? '山间古庭 · 演武'
-      : map.available === false ? '原文件数据异常'
+    const detail = map.detail || maps[map.id]?.detail || (map.available === false ? '原文件数据异常'
       : map.sourceGame === 'suchou4' ? '宿仇4 · 原包场景与配乐'
       : map.variantOf ? variantDetail(map)
       : map.community ? '社区地图 · 天空取自金华城'
@@ -1281,13 +1276,11 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
     latestHud = null;
     $('#hud-map').hidden = currentMode !== 'network';
     uiText($('#hud-map'), matchMapLabel);
-    $('#battle-hint-text').textContent = '原版招式演武 · 按 ' + keyHint('attack') + ' 出招';
+    uiText($('#battle-hint-text'), withBattleKeys('原版招式演武 · 按 ' + keyHint('attack') + ' 出招'));
     updateMatchLoad(`正在载入${mapName}与出战人物…`, 2);
-    instance.setMovementStyle?.(currentLowBandwidth ? 'auto' : movementSelection(selection).value);
     await instance.start({ map, weapon, difficulty: currentMode === 'training' ? prefs.difficulty : undefined, ...selection, mode: currentMode,
       lowBandwidth: currentLowBandwidth, enemyCount: prefs.enemyCount, enemyOpponents: prefs.enemyOpponents, enemyWeapons: prefs.enemyWeapons, enemyWeaponAppearances: prefs.enemyWeaponAppearances });
     if (!isCurrent()) return;
-    if (currentLowBandwidth) instance.setMovementStyle?.(currentMovementSelection().value);
     instance.menuIdle = false;
     // The first render uploads the scene textures. Keep the load screen and
     // interruption marker until the game's already scheduled frame has run.
@@ -1306,7 +1299,7 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
     announce(currentMode === 'network' ? '联机战场载入中' : mission?.campaign ? SIDE_TITLE + ' · ' + mission.name : mission ? mission.name + ' · 单机任务' : '演武 · 开始', 2200);
     canvas.setAttribute('tabindex', '-1');
     canvas.focus();
-    if (canLock && document.pointerLockElement !== canvas) $('#battle-hint-text').textContent = '点击战场锁定鼠标 · 按 ' + keyHint('attack') + ' 出招';
+    if (canLock && document.pointerLockElement !== canvas) uiText($('#battle-hint-text'), withBattleKeys('点击战场锁定鼠标 · 按 ' + keyHint('attack') + ' 出招'));
     updateMatchLoad('战场已就绪', $('#load-progress').max);
   } catch (error) {
     if (!isCurrent()) return;
@@ -1346,7 +1339,7 @@ function returnLobby() {
   $('#enemy-name').removeAttribute('translate');
   document.body.classList.remove('playing');
   showLobbyPage('home');
-  modes[0].focus();
+  defaultMode.focus();
 }
 
 function weaponStance(weapon,mode){
@@ -1424,7 +1417,22 @@ function updateHUD(s){if(!running)return;
   comboFeedback.classList.toggle('named-move',!!s.moveName);if(!s.moveName)comboFeedback.dataset.command='';
   const burstReady = s.grounded && s.moveName !== '爆气' && !['down', 'recover'].includes(s.playerReaction) &&
     (s.rage >= RAGE_BURST.cost || s.infiniteRage);
-  uiText($('#battle-hint-text'),s.inputBlocked?'剧情进行中 · 对话后恢复操作':s.playerReaction==='hit'?(burstReady?'受击中 · 按 '+keyHint('burst')+' 爆气解围':'受击中 · 按住 '+keyHint('guard')+' 防御，恢复后接招'):s.queuedMoveName?'已接招：'+s.queuedMoveName:s.hp<=0?(currentMode==='story'?'任务结束':'胜败乃兵家常事 · 正在重返战场'):s.infiniteRage?'无限怒气调试中 · 暂停后查看各兵器招式':burstReady?'按 '+keyHint('burst')+' 爆气震倒近身敌人':s.locked?'镜头跟随锁定目标 · '+keyHint('lock')+' 解除 · 战斗镜头固定方向':(s.weapon==='dart'?'七星飞镖 · '+keyHint('attack')+' 投掷 · 暂停后可查看招式':(game?.mouseLook?.locked?'移动鼠标转视角 · ':'点击画面锁定鼠标 · ')+keyHint('attack')+' 出招'));
+  let hint;
+  if (s.inputBlocked) hint = '剧情进行中 · 对话后恢复操作';
+  else if (s.playerReaction === 'hit') hint = burstReady
+    ? '受击中 · 按 '+keyHint('burst')+' 爆气解围'
+    : '受击中 · 按住 '+keyHint('guard')+' 防御，恢复后接招';
+  else if (s.queuedMoveName) hint = '已接招：'+s.queuedMoveName;
+  else if (s.hp <= 0) hint = currentMode === 'story' ? '任务结束' : '胜败乃兵家常事 · 正在重返战场';
+  else {
+    const action = s.infiniteRage ? '无限怒气调试中 · 暂停后查看各兵器招式'
+      : burstReady ? '按 '+keyHint('burst')+' 爆气震倒近身敌人'
+      : s.locked ? '镜头跟随锁定目标 · 战斗镜头固定方向'
+      : s.weapon === 'dart' ? '七星飞镖 · '+keyHint('attack')+' 投掷 · 暂停后可查看招式'
+      : (game?.mouseLook?.locked ? '移动鼠标转视角 · ' : '点击画面锁定鼠标 · ')+keyHint('attack')+' 出招';
+    hint = withBattleKeys(action, s.locked);
+  }
+  uiText($('#battle-hint-text'), hint);
   if(s.hp<lastHp){$('#game-hud').style.boxShadow='inset 0 0 90px #a2222266';setTimeout(()=>$('#game-hud').style.boxShadow='',180);}lastHp=s.hp;
   drawMinimap(s);
 }
@@ -1597,16 +1605,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented|
 document.addEventListener('input',e=>{if(e.target.id==='mouse-sensitivity'){setMouseSensitivity(e.target.valueAsNumber);return;}if(e.target.id==='map-search'){const query=e.target.value.trim().toLowerCase();$$('.original-map-option').forEach(button=>button.hidden=!(button.textContent+' '+button.dataset.map+(button.dataset.map===MINGSHA_MAP.id?' 大漠寻宝 大沙寻宝':'')).toLowerCase().includes(query));}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused&&!loadingMatch)openModal('pause');syncMusic();});
 window.addEventListener('blur',()=>{if(running&&!paused&&!loadingMatch)openModal('pause');});
-document.addEventListener('change',e=>{
-  if(e.target.id==='movement-style'){
-    const {key}=currentMovementSelection();
-    if (Object.hasOwn(MOVEMENT_STYLES,e.target.value)) prefs.movementByCharacter[key]=e.target.value;
-    else delete prefs.movementByCharacter[key];
-    game?.setMovementStyle?.(currentMovementSelection().value);
-    save();
-    return;
-  }
-  if(e.target.id==='show-fps'){prefs.showFps=e.target.checked;game?.frameOverlay?.setVisible(prefs.showFps);save();return;}if(e.target.id==='infinite-rage'){prefs.infiniteRage=e.target.checked;game?.setInfiniteRage(currentMode==='training'&&prefs.infiniteRage);save();updateSelection();return;}if(e.target.id==='quality'){setPictureQuality(e.target.value);return;}if(e.target.id==='show-mobile-quality'){prefs.showMobileQuality=e.target.checked;save();return;}if(e.target.id==='character-appearance'){selectCharacter(0,e.target.value);return;}if(e.target.id==='mission-weapon-select'){const value=e.target.value;prefs.missionWeapon=Object.hasOwn(weapons,value)?value:'';save();refreshMissionLoadout();return;}if(e.target.id==='mission-appearance-select'){const weapon=e.target.dataset.weapon;if(Object.hasOwn(weapons,weapon))chooseWeaponAppearance(weapon,e.target.value);return;}if(e.target.id==='difficulty'){prefs.difficulty=e.target.value;save();updateSelection();}});
+document.addEventListener('change',e=>{if(e.target.id==='show-fps'){prefs.showFps=e.target.checked;game?.frameOverlay?.setVisible(prefs.showFps);save();return;}if(e.target.id==='infinite-rage'){prefs.infiniteRage=e.target.checked;game?.setInfiniteRage(currentMode==='training'&&prefs.infiniteRage);save();updateSelection();return;}if(e.target.id==='quality'){setPictureQuality(e.target.value);return;}if(e.target.id==='show-mobile-quality'){prefs.showMobileQuality=e.target.checked;save();return;}if(e.target.id==='character-appearance'){selectCharacter(0,e.target.value);return;}if(e.target.id==='mission-weapon-select'){const value=e.target.value;prefs.missionWeapon=Object.hasOwn(weapons,value)?value:'';save();refreshMissionLoadout();return;}if(e.target.id==='mission-appearance-select'){const weapon=e.target.dataset.weapon;if(Object.hasOwn(weapons,weapon))chooseWeaponAppearance(weapon,e.target.value);return;}if(e.target.id==='difficulty'){prefs.difficulty=e.target.value;save();updateSelection();}});
 $('#appearance-toggle').addEventListener('click',()=>{const appearances=FEATURED_APPEARANCES.filter(id=>readyAppearances.has(id));selectCharacter(0,appearances[(appearances.indexOf(trainingLoadout(prefs).characterAppearance)+1)%appearances.length]);});
 
 $('#difficulty-toggle').addEventListener('click',()=>{prefs.difficulty=prefs.difficulty==='normal'?'hard':'normal';save();updateSelection();toast(prefs.difficulty==='hard'?'已切换：江湖高手':'已切换：江湖新手');});
@@ -1627,7 +1626,7 @@ initLocale();
 window.gameAnalytics?.send('game_loaded', {duration_ms:window.gameAnalytics.elapsed(),webgl:window.gameAnalytics.webgl});
 renderTrainingOpponents();
 updateSelection();
-if (migratedPlayer || migratedOpponents || retiredMovementKeys.length || Object.hasOwn(NATIVE_APPEARANCES, linkedAppearance)) save();
+if (migratedPlayer || migratedOpponents || Object.hasOwn(NATIVE_APPEARANCES, linkedAppearance)) save();
 syncScenery();
 syncMusic();
 

@@ -18,20 +18,30 @@
 .moon-edition i:after,.moon-edition i:before{content:"";position:absolute;right:0;top:50%;width:.45cqw;height:.45cqw;border:1px solid #7f6947;transform:translate(50%,-50%) rotate(45deg);background:var(--xuan)}
 .moon-edition i:before{right:.59cqw;background:#8a744f;border:0;width:.29cqw;height:.29cqw}
 .locale-switch button[aria-pressed=true],.moon-seal{background:#413b2f;color:#ffe5ab;border:1px solid #c7ab77;box-shadow:inset 0 0 0 2px #29251e,inset 0 0 0 3px #b9a27670;border-radius:10% 6% 12% 8%}
-.moon-modes{position:absolute;left:4.7%;width:29.45%;top:31.5%;display:grid;--row-height:clamp(5.2cqw,10.5svh,6.7cqw);grid-auto-rows:var(--row-height)}
-.moon-modes button{position:relative;isolation:isolate;gap:1.75cqw;justify-content:flex-start;padding-left:5.26cqw;font-size:2.43cqw;font-weight:700;letter-spacing:.31em;color:#24231f;text-shadow:none}
-.moon-modes button:not(:last-of-type):after{content:"";position:absolute;bottom:0;left:15%;right:15%;height:1px;background:linear-gradient(90deg,transparent,#75654c62 22%,#75654c62 70%,transparent)}
-.moon-modes button.active:after,.moon-modes button:has(+.active):after{display:none}
-.moon-modes button.active{color:#ffe4a3;text-shadow:0 .07em .14em #070707a6}
-.moon-modes button:focus-visible{outline:none}
-.moon-modes button:focus-visible:before{content:"";position:absolute;left:7%;width:.6cqw;height:.6cqw;transform:rotate(45deg);background:#ffdb90;box-shadow:0 0 .6cqw #d9ba8a55}
-.moon-modes button.active .symbol{color:#ffe7ae}
+.moon-modes{position:absolute;left:4.7%;width:29.45%;top:30.5%;display:grid;--row-height:8.9svh;--mode-size:min(2.33cqw,4.1svh);grid-template-columns:minmax(0,1fr);grid-auto-rows:var(--row-height)}
+.moon-modes > .moon-mode{gap:1.75cqw;justify-content:flex-start;padding:0 0 0 5.26cqw;font-size:var(--mode-size);font-weight:700;letter-spacing:.31em;color:#24231f;text-shadow:none}
+.moon-modes > .moon-mode:has(+.moon-mode):after{content:"";position:absolute;bottom:0;left:15%;right:15%;height:1px;background:linear-gradient(90deg,transparent,#75654c62 22%,#75654c62 70%,transparent)}
+.moon-modes > .moon-mode.active:after,.moon-modes > .moon-mode:has(+.active):after{display:none}
+.moon-modes > .moon-mode.active{color:#ffe4a3;text-shadow:0 .07em .14em #070707a6}
+.moon-modes > .moon-mode:focus-visible{outline:none}
+.moon-modes > .moon-mode:focus-visible:before{content:"";position:absolute;left:7%;width:.6cqw;height:.6cqw;transform:rotate(45deg);background:#ffdb90;box-shadow:0 0 .6cqw #d9ba8a55}
+.moon-modes > .moon-mode.active .symbol{color:#ffe7ae}
+@keyframes moon-letter-sway{
+  0%,52%,100%{transform:translateY(0) rotate(0)}
+  12%{transform:translateY(-5%) rotate(-8deg)}
+  24%{transform:translateY(-4%) rotate(6deg)}
+  35%{transform:translateY(-2%) rotate(-4deg)}
+  44%{transform:rotate(2deg)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .moon-letter{transform-origin:50% 60%;animation:moon-letter-sway 5s ease-in-out infinite}
+}
 .symbol{width:2.66cqw;height:2.66cqw;flex:none;color:#584c38;filter:none}
-#swash{position:absolute;pointer-events:none;width:100%;height:calc(var(--row-height)*.94);left:0;top:calc(var(--row-height)*.03);overflow:visible;z-index:-1;transform:translateY(calc(var(--row,0)*var(--row-height)))}
+#swash{position:absolute;pointer-events:none;width:100%;height:calc(var(--row-height)*.94);left:0;top:calc(var(--row-height)*.03);overflow:visible;z-index:-1;transform:translateY(calc(var(--row,1)*var(--row-height)))}
 .moon-verse{display:flex;align-items:center;gap:.84cqw;font:1.28cqw "Kaiti SC",STKaiti,KaiTi,"Songti SC",serif;letter-spacing:.17em;color:#423c30}
 .moon-seal{display:grid;place-items:center;font-size:.82cqw;width:1.45cqw;height:2.48cqw;letter-spacing:0;line-height:1.08;writing-mode:vertical-rl;text-shadow:none;transform:rotate(4deg)}
 html[lang=en] .moon-edition{font-size:1.32cqw;letter-spacing:.13em}
-html[lang=en] .moon-modes button{font-size:2cqw;letter-spacing:.04em;font-weight:500;gap:1.4cqw;padding-left:4.9cqw}
+html[lang=en] .moon-modes > .moon-mode{font-size:2cqw;letter-spacing:.04em;font-weight:500;gap:1.4cqw;padding-left:4.9cqw}
 :root {
   --moon-brush:"Ma Shan Zheng","Xingkai SC",STXingkai,LocalCalligraphy,KaiTi,var(--moon-type);
   color-scheme:light;
@@ -66,8 +76,46 @@ html[lang=en] #home-title .moon-wordmark{font-size:3.22cqw}
 .moon-edition{z-index:1}
 .moon-modes #swash{stroke:none;stroke-width:0;fill:none}
 .moon-modes #swash path[stroke]{fill:none}
-.moon-modes button{transition:none;display:flex;align-items:center;white-space:nowrap;border:0;background:none;box-shadow:none}
+.moon-modes > :is(button,a){position:relative;isolation:isolate;transition:none;display:flex;align-items:center;white-space:nowrap;border:0;background:none;box-shadow:none}
 .moon-modes .symbol{fill:none;stroke:currentColor}
+/* Only game modes use the ink stroke. The letter and legal link have their own focus states. */
+.moon-modes:not(:has(> .moon-mode.active)) #swash{visibility:hidden}
+.moon-modes > :is(.moon-community,.moon-disclaimer){
+  justify-self:center;align-self:center;justify-content:center;gap:.45em;
+  height:min(100%,max(42px,2.15em));max-width:100%;padding:0 1.08em;line-height:1.15;text-shadow:none;
+}
+.moon-modes > :is(.moon-community,.moon-disclaimer):focus-visible{outline:2px solid #853422;outline-offset:2px}
+.moon-modes > .moon-community{
+  color:#fff0c9;font-size:max(13px,calc(var(--mode-size)*.75));letter-spacing:.06em;
+  filter:drop-shadow(0 2px 2px #55291c30);
+}
+.moon-community:lang(zh-CN){font-family:var(--moon-brush)}
+.moon-community:before,.moon-community:after{content:"";position:absolute;z-index:-1}
+.moon-community:before{
+  inset:0;border-radius:2px;background:linear-gradient(105deg,#81271b,#a23b27 50%,#7e241a);
+  clip-path:polygon(0 5px,5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px));
+}
+.moon-community:after{inset:3px;border:1px solid #f3cb87a6;border-radius:3px}
+.moon-community .moon-letter{width:1.21em;height:1.21em;color:#ffe3a8}
+.moon-community.active:before{background:linear-gradient(105deg,#962c1d,#bc492e 50%,#93291a)}
+.moon-community.active:after{border-color:#ffe3a8}
+@media(max-height:530px) and (min-aspect-ratio:6/5){
+  .moon-community:before{inset-block:2px}
+  .moon-community:after{inset-block:5px}
+}
+.moon-modes > .moon-disclaimer{
+  color:#5e5241;font-size:max(12px,calc(var(--mode-size)*.59));letter-spacing:.12em;
+  font-weight:500;padding:0 .45em;
+}
+.moon-disclaimer .symbol{width:1.13em;height:1.13em;color:inherit}
+.moon-disclaimer:before,.moon-disclaimer:after{
+  content:"";width:2.55em;height:1px;margin:0 .4em;
+  background:linear-gradient(90deg,transparent,#8b7858);
+}
+.moon-disclaimer:after{transform:rotate(180deg)}
+.moon-modes > .moon-disclaimer.active{color:#8d301e}
+.moon-disclaimer.active span{text-decoration:underline;text-underline-offset:.25em}
+html[lang=en] .moon-modes > :is(.moon-community,.moon-disclaimer){letter-spacing:.025em}
 [data-page=home] .moon-tools svg{filter:drop-shadow(0 1px 1px #fff8)}
 .moon-shortcuts,.desktop-download,.moon-shortcuts :is(.desktop-download-button,.desktop-download-toggle,.moon-guestbook,.moon-repo){display:flex;align-items:center}
 .moon-shortcuts{gap:8px;padding-right:10px;position:relative;color:#2c2923;font:600 16px var(--moon-type)}
@@ -86,6 +134,26 @@ html:lang(zh-CN) .moon-shortcuts{font:400 clamp(18px,1.37cqw,26px) var(--moon-br
 .desktop-download .desktop-download-toggle{min-width:26px}
 .desktop-download-toggle svg{width:13px;height:13px}
 .is-open .desktop-download-toggle svg{transform:rotate(180deg)}
+/* Keep the download link and its platform picker inside a single ink frame. */
+[data-page=home] .moon-shortcuts :is(.desktop-download,.moon-guestbook){
+  border:1px solid #574629;border-radius:4px;
+  box-shadow:inset 0 0 0 2px #39332a,inset 0 0 0 3px #c6a77699,0 2px 5px #38271030;
+  color:#ffe5aa;background:linear-gradient(115deg,#473e2e,#27251f);
+}
+[data-page=home] .desktop-download :is(.desktop-download-button,.desktop-download-toggle){color:inherit;min-height:38px}
+[data-page=home] .desktop-download svg{filter:none}
+[data-page=home] .desktop-download-button{padding:0 .56em 0 .8em}
+[data-page=home] .desktop-download-toggle{position:relative;min-width:32px;padding-right:3px}
+[data-page=home] .desktop-download-toggle:before{content:"";position:absolute;left:0;top:25%;height:50%;border-left:1px solid #e5c28366}
+[data-page=home] .moon-shortcuts .moon-guestbook{
+  padding:0 .8em;color:#3c2d1a;background:linear-gradient(115deg,#fff9e9,#ebdfc6);border-color:#836942;
+  box-shadow:inset 0 0 0 2px #f5eddc,inset 0 0 0 3px #90714380,0 2px 5px #38271026;
+}
+[data-page=home] .moon-guestbook svg{color:#923321}
+[data-page=home] .moon-shortcuts .desktop-download:is(:hover,.is-open){background:#53422a;color:#fff2cc;border-color:#a07b3f}
+[data-page=home] .desktop-download-toggle:is(:hover,[aria-expanded=true]){background:#ffdf9226}
+[data-page=home] .moon-shortcuts .moon-guestbook:hover{background:#fff7da;color:#8f321e;border-color:#904b30}
+[data-page=home] .moon-shortcuts :is(.desktop-download-button,.desktop-download-toggle,.moon-guestbook):active{box-shadow:inset 0 2px 7px #25180257}
 .desktop-download-menu{
   display:none;position:absolute;top:100%;left:0;z-index:2;width:min(304px,calc(100vw - 28px));max-height:calc(100svh - 80px);
   padding:14px;overflow-y:auto;overscroll-behavior:contain;text-align:left;letter-spacing:0;
@@ -129,10 +197,10 @@ html:lang(zh-CN) .moon-shortcuts{font:400 clamp(18px,1.37cqw,26px) var(--moon-br
 .moon-notices>:where(a,button):first-child{color:#ffe4aa;background:linear-gradient(115deg,#473e2e,#302c25);box-shadow:inset 0 0 0 3px #312c24,inset 0 0 0 4px #b8a47866}
 .moon-notices>:where(a,button):hover{filter:brightness(1.12)}
 .moon-notices svg{width:1.17em;height:1.17em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
-[data-page=home] .moon-notices{position:absolute;top:78.8%;left:4.68%;width:29.45%;justify-content:center;font-size:clamp(14px,1.41cqw,34px);gap:1.05cqw;z-index:1}
-[data-page=home] .moon-notices>:where(a,button){min-width:42%}
+[data-page=home] .moon-notices{position:absolute;top:86%;left:4.7%;width:29.45%;justify-content:center;z-index:1}
+[data-page=home] .moon-notices>:is(a,button){display:none}
 .moon-project{display:none}
-[data-page=home] .moon-project{display:block;position:absolute;top:calc(100% + .7em);font:500 clamp(12px,.98cqw,22px)/1.3 var(--moon-type);letter-spacing:.14em;color:#51483a;text-shadow:none;text-align:center}
+[data-page=home] .moon-project{display:block;font:500 clamp(12px,.98cqw,22px)/1.3 var(--moon-type);letter-spacing:.14em;color:#51483a;text-shadow:none;text-align:center}
 html[lang=en] .moon-project{letter-spacing:0}
 #active-room{position:absolute;right:3%;top:12%;z-index:2;background:#42413e;color:#eee4d1}
 .moon-footer{position:relative;z-index:4;justify-content:space-between;gap:10px;margin:0 3.4%;padding:10px 0 18px;border-top:1px solid var(--moon-line);font-size:15px;line-height:1.5;letter-spacing:.08em;color:#302e28}
@@ -175,7 +243,6 @@ html[lang=en] .moon-verse{font:italic clamp(12px,1.14cqw,22px) var(--moon-type)}
   .moon-tools .locale-switch{padding-left:5px;gap:0}
   .moon-verse{display:none}
   .moon-notices>:where(a,button){padding:.5em .7em;min-height:32px}
-  .moon-modes button{font-size:max(2.43cqw,20px)}
   .moon-footer{font-size:14px}
 }
 @media(max-width:780px){
@@ -185,22 +252,18 @@ html[lang=en] .moon-verse{font:italic clamp(12px,1.14cqw,22px) var(--moon-type)}
   #lobby .side-nav button{flex:1 0 auto;min-width:50px;letter-spacing:0}
   .moon-links{gap:.95em;flex-wrap:wrap;justify-content:center}
   .moon-footer{justify-content:center}
-  [data-page=home] .moon-notices{left:3.2%;width:32.5%}
   .moon-notices svg{display:none}
 }
 @media(min-aspect-ratio:6/5) and (max-aspect-ratio:3/2){
-  [data-page=home] .moon-notices{top:75%}
-  .moon-modes{top:30%}
+  .moon-modes{top:27%;--row-height:9.4svh}
 }
 @media(min-aspect-ratio:6/5) and (max-height:530px){
-  [data-page=home] .moon-notices{top:77%;font-size:clamp(12px,1.7cqw,16px)}
-  [data-page=home] .moon-notices>:where(a,button){min-height:27px}
   [data-page=home] .moon-footer{bottom:0;left:2%;right:2%}
   [data-page=home] .moon-tools{top:1.2%;right:1.8%}
   [data-page=home] .moon-edition{font-size:1.7cqw}
   .moon-verse{display:none}
 }
-/* Narrow portrait screens keep all four modes and both notices in the initial view. */
+/* Reserve space for the painting above the six menu items in portrait. */
 @media(max-aspect-ratio:6/5){
   #lobby[data-page=home]{height:auto;min-height:100svh;width:100%;display:flex;flex-direction:column;padding:48px 0 10px}
   #lobby>.rotation-hint{color:#4e493f;background:#d8d5ce;border-color:var(--moon-line)}
@@ -208,17 +271,17 @@ html[lang=en] .moon-verse{font:italic clamp(12px,1.14cqw,22px) var(--moon-type)}
   [data-page=home] .moon-tools{top:4px;right:10px}
   [data-page=home] .moon-tools .icon-button{width:42px;height:40px}
   [data-page=home] .locale-switch{font-size:18px}
-  #lobby[data-page=home] #home-page{order:1;position:relative;inset:auto;flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding-top:min(51cqw,48svh)}
+  #lobby[data-page=home] #home-page{--cover-height:min(55cqw,48svh);order:1;position:relative;inset:auto;flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding-top:var(--cover-height)}
   .moon-art,#home-page:after{height:min(56.25cqw,50svh)}
   #home-page:after{background:linear-gradient(0deg,var(--xuan) 0%,transparent 17%,transparent 93%,var(--xuan))}
   .moon-edition,html[lang=en] .moon-edition{width:41%;left:3.3%;font-size:clamp(13px,3cqw,23px);top:min(14cqw,12svh)}
   html[lang=en] .moon-edition{font-size:clamp(11px,2.5cqw,21px);letter-spacing:.04em}
-  .moon-modes{position:relative;inset:auto;width:min(79cqw,360px);--row-height:clamp(44px,7.9svh,76px)}
-  .moon-modes button,html[lang=en] .moon-modes button{font-size:calc(var(--row-height)*.404);padding:0;gap:.64em;justify-content:center}
-  html[lang=en] .moon-modes button{font-size:calc(var(--row-height)*.345)}
+  .moon-modes{position:relative;inset:auto;width:min(79cqw,360px);--mode-size:calc(var(--row-height)*.404);--row-height:clamp(44px,min(8.6svh,(100svh - var(--cover-height) - 150px)/6),76px)}
+  .moon-modes > .moon-mode,html[lang=en] .moon-modes > .moon-mode{font-size:var(--mode-size);padding:0;gap:.64em;justify-content:center}
+  html[lang=en] .moon-modes > .moon-mode{font-size:calc(var(--row-height)*.345)}
   .moon-modes .symbol{width:1.17em;height:1.17em}
-  [data-page=home] .moon-notices{position:relative;inset:auto;order:2;width:100%;font-size:clamp(15px,3.6cqw,20px);margin:1.4svh auto;gap:3cqw}
-  [data-page=home] .moon-notices>:where(a,button){min-width:min(40%,215px);min-height:44px}
+  [data-page=home] .moon-notices{position:relative;inset:auto;order:2;width:100%;margin:1svh auto}
+  [data-page=home] .moon-project{font-size:13px}
   .moon-notices svg{display:block}
   #active-room{position:relative;inset:auto}
   [data-page=home] .moon-footer{order:3;position:relative;inset:auto;margin:0 8px;display:flex;justify-content:center}
@@ -296,14 +359,7 @@ body.disclaimer-document,body.moon-workshop{background:var(--moon-wash);min-heig
   .moon-workshop .toolbar{padding:12px}
   .moon-workshop .variant-picker{width:100%;display:flex;flex-wrap:wrap}
 }
-@media(max-aspect-ratio:6/5){
-  #lobby[data-page=home] #home-page{padding-top:min(55cqw,48svh)}
-  #lobby[data-page=home] .moon-modes{--row-height:clamp(46px,8.9svh,82px)}
-  [data-page=home] .moon-notices{flex-wrap:wrap;row-gap:10px;margin-bottom:1svh}
-  [data-page=home] .moon-project{position:static;width:100%;font-size:13px}
-}
 @media(max-width:365px){
-  [data-page=home] .moon-notices{font-size:14px}
   [data-page=home] .moon-links{gap:.58em}
 }
 
@@ -312,7 +368,7 @@ body.disclaimer-document,body.moon-workshop{background:var(--moon-wash);min-heig
 }
 
 /* Use brush lettering for short headings. Keep paragraph text and controls legible. */
-:lang(zh-CN) .moon-modes button>span {
+:lang(zh-CN) .moon-modes > .moon-mode>span {
   display:inline-block; font:400 1.24em/1.16 var(--moon-brush);
   letter-spacing:.18em; transform:skewX(-9deg) rotate(-2deg);
   -webkit-text-stroke:.018em; text-shadow:inherit;
@@ -327,7 +383,7 @@ body.disclaimer-document,body.moon-workshop{background:var(--moon-wash);min-heig
 :lang(zh-CN) #lobby .side-nav button { font-family:var(--moon-brush);font-size:19px;font-weight:400 }
 @media(max-width:780px){:lang(zh-CN) #lobby .side-nav button{font-size:16px}}
 @media(max-aspect-ratio:6/5){
-  :lang(zh-CN) .moon-modes button>span{font-size:1.18em;letter-spacing:.1em}
+  :lang(zh-CN) .moon-modes > .moon-mode>span{font-size:1.18em;letter-spacing:.1em}
   :lang(zh-CN) .moon-notices>:where(a,button){font-size:1.22em}
 }
 @media(min-width:920px) and (min-aspect-ratio:6/5){
@@ -355,10 +411,22 @@ body.disclaimer-document,body.moon-workshop{background:var(--moon-wash);min-heig
 @container (max-width:1280px){
   #lobby:not([data-page=home]) .moon-shortcuts :is(.moon-guestbook,.desktop-download-button)>span{display:none}
 }
+@container (min-width:1121px) and (max-width:1279px){
+  [data-page=home] .moon-shortcuts{gap:4px;padding-right:6px}
+  [data-page=home] .moon-tools{gap:3px}
+  html:lang(zh-CN) [data-page=home] .moon-shortcuts{font-size:17px}
+  html:lang(en) [data-page=home] .moon-shortcuts{font-size:14px}
+}
+@container (max-width:1140px){
+  [data-page=home] .moon-shortcuts :is(.desktop-download-button,.moon-guestbook){padding-inline:.55em;gap:.25em}
+}
 @container (max-width:1040px){
-  .moon-shortcuts :is(.moon-guestbook,.desktop-download-button)>span{display:none}
   .moon-shortcuts .moon-guestbook{margin:0}
   .moon-shortcuts .desktop-download-toggle{min-width:22px}
+  [data-page=home] .desktop-download :is(.desktop-download-button,.desktop-download-toggle){min-height:36px}
+  [data-page=home] .moon-shortcuts .moon-guestbook{min-height:38px}
+  [data-page=home] .desktop-download-toggle{min-width:28px}
+  [data-page=home] .desktop-download{margin-right:4px}
 }
 @container (max-width:860px){
   .moon-shortcuts{gap:1px;padding-right:4px}
@@ -368,7 +436,7 @@ body.disclaimer-document,body.moon-workshop{background:var(--moon-wash);min-heig
 }
 @container (max-width:720px){
   #lobby .topbar .brand>span:last-child{display:none}
-  .moon-tools .icon-button,.moon-shortcuts :is(.moon-guestbook,.desktop-download-button,.moon-repo){min-width:32px;width:32px}
+  .moon-tools .icon-button,.moon-shortcuts .moon-repo,#lobby:not([data-page=home]) .moon-shortcuts :is(.moon-guestbook,.desktop-download-button){min-width:32px;width:32px}
   .moon-shortcuts .desktop-download-toggle{min-width:22px}
   .moon-tools .locale-switch{font-size:15px}
   .moon-tools .locale-switch button{width:1.75em}
@@ -387,7 +455,21 @@ body.disclaimer-document,body.moon-workshop{background:var(--moon-wash);min-heig
 @container (min-width:352px) and (max-width:500px){
   .moon-shortcuts .desktop-download-toggle{min-width:32px}
 }
-@media(max-width:525px) and (min-aspect-ratio:6/5){
+@container (max-width:1023px){
+  @media(min-aspect-ratio:6/5),(max-width:559px){
+    [data-page=home] .moon-shortcuts :is(.moon-guestbook,.desktop-download-button){padding:0;min-width:38px}
+    [data-page=home] .moon-shortcuts :is(.moon-guestbook,.desktop-download-button)>span{display:none}
+  }
+}
+@media(max-aspect-ratio:6/5) and (min-width:360px) and (max-width:559px){
+  :lang(zh-CN) [data-page=home] .moon-shortcuts :is(.moon-guestbook,.desktop-download-button){padding:0 8px;gap:3px;font-size:16px}
+  :lang(zh-CN) [data-page=home] .moon-guestbook:after{content:"留言"}
+  :lang(zh-CN) [data-page=home] .desktop-download-button:after{content:"下载"}
+}
+@media(max-aspect-ratio:6/5) and (min-width:360px) and (max-width:399px){
+  :lang(zh-CN) [data-page=home] :is(.moon-guestbook,.desktop-download-button) svg{display:none}
+}
+@media(max-width:590px) and (min-aspect-ratio:6/5){
   [data-page=home] .moon-tools{transform:scale(.82);transform-origin:right top}
 }
 @media(max-width:900px){

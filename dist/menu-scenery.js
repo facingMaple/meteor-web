@@ -9,13 +9,28 @@ export const GORGE_MAP = Object.freeze({
   id:'sn03',name:'一线天',image:'./assets/menu/maps/sn03.webp?v=gorge-2',
   english:'THE NARROW PASS',poem:'云开千嶂，一线晨光。',detail:'云栈飞瀑 · 晨雾雄关',available:true
 });
+export const JINHUA_MAP = Object.freeze({
+  id:'sn13',name:'金华城',image:'./assets/menu/maps/sn13.webp?v=jin-1',
+  english:'JINHUA CITY',poem:'雨过双溪，灯火满婺州。',detail:'双溪斜照 · 婺州灯市',available:true
+});
+export const FEIPENG_MAP = Object.freeze({
+  id:'sn15',name:'飞鹏堡',image:'./assets/menu/maps/sn15.webp?v=peng-3',
+  english:'FEIPENG FORTRESS',poem:'月落重关，灯影照寒甲。',detail:'月照重关 · 金鹏夜堡',available:true
+});
+export const IMPERIAL_MAP = Object.freeze({
+  id:'sn05',name:'皇天城',image:'./assets/menu/maps/sn05.webp?v=imperial-2',
+  english:'IMPERIAL CITADEL',poem:'日落重楼，万树流金。',detail:'丹枫御道 · 暮照金阙',available:true
+});
 export const FEATURED_MAPS = [
   {id:'sn06bg',name:'云海晨光 · 玄玉八卦台',image:'./assets/menu/maps/sn06bg.webp?v=peak-v1'},
   SNOW_CITY_MAP,
   MINGSHA_MAP,
   SULFUR_MAP,
-  {id:'sn01',name:'钟乳洞',image:'./assets/menu/maps/sn01.webp?v=karst-1'},
+  {id:'sn01',name:'钟乳洞',image:'./assets/menu/maps/sn01.webp?v=starvault-2'},
   GORGE_MAP,
+  JINHUA_MAP,
+  FEIPENG_MAP,
+  IMPERIAL_MAP,
   {...QIYUN_MAP,image:'./assets/enhanced/maps/qiyun/preview.webp'},
   {...ZHAOXUAN_MAP,image:'./assets/enhanced/maps/zhaoxuan/preview.webp'},
   {id:'suchou-sn15',name:'失落山谷',image:'./assets/menu/maps/suchou-sn15.webp'},

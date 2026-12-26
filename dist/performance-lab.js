@@ -21,7 +21,7 @@ const ready=(async()=>{
 ready.catch(error=>{sceneStatus.hidden=false;sceneStatus.textContent='场景载入失败，请刷新重试：'+error.message;result.textContent=error.stack;});
 
 async function trial(mode,settings){
-  await game.start({map:settings.map,weapon:'sword',mode:'training'});
+  await game.start({map:settings.map,characterAppearance:settings.appearance,weapon:'sword',mode:'training'});
   lockButton.disabled=mode!=='manual';
   const cameraTick=game._tickCamera.bind(game),sample=game.frameMeter.sample.bind(game.frameMeter);
   let start=null,previous=null,hidden=false,resized=false,invalidState=false,events=0,lockedEvents=0,pixels=0,lastAttack=-1;
@@ -69,7 +69,6 @@ async function run(modes){
   const reports=[];
   try{
     result.textContent='载入中…';await ready;pointerErrors=[];game.setQuality('high');
-    await game.setCharacterAppearance(settings.appearance);
     game.renderScale.update=settings.adaptive?adaptiveUpdate:()=>game.renderScale.ratio;
     for(const mode of modes){
       result.textContent=JSON.stringify(reports,null,2)+`\n正在运行 ${mode}，预热3秒+采集${mode==='manual'?30:10}秒…`;

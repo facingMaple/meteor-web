@@ -4,7 +4,7 @@ import {DUAL_SWORD_SELECTION,DUAL_SWORD_ITEM_ID,DUAL_SWORD_ITEM,SUCHOU_STYLE_ITE
 import {loadSuchouStyle,loadSuchouModel,suchouCombat,applySuchouAnimations,registerSuchouEffects} from './suchou-styles.js';
 import {NativeStealthFeedback} from './native-stealth-feedback.js';
 import { loadOriginalManifest } from './original-manifest.js';
-import { NativeAudioPlayback, nativeSoundCues } from './native-audio.js';
+import { NativeAudioPlayback, nativeSoundCues, nativeSoundMix } from './native-audio.js';
 import { NativeGodRays } from './native-god-rays.js';
 import {validCombatTarget,acquireCombatTarget} from './combat-targeting.js';
 import {nativeSameTeam} from './native-teams.js';
@@ -15,6 +15,7 @@ import { ActorRenderMotion } from './actor-render-motion.js';
 import { NATIVE_WALL_POSES, NATIVE_WALL_PHYSICS, NATIVE_AIR_WALL_PHYSICS, nativeWallVerticalVelocity, nativeWallJumpVelocity, nativeAirWallJumpVelocity, WALL_TRAVERSAL_ADAPTER as WALL } from './native-wall-traversal.js';
 import { FrameMeter, RenderScaleController, createFrameOverlay } from './frame-meter.js';
 import { ColliderCoverageIndex, installColliderGrids } from './collider-grid.js';
+import { terrainWalls, clearCliffs } from './terrain-motion.js';
 import { bindLocalPlayerControl, clearPlayerCommands, applyPlayerLook, usesPlayerLook, updatePlayerTurn } from './player-control.js';
 import { createMouseLook, turnMouseCamera } from './mouse-look.js';
 import { mouseSensitivity } from './mouse-settings.js';
@@ -27,7 +28,7 @@ import { prepareTrainingTactics } from './training-tactics.js';
 import { NativeNpcCombat, nativeNpcMove, nativeNpcInRange, nativeNpcFacing } from './native-npc-combat.js';
 import { loadGmb, loadGmc } from './gmc-loader.js';
 import { DEFAULT_CHARACTER_APPEARANCE, loadNativeCharacter, NATIVE_APPEARANCES } from './native-character.js';
-import { resolveCharacterAppearance } from './character-catalog.js';
+import { resolveCharacterModel } from './character-catalog.js';
 import { appearanceCharacterName } from './character-appearances.js';
 import { DEFAULT_TRAINING_DIFFICULTY, DEFAULT_TRAINING_MAP, TRAINING_OPPONENTS, trainingEnemyCount, trainingOpponentSelection, trainingOpponentWeapons, trainingOpponentWeaponAppearances } from './training-settings.js';
 import { loadNativeCombat, NativeCombatController, NATIVE_WEAPONS, NATIVE_LOCOMOTION, createNativeDamageResolver, createNativeSceneDamageResolver, nativeReactionParameters, nativeHitAngle, nativeHitSelection, nativeGuardPose, nativeAttackFrames } from './native-combat.js';
@@ -146,7 +147,7 @@ const WEAPON_SHAFT_BOX = new WeakMap();
 // 沿模型几何最长轴均匀采样，覆盖整条兵器。DES 的 d_wpnrs→d_wpnre 只标出枪身
 // 中段约 1m（长枪全长 4.9m），枪尖最后半米和枪身中后段都没有判定点，横扫时
 // 枪尖扫过 4~5m 的圆、判定点却停在离圆心 1m 处，圈里的目标会被漏掉。
-export function weaponShaftPoints(model) {
+export function weaponShaftPoints(model, character) {
   if (!model) return [];
   model.updateWorldMatrix(true, false);
   let shaft = WEAPON_SHAFT_BOX.get(model);
@@ -171,8 +172,9 @@ export function weaponShaftPoints(model) {
     shaft = { axis, from: box.min[axis], length: size[axis], count: clamp(Math.round(size[axis] / .35), 5, 14) };
     WEAPON_SHAFT_BOX.set(model, shaft);
   }
+  const world = character?.getWeaponContactMatrix?.(model) ?? model.matrixWorld;
   const out = [];
-  for (let i = 0; i <= shaft.count; i++) { const p = v3(); p[shaft.axis] = shaft.from + shaft.length * i / shaft.count; out.push(model.localToWorld(p)); }
+  for (let i = 0; i <= shaft.count; i++) { const p = v3(); p[shaft.axis] = shaft.from + shaft.length * i / shaft.count; out.push(p.applyMatrix4(world)); }
   return out;
 }
 
@@ -262,7 +264,8 @@ export class MeteorGame {
   }
   _initializeEffectContacts(manifest) {
     this.effectContacts?.dispose();
-    this.effectContacts = new NativeEffectContacts({ manifest: {...manifest,effects:{...manifest.effects,pos691:snowEffect}}, bodyRadius: this.hostPhysics.radius });
+    this.effectContacts = new NativeEffectContacts({ manifest: {...manifest,effects:{...manifest.effects,pos691:snowEffect}}, bodyRadius: this.hostPhysics.radius,
+      groundHeight: (x,z,ceiling) => this._ground(x,z,ceiling)?.point.y });
   }
   _launchNativeProjectiles(f, state) {
     if (f.weapon === 'musket') { this._fireNativeMusket(f, state); return; }
@@ -358,7 +361,7 @@ export class MeteorGame {
         if(this.droppedWeapons.has(result.objectName)){result.instance.root.removeFromParent();this.droppedWeapons.delete(result.objectName);this.items.visuals.delete(result.instance);}
         const callback = `${result.objectName}_OnPickUp`;
         if (this.missionHost?.sceneVm.hasFunction(callback)) this.missionHost.call(this.missionHost.sceneVm, callback, []);
-        this._soundDefinition('getitem');this.rageVfx?.playItem(result.actor,'getitem');
+        this._soundDefinition('getitem', { position: result.actor.root.position });this.rageVfx?.playItem(result.actor,'getitem');
         this._emit(`${result.name} · ${result.healed>0?'气血 +'+result.healed:result.description}${result.refreshed?'（已刷新）':''}`, 'pickup');
       }
     });
@@ -441,15 +444,15 @@ export class MeteorGame {
       readGameAsset(new URL(entry.description, originalRoot),'text')
     ]);
     const textureMap = {}, textureAlphaMap = {};
-    const preset = id === 'sn14'
-      ? (await import('./sulfur-island.js')).applySulfurIsland
-      : entry.materialPreset ? MATERIAL_PRESETS[entry.materialPreset] : null;
+    const preset = entry.materialPreset ? MATERIAL_PRESETS[entry.materialPreset] : null;
     if (entry.materialPreset && !preset) throw new Error(`Map ${id} asks for an unknown material preset "${entry.materialPreset}"`);
     // A preset paints the whole arena itself, so the retail diffuse set is not
     // fetched at all (that would download ~1.5 MB only to be replaced).
-    if (!preset) for (const t of entry.textures) { const url = t.url || t.frames?.[0]?.url; if (url) textureMap[t.reference.toLowerCase()] = new URL(url, originalRoot).href; if (t.alphaMask) textureAlphaMap[t.reference.toLowerCase()] = new URL(t.alphaMask, originalRoot).href; }
+    if (!preset && !entry.terrainFormat && id !== 'sn14') for (const t of entry.textures) { const url = t.url || t.frames?.[0]?.url; if (url) textureMap[t.reference.toLowerCase()] = new URL(url, originalRoot).href; if (t.alphaMask) textureAlphaMap[t.reference.toLowerCase()] = new URL(t.alphaMask, originalRoot).href; }
     const modelURL = new URL(entry.model, originalRoot);
-    const model = await loadGmb(modelURL.href, { scale: SCALE, groundZ: 0, texturePath: preset || id === 'sn03' || id === 'sn01' ? '' : new URL('textures/', modelURL).href, textureMap, textureAlphaMap, textureCutouts: entry.textureCutouts, desText, unlit: !preset, anisotropy: entry.textureAnisotropy, name: entry.name || entry.id, source: `local:${entry.id}` });
+    const model = entry.terrainFormat === 'contact-v1'
+      ? await import('./terrain-data.js').then(m => m.loadTerrainData(modelURL.href, { name: entry.name, source: `local:${entry.id}` }))
+      : await loadGmb(modelURL.href, { scale: SCALE, groundZ: 0, texturePath: preset || id === 'sn14' || id === 'sn03' || id === 'sn01' ? '' : new URL('textures/', modelURL).href, textureMap, textureAlphaMap, textureCutouts: entry.textureCutouts, desText, unlit: !preset, anisotropy: entry.textureAnisotropy, name: entry.name || entry.id, source: `local:${entry.id}` });
     const presentation = preset ? await preset(model, { entry }) : null;
     model.updateMatrixWorld(true); model.visible = false;
     const colliders = [], bounds = new THREE.Box3();
@@ -462,10 +465,21 @@ export class MeteorGame {
     installColliderGrids(colliders);
     const des = metadata.files.find(f => f.parsed?.format === 'DES')?.parsed;
     const environment = createNativeEnvironment(des?.objects || [], model);
-    const props = await loadOriginalSceneModels(des?.objects || [], { scale: SCALE, collisionMaterial: this.collisionMaterial, manifestURL: entry.sceneModels ? new URL(entry.sceneModels, originalRoot) : undefined }); model.add(props.group); model.updateMatrixWorld(true);
+    // Feipeng and the Imperial Citadel replace these props and fragments. Other
+    // scenes still need their shared textures.
+    const props = await loadOriginalSceneModels(des?.objects || [], {
+      scale: SCALE, collisionMaterial: this.collisionMaterial,
+      manifestURL: entry.sceneModels ? new URL(entry.sceneModels, originalRoot) : undefined,
+      contactModels: id === 'sn15' || id === 'sn05' ? new Set(['bbbox01', 'bbox01', 'bbox02', 'chair02', 'desk02', 'jug01']) : undefined
+    });
+    model.add(props.group); model.updateMatrixWorld(true);
     // Install the visual layer after collecting collision geometry and script objects.
     const enhancement = id === 'sn01' ? await import('./karst.js').then(m => m.enhanceKarst(model, props))
+      : id === 'sn14' ? await import('./sulfur-island.js').then(m => m.applySulfurIsland(model, props))
       : id === 'sn03' ? await import('./gorge.js').then(m => m.enhanceGorge(model, props))
+      : id === 'sn05' ? await import('./imperial.js').then(m => m.enhanceImperial(model, props))
+      : id === 'sn13' ? await import('./jinhua.js').then(m => m.enhanceJinhua(model, props))
+      : id === 'sn15' ? await import('./feipeng.js').then(m => m.enhanceFeipeng(model, props))
       : id === 'sn04' ? await import('./snow-city.js').then(m => m.enhanceSnowCity(model, props))
       : id === 'suchou-sn04' ? await import('./mingsha.js').then(m => m.enhanceMingsha(model, props)) : null;
     const userSpawns = (des?.objects || []).filter(o => /^D_user\d+$/i.test(o.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map(o => ({ name: o.name, position: nativePosition(o.position), rotation: o.quaternion }));
@@ -494,8 +508,11 @@ export class MeteorGame {
     return { id, entry, metadata, model, colliders, props, environment, sceneObjects: props.instances, bounds, points, spawns, skippedSpawns, ...(entry.menuCamera ? { menuCamera: entry.menuCamera } : {}), ...(entry.background !== undefined ? { background: entry.background } : {}), ...(presentation || enhancement || {}) };
   }
   async _createFighter(characterId, name, hero = false, team = null, appearance = hero ? this.characterAppearance ?? 'original' : 'original') {
+    // Story actors retain the model number used by the PST, even when their
+    // displayed mesh uses another character's animation rig.
+    const model = resolveCharacterModel(characterId, appearance);
     const character = await loadNativeCharacter(characterId, { scale: SCALE, inPlace: true, appearance });
-    if (character.appearance !== appearance) {
+    if (character.appearance !== model.characterAppearance) {
       const reason = character.appearanceStatus.reason;
       character.dispose();
       throw new Error(reason || '人物外观未能载入');
@@ -510,11 +527,11 @@ export class MeteorGame {
     this.wheels?.noteActorContact?.(f);
     if (!hero) { if (this.combatData.npcAi) f.npcCombat = new NativeNpcCombat(this.combatData.npcAi,{random:this.combatRandom||Math.random}); this._nameplate(f); } return f;
   }
-  _placeFighter(f, spawn) {
+  _placeFighter(f, spawn, { reviving = false } = {}) {
     this._stopSounds(f);
     this.actorRenderMotion?.forget(f);
     f.weapon2Id=f.scriptConfig?Number(f.scriptConfig.weapon2Id??f.weapon2Id)||0:0;
-    this.rageVfx?.clearActor(f);
+    this.rageVfx?.clearActor(f, { keepReborn: reviving });
     this.effectContacts?.clearActor(f);
     clearNativeScriptItems(f);
     f.musketAim=false; f.nativeJump = null; f.jumpSequence = null; f.wallRun = null; f.wallKick = null; f.wallEntries = 0;
@@ -729,17 +746,24 @@ export class MeteorGame {
     }
     return support;
   }
-  _sweepLanding(from, to) {
-    if (to.y >= from.y || !this.raycaster || !this.currentMap?.colliders) return null;
+  _sweepLanding(from, to, terrain = false) {
+    if ((!terrain && to.y >= from.y) || !this.raycaster || !this.currentMap?.colliders) return null;
     const origin = from.clone().add(v3(0, .035, 0));
     const direction = to.clone().sub(origin);
     const length = direction.length();
+    if (!length) return null;
     this.raycaster.set(origin, direction.divideScalar(length));
     const radius = Math.hypot(to.x - from.x, to.z - from.z) + 1;
     this.raycaster.far = length + .035;
     try {
       return this.raycaster.intersectObjects(this._collisionCandidates(from.x, from.z, radius), false)
-        .find(hit => hit.point.y <= from.y + .04 && hit.point.y >= to.y - .04 && surfaceY(hit) > .38) || null;
+        .find(hit => {
+          if (!terrain) return hit.point.y <= from.y + .04 && hit.point.y >= to.y - .04 && surfaceY(hit) > .38;
+          // An uphill jump can cross the ground from above while still rising.
+          // Compare actual motion to the slope, excluding the probe clearance.
+          const normal = wallSurfaceNormal(hit);
+          return normal.y > .38 && normal.dot(to.clone().sub(from)) < 0;
+        }) || null;
     } finally {
       this.raycaster.far = Infinity;
     }
@@ -757,11 +781,20 @@ export class MeteorGame {
   playScenePose(name, pose, loop = false) { return this.getSceneObject(name)?.playPose(pose, { loop: !!loop }) || false; }
   setSceneActive(name, active) { const object = this.getSceneObject(name); if (object) object.setActive(!!active); return !!object; }
   setSceneCollision(name, active) { const object = this.getSceneObject(name); if (object) object.setCollision(!!active); return !!object; }
+  _stepHeight(position) {
+    // The south edge of the raised dial is 0.612 m above the upper deck.
+    // Limit the extra clearance to the ring itself, never the cave ledges.
+    const step=this.hostPhysics.step ?? .6;
+    if(this.currentMap?.id!=='sn01' || Math.abs(position.y-11.8)>.17)return step;
+    const r=Math.max(Math.abs(position.x+.89),Math.abs(position.z+1.27));
+    return r>4.1 && r<5.6 ? Math.max(step,.62) : step;
+  }
   _horizontalBlocked(position, dx, dz) {
     if (this.currentMap?.streetSolids?.blocks(position,dx,dz,this.hostPhysics.radius)) return true;
     const distance = Math.hypot(dx, dz); if (!distance) return false;
     const direction = v3(dx / distance, 0, dz / distance);
-    for (const height of [(this.hostPhysics.step ?? .6) + .02, 1.4, 2.2]) {
+    const step = this._stepHeight(position);
+    for (const height of [terrainWalls(this.currentMap) ? step : step + .02, 1.4, 2.2]) {
       this.raycaster.set(position.clone().add(v3(0, height, 0)), direction);
       this.raycaster.far = distance + this.hostPhysics.radius;
       const hit = this.raycaster.intersectObjects(this._collisionCandidates(position.x, position.z, distance + 1), false).find(h => Math.abs(surfaceY(h)) < .65);
@@ -859,12 +892,32 @@ export class MeteorGame {
     }
     this.raycaster.far=Infinity;return false;
   }
-  _slideAgainstWorld(position,dx,dz){
-    this.currentMap?.streetSolids?.release(position,this.hostPhysics.radius);
-    const blockedX=this._horizontalBlocked(position,dx,0);
-    if(!blockedX)position.x+=dx;
-    const blockedZ=this._horizontalBlocked(position,0,dz);
-    if(!blockedZ)position.z+=dz;
+  _slideAgainstWorld(position,dx,dz,walk=true){
+    const {radius}=this.hostPhysics, walls=terrainWalls(this.currentMap);
+    this.currentMap?.streetSolids?.release(position,radius);
+    // Bound the climb per sample even at the steepest accepted floor normal.
+    // A dash must follow the slope, without increasing the allowed step height.
+    const steps=walls ? Math.max(1,Math.ceil(Math.hypot(dx,dz)/(radius*.5))) : 1;
+    const start=walls && position.clone();
+    let blockedX=false,blockedZ=false;
+    dx/=steps; dz/=steps;
+    for(let i=0;i<steps;i++){
+      if(walls)start.copy(position);
+      if(this._horizontalBlocked(position,dx,0))blockedX=true;
+      else position.x+=dx;
+      if(this._horizontalBlocked(position,0,dz))blockedZ=true;
+      else position.z+=dz;
+      if(!walls)break;
+      // Airborne feet cannot step up a ledge. Keep the ankle in the test
+      // until the body's footprint has cleared the lip of a platform.
+      const step=this._stepHeight(position);
+      clearCliffs(walls,start,position,radius,walk ? step : 0,WALL.bodyHeight);
+      if(walk && i+1<steps){
+        const floor=this._footSupport(position,step,.8);
+        if(floor)position.y=floor.point.y+FLOOR_CLEARANCE;
+        else walk=false;
+      }
+    }
     return {blockedX,blockedZ};
   }
   _predictGroundMovement(position,control,pose,scale,dt){
@@ -872,8 +925,8 @@ export class MeteorGame {
     if(!direction.lengthSq())return;
     const speed=(nativeStrideSpeed(0,pose)||this.hostPhysics.speed)*scale;
     const next=position.clone();
-    this._slideAgainstWorld(next,direction.x*speed*dt,direction.z*speed*dt);
-    const support=this._footSupport(next,this.hostPhysics.step,.8);
+    this._slideAgainstWorld(next,direction.x*speed*dt,direction.z*speed*dt,true);
+    const support=this._footSupport(next,this._stepHeight(next),.8);
     if(support){next.y=support.point.y+FLOOR_CLEARANCE;position.copy(next);}
   }
   _stepAirControl(velocity,vertical,control,angle,dt,scale,groundContact,blocked=false){
@@ -887,7 +940,7 @@ export class MeteorGame {
   }
   _predictAirMovement(position,velocity,control,scale,dt){
     velocity.y=this._stepAirControl(velocity,velocity.y,control,control.facing??control.cameraAngle+Math.PI,dt,scale,false);
-    const {blockedX,blockedZ}=this._slideAgainstWorld(position,velocity.x*dt,velocity.z*dt);
+    const {blockedX,blockedZ}=this._slideAgainstWorld(position,velocity.x*dt,velocity.z*dt,false);
     if(blockedX)velocity.x=0;
     if(blockedZ)velocity.z=0;
   }
@@ -913,14 +966,14 @@ export class MeteorGame {
     }else f.actionMomentum=null;
     this.currentMap?.streetSolids?.lift(p,FLOOR_CLEARANCE);
     const from = p.clone();
-    const {blockedX,blockedZ}=this._slideAgainstWorld(p,dx,dz);
-    if(blockedX){if(momentum)momentum.x=0;if(drifting)f.velocity.x=0;}
-    if(blockedZ){if(momentum)momentum.z=0;if(drifting)f.velocity.z=0;}
-    const ground = f.grounded && this._footSupport(p, this.hostPhysics.step, .8);
     // Native 004ce850 overrides vertical velocity when the authored d_base
     // velocity has |trunc(native units/sec)|>=float0.1; otherwise gravity
     // continues. Retain that threshold to reject animation float noise.
     const authoredVertical = dt > 0 && (holdAuthoredHeight || Math.abs(Math.trunc((motion?.y || 0) / (SCALE * dt))) >= .1);
+    const {blockedX,blockedZ}=this._slideAgainstWorld(p,dx,dz,f.grounded && !authoredVertical);
+    if(blockedX){if(momentum)momentum.x=0;if(drifting)f.velocity.x=0;}
+    if(blockedZ){if(momentum)momentum.z=0;if(drifting)f.velocity.z=0;}
+    const ground = f.grounded && this._footSupport(p, this._stepHeight(p), .8);
     if (f.grounded && ground && !authoredVertical) p.y = ground.point.y + FLOOR_CLEARANCE;
     else {
       f.grounded = false;
@@ -935,8 +988,23 @@ export class MeteorGame {
         p.y += f.vy * dt;
       }
       if(p.y>beforeY&&this._ceilingBlocked(v3(p.x,beforeY,p.z),p.y-beforeY)){p.y=beforeY;f.vy=0;f.nativeJump=null;f.jumpSequence=null;if(f.wallRun)this._endWallTraversal(f);}
-      if (f.vy <= 0) {
-        const crossing = this._sweepLanding(from, p);
+      const walls=terrainWalls(this.currentMap);
+      if(walls && p.y!==beforeY){
+        const height=p.y-beforeY, count=Math.ceil(Math.abs(height)/.32);
+        const start=p.clone();
+        for(let i=1;i<=count;i++){
+          start.copy(p);
+          p.y=beforeY+height*i/count;
+          clearCliffs(walls,start,p,this.hostPhysics.radius,0,WALL.bodyHeight);
+        }
+      }
+      const crossing=this._sweepLanding(from,p,!!walls);
+      if(crossing && f.vy>0){
+        // Retain takeoff velocity, but stop at the face instead of tunnelling
+        // into it while a jump or an attack carries the feet uphill.
+        p.x=crossing.point.x; p.z=crossing.point.z;
+        p.y=Math.max(p.y,crossing.point.y+FLOOR_CLEARANCE);
+      } else if (f.vy <= 0) {
         const landing = crossing || this._footSupport(p, Math.max(.04, beforeY - p.y + .04), .04);
         if (landing && p.y <= landing.point.y + .04) {
           if (crossing) { p.x = crossing.point.x; p.z = crossing.point.z; }
@@ -1027,6 +1095,46 @@ export class MeteorGame {
     this.raycaster.far = Infinity; return !blocked;
   }
   finishStory(result) { this.storyResult = result; this._finish(!!result.win); }
+  beginScriptRevive(ally) {
+    const player = this.hero, combat = player.combat;
+    if (!player.grounded || player.scriptInputBlocked || player.guard || player.switchingWeapon ||
+        player.wallRun || player.musketAim || combat.busy) return null;
+    // 004cbeb0 starts pose 22. Its POS link to 34 uses the selected
+    // character's personal AMB and the normal animation transition clock.
+    const start = combat.data.poses.get(22), end = combat.data.poses.get(start?.link);
+    if (!start?.valid || !end?.valid || end.end <= start.start) return null;
+    const move = { kind: 'revive', poseId: start.id, endPose: end.id, firstFrame: start.start, lastFrame: end.end };
+    if (!combat.play(start.id, { motion: true, context: move })) return null;
+    clearPlayerCommands(this._controlFor(player));
+    player.heldPose = null;
+    this._face(player, ally.root.position);
+    this._showCurrentCombatPose(player);
+    this._unlockAudio();
+    this.rageVfx?.playItem(ally, 'reborn');
+    this._soundDefinition('reborn', { actor: ally, position: ally.root.position });
+    return move;
+  }
+  finishScriptRevive(ally, move, spawn) {
+    const player = this.hero;
+    if (!spawn) {
+      this.rageVfx?.clearActor(ally);
+      this._stopSounds(ally);
+      // Keep the incoming hit reaction if it replaced the cast.
+      if (player.combat.currentMove === move) {
+        this._stopSounds(player);
+        player.combat.play(player.combat.stance, { force: true, loop: true });
+      }
+      return;
+    }
+    // Reset the existing script actor, keeping its VM, identity and loadout.
+    // Single sets 100% (00488d44). 004d4a70 resets combat HP to 1000
+    // before 004af256 halves it. The original NPC's PST max HP stays 2000.
+    this._placeFighter(ally, spawn, { reviving: true });
+    ally.maxHp = 1000;
+    ally.hp = ally.maxHp / 2;
+    ally.respawn = Infinity;
+    this._showCurrentCombatPose(ally);
+  }
   useScriptItem(actor, itemId) {
     const result = useNativeScriptItem(actor, this.combatData.itemRecords.get(Number(itemId)));
     if (!result) return false;
@@ -1035,6 +1143,7 @@ export class MeteorGame {
     return true;
   }
   async _prepareWorld(map, character, appearance, request, onRemaining) {
+    ({ character, characterAppearance: appearance } = resolveCharacterModel(character, appearance));
     const loadMap = !this.currentMap || map !== this.map;
     const characterStatus = '正在完成出战人物与动作…';
     if (this.hero) {
@@ -1076,7 +1185,6 @@ export class MeteorGame {
     characterAppearance = mode !== 'story' && Number(character) === 0 ? DEFAULT_CHARACTER_APPEARANCE : 'original',
     lowBandwidth = false, enemyCount, enemyOpponents, enemyWeapons, enemyWeaponAppearances } = {}) {
     map ??= DEFAULT_TRAINING_MAP;
-    characterAppearance = resolveCharacterAppearance(characterAppearance);
     if (mode === 'story') {
       const mission = getNativeMission(map);
       if (!mission) throw new Error(`Original story mission ${map} is not available yet`);
@@ -1088,7 +1196,16 @@ export class MeteorGame {
     this.debugTools?.reset();
     this.projectiles?.clear('restart'); this.projectiles?.pause(false); this.muskets?.clear(); this.wheels?.clear(); this.muskets?.pause(false); this.wheels?.pause(false); this.impactFeedback?.clear(); this.rageVfx?.clear(); this.stealthFeedback?.clear(); this.effectContacts?.clear(); this.items?.reset(); this._clearDroppedWeapons(); this.missionHost?.dispose(); this.missionHost = null; this.missionState = null; this.storyResult = null;
     this.keyboard?.reset(); this.pointer = null; this.keys.clear(); this.traversalTap=null; this.directionBuffer = []; this.recoveryAttack = null; this.running = false; this.paused = false; this.mode = mode === 'story' ? 'story' : 'training';
-    if (mode === 'training' && lowBandwidth) characterAppearance = 'original';
+    if (mode === 'training' && lowBandwidth) {
+      // Lite practice never downloads enhanced meshes. Avoid the retired
+      // player models and leave explicitly selected opponents available.
+      const originals = TRAINING_OPPONENTS.original;
+      if (!originals.some(option => option.character === character)) {
+        const selected = new Set(trainingOpponentSelection(enemyOpponents, enemyCount).map(option => option.key));
+        character = originals.find(option => !selected.has(option.key)).character;
+      }
+      characterAppearance = 'original';
+    }
     await this._prepareWorld(map, character, characterAppearance, request, status => this._loadStatus(status, 3));
     if (request !== this.sessionRequest || this.disposed) return;
     this.currentMap.props?.reset?.();
@@ -1121,7 +1238,7 @@ export class MeteorGame {
       await this._equip(this.hero, this.weapon);
       if (request !== this.sessionRequest || this.disposed) return;
       this._loadStatus(mode === 'network' ? '正在安排联机出战位置…' : '正在准备演武对手…', 5);
-      this._placeFighter(this.hero, this.currentMap.spawns[0]);
+      this._placeFighter(this.hero, mode === 'network' ? this.currentMap.spawns[0] : this._trainingStart());
       if (mode !== 'network') {
         await this._spawnTrainingOpponents(request, lowBandwidth, trainingEnemyCount(enemyCount), enemyOpponents, enemyWeapons, enemyWeaponAppearances);
       }
@@ -1132,9 +1249,14 @@ export class MeteorGame {
     this.cameraTarget.copy(this.hero.root.position).add(v3(0, 1.5, 0)); this._tickCamera(1); this._unlockAudio();
     this._emit(this.mode === 'story' ? `原版${this.currentMap.entry.name || this.currentMap.id}` : '原版动作演练开始', 'info'); this._hud();
   }
+  _trainingStart() {
+    const {spawns, trainingSpawnName} = this.currentMap;
+    return (trainingSpawnName && spawns.find(s => s.name === trainingSpawnName)) || spawns[0];
+  }
   _trainingSpawnPoints(count) {
     const hero = this.hero.root.position, map = this.currentMap;
-    const candidates = map.spawns.slice(1).map((spawn, i) => ({ ...spawn, index: i + 1 }));
+    const start = this._trainingStart();
+    const candidates = map.spawns.flatMap((spawn, index) => spawn === start ? [] : [{ ...spawn, index }]);
     const chosen = [];
     const clearance = spawn => Math.min(flatDistance(spawn.position, hero),
       ...chosen.map(point => flatDistance(spawn.position, point.position)));
@@ -1174,6 +1296,18 @@ export class MeteorGame {
     // The farthest authored starts on large maps can be several rooms away.
     const preferredGap = NATIVE_AWARENESS.nearby;
     const viewRange = NATIVE_AWARENESS.defaultView * SCALE;
+    // A large arena can stage opponents along the approach instead of
+    // filling a small starting room with nearby fallback positions.
+    for(const id of map.trainingOpponentWaypoints || []){
+      if(chosen.length===count)break;
+      const point=map.points.find(p=>p.id===id);
+      if(!point || clearance(point)<=preferredGap)continue;
+      const {x,y,z}=point.position;
+      const floor=this._ground(x,z,y+3);
+      if(!floor || Math.abs(floor.point.y-y)>3)continue;
+      chosen.push({name:'WP'+id,index:map.spawns.length+id,position:floor.point.clone(),
+        yaw:map.trainingOpponentYaws?.[id] ?? Math.atan2(hero.x-x,hero.z-z)});
+    }
     select(preferredGap, viewRange);
     if (chosen.length < count) {
       for (const point of map.points || []) addGroundPoint(point.position);
@@ -1303,11 +1437,10 @@ export class MeteorGame {
     return true;
   }
   async setCharacter(id = 0, appearance = Number(id) === 0 ? DEFAULT_CHARACTER_APPEARANCE : 'original') {
-    appearance = resolveCharacterAppearance(appearance);
+    ({ character: id, characterAppearance: appearance } = resolveCharacterModel(Number(id), appearance));
     const request = ++this.characterRequest, session = this.sessionRequest;
     await this.ready;
     if (this.disposed || request !== this.characterRequest || session !== this.sessionRequest) return;
-    id = Number(id);
     if (this.hero && id === this.characterId) {
       if (this.hero.character.appearance !== appearance || this.characterAppearance !== undefined && this.characterAppearance !== appearance) {
         const status = await this.setCharacterAppearance(appearance);
@@ -1325,7 +1458,7 @@ export class MeteorGame {
 
   }
   async setCharacterAppearance(mode = 'original') {
-    mode = resolveCharacterAppearance(mode);
+    mode = resolveCharacterModel(this.characterId, mode).characterAppearance;
     if (!Object.hasOwn(NATIVE_APPEARANCES, mode)) throw new Error('Unknown character appearance');
     const request = this.appearanceRequest = (this.appearanceRequest || 0) + 1; this.characterAppearance = mode;
     await this.ready; if (this.disposed || request !== this.appearanceRequest) return this.hero?.character.appearanceStatus;
@@ -1513,13 +1646,13 @@ export class MeteorGame {
         ? [this.hero, ...this.enemies].find(fighter => fighter?.networkId === event.attackerId)
         : null);
       (this.effects ||= []).push({ actor, local, time: event.time, life: RAGE_BURST.effectTime - age });
-      this._soundDefinition('Pos367', { all: true, age });
+      this._soundDefinition('Pos367', { all: true, age, position: point });
       if (local) this._emit('爆气', 'info');
       return;
     }
     this.impactFeedback?.emit({point,direction,guarded:event.guarded,knockdown:event.knockdown,finisher:event.finisher,local});
     this.bloodFeedback?.emit({point,direction,guarded:event.guarded,damage:event.blood?1:0,style:event.bloodStyle});
-    if(event.sound)this._soundDefinition(event.sound);
+    if(event.sound)this._soundDefinition(event.sound, { position: point });
   }
   _applyLootState(state){
     if(!state)return;this.droppedWeapons ||= new Map();const consumed=new Set(state.consumed);for(const instance of this.currentMap.props?.instances.values()||[])if(consumed.has(instance.name)){instance.setActive(false);instance.setCollision(false);}
@@ -1761,6 +1894,8 @@ export class MeteorGame {
     else if (name === 'lock' && !actor.musketAim) { this._toggleCombatLock(actor,control); if(actor===this.hero){this.cameraManualUntil = 0;this._hud();} }
   }
   action(name, active = true) {
+    if (name === 'revive') return !!(active && this.mode === 'story' && this.missionHost?.beginRevive());
+    if (active && name !== 'clear' && this.missionHost?.revive) return;
     if(['switch','drop','pickup'].includes(name)){if(active){if(name==='switch')return this.switchWeapon();if(name==='drop')return this.dropWeapon();this._tryPickupActor(this.hero);this._hud();}return;}
     if (name === 'fury') name = 'burst';
     if(['clear','guard','crouch','forward','back','left','right','attack','jump','lock','burst'].includes(name))return this._actionFighter(this.hero,this._controlFor(this.hero),name,active);
@@ -1966,7 +2101,7 @@ export class MeteorGame {
       else if (!f.combat.reacting) { control.recoveryAttack = null; this._beginAttack(f, input); }
     }
     if (control) f.guard = control.keys.has('guard') && !f.scriptInputBlocked && !f.wallRun && (f.grounded||f.combat.reactionPhase==='guard') && (!f.combat.busy || f.combat.reactionPhase === 'guard');
-    if (f.combat.reacting || f.combat.actionLocked || f.scriptCrouched || f.combat.busy && ['roll','dash'].includes(f.combat.currentMove?.kind)) {
+    if (f.combat.reacting || f.combat.actionLocked || f.scriptCrouched || f.combat.busy && ['roll','dash','revive'].includes(f.combat.currentMove?.kind)) {
       if (f.combat.reactionPhase !== 'guard') f.guard = false;
     } else if (control) {
       if (f.scriptInputBlocked) f.guard = false;
@@ -2203,14 +2338,15 @@ export class MeteorGame {
         }
         else if (name === 'weapon' && attacker.weaponModel) { for (const model of attacker.weaponModels?.length ? attacker.weaponModels : [attacker.weaponModel]) {
           // 沿模型几何长轴采样，覆盖枪尾到枪尖整条兵器；几何缺失时才退回挂点段。
-          const shaft = weaponShaftPoints(model);
+          const shaft = weaponShaftPoints(model, attacker.character);
           if (shaft.length) { points.push(...shaft); continue; }
           const sockets = resolveWeaponSockets(this.rageVfx?.manifest, model.name, attacker);
           const start = sockets?.d_wpnrs || sockets?.d_wpnls, end = sockets?.d_wpnre || sockets?.d_wpnle;
           if (start?.position && end?.position) {
             model.updateWorldMatrix(true, false);
-            const from = v3(...start.position).applyMatrix4(NATIVE_TO_MODEL).applyMatrix4(model.matrixWorld);
-            const to = v3(...end.position).applyMatrix4(NATIVE_TO_MODEL).applyMatrix4(model.matrixWorld);
+            const world = attacker.character.getWeaponContactMatrix?.(model) ?? model.matrixWorld;
+            const from = v3(...start.position).applyMatrix4(NATIVE_TO_MODEL).applyMatrix4(world);
+            const to = v3(...end.position).applyMatrix4(NATIVE_TO_MODEL).applyMatrix4(world);
             if ([...from, ...to].every(Number.isFinite)) { for (let i = 0; i <= 8; i++) points.push(from.clone().lerp(to, i / 8)); continue; }
           }
           const box = weaponContactBounds(model); points.push(box.getCenter(v3()), box.min.clone(), box.max.clone());
@@ -2259,7 +2395,7 @@ export class MeteorGame {
           const effect = this.effectContacts?.contact(group.volumes, target);
           if (effect) { const { point, ...info } = effect; contact = point; extra = info; }
         }
-        if (!contact || (state.poseId === SPEAR_PILLAR_POSE_ID || state.poseId === SNOW_POSE) && !this.hasScriptLineOfSight(attacker,target)) continue;
+        if (!contact || (state.poseId === 554 || state.poseId === SPEAR_PILLAR_POSE_ID || state.poseId === SNOW_POSE) && !this.hasScriptLineOfSight(attacker,target)) continue;
         // Alternate hit shapes within a group share the same hit record.
         if (!spinHitFrames) attacker.attackHits.add(key);
         if (this._applyNativeHit(attacker, target, state, attack, contact, extra)) {
@@ -2361,7 +2497,8 @@ export class MeteorGame {
       if (attacker.combat && !attacker.dead && !extra.trainingField) attacker.hitstop = Math.max(attacker.hitstop || 0, feedback.hitstop);
       if (!target.dead && !armored) target.hitstop = Math.max(target.hitstop || 0, feedback.hitstop);
     }
-    this._soundDefinition(`${prefix}${guarded ? 'GD' : 'BL'}${String(reactionPose).padStart(3, '0')}`); this._hud(); return true;
+    this._soundDefinition(`${prefix}${guarded ? 'GD' : 'BL'}${String(reactionPose).padStart(3, '0')}`, { position: contact });
+    this._hud(); return true;
   }
   _reactFighter(actor, pose, { guarded = false, keepTrainingField = false, ...params } = {}) {
     if (actor.dead || pose == null || this.debugTools?.armor?.(actor) || !actor.combat?.react(pose, {
@@ -2428,7 +2565,7 @@ export class MeteorGame {
         for (const model of attacker.weaponModels?.length ? attacker.weaponModels : [attacker.weaponModel]) {
           const box = weaponContactBounds(model);
           points.push(box.min.clone(), box.max.clone(), box.getCenter(v3()));
-          if (nearGate) points.push(...weaponShaftPoints(model));
+          if (nearGate) points.push(...weaponShaftPoints(model, attacker.character));
         }
       } else { const bone = getNativeAttackAttachment(attacker.character, name); if (bone) points.push(bone.getWorldPosition(v3())); }
     }
@@ -2477,13 +2614,18 @@ export class MeteorGame {
     }
     const outcome = this.trainingBreakables?.hit(object, damage);
     if (!outcome) return;
-    this._soundDefinition(outcome.sound);
+    this._soundDefinition(outcome.sound, { position: object.root?.position ?? object.position });
     if (outcome.broken) this.onEvent?.({ type: 'scene-break', objectName: object.name, drops: outcome.drops });
   }
   _kill(target, { awardKill = true, deathPose = NATIVE_LOCOMOTION.dead, deathContext = null } = {}) {
+    const revivable = this.missionHost?.isReviveAlly?.(target);
+    if (revivable) {
+      target.hp = 0;
+      awardKill = false;
+    }
     // The original self-destruct effect survives its caster's death.
     if (!target.dead && deathContext?.poseId !== 468) this._stopSounds(target);
-    if(!target.dead&&this.droppedWeapons?.size<64){const id=target.weaponId,item=this.weaponItems?.get(id),templates=item?.modelIds.map(id=>this.weaponCache.get(id.toLowerCase()));
+    if(!revivable&&!target.dead&&this.droppedWeapons?.size<64){const id=target.weaponId,item=this.weaponItems?.get(id),templates=item?.modelIds.map(id=>this.weaponCache.get(id.toLowerCase()));
       if(templates?.every(Boolean)){const session=this.sessionRequest,position=target.root.position.clone();Promise.all(templates).then(models=>{if(!this.disposed&&session===this.sessionRequest&&this.droppedWeapons.size<64)this._spawnDroppedWeapon(id,position,`web-drop-${++this.lootSerial}`,models);}).catch(()=>{});}}
     target.wallRun=null;target.wallKick=null;
     target.rageBurstUntil = 0;
@@ -2502,8 +2644,17 @@ export class MeteorGame {
       const bothPlayers=!!this._controlFor(a)&&!!this._controlFor(b);
       const correction = Math.min(diameter - Math.min(distance, diameter), dt * 5), aWeight = bothPlayers ? .5 : a.hero ? .08 : b.hero ? .92 : .5, bWeight = 1 - aWeight;
       for (const [f, amount] of [[a, -correction * aWeight], [b, correction * bWeight]]) {
-        if (!this._horizontalBlocked(f.root.position, dx * amount, 0)) f.root.position.x += dx * amount;
-        if (!this._horizontalBlocked(f.root.position, 0, dz * amount)) f.root.position.z += dz * amount;
+        const p=f.root.position;
+        if(terrainWalls(this.currentMap)){
+          const before=p.clone();
+          this._slideAgainstWorld(p,dx*amount,dz*amount,f.grounded);
+          const floor=f.grounded && this._footSupport(p,this._stepHeight(p),.8);
+          if(floor)p.y=floor.point.y+FLOOR_CLEARANCE;
+          else if(this._sweepLanding(before,p,true))p.copy(before);
+        }else{
+          if (!this._horizontalBlocked(p, dx * amount, 0)) p.x += dx * amount;
+          if (!this._horizontalBlocked(p, 0, dz * amount)) p.z += dz * amount;
+        }
       }
     }
   }
@@ -2623,17 +2774,20 @@ export class MeteorGame {
     this.cameraTarget.lerp(target, 1 - Math.exp(-dt * 8));
     const hasLiveLock = this.locked && !this.locked.dead && !this.locked.disposed;
     const directLook = this.running && !this.paused && !hasLiveLock && (directLookRequested || this.mouseLook?.locked || this.pointer?.moved);
-    if (directLook) {
+    const followArm = this.running && !this.paused && !hasLiveLock && !this.hero.snowOrigin && this.currentMap.followArm;
+    if (directLook || followArm) {
       // Follow translation smoothly, but apply the sampled mouse orbit in this
       // render frame. Position lerp here added ~100ms of angular chase/drag.
       desired = this.cameraTarget.clone().add(cameraOrbitOffset(this.cameraAngle, this.cameraPitch, this.cameraDistance));
     }
     const safe = this._safeCameraPosition(this.cameraTarget, desired);
-    if (directLook) this.camera.position.copy(safe);
+    if (followArm) this.camera.position.copy(followArm(this.cameraTarget, desired, safe, dt));
+    else if (directLook) this.camera.position.copy(safe);
     else this.camera.position.lerp(safe, 1 - Math.exp(-dt * 10));
     // Recheck the interpolated point too: smoothing must not cross a wall while
     // the player or locked target moves around a corner.
-    if (!directLook) this.camera.position.copy(this._safeCameraPosition(this.cameraTarget, this.camera.position)); this.camera.lookAt(this.cameraTarget);
+    if (!directLook && !followArm) this.camera.position.copy(this._safeCameraPosition(this.cameraTarget, this.camera.position));
+    this.camera.lookAt(this.cameraTarget);
     this.hero.root.visible = !this.running || this.camera.position.distanceTo(eye) >= 2.1;
   }
   _hud() {
@@ -2698,7 +2852,7 @@ export class MeteorGame {
       this.items?.updateVisuals(this.elapsed);
       this.weather?.update(dt, this.hero?.root.position);
       // Run cosmetic springs once, after final body motion and separation.
-      for (const actor of [this.hero,...this.enemies]) if(actor?.root.visible&&!actor.disposed)actor.character.updateSecondaryMotion?.(dt,{groundY:actor.grounded?actor.root.position.y:undefined});
+      for (const actor of [this.hero,...this.enemies]) if(actor?.root.visible&&!actor.disposed)actor.character.updateSecondaryMotion?.(dt,{groundY:actor.grounded?actor.root.position.y:undefined,freezeEyes:actor.dead});
       const feedbackStep=this.paused?0:dt;
       for (let i = this.effects.length - 1; i >= 0; i--) {
         const effect = this.effects[i];
@@ -2826,6 +2980,10 @@ export class MeteorGame {
       if (this.hero && !this.paused) this._updatePresentation(dt);
       worldEnd = performance.now();
       if (!this.debugTools?.frame(dt)) this._tickCamera(dt);
+      if (!this.paused && this.soundPlayback?.groups.size) {
+        this.camera.updateMatrixWorld();
+        this.soundPlayback.updateSpatial();
+      }
       cameraEnd = performance.now();
       const offset = !this.debugTools?.flying && this.impactFeedback?.cameraOffset;
       if (offset) this.camera.position.add(offset);
@@ -2908,13 +3066,14 @@ export class MeteorGame {
     }).catch(() => {});
   }
   _stopSounds(actor) { this.soundPlayback?.stop(actor); }
-  async _soundDefinition(id, { all = true, age = 0, actor = null } = {}) {
+  async _soundDefinition(id, { all = true, age = 0, actor = null, position = null } = {}) {
     if (!id || this.muted || this.paused || !this.audio) return;
     const definition = this.effectDefinitions?.get(String(id).toLowerCase());
     const graph = this.rageVfx?.manifest?.effects?.[String(id).toLowerCase()];
     this.soundPlayback ||= new NativeAudioPlayback({ audio: this.audio, destination: this.master,
+      mixAt: origin => this.camera && nativeSoundMix(this.camera.position, origin, this.camera.matrixWorld.elements),
       loadBuffer: file => this._loadSoundBuffer(file), canPlay: () => !this.muted && !this.disposed });
-    await this.soundPlayback.play(nativeSoundCues(definition, graph, all), this.waveFiles, { age, actor });
+    await this.soundPlayback.play(nativeSoundCues(definition, graph, all), this.waveFiles, { age, actor, position });
   }
   dispose() {
     this.godRays?.dispose();

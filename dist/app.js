@@ -1,15 +1,15 @@
-import { t, initLocale, uiText } from './locale.js?v=paper-3-hud';
+import { t, initLocale, uiText } from './locale.js?v=tiers-1-palace2-jinhua-cure1';
 import { mobileGraphics, mobileTextureQuality, setMobileTextureQuality } from './mobile-resources.js';
 import { mountTouchControls } from './touch-controls.js?v=touch-wheel-v2';
 import {selectedWeapon,nativeWeaponFamily,isSuchouStyle} from './weapon-selections.js';
 import { SULFUR_MAP } from './sulfur-map.js';
 import { MINGSHA_MAP } from './mingsha-map.js';
-import {sceneryImage, SceneryCarousel, FEATURED_MAPS, GORGE_MAP} from './menu-scenery.js';
+import {sceneryImage, SceneryCarousel, FEATURED_MAPS, GORGE_MAP, JINHUA_MAP, FEIPENG_MAP, IMPERIAL_MAP} from './menu-scenery.js';
 import { NetworkLobby } from './network-lobby.js';
 import { NETWORK_MODES, NETWORK_MAP, NETWORK_MAP_NAME } from './network-rules.js';
 let networkLobby;
 import { loadBindings, keyLabel } from './keybindings.js';
-import { mountKeySettings } from './keybinding-settings.js';
+import { mountKeySettings } from './keybinding-settings.js?v=dialog-revive-1';
 import {MOUSE_SENSITIVITY,mouseSensitivity} from './mouse-settings.js';
 import { RAGE_BURST } from './rage-burst.js';
 let keyStorage; try { keyStorage=window.localStorage; } catch {}
@@ -22,8 +22,8 @@ function refreshKeyGuide(){
   for(const [keys,label] of items){const span=document.createElement('span'),kbd=document.createElement('kbd');kbd.textContent=keys;span.append(kbd,' '+label);guide.append(span);}
 }
 refreshKeyGuide();
-import { DEFAULT_CHARACTER_APPEARANCE, NATIVE_CHARACTERS, NATIVE_APPEARANCES, resolveCharacterAppearance } from './character-catalog.js';
-import { appearanceDetails, appearanceCharacterName, appearanceCharacterSeal, battleCharacterSelection, savedBattleCharacterSelection } from './character-appearances.js';
+import { DEFAULT_CHARACTER_APPEARANCE, NATIVE_CHARACTERS, SELECTABLE_ORIGINALS, NATIVE_APPEARANCES, resolveCharacterAppearance } from './character-catalog.js';
+import { FEATURED_APPEARANCES, appearanceDetails, appearanceCharacterName, appearanceCharacterSeal, battleCharacterSelection, savedBattleCharacterSelection } from './character-appearances.js';
 import { NATIVE_MISSIONS, getNativeMission } from './native-missions.js';
 import { NATIVE_WEAPON_MENU, QIANKUN_MODE_NAMES } from './native-weapon-menu.js';
 import { DEFAULT_NATIVE_WEAPON_APPEARANCES, NATIVE_WEAPON_APPEARANCES, nativeWeaponAppearance, nativeWeaponAppearanceName, normalizeNativeWeaponAppearances } from './native-weapon-appearances.js';
@@ -31,12 +31,12 @@ import { renderNativeMoveGuide } from './native-move-guide.js';
 import { SNOW_CITY_MAP } from './snow-city-map.js';
 import { QIYUN_MAP } from './qiyun-map.js';
 import { ZHAOXUAN_MAP } from './zhaoxuan-map.js';
-import { DEFAULT_TRAINING_DIFFICULTY, DEFAULT_TRAINING_MAP, TRAINING_RAGE_DEFAULT_VERSION, trainingInfiniteRagePreference, TRAINING_ENEMY_COUNT, TRAINING_OPPONENTS, trainingEnemyCount, trainingOpponentSelection, trainingOpponentWeapons, trainingOpponentWeaponAppearances } from './training-settings.js?v=opponents-loadout-v3';
+import { DEFAULT_TRAINING_DIFFICULTY, DEFAULT_TRAINING_MAP, TRAINING_RAGE_DEFAULT_VERSION, trainingInfiniteRagePreference, TRAINING_ENEMY_COUNT, TRAINING_OPPONENTS, trainingEnemyCount, trainingOpponentSelection, trainingOpponentWeapons, trainingOpponentWeaponAppearances } from './training-settings.js';
 import { battleMusic } from './battle-music.js';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
-const maps={sifang:{name:'四方阵',english:'THE FOUR SQUARES',poem:'方寸之间，自有天地。'},cave:{name:'钟乳洞',english:'LIMESTONE CAVERN',poem:'一线天光落，双龙镇寒潭。',detail:'天井幽光 · 双龙石台',available:true},forge:{name:'炼铁狱',english:'THE IRON FORGE',poem:'烈火淬刃，百炼成锋。'}};
+const maps={sifang:{name:'四方阵',english:'THE FOUR SQUARES',poem:'方寸之间，自有天地。'},cave:{name:'钟乳洞',english:'LIMESTONE CAVERN',poem:'一轮星转，万壑潮生。',detail:'天枢水宫 · 神鸟镇潭',available:true},forge:{name:'炼铁狱',english:'THE IRON FORGE',poem:'烈火淬刃，百炼成锋。'}};
 maps[SNOW_CITY_MAP.id] = SNOW_CITY_MAP;
 maps[MINGSHA_MAP.id] = MINGSHA_MAP;
 maps[QIYUN_MAP.id] = QIYUN_MAP;
@@ -45,6 +45,9 @@ for(const mission of NATIVE_MISSIONS)maps[mission.mapId]??={name:mission.name,en
 maps[SULFUR_MAP.id] = SULFUR_MAP;
 maps.sn01 = maps.cave;
 maps[GORGE_MAP.id] = GORGE_MAP;
+maps[JINHUA_MAP.id] = JINHUA_MAP;
+maps[FEIPENG_MAP.id] = FEIPENG_MAP;
+maps[IMPERIAL_MAP.id] = IMPERIAL_MAP;
 const BAGUA_DETAIL='山巅演武 · 太极石阵';
 const FEATURED_MAP_IDS=FEATURED_MAPS.map(map=>map.id);
 // 清单（original-manifest.js）是异步读的：先给置顶战场一份兜底文案，清单就绪后会被覆盖，
@@ -60,13 +63,18 @@ try{const p=JSON.parse(localStorage.getItem('meteor-web-original-v2')||'{}');has
 
 if(typeof prefs.weapon !== 'string' || !Object.hasOwn(weapons,prefs.weapon))prefs.weapon='sword';if(!['normal','hard'].includes(prefs.difficulty))prefs.difficulty=DEFAULT_TRAINING_DIFFICULTY;if(!['low','high'].includes(prefs.quality))prefs.quality=mobileGraphics?'low':'high';
 prefs.showMobileQuality = prefs.showMobileQuality !== false;
-Object.assign(prefs, savedBattleCharacterSelection(prefs));
+const savedPlayer = savedBattleCharacterSelection(prefs);
+const migratedPlayer = prefs.characterAppearance === 'original' && NATIVE_CHARACTERS[prefs.character]?.replacement === savedPlayer.characterAppearance;
+if (migratedPlayer) prefs.characterSelected = true;
+Object.assign(prefs, savedPlayer);
 prefs.weaponAppearances=normalizeNativeWeaponAppearances(hasSavedWeaponAppearances?prefs.weaponAppearances:null,{sword:prefs.swordStyle,spear:prefs.spearStyle});
 prefs.swordStyle=prefs.weaponAppearances.sword;prefs.spearStyle=prefs.weaponAppearances.spear;
 prefs.infiniteRage=prefs.infiniteRage===true;
 prefs.mouseSensitivity=mouseSensitivity(prefs.mouseSensitivity);
 prefs.enemyCount = trainingEnemyCount(prefs.enemyCount);
-prefs.enemyOpponents = trainingOpponentSelection(prefs.enemyOpponents, prefs.enemyCount).map(option => option.key);
+const savedOpponents = trainingOpponentSelection(prefs.enemyOpponents, prefs.enemyCount).map(option => option.key);
+const migratedOpponents = Array.isArray(prefs.enemyOpponents) && prefs.enemyOpponents.some((key, i) => key !== savedOpponents[i]);
+prefs.enemyOpponents = savedOpponents;
 prefs.enemyWeapons = trainingOpponentWeapons(prefs.enemyWeapons, prefs.enemyOpponents);
 prefs.enemyWeaponAppearances = trainingOpponentWeaponAppearances(prefs.enemyWeaponAppearances, prefs.enemyOpponents, prefs.enemyWeapons);
 if(typeof prefs.missionWeapon!=='string'||!Object.hasOwn(weapons,prefs.missionWeapon))prefs.missionWeapon='';
@@ -338,11 +346,14 @@ function loadMapList() {
     maps[SULFUR_MAP.id] = SULFUR_MAP;
     maps.sn01 = maps.cave;
     maps[GORGE_MAP.id] = GORGE_MAP;
+    maps[JINHUA_MAP.id] = JINHUA_MAP;
+    maps[FEIPENG_MAP.id] = FEIPENG_MAP;
+    maps[IMPERIAL_MAP.id] = IMPERIAL_MAP;
     renderArenaMaps();
     renderTrainingMusic();
     updateSelection();
     if (!running && lobbyPage === 'prep') syncMusic();
-    if (modal.open && modalKind === 'maps') $('#modal-content').innerHTML = mapsHTML();
+    if (modal.open && modalKind === 'maps') renderDialog('maps', mapsHTML());
   }).catch(error => { mapListPromise = null; throw error; });
   return mapListPromise;
 }
@@ -350,7 +361,7 @@ function loadMapList() {
 function loadWeaponDetails() {
   weaponDetailsPromise ||= import('./native-combat.js').then(m => m.loadNativeCombat()).then(data => {
     nativeCombat = data;
-    if (modal.open && modalKind === 'weapons') $('#modal-content').innerHTML = weaponsHTML();
+    if (modal.open && modalKind === 'weapons') renderDialog('weapons', weaponsHTML());
   }).catch(error => { weaponDetailsPromise = null; console.warn('原版招式表暂未加载', error); });
 }
 
@@ -392,7 +403,7 @@ modal.addEventListener('close', () => {
   modelViewer?.dispose();
   modelViewer = null;
   modal.classList.remove('model-viewer-dialog');
-  if (['mobile-quality','match-failed'].includes(modal.dataset.kind)) delete modal.dataset.kind;
+  delete modal.dataset.kind;
   modal.removeAttribute('aria-labelledby');
   modal.removeAttribute('aria-describedby');
   syncScenery();
@@ -404,7 +415,7 @@ const announce=(text,ms=2300)=>{clearTimeout(announcementTimer);$('#game-announc
 // 锁定相关提示只走战况栏下方的小字，不进画面中央的大字公告。
 const showLockHint=(text,ms=1800)=>{const hint=$('#lock-hint');if(!hint)return;clearTimeout(lockHintTimer);if(hint.textContent!==text)hint.textContent=text;hint.classList.add('show');lockHintTimer=setTimeout(()=>hint.classList.remove('show'),ms);};
 function clearDialogue(){clearTimeout(dialogueTimer);dialogueTimer=null;dialogueQueue=[];$('#mission-dialogue').classList.add('hidden');}
-function clearCombatFeedback(){clearTimeout(hitTimer);clearTimeout(announcementTimer);clearTimeout(lockHintTimer);$('#hit-feedback').textContent='';$('#hit-feedback').style.opacity=0;$('#game-announcement').textContent='';$('#game-announcement').style.opacity=0;const lockHint=$('#lock-hint');if(lockHint){lockHint.textContent='';lockHint.classList.remove('show');}$('#combo-feedback').textContent='';$('#combo-feedback').dataset.command='';$('#game-hud').style.boxShadow='';$('#enemy-status').classList.add('hidden');$('#pickup-hint').classList.add('hidden');$('#musket-reticle').classList.add('hidden');}
+function clearCombatFeedback(){reviveHint.hidden=true;clearTimeout(hitTimer);clearTimeout(announcementTimer);clearTimeout(lockHintTimer);$('#hit-feedback').textContent='';$('#hit-feedback').style.opacity=0;$('#game-announcement').textContent='';$('#game-announcement').style.opacity=0;const lockHint=$('#lock-hint');if(lockHint){lockHint.textContent='';lockHint.classList.remove('show');}$('#combo-feedback').textContent='';$('#combo-feedback').dataset.command='';$('#game-hud').style.boxShadow='';$('#enemy-status').classList.add('hidden');$('#pickup-hint').classList.add('hidden');$('#musket-reticle').classList.add('hidden');}
 function nextDialogue(){
   if(!running){clearDialogue();return;}
   if(paused){dialogueTimer=setTimeout(nextDialogue,250);return;}
@@ -525,33 +536,53 @@ function updateTrainingOpponents() {
     card.title = prefs.enemyCount === 0 ? '敌人数为 0' : !available ? '人物资源未就绪' : card.disabled ? '对手名额已满' : '';
   }
 }
-let renderedAppearanceWeapon;
+// Appearance tiers describe visual effects only. No combat or save data depends on them.
+const skinGrades = ['凡品', '精品', '珍品', '绝品'];
+function skinArtwork({id, animated, festive}) {
+  if (id.startsWith('butterfly-fbx-liuli-')) return [4, 'moon'];
+  if (id.startsWith('meteor-')) return [4, 'meteor'];
+  if (id.startsWith('butterfly-fbx-')) return [3, 'butterfly'];
+  if (id === 'phoenix') return [2, 'feather'];
+  if (animated) return [2, 'frost'];
+  return [1, festive ? 'festive' : 'steel'];
+}
+
+function appearanceButton(option) {
+  const [tier, motif] = skinArtwork(option);
+  const crest = `<svg class="skin-crest" viewBox="0 0 64 64" aria-hidden="true"><use href="#skin-${motif}"/></svg>`;
+  const foil = tier >= 3 ? `
+    <svg class="skin-silk" viewBox="0 0 320 80" preserveAspectRatio="none"><use href="#skin-silk"/></svg>
+    <svg class="skin-stars" viewBox="0 0 80 68"><use href="#skin-stars"/></svg>` : '';
+  return `<button class="sword-style-card" type="button" data-weapon-appearance="${option.id}"
+    data-tier="${tier}" data-motif="${motif}" title="${option.detail || ''}" aria-pressed="false">
+    <span class="skin-foil" aria-hidden="true">${crest}${foil}</span>
+    <span class="skin-layout">
+      ${crest}
+      <span class="skin-grade"><span>${skinGrades[tier-1]}</span><span class="skin-pips" aria-hidden="true">${'<i></i>'.repeat(tier)}</span></span>
+      <strong>${option.name}</strong>
+    </span>
+    <span class="sword-style-status">${icon('check')}<span>已选</span></span>
+  </button>`;
+}
+
 function updateWeaponAppearanceOptions(){
   const group = $('#weapon-appearance-options');
   const weapon = prefs.weapon;
-  if (renderedAppearanceWeapon !== weapon) {
-    renderedAppearanceWeapon = weapon;
+  if (group.dataset.appearanceWeapon !== weapon) {
+    group.dataset.appearanceWeapon = weapon;
     $('#weapon-appearance-heading').textContent = `${weapons[weapon].name}外观`;
     let collection;
     group.innerHTML = NATIVE_WEAPON_APPEARANCES[weapon].map(option => {
       const heading = option.collection && option.collection !== collection
         ? `<h4 class="weapon-appearance-group">${option.collection === 'festive' ? '圣诞动态' : '模型合集'}</h4>` : '';
       collection = option.collection;
-      return `${heading}
-      <button class="sword-style-card${option.festive ? ' weapon-skin-festive' : ''}" type="button"
-        data-weapon-appearance="${option.id}" aria-pressed="false">
-        <span class="sword-style-icon ${option.id}" aria-hidden="true">${option.glyph}</span>
-        <span class="sword-style-copy"><strong>${option.name}</strong>${option.detail ? `<small>${option.detail}</small>` : ''}</span>
-        <span class="sword-style-status">选择</span>
-      </button>
-    `;
+      return heading + appearanceButton(option);
     }).join('');
   }
   for (const button of group.querySelectorAll('[data-weapon-appearance]')) {
     const selected = button.dataset.weaponAppearance === prefs.weaponAppearances[weapon];
     button.classList.toggle('selected', selected);
     button.setAttribute('aria-pressed', String(selected));
-    button.querySelector('.sword-style-status').textContent = selected ? '已选' : '选择';
   }
 }
 function chooseWeaponAppearance(weapon, appearance){
@@ -566,7 +597,7 @@ function trainingWeaponsHTML() {
   const options = Object.entries(weapons).map(([id, weapon]) =>
     `<button type="button" class="weapon-option${equipped === id ? ' selected' : ''}" data-training-weapon="${id}" aria-pressed="${equipped === id}"${equipped === id ? ' autofocus' : ''}><span class="weapon-glyph" aria-hidden="true">${weapon.glyph}</span><strong>${weapon.name}</strong><span class="training-weapon-state">${equipped === id ? '已装备' : '装备'}</span></button>`);
   if (secondary?.available) options.unshift(`<button type="button" class="weapon-option" data-training-secondary="${secondary.itemId}"><span class="weapon-glyph" aria-hidden="true">副</span><strong>${secondary.name}</strong><span class="training-weapon-state">切换</span></button>`);
-  return '<h2 id="training-weapons-title">演武换兵器</h2>'
+  return '<h2 class="modal-title" id="training-weapons-title">演武换兵器</h2>'
     + `<div class="weapon-options training-weapon-list" role="group" aria-labelledby="training-weapons-title">${options.join('')}</div><p id="training-equip-status" role="status"></p>`;
 }
 async function selectTrainingWeapon(selection) {
@@ -612,7 +643,7 @@ function updateSelection(){
   const appearanceApplies=descriptor?.characterId===prefs.character;
   $('#character-label').textContent=name+(appearanceApplies&&descriptor.assetPath?' · 模型外观':'');
   $('#appearance-label').textContent=appearanceApplies?appearanceDetails(prefs.characterAppearance).shortLabel:'原版';$('#appearance-toggle').disabled=prefs.character!==0||characterSelectionLocked();
-  $('#appearance-toggle').title='依次切换'+Object.keys(NATIVE_APPEARANCES).map(id=>appearanceDetails(id).shortLabel).join('、');
+  $('#appearance-toggle').title='依次切换'+FEATURED_APPEARANCES.map(id=>appearanceDetails(id).shortLabel).join('、');
   $('#player-name').textContent=name;$('.player-seal').textContent=appearanceCharacterSeal(prefs.character,prefs.characterAppearance);
   $('#home-loadout').textContent=name+' · '+weapons[prefs.weapon].name;$('#prep-summary').textContent=name+' / '+weapons[prefs.weapon].name+' / '+maps[prefs.map].name;
   $('#hero-character-name').textContent=name;$('#hero-character-seal').textContent=appearanceCharacterSeal(prefs.character,prefs.characterAppearance);$('.hero-character').setAttribute('aria-label',`选择人物，当前${name}`);
@@ -671,7 +702,7 @@ async function loadGuestbook() {
         <div><strong>匿名侠客</strong><time>${guestbookEscape(new Date(item.created_at+'Z').toLocaleString('zh-CN',{hour12:false}))}</time></div>
         <p>${guestbookEscape(item.message)}</p>
         ${guestbookReply(item.reply, item.reply_at)}
-        <div class="guestbook-actions"><button class="guestbook-like" type="button" data-guestbook-like="${Number(item.id)}" aria-label="点赞，${Number(item.likes)||0} 人点赞"><span class="guestbook-like-icon" aria-hidden="true">♡</span><span data-like-count>${Number(item.likes)||0}</span></button></div>
+        <div class="guestbook-actions"><button class="guestbook-like" type="button" data-guestbook-like="${Number(item.id)}" aria-label="点赞，${Number(item.likes)||0} 人点赞"><span class="guestbook-like-icon" aria-hidden="true">♡</span><span data-like-count>${Number(item.likes)||0}</span></button><span class="like-status" role="status"></span></div>
         <div class="guestbook-comments">${(item.comments||[]).map(comment=>`<div class="guestbook-comment"><div class="guestbook-reply-meta"><strong>匿名侠客</strong>${guestbookTime(comment.created_at)?`<time datetime="${guestbookEscape(comment.created_at)}">${guestbookEscape(guestbookTime(comment.created_at))}</time>`: ''}</div><p>${guestbookEscape(comment.message)}</p>${guestbookReply(comment.reply, comment.reply_at)}</div>`).join('')}</div>
         <details class="guestbook-comment-entry"><summary>写评论 <span aria-hidden="true">＋</span></summary><form class="guestbook-comment-form" data-guestbook-comment="${Number(item.id)}"><label><span class="guestbook-sr-only">评论内容</span><textarea name="message" maxlength="300" required placeholder="写下你的想法…"></textarea></label><button type="submit">提交评论</button><span role="status" aria-live="polite"></span></form></details>
       </article>`).join('') : '<p class="modal-note">还没有留言，写下第一句吧。</p>';
@@ -684,8 +715,10 @@ function mountGuestbookInteractions() {
   box.addEventListener('click', async event => {
     const button = event.target.closest('[data-guestbook-like]');
     if (!button) return;
+    const status = button.parentElement.querySelector('.like-status');
     const visitor = guestbookVisitor();
-    if (!visitor) { alert(t('浏览器无法保存点赞标识')); return; }
+    if (!visitor) { uiText(status,'浏览器无法保存点赞标识'); return; }
+    status.textContent = '';
     button.disabled = true;
     try {
       const response = await fetch('/api/messages/'+button.dataset.guestbookLike+'/like', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visitor})});
@@ -696,7 +729,7 @@ function mountGuestbookInteractions() {
       button.querySelector('[data-like-count]').textContent = data.likes;
       button.setAttribute('aria-label', '已点赞，' + data.likes + ' 人点赞');
       button.setAttribute('aria-pressed', 'true');
-    } catch(error) { alert(t(error.message)); }
+    } catch(error) { uiText(status, error.message || '点赞失败'); }
     finally { button.disabled = false; }
   });
   box.addEventListener('submit', async event => {
@@ -824,8 +857,8 @@ function missionHTML() {
     </div>`;
 }
 function charactersHTML(){
-  const choices=['xinghun-new','lengyan-new',...Object.keys(NATIVE_APPEARANCES).filter(id=>!['original','xinghun-new','lengyan-new'].includes(id))].map(id=>[id,id==='original'?'孟星魂':appearanceDetails(id).name,id==='original'?'原版人物':id==='hd'?'高清试版':'模型外观']);
-  return header('CHOOSE YOUR FIGHTER','选择人物','先选一位人物，再执剑入江湖。')+`<div class="character-section-label">精选人物 <span>FEATURED</span></div><div class="featured-characters">${choices.map(([appearance,name,subtitle])=>{const selected=prefs.character===0&&prefs.characterAppearance===appearance,available=readyAppearances.has(appearance);return `<button class="featured-character ${selected?'selected':''} featured-${appearance}" data-pick-appearance="${appearance}" aria-pressed="${selected}" ${characterSelectionBusy||!available?'disabled':''}><span class="featured-seal" aria-hidden="true">${appearanceCharacterSeal(0,appearance)}</span><span class="featured-copy"><strong>${name}</strong><small>${available?subtitle:'资源未就绪'}</small></span><span class="featured-check" aria-hidden="true">✓</span></button>`;}).join('')}</div><div class="character-section-label">更多原版人物 <span>ORIGINAL CAST</span></div><div class="character-grid">${NATIVE_CHARACTERS.map(c=>`<button class="character-option ${c.id===prefs.character&&prefs.characterAppearance==='original'?'selected':''}" data-pick-character="${c.id}" aria-pressed="${c.id===prefs.character&&prefs.characterAppearance==='original'}" ${characterSelectionBusy?'disabled':''}>${c.portrait?`<img src="${c.portrait}" alt="" loading="lazy">`:`<span class="featured-seal" aria-hidden="true">纱</span>`}<span>${c.name}</span></button>`).join('')}</div><p class="modal-note" id="character-pick-status" role="status">${characterSelectionBusy?'正在载入人物…':'单机任务使用所选人物出战，剧情身份仍是孟星魂。'}</p>`;
+  const choices=['xinghun-new','lengyan-new',...FEATURED_APPEARANCES.filter(id=>!['xinghun-new','lengyan-new'].includes(id))].map(id=>[id,appearanceDetails(id).name,'模型外观']);
+  return header('CHOOSE YOUR FIGHTER','选择人物','先选一位人物，再执剑入江湖。')+`<div class="character-section-label">精选人物 <span>FEATURED</span></div><div class="featured-characters">${choices.map(([appearance,name,subtitle])=>{const selected=prefs.character===0&&prefs.characterAppearance===appearance,available=readyAppearances.has(appearance);return `<button class="featured-character ${selected?'selected':''} featured-${appearance}" data-pick-appearance="${appearance}" aria-pressed="${selected}" ${characterSelectionBusy||!available?'disabled':''}><span class="featured-seal" aria-hidden="true">${appearanceCharacterSeal(0,appearance)}</span><span class="featured-copy"><strong>${name}</strong><small>${available?subtitle:'资源未就绪'}</small></span><span class="featured-check" aria-hidden="true">✓</span></button>`;}).join('')}</div><div class="character-section-label">更多原版人物 <span>ORIGINAL CAST</span></div><div class="character-grid">${SELECTABLE_ORIGINALS.map(c=>`<button class="character-option ${c.id===prefs.character&&prefs.characterAppearance==='original'?'selected':''}" data-pick-character="${c.id}" aria-pressed="${c.id===prefs.character&&prefs.characterAppearance==='original'}" ${characterSelectionBusy?'disabled':''}>${c.portrait?`<img src="${c.portrait}" alt="" loading="lazy">`:`<span class="featured-seal" aria-hidden="true">纱</span>`}<span>${c.name}</span></button>`).join('')}</div><p class="modal-note" id="character-pick-status" role="status">${characterSelectionBusy?'正在载入人物…':'单机任务使用所选人物出战，剧情身份仍是孟星魂。'}</p>`;
 }
 function refreshCharacterOptions(){
   if(!modal.open||modalKind!=='characters')return;
@@ -834,6 +867,7 @@ function refreshCharacterOptions(){
 }
 async function selectCharacter(id,appearance){
   if(characterSelectionBusy||characterSelectionLocked()||!Number.isInteger(id)||!NATIVE_CHARACTERS[id]||!Object.hasOwn(NATIVE_APPEARANCES,appearance)||!readyAppearances.has(appearance))return;
+  ({character:id, characterAppearance:appearance}=battleCharacterSelection({character:id, characterAppearance:appearance}));
   characterSelectionBusy=true;$('#start-game').disabled=true;
   for(const button of $$('[data-pick-character], [data-pick-appearance]'))button.disabled=true;
   const status=$('#character-pick-status');if(status)status.textContent='正在载入人物…';
@@ -883,13 +917,11 @@ function selectMap(id) {
 async function openModelViewer() {
   if (running || loadingMatch || characterSelectionBusy || modal.open) return;
   scenery.stop();
-  modalKind = 'model-viewer';
   priorFocus = document.activeElement;
   const selection = battleCharacterSelection(prefs);
   const { weapon } = prefs, weaponAppearance = prefs.weaponAppearances[weapon];
   const key = [selection.character, selection.characterAppearance, weapon, weaponAppearance].join(':');
-  const content = $('#modal-content');
-  content.innerHTML = `
+  const content = renderDialog('model-viewer', `
     <h2 class="modal-title" id="viewer-title">人物与武器预览</h2>
     <p class="viewer-loadout" id="viewer-loadout"></p>
     <div class="viewer-switch" role="group" aria-label="预览视角">
@@ -911,13 +943,11 @@ async function openModelViewer() {
       <button type="button" data-view-action="out" aria-label="缩小模型" disabled>−</button>
       <button type="button" data-view-action="in" aria-label="放大模型" disabled>＋</button>
       <button type="button" data-view-action="reset" disabled>复位</button>
-    </div>`;
+    </div>`);
   $('#viewer-loadout').textContent = [
     appearanceCharacterName(selection.character, selection.characterAppearance),
     nativeWeaponAppearanceName(weapon, weaponAppearance)
   ].join(' · ');
-  modal.classList.add('model-viewer-dialog');
-  modal.setAttribute('aria-labelledby', 'viewer-title');
   modal.showModal();
 
   const canvas = $('#model-viewer-canvas');
@@ -1013,6 +1043,23 @@ const trainingAudioHTML = () => `
     <button class="secondary-button" type="button" data-training-audio="muted" autofocus>静音进入游戏</button>
     <button class="primary-button" type="button" data-training-audio="enabled">开启声音并进入</button>
   </div>`;
+// Keep the heading and controls within reach as the dialog body scrolls.
+function renderDialog(kind, markup) {
+  const content = $('#modal-content');
+  const keepPosition = modal.open && modal.dataset.kind === kind;
+  modalKind = kind;
+  modal.dataset.kind = kind;
+  modal.classList.toggle('model-viewer-dialog', kind === 'model-viewer');
+  modal.removeAttribute('aria-describedby');
+  content.innerHTML = markup;
+  const title = content.querySelector('h2');
+  title.id ||= 'dialog-title';
+  modal.querySelector('.ink-head h2').replaceWith(title);
+  modal.setAttribute('aria-labelledby', title.id);
+  if (!keepPosition) content.scrollTop = 0;
+  return content;
+}
+
 function openModal(kind){
   touchControls?.reset();
   disposeKeySettings?.();disposeKeySettings=null;
@@ -1024,9 +1071,8 @@ function openModal(kind){
     $('#page-content').focus({preventScroll:true});return;
   }
   if(!modal.open)priorFocus=document.activeElement;
-  modalKind=kind;modal.dataset.kind=kind;
   if(running&&!paused){paused=true;game?.pause(true);}
-  $('#modal-content').innerHTML=(renderers[kind]||guideHTML)();
+  renderDialog(kind, (renderers[kind]||guideHTML)());
   if (kind === 'pause') {
     const summary=document.createElement('div');
     summary.className='pause-summary';
@@ -1046,7 +1092,6 @@ function openModal(kind){
     $('#modal .pause-actions').before(summary);
   }
   if (kind === 'mobile-quality') {
-    modal.setAttribute('aria-labelledby','quality-title');
     modal.setAttribute('aria-describedby','quality-help');
     $('#mobile-quality-form').addEventListener('submit',event=>{
       event.preventDefault();
@@ -1057,7 +1102,6 @@ function openModal(kind){
     });
   }
   if (kind === 'training-audio') {
-    modal.setAttribute('aria-labelledby', 'training-audio-title');
     modal.setAttribute('aria-describedby', 'training-audio-description');
   }
   if(kind==='guestbook'){mountGuestbookInteractions();loadGuestbook();$('#guestbook-form').addEventListener('submit',submitGuestbook);}
@@ -1065,7 +1109,6 @@ function openModal(kind){
   if(kind==='keys')disposeKeySettings=mountKeySettings($('#key-settings'),{bindings:keyBindings,storage:keyStorage,onSave:next=>{keyBindings=next;game?.setKeyBindings(next);refreshKeyGuide();}});
   if(!modal.open)modal.showModal();
   if (kind === 'training-weapons') {
-    modal.setAttribute('aria-labelledby', 'training-weapons-title');
     const selected = $('[data-training-weapon][autofocus]') || $('[data-training-weapon]');
     selected?.focus({ preventScroll: true });
     selected?.scrollIntoView({ block: 'nearest' });
@@ -1119,7 +1162,6 @@ function showMatchFailure(error, mapName){
   const reload = $('#load-progress').value === 0;
   returnLobby();
   openModal('match-failed');
-  modal.setAttribute('aria-labelledby','failure-title');
   modal.setAttribute('aria-describedby','failure-stage failure-reason');
   $('#failure-stage').textContent = stage;
   $('#failure-reason').textContent = reason.slice(0,320);
@@ -1258,6 +1300,24 @@ function weaponStance(weapon,mode){
   return weapon && nativeWeaponFamily(weapon)==='qiankun' ? QIANKUN_MODE_NAMES[mode] : '';
 }
 
+// A separate action beside the map keeps automatic pickup and the touch controls available.
+const reviveHint = $('#revive-hint');
+reviveHint.addEventListener('click', () => {
+  if (!running || paused || loadingMatch || reviveHint.hidden || reviveHint.disabled) return;
+  game.action('revive');
+  $('#world').focus({preventScroll:true});
+});
+function updateReviveHint(revive) {
+  if (reviveHint.hidden !== !revive) reviveHint.hidden = !revive;
+  if (!revive) return;
+  const progress = Math.round(revive.progress * 100) + '%';
+  const label = revive.active ? '救治中 · ' + progress
+    : revive.near ? '救治' + revive.name + ' · ' + keyHint('revive') : '靠近倒下的' + revive.name;
+  reviveHint.disabled = !revive.near || revive.active;
+  reviveHint.style.setProperty('--progress', revive.active ? progress : '0%');
+  uiText(reviveHint, '＋ ' + label);
+}
+
 function updateHUD(s){if(!running)return;
   const avatarId=game?.hero?.modelId??prefs.character,avatarAppearance=s.characterAppearance?.appearance||'original';
   const playerName=$('#player-name');
@@ -1292,7 +1352,19 @@ function updateHUD(s){if(!running)return;
       if(enemyLabel.textContent!==text)enemyLabel.textContent=text;
     }else uiText(enemyLabel,prefix+' · '+s.enemy.name);
     $('#enemy-bar').style.width=Math.max(0,s.enemy.hp/s.enemy.maxHp*100)+'%';uiText($('#enemy-hp'),Math.ceil(s.enemy.hp)+' / '+s.enemy.maxHp+' · '+({hit:'受击',guard:'格挡',down:'倒地',recover:'起身'}[s.enemy.reaction]||(Number.isFinite(s.enemy.distance)?'距离 '+Math.round(s.enemy.distance):'')));}
-  $('#mission-goal').classList.toggle('hidden',currentMode!=='story');if(currentMode==='story'){const mission=getNativeMission(currentMissionId),objective=s.mission?.objective;uiText($('#mission-goal'),(objective?.text||mission.objective)+(mission.objectiveType==='eliminate'?' · 剩余 '+(s.enemies?.length??0)+' 人':objective?.targetHp!=null?' · '+(objective.targetName||mission.protectName||mission.vipName)+' '+Math.ceil(objective.targetHp)+' / '+objective.targetMaxHp:''));}
+  const objective = currentMode === 'story' ? s.mission?.objective : null;
+  updateReviveHint(objective?.revive);
+  $('#mission-goal').classList.toggle('hidden', currentMode !== 'story');
+  if (currentMode === 'story') {
+    const mission = getNativeMission(currentMissionId);
+    let goal = objective?.text || mission.objective;
+    if (mission.objectiveType === 'eliminate') goal += ' · 剩余 ' + (s.enemies?.length ?? 0) + ' 人';
+    else if (objective?.targetHp != null) {
+      const name = objective.targetName || mission.protectName || mission.vipName;
+      goal += ' · ' + (mission.id === 'sn13' ? '' : name + ' ') + Math.ceil(objective.targetHp) + ' / ' + objective.targetMaxHp;
+    }
+    uiText($('#mission-goal'), goal);
+  }
   const statusText=(s.statuses||[]).map(item=>item.name+(item.period?' · 每'+item.period+'秒气血 '+item.value:item.statKey===10?' · 隐身':item.statKey===5?' · 移速 '+item.value+'%':' · '+({1:'气血上限',3:'攻击',4:'防御'}[item.statKey]||'属性')+' +'+item.value)+(item.remaining>0?' · '+Math.ceil(item.remaining)+'秒':'')).join('；');uiText($('#player-status'),statusText);$('#player-status').classList.toggle('hidden',!statusText);
   const comboFeedback=$('#combo-feedback'),comboText=s.moveName||(s.combo>1?`${s.combo} 连击`:'');lastCombo=s.combo;
   uiText(comboFeedback,comboText);
@@ -1303,7 +1375,43 @@ function updateHUD(s){if(!running)return;
   if(s.hp<lastHp){$('#game-hud').style.boxShadow='inset 0 0 90px #a2222266';setTimeout(()=>$('#game-hud').style.boxShadow='',180);}lastHp=s.hp;
   drawMinimap(s);
 }
-function drawMinimap(s){const c=$('#minimap'),ctx=c.getContext('2d'),w=c.width;ctx.clearRect(0,0,w,w);ctx.save();ctx.translate(w/2,w/2);ctx.strokeStyle='#a6916050';ctx.lineWidth=1;ctx.strokeRect(-49,-49,98,98);ctx.beginPath();ctx.moveTo(-65,0);ctx.lineTo(65,0);ctx.moveTo(0,-65);ctx.lineTo(0,65);ctx.stroke();ctx.font='8px sans-serif';ctx.fillStyle='#d9bf8d';ctx.textAlign='center';ctx.fillText(t('北'),0,-61);const bounds=s.mapBounds;const scale=bounds?110/Math.max(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ,1):2.2;const cx=bounds?(bounds.minX+bounds.maxX)/2:0,cz=bounds?(bounds.minZ+bounds.maxZ)/2:0;for(const e of [...(s.enemies||[]).map(e=>({...e,ally:false})),...(s.allies||[]).map(e=>({...e,ally:true}))]){ctx.fillStyle=e.ally?'#83bdb3':'#ce6650';ctx.beginPath();ctx.arc(Math.max(-57,Math.min(57,(e.x-cx)*scale)),Math.max(-57,Math.min(57,(e.z-cz)*scale)),3,0,Math.PI*2);ctx.fill();}const objective=s.mission?.objective?.position;if(objective){const x=Math.max(-57,Math.min(57,(objective.x-cx)*scale)),z=Math.max(-57,Math.min(57,(objective.z-cz)*scale));ctx.strokeStyle='#f0cc78';ctx.lineWidth=2;ctx.strokeRect(x-4,z-4,8,8);}if(s.position){ctx.fillStyle='#e4d8a9';const x=Math.max(-57,Math.min(57,(s.position.x-cx)*scale)),z=Math.max(-57,Math.min(57,(s.position.z-cz)*scale));ctx.beginPath();ctx.moveTo(x,z-5);ctx.lineTo(x-4,z+4);ctx.lineTo(x+4,z+4);ctx.closePath();ctx.fill();}ctx.restore();}
+function drawMinimap(s) {
+  const c = $('#minimap'), ctx = c.getContext('2d'), w = c.width;
+  ctx.clearRect(0, 0, w, w); ctx.save(); ctx.translate(w / 2, w / 2);
+  ctx.strokeStyle = '#a6916050'; ctx.lineWidth = 1; ctx.strokeRect(-49, -49, 98, 98);
+  ctx.beginPath(); ctx.moveTo(-65, 0); ctx.lineTo(65, 0); ctx.moveTo(0, -65); ctx.lineTo(0, 65); ctx.stroke();
+  ctx.font = '8px sans-serif'; ctx.fillStyle = '#d9bf8d'; ctx.textAlign = 'center'; ctx.fillText(t('北'), 0, -61);
+  const bounds = s.mapBounds;
+  const scale = bounds ? 110 / Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ, 1) : 2.2;
+  const cx = bounds ? (bounds.minX + bounds.maxX) / 2 : 0, cz = bounds ? (bounds.minZ + bounds.maxZ) / 2 : 0;
+  const clamp = value => Math.max(-57, Math.min(57, value * scale));
+  const project = point => [clamp(point.x - cx), clamp(point.z - cz)];
+  for (const [actors, color] of [[s.enemies, '#ce6650'], [s.allies, '#83bdb3']]) {
+    ctx.fillStyle = color;
+    for (const actor of actors || []) {
+      ctx.beginPath(); ctx.arc(...project(actor), 3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  const objective = s.mission?.objective;
+  if (objective?.position) {
+    const [x, z] = project(objective.position);
+    ctx.strokeStyle = '#f0cc78'; ctx.lineWidth = 2; ctx.strokeRect(x - 4, z - 4, 8, 8);
+  }
+  if (objective?.revive?.position) {
+    const [x, z] = project(objective.revive.position);
+    // Leave enough room for the cross at the clipped edge of the round radar.
+    const inset = Math.min(1, 64 / Math.hypot(x, z));
+    ctx.save(); ctx.translate(x * inset, z * inset);
+    ctx.fillStyle = '#13322d'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#99ffdf'; ctx.fillRect(-7, -2, 14, 4); ctx.fillRect(-2, -7, 4, 14);
+    ctx.restore();
+  }
+  if (s.position) {
+    const [x, z] = project(s.position);
+    ctx.fillStyle = '#e4d8a9'; ctx.beginPath(); ctx.moveTo(x, z - 5); ctx.lineTo(x - 4, z + 4); ctx.lineTo(x + 4, z + 4); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
 function handleEvent(e){if(e.type==='training-weapon-picker'){if(running&&!paused&&!loadingMatch&&currentMode==='training')openModal('training-weapons');return;}if(e.type==='pointer-unlock'){if(game?.debugTools?.flying)return;if(running&&!paused&&!loadingMatch)openModal('pause');return;}if(e.type==='pointer-error'){toast(e.text);return;}if(e.type==='load'){if(loadingMatch&&Number.isInteger(e.completedSteps))updateMatchLoad(e.text,e.completedSteps);return;}if(!running)return;if(e.type==='lock'){showLockHint(e.text||'');return;}if(e.type==='dialogue'){showDialogue(e);return;}if(e.type==='move'){const feedback=$('#combo-feedback');feedback.textContent=e.text||'';feedback.classList.add('named-move');feedback.dataset.command=e.command||'';return;}if(['mission-diagnostic','mission-compatibility'].includes(e.type)){console.warn(e.text,e);return;}if(e.type==='hit'){
   // Incoming damage has its HP/HUD response; this displays the player's blow.
   if(!e.attackerHero)return;
@@ -1317,10 +1425,10 @@ function handleEnd(r){
   clearDialogue();clearCombatFeedback();running=false;ended=true;paused=true;game?.pause(true);
   const mission=currentMode==='story'?getNativeMission(currentMissionId):null;
   if(mission&&r.win&&!prefs.completedMissions.includes(mission.id))prefs.completedMissions.push(mission.id);
-  prefs.best=Math.max(Number(prefs.best)||0,r.kills||0);save();modalKind='result';modal.dataset.kind='result';
+  prefs.best=Math.max(Number(prefs.best)||0,r.kills||0);save();
   const title=mission?mission.name+' · '+(r.win?'任务完成':'任务失败'):(r.win?'一剑定江湖':'胜负，留待来日');
   const message=mission?(r.win?(mission.successText||'守卫已击败。可以返回任务列表，选择下一场挑战。'):(mission.failureText||'孟星魂倒下了。重整兵器，再试一次。')):(r.win?'剑锋所指，皆为坦途。':'整装，再出发。');
-  $('#modal-content').innerHTML=`<span class="result-seal">${r.win?'此战 · 胜':'再战 · 江湖'}</span>${header(mission?'THE ORIGINAL STORY':'THE DUEL IS OVER',title,message)}<div class="results-grid"><div><strong>${Number(r.kills)||0}</strong><span>击败对手</span></div><div><strong>${Number(r.deaths)||0}</strong><span>倒下次数</span></div><div><strong>${Math.round(Number(r.damage)||0)}</strong><span>造成伤害</span></div></div><div class="modal-actions"><button class="primary-button" data-do="restart"><span>再战一场</span>${icon('arrow')}</button>${mission?'<button class="secondary-button" data-open="mission">任务列表</button>':''}<button class="secondary-button" data-do="lobby">返回江湖</button></div>`;if(!modal.open)modal.showModal();
+  renderDialog('result', `<span class="result-seal">${r.win?'此战 · 胜':'再战 · 江湖'}</span>${header(mission?'THE ORIGINAL STORY':'THE DUEL IS OVER',title,message)}<div class="results-grid"><div><strong>${Number(r.kills)||0}</strong><span>击败对手</span></div><div><strong>${Number(r.deaths)||0}</strong><span>倒下次数</span></div><div><strong>${Math.round(Number(r.damage)||0)}</strong><span>造成伤害</span></div></div><div class="modal-actions"><button class="primary-button" data-do="restart"><span>再战一场</span>${icon('arrow')}</button>${mission?'<button class="secondary-button" data-open="mission">任务列表</button>':''}<button class="secondary-button" data-do="lobby">返回江湖</button></div>`);if(!modal.open)modal.showModal();
 }
 function toggleSound(){prefs.muted=!prefs.muted;game?.setMuted(prefs.muted);syncMusic();save();updateSelection();if(modalKind==='settings'||!running&&lobbyPage==='settings')openModal('settings');}
 document.addEventListener('click',e=>{
@@ -1426,7 +1534,7 @@ document.addEventListener('input',e=>{if(e.target.id==='mouse-sensitivity'){setM
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused&&!loadingMatch)openModal('pause');syncMusic();});
 window.addEventListener('blur',()=>{if(running&&!paused&&!loadingMatch)openModal('pause');});
 document.addEventListener('change',e=>{if(e.target.id==='show-fps'){prefs.showFps=e.target.checked;game?.frameOverlay?.setVisible(prefs.showFps);save();return;}if(e.target.id==='infinite-rage'){prefs.infiniteRage=e.target.checked;game?.setInfiniteRage(currentMode==='training'&&prefs.infiniteRage);save();updateSelection();return;}if(e.target.id==='quality'){setPictureQuality(e.target.value);return;}if(e.target.id==='show-mobile-quality'){prefs.showMobileQuality=e.target.checked;save();return;}if(e.target.id==='character-appearance'){selectCharacter(0,e.target.value);return;}if(e.target.id==='mission-weapon-select'){const value=e.target.value;prefs.missionWeapon=Object.hasOwn(weapons,value)?value:'';save();refreshMissionLoadout();return;}if(e.target.id==='mission-appearance-select'){const weapon=e.target.dataset.weapon;if(Object.hasOwn(weapons,weapon)&&nativeWeaponAppearance(weapon,e.target.value)){prefs.weaponAppearances[weapon]=e.target.value;save();updateSelection();}return;}if(e.target.id==='difficulty'){prefs.difficulty=e.target.value;save();updateSelection();}});
-$('#appearance-toggle').addEventListener('click',()=>{const appearances=Object.keys(NATIVE_APPEARANCES).filter(id=>readyAppearances.has(id));selectCharacter(0,appearances[(appearances.indexOf(prefs.characterAppearance)+1)%appearances.length]);});
+$('#appearance-toggle').addEventListener('click',()=>{const appearances=FEATURED_APPEARANCES.filter(id=>readyAppearances.has(id));selectCharacter(0,appearances[(appearances.indexOf(prefs.characterAppearance)+1)%appearances.length]);});
 
 $('#difficulty-toggle').addEventListener('click',()=>{prefs.difficulty=prefs.difficulty==='normal'?'hard':'normal';save();updateSelection();toast(prefs.difficulty==='hard'?'已切换：江湖高手':'已切换：江湖新手');});
 $('#fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('当前浏览器不支持全屏，可使用浏览器全屏模式');}catch{toast('当前浏览器暂不允许全屏');}});
@@ -1446,7 +1554,7 @@ initLocale();
 window.gameAnalytics?.send('game_loaded', {duration_ms:window.gameAnalytics.elapsed(),webgl:window.gameAnalytics.webgl});
 renderTrainingOpponents();
 updateSelection();
-if (Object.hasOwn(NATIVE_APPEARANCES, linkedAppearance)) save();
+if (migratedPlayer || migratedOpponents || Object.hasOwn(NATIVE_APPEARANCES, linkedAppearance)) save();
 syncScenery();
 syncMusic();
 
@@ -1472,10 +1580,14 @@ document.addEventListener('click', event => {
   if (!trigger) return;
   const viewer = document.createElement('dialog');
   viewer.className = 'qr-viewer';
-  viewer.setAttribute('aria-label', '抖音群二维码大图');
-  viewer.innerHTML = '<button type="button" aria-label="关闭大图">关闭 ×</button><img src="./assets/douyin-group.jpg" alt="流星蝴蝶剑抖音群二维码大图">';
+  viewer.setAttribute('aria-labelledby', 'qr-title');
+  viewer.innerHTML = '<header class="ink-head"><h2 class="modal-title" id="qr-title">抖音扫码进群</h2>'
+    + '<button class="icon-button" type="button" aria-label="关闭大图" autofocus>'+icon('close')+'</button></header>'
+    + '<img src="./assets/douyin-group.jpg" alt="流星蝴蝶剑抖音群二维码大图">';
+  const close = viewer.querySelector('.icon-button');
+  close.before(modal.querySelector('.locale-switch').cloneNode(true));
+  close.onclick = () => viewer.close();
   document.body.append(viewer);
-  viewer.querySelector('button').onclick = () => viewer.close();
   viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });
   viewer.addEventListener('close', () => { viewer.remove(); trigger.focus(); }, {once:true});
   viewer.showModal();

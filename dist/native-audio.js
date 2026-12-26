@@ -30,17 +30,62 @@ export function nativeSoundCues(definition, graph, all = true) {
   return (definition?.soundReferences || []).map(name => ({ name, time: 0 }));
 }
 
+// 00496806 sets 100/400 native units. 0052a010 uses camera distance
+// (0048ab89), inverse rolloff and a hard cutoff. Stereo pan is a Web adapter.
+export function nativeSoundMix(listener, origin, cameraMatrix) {
+  const near = 100 * .08, far = 400 * .08;
+  const x = origin.x - listener.x, y = origin.y - listener.y, z = origin.z - listener.z;
+  const distance = Math.hypot(x, y, z);
+  const gain = distance <= near ? 1 : distance >= far ? 0 : near / distance;
+  const right = x * (cameraMatrix?.[0] ?? 1) + z * (cameraMatrix?.[2] ?? 0);
+  const pan = .8 * right / Math.max(near, distance);
+  return { gain, pan };
+}
+
 export class NativeAudioPlayback {
-  constructor({ audio, destination, loadBuffer, canPlay }) {
-    Object.assign(this, { audio, destination, loadBuffer, canPlay });
+  constructor({ audio, destination, loadBuffer, canPlay, mixAt }) {
+    Object.assign(this, { audio, destination, loadBuffer, canPlay, mixAt });
     this.groups = new Set();
   }
-  async play(cues, files, { age = 0, actor = null } = {}) {
-    const group = { actor, cancelled: false, pending: true, sources: new Set() };
+  _spatialize(group) {
+    const origin = group.position ?? group.actor?.root?.position;
+    if (!origin || !this.mixAt || !this.audio.createGain) return;
+    const mix = this.mixAt(origin);
+    if (!mix) return;
+    if (!group.gain) {
+      group.gain = this.audio.createGain();
+      group.panner = this.audio.createStereoPanner?.();
+      group.gain.connect(group.panner || this.destination);
+      group.panner?.connect(this.destination);
+    }
+    // All cues of one EF share a bus, including delayed strikes and loops.
+    // Set the first sample immediately so distant hits never start at full gain.
+    const update = (param, value, previous) => {
+      if (value === previous) return;
+      if (previous == null || !param.setTargetAtTime) param.value = value;
+      else param.setTargetAtTime(value, this.audio.currentTime, .035);
+    };
+    update(group.gain.gain, mix.gain, group.mix?.gain);
+    if (group.panner) update(group.panner.pan, mix.pan, group.mix?.pan);
+    group.mix = mix;
+  }
+  updateSpatial() {
+    for (const group of this.groups) if (group.gain) this._spatialize(group);
+  }
+  _release(group) {
+    group.gain?.disconnect();
+    group.panner?.disconnect();
+    this.groups.delete(group);
+  }
+  async play(cues, files, { age = 0, actor = null, position = null } = {}) {
+    // Contact vectors may be reused immediately after play(). Freeze those
+    // coordinates before async decode, but follow a moving actor for poses.
+    const point = position && { x: position.x, y: position.y, z: position.z };
+    const group = { actor, position: point, cancelled: false, pending: true, sources: new Set() };
     this.groups.add(group);
     const startedAt = this.audio.currentTime - Math.max(0, Number.isFinite(age) ? age : 0);
     const release = () => {
-      if (!group.pending && !group.sources.size) this.groups.delete(group);
+      if (!group.pending && !group.sources.size && !group.cancelled) this._release(group);
     };
     await Promise.all(cues.map(async cue => {
       const file = files?.get(nativeWaveId(cue.name));
@@ -59,7 +104,8 @@ export class NativeAudioPlayback {
         source.buffer = buffer;
         source.loop = loop;
         if (loop) { source.loopStart = 0; source.loopEnd = buffer.duration; }
-        source.connect(this.destination);
+        if (!group.gain) this._spatialize(group);
+        source.connect(group.gain || this.destination);
         group.sources.add(source);
         source.onended = () => { source.disconnect(); group.sources.delete(source); release(); };
         source.start(Math.max(now, at), loop ? offset % buffer.duration : offset);
@@ -81,7 +127,7 @@ export class NativeAudioPlayback {
         source.disconnect();
       }
       group.sources.clear();
-      this.groups.delete(group);
+      this._release(group);
     }
   }
 }

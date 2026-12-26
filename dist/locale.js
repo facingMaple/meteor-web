@@ -11,7 +11,7 @@ const ignored = 'script,style,noscript,textarea,svg,[translate=no],[contentedita
 
 function loadEnglish(){
   return loading ||= Promise.all([
-    import('./locale-ui-en.js?v=paper-3'), import('./locale-game-en.js?v=ink-2-hud'),
+    import('./locale-ui-en.js?v=paper-3-tiers1-jinhua-cure1'), import('./locale-game-en.js?v=ink-4-hands-doujie-solstice2-dialogs-palace2-jinhua-cure1'),
     import('./locale-shell-en.js?v=ink-2')
   ]).then(([ui,game,shell])=>{
     const entries = new Map(Object.entries({...game.strings,...ui.strings,...shell.strings}));
@@ -51,7 +51,7 @@ function translateLine(text){
 // Normalize labels only at the display boundary. Asset IDs and save data are untouched.
 function chineseCopy(text){
   if(!/[a-z]/i.test(text))return text;
-  return text.replace(/(冷燕|孟星魂|琉暮|琉星苓|琉汐)-NEW/g,'$1-新')
+  return text.replace(/(冷燕|孟星魂|琉暮|琉星苓|琉汐|琉如烟|豆姐)-NEW/g,'$1-新')
     .replaceAll('YS-胡桃','胡桃').replaceAll('3D 查看当前人物和武器','三维查看人物和武器')
     .replace('结局 · Ending','结局').replace('片尾 · TheEnd','片尾')
     .replace('七夜听雪 · MENU','七夜听雪 · 大厅').replace(/ · music(\d+)$/,' · 曲目 $1');
@@ -154,7 +154,7 @@ export function initLocale(){
     renderDocument();
     const options={subtree:true,childList:true,characterData:true,attributeFilter:attributes};
     if(locale==='en')observer.observe(document.body,options);
-    else for(const scope of document.querySelectorAll('#lobby,#modal-content,.moon-workshop'))observer.observe(scope,options);
+    else for(const scope of document.querySelectorAll('#lobby,#modal,.moon-workshop'))observer.observe(scope,options);
     observer.observe(document.querySelector('title'),options);
     window.dispatchEvent(new CustomEvent('meteor:locale',{detail:locale}));
   }

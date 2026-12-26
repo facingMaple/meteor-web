@@ -1,6 +1,6 @@
 import { MINGSHA_MAP } from './mingsha-map.js';
 import { readGameAsset } from './game-assets.js';
-const url = new URL('./assets/original/manifest.json?v=caldera-name-v1-karst1-gorge1', import.meta.url);
+const url = new URL('./assets/original/manifest.json?v=solstice-2-starvault2-terrain1-icecourt3-jin1-peng1-imperial1-cast3', import.meta.url);
 let pending;
 
 export function loadOriginalManifest() {

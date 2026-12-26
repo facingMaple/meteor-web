@@ -11,6 +11,8 @@ import { NativeMissionTreasure } from './native-mission-treasure.js';
 
 const ORIGINAL_ROOT = new URL('./assets/original/', import.meta.url);
 const SCALE = .08;
+// Meteor 9.07.16: 004f2c6f passes 80 to the 3D team query (004f3e90).
+const REVIVE_RANGE = 80 * SCALE;
 const SEARCH_SECONDS = 2.5; // Web timing for autonomous pursuit, independent of PST timers.
 const position = point => new THREE.Vector3(point[0] * SCALE, point[2] * SCALE, -point[1] * SCALE);
 const plain = value => typeof value === 'string' ? value.replace(/^"|"$/g, '') : value;
@@ -55,6 +57,7 @@ export class NativeMissionHost {
       performAttack: 'NPC Perform attack is a browser single-attack intent, kept until the normal engine target/range/line-of-sight checks accept an attack. Original exact Perform timing remains unverified; PlayerPerform attack remains unsupported.',
       rule10: 'All hostile mission NPCs defeated => success is a Rule-10 adapter inference; no GameOver call exists in sn01_.pst or sn14_.pst.',
       sceneClock: 'Misc gettime is integer milliseconds from the host clock, matching sn09 Def.h step1000; native exact clock scheduling remains unverified.',
+      rand: 'PST rand(first,last) uses both endpoints (jug.pst drops 01–04 and sn07 traps 0–6). Browser random sequence differs from the original.',
       randomSeries: 'Original sn09 four inclusive floor rings are shuffled without repetition using Web Fisher-Yates; original PRNG sequence remains unverified.',
       vip: 'sn15 vip symbol resolves to source named 萧安. Defeating him completes Rule4 after the host delay; this is an explicit objective adapter, not a recovered EXE Rule4 implementation.',
       timeout: 'Story RoundTime minutes impose a host timeout fallback; native exact timeout event ordering remains unverified.'
@@ -227,6 +230,52 @@ export class NativeMissionHost {
     if (name === 'vip' && this.vipName) name = this.vipName;
     if (name === 'player') return includeDead || alive(this.actors.get(0)) ? this.actors.get(0) : null;
     return [...this.actors.values()].find(actor => actor.name === name && !actor.scriptRemoved && !actor.disposed && (includeDead || alive(actor))) || null;
+  }
+  isReviveAlly(actor) {
+    return !!this.mission?.reviveName && actor?.name === this.mission.reviveName &&
+      this.actor(actor.scriptId) === actor && nativeSameTeam(this.actor(0), actor);
+  }
+  reviveTarget() {
+    if (!this.mission?.reviveName || this.completed || this.disposed) return null;
+    const ally = this.findActor(this.mission.reviveName, true);
+    return ally?.dead && this.isReviveAlly(ally) ? ally : null;
+  }
+  inReviveRange(ally) {
+    return this.actor(0).root.position.distanceToSquared(ally.root.position) <= REVIVE_RANGE ** 2;
+  }
+  beginRevive() {
+    const ally = this.reviveTarget(), player = this.actor(0, false);
+    if (!ally || !player || this.revive || this.game.paused || !this.game.running) return false;
+    if (!this.inReviveRange(ally)) {
+      this.emit({ type: 'info', text: '请靠近倒下的冷燕' });
+      return false;
+    }
+    const move = this.game.beginScriptRevive(ally);
+    if (!move) {
+      this.emit({ type: 'info', text: '请先站稳再救治' });
+      return false;
+    }
+    this.revive = { ally, move, hp: player.hp };
+    this.publishState();
+    return true;
+  }
+  updateRevive() {
+    // State 10 (004ce010) resolves on animation completion. A hit replacing
+    // the cast must never finish it from a timer, even after hit recovery.
+    const { ally, move, hp } = this.revive, player = this.actor(0);
+    const intact = alive(player) && player.hp >= hp && !player.scriptInputBlocked &&
+      player.grounded && player.combat.currentMove === move && this.reviveTarget() === ally;
+    if (intact && !player.combat.timeline.finished) return;
+    const success = intact && player.combat.timeline.pose.id === move.endPose && this.inReviveRange(ally);
+    this.revive = null;
+    // The single-player respawn lookup (004c3940) uses the NPC's own
+    // Spawn waypoint. Keep its script VM and resume its original OnStart AI.
+    this.game.finishScriptRevive(ally, move, success ? this.points.get(ally.scriptConfig.Spawn) : null);
+    if (success) {
+      ally.scriptPath = null;
+      this.call(this.npcVms.get(ally.scriptId), 'OnStart');
+    }
+    this.emit({ type: 'info', text: success ? '冷燕已获救' : '救治中断' });
   }
   sceneItem(id) { return typeof id === 'string' ? this.sceneNames.get(id.toLowerCase()) || null : this.sceneItems.get(Number(id)) || null; }
   getSceneItem(id, field, ...args) {
@@ -480,7 +529,9 @@ export class NativeMissionHost {
       this.idleAccumulator %= .1;
       for (const item of this.sceneItems.values()) this.sceneItemIdle(item.id);
     }
-    this.processPerformances(0); this.updateControls(); this.checkCompletion(); this.publishState();
+    this.processPerformances(0);
+    if (this.revive && !this.completed) this.updateRevive();
+    this.updateControls(); this.checkCompletion(); this.publishState();
   }
   checkCompletion() {
     if (this.completed) return;
@@ -488,10 +539,6 @@ export class NativeMissionHost {
     // dead player identity through GetAnyChar and calls GameOver after2s;
     // allow that explicit source result to run before a host fallback.
     if (!alive(this.actor(0)) && this.mapId !== 'sn09') { this.finish(false, 'player-death', 'PlayerHP reaches zero; mission failure adapter.'); return; }
-    if (this.mission?.protectName && this.mapId !== 'sn09') {
-      const ally = this.findActor(this.mission.protectName, true);
-      if (ally && !alive(ally)) { this.finish(false, 'protected-ally-death', this.mission.completion); return; }
-    }
     if (this.roundTime > 0 && this.clock >= this.roundTime * 60) {
       this.finish(false, 'round-timeout', this.provenance.timeout); return;
     }
@@ -516,6 +563,7 @@ export class NativeMissionHost {
   }
   finish(win, reason, provenance) {
     if (this.completed) return;
+    this.revive = null;
     this.completed = { win, reason, provenance }; this.publishState();
     this.emit({ type: 'mission-complete', win, reason, provenance, mapId: this.mapId });
     if (this.game.finishStory) this.game.finishStory(this.completed);
@@ -531,6 +579,13 @@ export class NativeMissionHost {
       targetMaxHp: target?.maxHp ?? (gate ? this.sceneVm.getGlobal('g_iPdoorMaxHP') : null),
       position: target ? { x: target.root.position.x, z: target.root.position.z } : gate ? { x: gate.position.x, z: gate.position.z } : null,
       escaped: !!target?.scriptRemoved } : null;
+    const ally = this.reviveTarget();
+    if (ally) {
+      const { x, z } = ally.root.position, move = this.revive?.move;
+      const frame = this.actor(0).combat.timeline.frame;
+      objective.revive = { name: ally.name, position: { x, z }, near: this.inReviveRange(ally),
+        active: !!move, progress: move ? Math.min(1, Math.max(0, (frame - move.firstFrame) / (move.lastFrame - move.firstFrame))) : 0 };
+    }
     if (objective && this.treasure) {
       const carrying = this.treasure.carrier === this.actor(0);
       objective.text = carrying ? '携带通关信物前往右侧终点，击打机关打开石门' : '夺取通关信物并送至右侧终点';
@@ -552,10 +607,22 @@ export class NativeMissionHost {
       GetAnyChar: name => host.findActor(name, true)?.scriptId ?? -1,
       GetSelf: address => host.actor(address)?.scriptId ?? -1,
       GetHP: id => host.actor(id)?.hp ?? 0,
-      GetMaxHP: id => host.actor(id)?.maxHp ?? 0,
+      GetMaxHP: id => {
+        const actor = host.actor(id);
+        // 004f8e0a reads the original NPC configuration even after Cure.
+        return host.isReviveAlly(actor) ? actor.scriptConfig.HP : actor?.maxHp ?? 0;
+      },
       GetTeam: id => host.actor(id)?.team ?? -1,
       GetEnemy: id => host.visibleEnemy(host.actor(id))?.scriptId ?? -1,
       GetGameTime: () => Math.floor(host.clock),
+      rand(...args) {
+        const [first, last] = args;
+        if (args.length !== 2 || !Number.isSafeInteger(first) || !Number.isSafeInteger(last) || last < first) {
+          return host.unsupported('rand', args, this);
+        }
+        const range = last - first + 1;
+        return first + Math.max(0, Math.min(range - 1, Math.floor(host.random() * range)));
+      },
       ChangeBehavior: (...args) => host.changeBehavior(...args),
       Perform: (...args) => host.enqueue(...args),
       PlayerPerform: (...args) => {
@@ -578,7 +645,8 @@ export class NativeMissionHost {
       GetSceneItem: (...args) => host.getSceneItem(...args),
       SetSceneItem: (...args) => host.setSceneItem(...args),
       CreateEffect: (target, effect) => {
-        const item = host.sceneItem(target); host.game._soundDefinition?.(String(effect));
+        const item = host.sceneItem(target);
+        host.game._soundDefinition?.(String(effect), { position: item?.instance?.root?.position ?? item?.position });
         if (host.game.playNativeEffect) host.game.playNativeEffect(item?.name || target, effect);
         else host.emit({ type: 'native-effect', target: item?.name || target, effect, visualPending: true });
         return 1;
@@ -636,10 +704,11 @@ export class NativeMissionHost {
         return to === 'InitBBoxes' ? this.vm.call(to, args) : api[to](...args);
       };
     }
-    for (const name of ['rand', 'Rand', 'GetLeader']) api[name] = function (...args) { return host.unsupported(name, args, this); };
+    for (const name of ['Rand', 'GetLeader']) api[name] = function (...args) { return host.unsupported(name, args, this); };
     return api;
   }
   dispose() {
+    this.revive = null;
     this.treasure?.dispose();
     this.game.clearNativeScene?.(); this.sceneSettings = {};
     this.disposed = true; this.started = false;

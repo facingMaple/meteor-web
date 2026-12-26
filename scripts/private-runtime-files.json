@@ -4,6 +4,8 @@
     "(^|/)(\\.git|\\.svn|work|evidence|source-models|authoring|debugger)(/|$)",
     "\\.(pmx|pmd|blend[0-9]*|fbx|obj|mtl|max|ma|mb|c4d|psd|psb|kra|xcf|zip|7z|rar|tar|bak|backup|tap|log)$",
     "\\.pre-[^/]+$|(~|\\.swp)$",
-    "^assets/original/characters/preview\\.html$"
+    "^assets/original/ui/image/p00[12]\\.jpg$",
+    "^assets/original/characters/preview\\.html$",
+    "^assets/original/characters/(portraits/p[01]\\.jpg|p[01]/(p[01]\\.skc|textures(/.*)?))$"
   ]
 }

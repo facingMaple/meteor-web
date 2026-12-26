@@ -41,18 +41,18 @@ const skipStage = args.has('skip-stage');
 const appPkg = JSON.parse(await fsp.readFile(path.join(APP_DIR, 'package.json'), 'utf8'));
 const VERSION = appPkg.version;
 
-// Mirrors scripts/private-runtime-files.json (authoring files never ship) plus
-// desktop-only exclusions: precompressed sidecars (the local server sends the
-// originals), source maps and standalone lab pages.
+// Use the same asset policy for the web archive, fresh builds and reused stages.
+const runtimePolicy = JSON.parse(await fsp.readFile(path.join(ROOT, 'scripts/private-runtime-files.json'), 'utf8'));
 const EXCLUDED = [
-  /(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i,
-  /(^|\/)(\.git|\.svn|work|evidence|source-models|authoring|debugger)(\/|$)/i,
-  /\.(pmx|pmd|blend\d*|fbx|obj|mtl|max|ma|mb|c4d|psd|psb|kra|xcf|zip|7z|rar|tar|bak|backup|tap|log)$/i,
-  /\.pre-[^/]+$|(~|\.swp)$/i,
-  /^assets\/original\/characters\/preview\.html$/i,
+  ...runtimePolicy.excludePatterns.map(pattern => new RegExp(pattern, 'i')),
   /^(performance-lab|pose-lab)\.html$/i,
   /\.(map|miora)$/i,
 ];
+
+function excludedRuntimeFile(rel) {
+  const original = rel.replace(/(\.(br|gz))+$/i, '');
+  return EXCLUDED.some(pattern => pattern.test(original));
+}
 
 function log(message) {
   console.log(`[build] ${message}`);
@@ -72,7 +72,7 @@ async function collectRuntimeFiles() {
     for (const entry of entries) {
       const abs = path.join(dir, entry.name);
       const rel = path.relative(DIST_DIR, abs).split(path.sep).join('/');
-      if (EXCLUDED.some((pattern) => pattern.test(rel))) continue;
+      if (excludedRuntimeFile(rel)) continue;
       if (entry.isDirectory()) {
         await walk(abs);
         continue;
@@ -134,7 +134,7 @@ async function verifyStage() {
       const rel = path.relative(STAGE_DIR, abs).split(path.sep).join('/');
       if (entry.isDirectory() && rel === 'debugger') { await check(abs); continue; }
       if (entry.isFile() && debuggerFiles.includes(rel)) continue;
-      if (/\.(pmx|pmd|blend\d*|fbx|obj|mtl|max|psd|psb|kra|xcf|miora|swp|bak|log|map)$/i.test(rel) || /(^|\/)(debugger|\.DS_Store)(\/|$)/.test(rel) || /(^|\/)\.DS_Store$/.test(rel)) forbidden.push(rel);
+      if (excludedRuntimeFile(rel)) forbidden.push(rel);
       if (entry.isDirectory()) await check(abs);
     }
   }

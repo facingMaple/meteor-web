@@ -124,6 +124,92 @@ function selectMenuWeapon(name) {
   updateSelection();
 }
 
+const desktopClient = window.meteorDesktop;
+const debuggerKey = 'meteor-game-debugger-v1';
+const debuggerRequested = new URLSearchParams(location.search).get('debugger') === 'true';
+const showDeveloperSettings = desktopClient?.isDesktop
+  ? desktopClient.info.hasGameDebugger
+  : ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+function savedDebuggerMode() {
+  if (!showDeveloperSettings) return false;
+  if (desktopClient?.isDesktop) return desktopClient.info.gameDebugger === true;
+  try { return localStorage.getItem(debuggerKey) === '1'; } catch { return false; }
+}
+let debuggerEnabled = debuggerRequested || savedDebuggerMode();
+let updatingDebugger = false;
+
+async function debuggerInstaller() {
+  const tools = new URL('./debugger/tools.js?v=developer-1', import.meta.url);
+  const { installDebugger } = await import(tools.href);
+  if (!installDebugger) throw new Error('缺少游戏调试模块');
+  return installDebugger;
+}
+function attachDebugger(instance, installDebugger) {
+  if (!debuggerEnabled || instance.disposed || instance.debugTools) return;
+  installDebugger(instance, {
+    active: () => debuggerEnabled && running && !loadingMatch && currentMode !== 'network' && !modal.open,
+    pauseKeyAvailable: () => !Object.values(keyBindings).some(keys=>keys.includes('KeyP')),
+    pause(value, keepMouse) { paused = value; instance.pause(value, {keepMouse}); },
+    toast
+  });
+}
+
+function developerSettingsHTML() {
+  return `<form id="developer-settings" class="developer-settings">
+    <p>仅限自由演武和单机任务。开启状态保存在本机，重启后仍然有效。</p>
+    ${debuggerEnabled
+      ? '<div class="developer-actions"><strong>已开启</strong><button class="secondary-button" type="submit">关闭开发者模式</button></div>'
+      : '<label for="developer-command">开发者指令</label><div class="developer-actions"><input id="developer-command" name="command" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="48" placeholder="请输入指令" aria-describedby="developer-feedback"><button class="primary-button" type="submit">开启</button></div>'}
+    <p id="developer-feedback" role="status"></p>
+    ${debuggerEnabled ? '<p class="developer-keys"><kbd>L</kbd> 招式演示　<kbd>O</kbd> 自由飞行　<kbd>H</kbd> 飞行时设置环绕镜头</p>' : ''}
+  </form>`;
+}
+
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (form.id !== 'developer-settings') return;
+  event.preventDefault();
+  if (!showDeveloperSettings || updatingDebugger) return;
+  const field = form.elements.namedItem('command');
+  const feedback = form.querySelector('[role=status]');
+  const enable = !!field;
+  if (enable && field.value.trim() !== 'debugger') {
+    feedback.textContent = '指令不正确，请重新输入。';
+    field.addEventListener('input', () => { feedback.textContent = ''; }, {once:true});
+    field.select();
+    return;
+  }
+  updatingDebugger = true;
+  const button = form.querySelector('button');
+  button.disabled = true;
+  let errorText = '调试工具加载失败，请检查客户端文件是否完整。';
+  try {
+    const install = enable ? await debuggerInstaller() : null;
+    errorText = '无法保存设置，请检查本机存储权限。';
+    if (desktopClient?.isDesktop) {
+      if (!await desktopClient.setGameDebugger(enable)) throw new Error('写入失败');
+    } else if (enable) localStorage.setItem(debuggerKey,'1');
+    else localStorage.removeItem(debuggerKey);
+    debuggerEnabled = enable;
+    if (enable && game) attachDebugger(game,install);
+    if (!enable) {
+      game?.debugTools?.uninstall();
+      if (debuggerRequested) {
+        const url = new URL(location.href);
+        url.searchParams.delete('debugger');
+        history.replaceState(history.state,'',url);
+      }
+    }
+    if (settingsTab==='developer' && (modalKind==='settings' || !running && lobbyPage==='settings')) openModal('settings');
+  } catch (error) {
+    feedback.textContent = errorText;
+    console.info(errorText, error.message);
+  } finally {
+    updatingDebugger = false;
+    button.disabled = false;
+  }
+});
+
 async function ensureGame() {
   // A map, character or equipment preview may still hold the previous tier.
   // Only rebuild at a preview/match boundary, never while playing the round.
@@ -140,16 +226,9 @@ async function ensureGame() {
     const instance = new MeteorGame($('#world'), { onUpdate: updateHUD, onEvent: handleEvent, onEnd: handleEnd, deferWorld: true });
     try {
       await instance.ready;
-      if (new URLSearchParams(location.search).get('debugger') === 'true') {
+      if (debuggerEnabled) {
         try {
-          const tools = new URL('./debugger/tools.js?v=combo-2', import.meta.url);
-          const { installDebugger } = await import(tools.href);
-          installDebugger?.(instance, {
-            active: () => running && !loadingMatch && currentMode !== 'network' && !modal.open,
-            pauseKeyAvailable: () => !Object.values(keyBindings).some(keys=>keys.includes('KeyP')),
-            pause(value, keepMouse) { paused = value; instance.pause(value, {keepMouse}); },
-            toast
-          });
+          attachDebugger(instance, await debuggerInstaller());
         } catch (error) {
           console.info('本地调试工具不可用，继续正常游戏。', error.message);
         }
@@ -616,6 +695,7 @@ function setPictureQuality(value){
 }
 function settingsHTML(){
   const tabs={picture:'画面',sound:'声音',controls:'操作与键位',interface:'界面与提示'};
+  if(showDeveloperSettings)tabs.developer='开发者模式';
   const row=(title,desc,control)=>`<div class="settings-row"><label>${title}<small>${desc}</small></label>${control}</div>`;
   const mouseRow=`<div class="settings-row mouse-sensitivity-row"><label for="mouse-sensitivity">鼠标灵敏度<small id="mouse-sensitivity-help">同时调整水平、垂直视角和火铳瞄准速度，即时保存。</small></label><div class="mouse-sensitivity-control"><div class="mouse-sensitivity-slider"><input id="mouse-sensitivity" type="range" min="${MOUSE_SENSITIVITY.min}" max="${MOUSE_SENSITIVITY.max}" step="${MOUSE_SENSITIVITY.step}" value="${prefs.mouseSensitivity}" aria-describedby="mouse-sensitivity-help" aria-valuetext="${prefs.mouseSensitivity.toFixed(2)}倍"><output id="mouse-sensitivity-value" for="mouse-sensitivity">${prefs.mouseSensitivity.toFixed(2)}×</output></div><button class="secondary-button" data-reset-mouse>恢复默认</button></div></div>`;
   const mobilePicture = `<div class="settings-row mobile-picture">
@@ -623,7 +703,8 @@ function settingsHTML(){
     <select id="quality" class="setting-select"><option value="low" ${prefs.quality==='low'?'selected':''}>流畅</option><option value="high" ${prefs.quality==='high'?'selected':''}>高清</option></select>
   </div><label class="settings-row quality-prompt-toggle">进入大厅前选择画质<input id="show-mobile-quality" type="checkbox" ${prefs.showMobileQuality?'checked':''}></label>`;
   const contents={picture:mobileGraphics?mobilePicture:row('画面品质','根据帧率自动调整渲染倍率；流畅优先降低像素密度',`<select aria-label="画面品质" id="quality" class="setting-select"><option value="high" ${prefs.quality==='high'?'selected':''}>精致画面</option><option value="low" ${prefs.quality==='low'?'selected':''}>流畅优先</option></select>`),sound:row('音乐与音效','立即切换背景音乐与战斗音效',`<button class="secondary-button" data-do="sound" aria-label="音乐与音效" aria-pressed="${!prefs.muted}">${prefs.muted?'开启声音':'关闭声音'}</button>`),controls:mouseRow+row('自定义按键','按移动、战斗和视角配置；支持保存与恢复默认','<button class="secondary-button" data-open="keys">设置按键</button>')+'<p>进入游戏后点击画面锁定鼠标，移动鼠标转动视角。Esc 打开暂停菜单。倒地落地后按移动方向键翻滚起身，无需下蹲或双击。</p>',interface:row('实时帧率','排查性能时开启；显示 FPS、帧耗时与渲染倍率',`<input id="show-fps" aria-label="实时帧率" type="checkbox" ${prefs.showFps?'checked':''}>`)};
-  return header('JIANGHU / SETTINGS','游戏设置','画面、声音与界面设置即时保存到当前浏览器。')+`<div class="settings-layout"><nav class="settings-tabs" aria-label="设置分类">${Object.entries(tabs).map(([id,name])=>`<button data-settings-tab="${id}" aria-pressed="${settingsTab===id}">${name}</button>`).join('')}</nav><section class="settings-content"><h3>${tabs[settingsTab]}</h3>${contents[settingsTab]}<p class="modal-note">角色与兵器在战前整装中选择，对手难度和无限怒气仅放在演武选项中。${running?'关闭后返回暂停菜单。':''}</p></section></div>`;
+  if(showDeveloperSettings)contents.developer=developerSettingsHTML();
+  return header('JIANGHU / SETTINGS','游戏设置','画面、声音与界面设置即时保存到本机。')+`<div class="settings-layout"><nav class="settings-tabs" aria-label="设置分类">${Object.entries(tabs).map(([id,name])=>`<button data-settings-tab="${id}" aria-pressed="${settingsTab===id}">${name}</button>`).join('')}</nav><section class="settings-content"><h3>${tabs[settingsTab]}</h3>${contents[settingsTab]}<p class="modal-note" ${settingsTab==='developer'?'hidden':''}>角色与兵器在战前整装中选择，对手难度和无限怒气仅放在演武选项中。${running?'关闭后返回暂停菜单。':''}</p></section></div>`;
 }
 function pauseHTML(){if(networkLobby?.session)return header('MULTIPLAYER','联机对战','打开菜单不会暂停其他玩家的战斗。')+'<div class="pause-actions"><button class="primary-button" data-do="resume">继续对战</button><button class="secondary-button" data-open="guide">查看招式</button><button class="secondary-button" data-open="settings">游戏设置</button><button class="secondary-button" data-do="lobby">退出房间</button></div>';return `<div class="pause-title">${header('A MOMENT OF STILLNESS','且歇片刻','刀剑暂收，江湖还在。')}</div><div class="pause-actions"><button class="primary-button" data-do="resume"><span>继续对决</span>${icon('arrow')}</button><button class="secondary-button" data-open="guide">查看招式</button><button class="secondary-button" data-open="settings">游戏设置</button><button class="secondary-button" data-do="restart">重新论剑</button><button class="secondary-button" data-do="prepare">重新整装</button><button class="secondary-button" data-do="lobby">返回江湖首页</button></div>`;}
 const missionStageNumber = new Intl.NumberFormat('zh-CN-u-nu-hanidec');

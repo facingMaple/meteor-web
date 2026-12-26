@@ -35,6 +35,14 @@ desktop/
 4. `/api/*` 请求反向代理到 `remoteServer`（默认 `http://43.142.241.129/lx`）：重写 `Origin` 与 `Host` 通过上游同源校验，POST 体原样转发，`application/x-ndjson` 与 `/events` 以流式透传（不压缩、不缓冲），非 JSON 的上游响应（静态站 404 HTML 等）翻译成中文 JSON 错误供联机面板直接显示；上游 3xx 会保持方法跟随并缓存解析后的基址，减少后续轮询的跳转。
 5. 固定端口带来的稳定来源是本地存储得以保留的关键（Chromium 的 localStorage 按 origin=host:port 隔离），请不要改成随机端口，否则老玩家的游戏内设置会“丢失”。
 
+## 游戏内开发者模式
+
+常规 macOS 和 Windows 包均内置游戏调试工具。第一次使用时，在「游戏设置 → 开发者模式」输入 `debugger`，点击「开启」。客户端将开关保存到本机 `settings.json` 的 `gameDebugger` 字段。换端口或重启仍保留，可以在同一页面关闭。
+
+在自由演武或单机任务中，按 L 打开招式演示，按 O 进入自由飞行，再按 H 配置环绕镜头。联机对战禁用这些功能。这个开关不会开启 Chromium DevTools。
+
+打包前需要本地 `dist/debugger/` 下的 `tools.js`、`tools.css`、`playback.js`、`orbit.js` 和 `orbit-panel.js`。这个目录仍由 Git 忽略，换机器打包时需同步这五个文件。常规构建和 `--skip-stage` 均校验这份清单。
+
 ## 窗口与输入
 
 - 默认全屏（`settings.json` 的 `fullscreen`）；`F11`、macOS 菜单「切换全屏（F11）」以及游戏内 `#fullscreen` 按钮（preload 捕获点击后转 IPC）统一调用 `toggleFullscreen()`，并保存用户选择与窗口位置（全屏切换动画期间不记录中间尺寸）。
@@ -73,7 +81,7 @@ node test/e2e-mac.mjs --no-sandbox --shots=/tmp/meteor-e2e-shots
 
 - 构建前设置 `ELECTRON_MIRROR`（例如 `https://npmmirror.com/mirrors/electron/`）可显著加快 Electron 预编译包下载；`@electron/packager` 会按目标平台下载对应的 Electron zip。
 - macOS 产物在构建脚本内用 `codesign --force --deep --sign -` 做 ad-hoc 签名并 `codesign --verify --deep --strict` 校验；Windows 产物用 packager 内置的 `resedit` 写入图标与版本资源（纯 JS，无需 wine）。
-- 资源过滤规则见 `build.mjs` 顶部的 `EXCLUDED`：与 `scripts/private-runtime-files.json` 一致，另排除 `performance-lab.html`、`pose-lab.html`、`.map`，以及存在同名原文件时的 `.br/.gz` 预压缩副本（`character.v1.ambpack.gz`、`knee-volume.js.br` 这类仅以压缩形式存在的运行时文件会保留）。
+- 资源过滤规则见 `build.mjs` 顶部的 `EXCLUDED`：除上述五个运行文件外沿用 `scripts/private-runtime-files.json`，另排除 `performance-lab.html`、`pose-lab.html`、`.map`，以及存在同名原文件时的 `.br/.gz` 预压缩副本（`character.v1.ambpack.gz`、`knee-volume.js.br` 这类仅以压缩形式存在的运行时文件会保留）。
 - 版本号只改 `app/package.json`；发布标签固定为 `desktop-v<version>`，客户端按此约定发现更新。
 
 ## 未做的加固（如有需要可后续补充）

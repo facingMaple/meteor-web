@@ -16,6 +16,8 @@ const ROOT = path.resolve(HERE, '..');
 const APP_DIR = path.join(HERE, 'app');
 const DIST_DIR = path.join(ROOT, 'dist');
 const OUT_ROOT = path.join(ROOT, 'Windows_Mac');
+const debuggerFiles = ['tools.js', 'tools.css', 'playback.js', 'orbit.js', 'orbit-panel.js']
+  .map(name => 'debugger/' + name);
 const BUILD_DIR = path.join(HERE, 'build');
 const STAGE_DIR = path.join(BUILD_DIR, 'game');
 const RAW_DIR = path.join(BUILD_DIR, 'raw');
@@ -87,6 +89,16 @@ async function collectRuntimeFiles() {
     }
   }
   await walk(DIST_DIR);
+  // The directory stays excluded. Only these runtime files may be added.
+  for (const rel of debuggerFiles) {
+    const stat = await fsp.lstat(path.join(DIST_DIR, rel)).catch(error => {
+      if (error.code !== 'ENOENT') throw error;
+      throw new Error('缺少开发者模式运行文件 dist/' + rel + '，请检查本地 dist/debugger 目录。');
+    });
+    if (!stat.isFile()) throw new Error('无效的开发者模式运行文件 ' + rel);
+    files.push(rel);
+    bytes += stat.size;
+  }
   files.sort();
   return { files, bytes };
 }
@@ -109,19 +121,25 @@ async function stageGame(files) {
     }
   });
   await Promise.all(workers);
-  // Verify no authoring or preview payload slipped through.
+  return STAGE_DIR;
+}
+
+async function verifyStage() {
+  // Verify even when reusing a previous build with --skip-stage.
   const forbidden = [];
   async function check(dir) {
     for (const entry of await fsp.readdir(dir, { withFileTypes: true })) {
       const abs = path.join(dir, entry.name);
       const rel = path.relative(STAGE_DIR, abs).split(path.sep).join('/');
+      if (entry.isDirectory() && rel === 'debugger') { await check(abs); continue; }
+      if (entry.isFile() && debuggerFiles.includes(rel)) continue;
       if (/\.(pmx|pmd|blend\d*|fbx|obj|mtl|max|psd|psb|kra|xcf|miora|swp|bak|log|map)$/i.test(rel) || /(^|\/)(debugger|\.DS_Store)(\/|$)/.test(rel) || /(^|\/)\.DS_Store$/.test(rel)) forbidden.push(rel);
       if (entry.isDirectory()) await check(abs);
     }
   }
   await check(STAGE_DIR);
   if (forbidden.length) throw new Error(`Staging contains excluded files: ${forbidden.slice(0, 5).join(', ')}`);
-  return STAGE_DIR;
+  for (const rel of debuggerFiles) await fsp.access(path.join(STAGE_DIR, rel));
 }
 
 function run(command, commandArgs, options = {}) {
@@ -271,7 +289,7 @@ async function main() {
   await fsp.mkdir(RAW_DIR, { recursive: true });
 
   if (!skipStage || !fs.existsSync(path.join(STAGE_DIR, 'index.html'))) {
-    log('整理离线游戏资源（排除工程文件、调试器、开发预览与压缩副本）…');
+    log('整理离线游戏资源（包含开发者模式，排除工程文件、开发预览与压缩副本）…');
     const { files, bytes } = await collectRuntimeFiles();
     log(`  运行时文件 ${files.length} 个，共 ${formatBytes(bytes)}`);
     await stageGame(files);
@@ -279,6 +297,7 @@ async function main() {
     log(`复用已整理的资源目录 ${path.relative(ROOT, STAGE_DIR)}`);
   }
 
+  await verifyStage();
   const built = [];
   for (const target of targets) built.push(await buildTarget(target));
 

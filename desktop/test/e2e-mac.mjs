@@ -247,6 +247,19 @@ async function main() {
   await page.evaluate(() => document.querySelector('[data-route="home"]')?.click());
   await sleep(400);
 
+  // Enable from the client UI, with no debugger query parameter.
+  await page.locator('[data-open="settings"]:visible').first().click();
+  await page.locator('[data-settings-tab="developer"]:visible').click();
+  const command = page.locator('#developer-command');
+  await command.fill('invalid');
+  await command.press('Enter');
+  check('无效指令不改变开发者模式', (await page.locator('#developer-feedback').innerText()).includes('不正确') && !readSettings().gameDebugger);
+  await command.fill('debugger');
+  await command.press('Enter');
+  await page.locator('.developer-keys').waitFor();
+  check('开启游戏开发者模式并写入客户端设置', readSettings().gameDebugger === true && !new URL(page.url()).searchParams.has('debugger'));
+  await page.evaluate(() => document.querySelector('[data-route="home"]').click());
+
   // Offline sparring: prep -> start -> optional audio prompt -> battle
   await page.evaluate(() => document.querySelector('[data-route="prep"]').click());
   await sleep(700);
@@ -277,6 +290,11 @@ async function main() {
   const battleShot = path.join(shotsDir, 'e2e-04-battle.png');
   await page.screenshot({ path: battleShot });
   check('战斗画面已渲染（截图大小）', fs.statSync(battleShot).size > 150000, `${(fs.statSync(battleShot).size / 1024).toFixed(0)} KB`);
+
+  await page.keyboard.press('l');
+  await page.locator('#battle-debug[open] #debug-recommend').waitFor();
+  check('演武中 L 打开招式演示', await page.locator('#debug-follow').isVisible());
+  await page.keyboard.press('Escape');
 
   // Local storage probe + fullscreen toggle via HUD button
   await page.evaluate(() => localStorage.setItem('meteor-e2e-probe', 'persisted-ok'));
@@ -311,6 +329,13 @@ async function main() {
   check('固定本地地址保留游戏设置（localStorage）', second.probe === 'persisted-ok', String(second.probe));
   check('重启后仍为全屏', second.fullscreen === true);
 
+  await page.locator('[data-open="settings"]:visible').first().click();
+  await page.locator('[data-settings-tab="developer"]:visible').click();
+  check('重启后保留开发者模式', await page.locator('.developer-keys').isVisible());
+  await page.locator('#developer-settings button').click();
+  await page.locator('#developer-command').waitFor();
+  check('关闭开发者模式立即保存', readSettings().gameDebugger === false);
+
   // Fullscreen preference false persists across launches
   await store(false);
   await waitFullscreen(false, 8000);
@@ -324,6 +349,7 @@ async function main() {
   await launch();
   await page.waitForFunction(() => !document.querySelector('#lobby').classList.contains('hidden'), null, { timeout: 20000 });
   await sleep(1500);
+  check('关闭后重启仍然关闭', await page.evaluate(() => window.meteorDesktop.info.gameDebugger === false));
   const third = await page.evaluate(async () => ({
     fullscreen: await window.meteorDesktop.isFullscreen(),
     outer: [window.outerWidth, window.outerHeight],

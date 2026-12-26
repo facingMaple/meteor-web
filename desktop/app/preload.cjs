@@ -348,6 +348,7 @@ ready(() => {
 
 contextBridge.exposeInMainWorld('meteorDesktop', {
   isDesktop: true,
+  setGameDebugger: enabled => ipcRenderer.invoke('desktop:set-game-debugger', enabled),
   info,
   checkForUpdates: () => ipcRenderer.invoke('desktop:check-updates'),
   openExternal: (url) => ipcRenderer.invoke('desktop:open-release', String(url || '')),

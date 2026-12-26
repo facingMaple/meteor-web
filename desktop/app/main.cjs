@@ -31,6 +31,7 @@ app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 
 const DEFAULT_SETTINGS = Object.freeze({
   fullscreen: true,
+  gameDebugger: false,
   windowBounds: null,
   skippedVersion: '',
   lastUpdateCheckAt: 0,
@@ -59,6 +60,7 @@ function loadSettings() {
     const raw = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
     if (raw && typeof raw === 'object') settings = { ...DEFAULT_SETTINGS, ...raw };
   } catch {}
+  settings.gameDebugger = settings.gameDebugger === true;
   if (typeof settings.fullscreen !== 'boolean') settings.fullscreen = true;
   if (typeof settings.skippedVersion !== 'string') settings.skippedVersion = '';
   if (!Number.isFinite(Number(settings.lastUpdateCheckAt))) settings.lastUpdateCheckAt = 0;
@@ -73,6 +75,7 @@ function saveSettingsNow() {
     const temporary = `${settingsFile}.tmp`;
     fs.writeFileSync(temporary, `${JSON.stringify(settings, null, 2)}\n`);
     fs.renameSync(temporary, settingsFile);
+    return true;
   } catch (error) {
     console.error('[meteor-desktop] 无法保存设置：', error.message);
   }
@@ -541,9 +544,23 @@ function registerIpc() {
       platform: process.platform,
       arch: process.arch,
       isPackaged: app.isPackaged,
+      hasGameDebugger: fs.existsSync(path.join(resolveGameRoot(), 'debugger', 'tools.js')),
+      gameDebugger: settings.gameDebugger,
       repoUrl: REPO_URL,
       releasesUrl: updates.RELEASES_PAGE,
     };
+  });
+  // This preference controls the game's camera and demo tools only.
+  // Keep it in the app profile even when the loopback port changes.
+  ipcMain.handle('desktop:set-game-debugger', (event, enabled) => {
+    if (typeof enabled !== 'boolean' || !localServer || !mainWindow ||
+        event.sender !== mainWindow.webContents || event.senderFrame !== event.sender.mainFrame ||
+        !event.senderFrame.url.startsWith(localServer.url)) return false;
+    const previous = settings.gameDebugger;
+    settings.gameDebugger = enabled;
+    if (saveSettingsNow()) return true;
+    settings.gameDebugger = previous;
+    return false;
   });
   ipcMain.handle('desktop:check-updates', async () => {
     const result = await runUpdateCheck({ manual: true });

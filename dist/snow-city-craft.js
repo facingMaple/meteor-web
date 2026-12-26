@@ -382,7 +382,7 @@ function ends(g,beam){
   return [a,b];
 }
 
-export function spikedGates(props,assets,low){
+export function spikedGates(props,assets,low,withSnow=true){
   const timber=timberMaterial(assets),steel=hardware();
   const templates=new Map();
   for(const obj of props.instances.values()){
@@ -403,7 +403,7 @@ export function spikedGates(props,assets,low){
           wooden.pole(a,b,4.34,4.05,0xb1885d,10);
           for(const t of [.12,.83])span(t,t+.057,4.62,4.62,iron);
           const lift=V(0,3.73,0);
-          fittings.pole(a.clone().add(lift),b.clone().add(lift),1.33,1.15,frost,6);
+          if(withSnow)fittings.pole(a.clone().add(lift),b.clone().add(lift),1.33,1.15,frost,6);
         }else{
           wooden.pole(along(.074),along(.8),4.58,4.16,0xad7346,low?8:12);
           span(0,.081,2.82,4.87,iron);

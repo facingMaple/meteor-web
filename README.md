@@ -6,9 +6,9 @@
 
 **桌面版下载地址：** [https://github.com/facingMaple/meteor-web/releases](https://github.com/facingMaple/meteor-web/releases)
 
-- **Windows x64**：解压 `流星蝴蝶剑-2027重制版-1.0.0-win-x64-portable.zip`，双击 `流星蝴蝶剑-2027重制版.exe`。
-- **macOS Apple 芯片**：解压 `流星蝴蝶剑-2027重制版-1.0.0-Mac Apple芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
-- **macOS Intel 芯片**：解压 `流星蝴蝶剑-2027重制版-1.0.0-Mac Intel芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
+- **Windows x64**：解压 `流星蝴蝶剑-2027重制版-1.0.1-win-x64-portable.zip`，双击 `流星蝴蝶剑-2027重制版.exe`。
+- **macOS Apple 芯片**：解压 `流星蝴蝶剑-2027重制版-1.0.1-Mac Apple芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
+- **macOS Intel 芯片**：解压 `流星蝴蝶剑-2027重制版-1.0.1-Mac Intel芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
 - 客户端启动会自动检查更新，按 `F8` 可手动检查。
 
 用源码本地启动：安装 Node.js 20+ 后，macOS 双击 `mac.启动游戏.command`、Windows 双击 `windows.双击我启动游戏.bat`，或运行 `sh ./start.sh` / `npm start`（含 `npm run dev`），然后访问 [http://localhost:4173](http://localhost:4173)。游戏运行时请保持终端窗口打开；按 Ctrl+C 停止游戏。macOS 首次打开若提示无法验证，详见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。更多说明见下文「启动游戏」。
@@ -35,9 +35,9 @@
 
 **下载地址：** [https://github.com/facingMaple/meteor-web/releases](https://github.com/facingMaple/meteor-web/releases)
 
-- **Windows x64**：解压 `流星蝴蝶剑-2027重制版-1.0.0-win-x64-portable.zip`，双击文件夹里的 `流星蝴蝶剑-2027重制版.exe`。
-- **macOS Apple 芯片**：解压 `流星蝴蝶剑-2027重制版-1.0.0-Mac Apple芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
-- **macOS Intel**：解压 `流星蝴蝶剑-2027重制版-1.0.0-Mac Intel芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
+- **Windows x64**：解压 `流星蝴蝶剑-2027重制版-1.0.1-win-x64-portable.zip`，双击文件夹里的 `流星蝴蝶剑-2027重制版.exe`。
+- **macOS Apple 芯片**：解压 `流星蝴蝶剑-2027重制版-1.0.1-Mac Apple芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
+- **macOS Intel**：解压 `流星蝴蝶剑-2027重制版-1.0.1-Mac Intel芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
 
 客户端启动后会自动检查 GitHub Releases 更新，有新版本会弹窗提示并可跳转下载；也可按 `F8` 手动检查。详细的按键说明、联机说明与常见问题见 [Windows_Mac/README.md](Windows_Mac/README.md)。
 

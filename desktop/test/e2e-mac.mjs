@@ -21,6 +21,7 @@ const opts = new Map(process.argv.slice(2).map((arg) => {
   return [key, rest.length ? rest.join('=') : 'true'];
 }));
 const PRODUCT_NAME = '流星蝴蝶剑-2027重制版';
+const PRODUCT_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'app', 'package.json'), 'utf8')).version;
 const appPath = path.resolve(opts.get('app') || path.join(ROOT, 'Windows_Mac', 'macOS · Apple 芯片', `${PRODUCT_NAME}.app`));
 const shotsDir = path.resolve(opts.get('shots') || path.join(os.tmpdir(), 'meteor-e2e-shots'));
 const useNoSandbox = opts.has('no-sandbox');
@@ -163,7 +164,7 @@ async function main() {
     },
   ];
   fs.writeFileSync(feedFile, JSON.stringify(feed));
-  fs.writeFileSync(path.join(workDir, 'empty-feed.json'), JSON.stringify(feed.map((item) => ({ ...item, tag_name: 'desktop-v1.0.0' }))));
+  fs.writeFileSync(path.join(workDir, 'empty-feed.json'), JSON.stringify(feed.map((item) => ({ ...item, tag_name: `desktop-v${PRODUCT_VERSION}` }))));
   console.log(`App: ${appPath}`);
   console.log(`Work dir: ${workDir}`);
 
@@ -180,7 +181,7 @@ async function main() {
     lobbyClass: document.querySelector('#lobby').className,
   }));
   check('页面从内置本地服务加载', first.href === `${origin}/`, first.href);
-  check('打包版版本与标识', first.info.version === '1.0.0' && first.info.isPackaged === true && first.info.appName === PRODUCT_NAME, JSON.stringify(first.info));
+  check('打包版版本与标识', first.info.version === PRODUCT_VERSION && first.info.isPackaged === true && first.info.appName === PRODUCT_NAME, JSON.stringify(first.info));
   check('默认全屏启动', first.fullscreen === true, `isFullscreen=${first.fullscreen}`);
   check('大厅资源全部来自本地', first.resources.length > 10 && first.resources.every((url) => url.startsWith(`${origin}/`)), `${first.resources.length} 个资源`);
   await page.screenshot({ path: path.join(shotsDir, 'e2e-01-lobby.png') });
@@ -197,7 +198,7 @@ async function main() {
     hasScrollHint: document.querySelector('.mdl-notes')?.classList.contains('is-scrollable') || false,
   }));
   check('自动检测到更新并弹窗', popup.title?.includes('v9.9.9'), popup.title);
-  check('弹窗显示当前版本与发布日期', popup.current?.includes('v1.0.0') && popup.current?.includes('2026-12-24'), popup.current);
+  check('弹窗显示当前版本与发布日期', popup.current?.includes(`v${PRODUCT_VERSION}`) && popup.current?.includes('2026-12-24'), popup.current);
   check('更新说明来自 release notes', popup.notes.includes('新增两把可切换的演武兵器皮肤'), `${popup.notes.length} 字`);
   check('匹配本机安装包', popup.asset?.includes(FEED_MAC_ASSET), popup.asset);
   check('弹窗标题显示产品名', popup.title?.includes(PRODUCT_NAME), popup.title);

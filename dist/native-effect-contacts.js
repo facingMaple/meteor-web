@@ -235,6 +235,7 @@ export class NativeEffectContacts {
       graph, nodes, start, end, id, serial: state.serial, attack: { ...attack, index: state.pose.attacks.indexOf(attack) },
       state: { pose: state.pose, poseId: state.pose.id, serial: state.serial },
       born: record.clock - (state.previousEffectTime || 0), repelOnly: profile.repelOnly,
+      sustained: profile.sustained, holdGround: profile.holdGround,
       anchors: null, inside: new Set(), lastHit: new WeakMap()
     };
   }
@@ -256,6 +257,9 @@ export class NativeEffectContacts {
     const time = record.clock - field.born;
     if (time > field.end) { record.trainingField = null; return []; }
     if (time < field.start) return [];
+    // While the whirl is live its ordinary POS window already samples the
+    // sphere and owns the repeat timer. Only a lingering field needs ours.
+    if (field.sustained && record.serial === field.serial) return [];
     setEffectTime(field.graph, time);
     const volumes = [];
     for (const node of field.nodes) {

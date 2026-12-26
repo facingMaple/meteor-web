@@ -3,8 +3,11 @@ import * as THREE from './vendor/three.module.js';
 // Keep the last two simulation poses available for drawing between ticks.
 // Animation clocks and the local transforms used by gameplay stay authoritative.
 const MAX_CONTINUOUS_DISTANCE_SQ = 1.5 ** 2;
-const interpolateLoop = actor => actor.combat?.timeline?.loop && !actor.combat.busy &&
-  !actor.combat.poseBlend && !actor.dead && actor.character?.refreshRenderPose;
+function interpolatePose(actor) {
+  const combat=actor.combat;
+  if (!combat?.timeline || actor.dead || combat.reacting || !actor.character?.refreshRenderPose) return false;
+  return combat.busy ? !!combat.currentMove : combat.timeline.loop && !combat.poseBlend;
+}
 
 function trackJoint(node) {
   return {
@@ -66,10 +69,12 @@ export class ActorRenderMotion {
     sample.previousYaw = actor.root.rotation.y;
     sample.dead = actor.dead;
     sample.timeline = null;
-    if (!interpolateLoop(actor)) return;
+    if (!interpolatePose(actor)) return;
 
     const character = actor.character;
     sample.timeline = actor.combat.timeline;
+    sample.serial = actor.combat.serial;
+    sample.blending = !!actor.combat.poseBlend;
     sample.source = character.source;
     sample.frame = character.frame;
     sample.joints ??= [...character.bones, ...character.dummies].map(trackJoint);
@@ -90,9 +95,15 @@ export class ActorRenderMotion {
       if (distanceSq > MAX_CONTINUOUS_DISTANCE_SQ) continue;
       const turn = root.rotation.y - sample.previousYaw;
       const yawDelta = Math.atan2(Math.sin(turn), Math.cos(turn));
-      const loopChanged = sample.timeline && sample.timeline === actor.combat.timeline &&
-        interpolateLoop(actor) && sample.source === character.source && sample.frame !== character.frame;
       const timeline = actor.combat.timeline;
+      // The first tick of a queued combo changes timelines. Only join it to
+      // the previous clip when the controller explicitly blends from it.
+      const blend = actor.combat.poseBlend;
+      const joining = sample.timeline && blend && !blend.from.snapshot &&
+        blend.from.poseId === sample.timeline.pose.id && sample.serial+1 === actor.combat.serial;
+      const interpolate = sample.timeline && interpolatePose(actor) && (joining ||
+        (sample.timeline === timeline && sample.source === character.source &&
+         (sample.frame !== character.frame || sample.blending || !!blend)));
       let ease = sample.ease;
       if (ease && (timeline !== ease.timeline || timeline.elapsed >= ease.duration ||
           timeline.frame >= ease.firstHit || actor.combat.poseBlend || actor.dead)) {
@@ -105,7 +116,7 @@ export class ActorRenderMotion {
         ease.alpha = u * u * (3 - 2 * u);
         ease.stride = THREE.MathUtils.lerp(ease.fromStride, character.renderStride, ease.alpha);
       }
-      const poseChanged = loopChanged || !!ease;
+      const poseChanged = interpolate || !!ease;
       if (!poseChanged && distanceSq < 1e-12 && Math.abs(yawDelta) < 1e-6) continue;
 
       sample.currentPosition.copy(root.position);
@@ -121,7 +132,7 @@ export class ActorRenderMotion {
           const { node } = joint;
           joint.currentPosition.copy(node.position);
           joint.currentRotation.copy(node.quaternion);
-          if (loopChanged && joint.parent === node.parent) {
+          if (interpolate && joint.parent === node.parent) {
             node.position.lerpVectors(joint.previousPosition, joint.currentPosition, weight);
             node.quaternion.slerp(joint.previousRotation, 1 - weight);
           }

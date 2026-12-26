@@ -412,7 +412,7 @@ export class NativePoseTimeline {
 
 // Sample only authored frames actually crossed inside this POS attack window.
 // Sparse fixed ticks must not test just the last pose of a fast weapon swing.
-export function nativeAttackFrames(state,attack){
+export function nativeAttackFrames(state,attack,subdivisions=1){
   const frames=new Set(),intervals=state.frameIntervals||[];
   if(!intervals.length)return includes(attack,state.frame)?[Math.min(state.frame,attack.end)]:[];
   for(const interval of intervals){
@@ -420,7 +420,9 @@ export function nativeAttackFrames(state,attack){
     if(interval.to<attack.start||interval.from>=attack.end+1)continue;
     const from=Math.max(attack.start,Math.min(interval.from,attack.end)),to=Math.min(interval.to,attack.end);
     if(interval.from<=attack.start)frames.add(from);
-    for(let frame=Math.ceil(from);frame<=to;frame++)frames.add(frame);
+    // A long weapon can move several metres between adjacent animation
+    // keys. Subdivide each crossed interval, never a gap between intervals.
+    for(let key=Math.ceil(from*subdivisions);key<=to*subdivisions;key++)frames.add(key/subdivisions);
     frames.add(to);
   }
   return [...frames];
@@ -457,11 +459,12 @@ export class NativeCombatController {
     // 0055d560 keeps the old animation until a compiled Blend frame (or End).
     let armed = this.timeline.canCancel ? frame : pose.cancels.find(w => w.start > frame)?.start;
     if (armed == null) return pose.end;
-    // During an incoming crossfade the player has not seen the strike yet.
-    // Skip a pre-contact blend inside the same cancel window (415: 13898),
-    // but leave deliberate cancels and pre-strike-only windows intact.
+    // An early input can land on a wind-up Blend even without an incoming
+    // transition (e.g. 415: 13898, 442: 12814). Accept it at NextPose as
+    // usual, but let the first strike play when that window covers it.
+    // Pre-strike-only cancels (e.g. 543) must still be possible.
     const first = pose.attacks[0]?.start;
-    if (this._transition && first > armed && pose.cancels.some(w => includes(w, armed) && includes(w, first))) armed = first;
+    if (first > armed && pose.cancels.some(w => includes(w, armed) && includes(w, first))) armed = first;
     for (let candidate = Math.ceil(armed - 1e-6); candidate < pose.end; candidate++) if (this.timeline.isBlendFrame(candidate)) return candidate;
     return pose.end;
   }
@@ -494,9 +497,18 @@ export class NativeCombatController {
     if (queued && (!queued.accepted || !queued.attack || queued.context?.switchesWeapon)) return null;
     const pose = this.data.poses.get(queued?.id ?? this.timeline.pose.link);
     // A landing or projectile return is not a predictable automatic step.
-    if (!pose?.valid || Number.isFinite(pose.loopStart) || !pose.cancels.length ||
-        !this.data.actions.links?.get(pose.id)?.size) return null;
-    return { poseId: pose.id, move: queued?.context ?? this.currentMove, automatic: !queued,
+    if (!pose?.valid || Number.isFinite(pose.loopStart) || !pose.cancels.length) return null;
+    // An accepted wind-up (521) is the next input stage, even when its
+    // explicit follow-up is only legal on the linked strike (522 -> 523).
+    // Resume on the wind-up itself so play() still waits for that strike.
+    let viaPoseId;
+    if (!this.data.actions.links?.get(pose.id)?.size) {
+      const strike = queued && !pose.attacks.length && this.data.poses.get(pose.link);
+      if (!strike?.valid || Number.isFinite(strike.loopStart) || !strike.cancels.length ||
+          !this.data.actions.links?.get(strike.id)?.size) return null;
+      viaPoseId = strike.id;
+    }
+    return { poseId: pose.id, viaPoseId, move: queued?.context ?? this.currentMove, automatic: !queued,
       weaponMode: queued?.context?.changesMode ?? this.weaponMode };
   }
   _start(request, { linked = false } = {}) {
@@ -527,11 +539,20 @@ export class NativeCombatController {
     if (!this._start(request, { linked })) return false;
     // Native queued combos blend to first Action (0055d450); automatic POS
     // links blend to Start (0055d260). No attack time elapses while blending.
-    this.timeline.frame = linked ? this.timeline.pose.start : this.timeline.pose.entryFrame;
-    // These two sword effects are keyed from Start. ACT combos skip the
-    // opening five frames, which otherwise places the waves after their hits.
-    if (this.weapon === 'sword' && (request.id === 560 || request.id === 561))
-      this._effectElapsed = (this.timeline.frame - this.timeline.pose.start) / this.fps;
+    const pose = this.timeline.pose;
+    // A draw from the sheath (447/448, also in the alternate style) has
+    // its entire cut in the opening Blend. The first Action is recovery.
+    // Play the actual draw in that case; never synthesize a late hit.
+    const skipsStrike = pose.attacks.some(a => a.end >= pose.start && a.end < pose.entryFrame);
+    this.timeline.frame = linked || skipsStrike ? pose.start : pose.entryFrame;
+    // EF keys use the clock of a cast played from Start. Entering via ACT
+    // skips wind-up frames with their own compiled speeds. Seek to the same
+    // effect age as a direct cast, without replaying movement or hit events.
+    // The twin-wave sword keys follow source frames, not wall time.
+    for (let frame = pose.start; frame < this.timeline.frame; frame++) {
+      const speed = this.timeline.twinWave ? 1 : this.timeline.speedAt(frame);
+      this._effectElapsed += 1 / (this.fps * speed);
+    }
     if (from && duration > 0) this._transition = { from, to: { source: this.timeline.pose.source, frame: this.timeline.frame, poseId: request.id }, duration, elapsed: 0 };
     return true;
   }

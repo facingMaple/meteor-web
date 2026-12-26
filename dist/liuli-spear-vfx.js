@@ -6,11 +6,6 @@ export function hasLiuliEffect(model) {
   return model.visible && (model.name===LIULI_SPEAR || model.name===LIULI_BLADE);
 }
 
-// 巨剑的蝶翼在护手处。枪尾 (-22) 对齐剑尖 (34.86)，枪头水环中心 (20.4)
-// 对齐护手 (5.9)，游鱼从剑尖方向游回蝶翼。仅变换光效，不改武器和拖尾挂点。
-const bladeScale = (34.86 - 5.9) / (20.4 + 22);
-const bladeTransform = new THREE.Matrix4().makeScale(-1.08, 1, -bladeScale)
-  .setPosition(0, 0, 5.9 + 20.4 * bladeScale);
 const { sin, cos, PI } = Math;
 const tau = 2 * PI;
 const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
@@ -18,20 +13,34 @@ const fract = x => x - Math.floor(x);
 const rand = i => fract(sin(i * 78.233 + .48) * 43758.5453);
 const V = THREE.Vector3;
 
-// One sample per source frame from 10 through 35 at 30 fps. X and Z follow
-// the fish's projected path relative to the shaft. Y wraps it around the pole.
-const route = new THREE.CatmullRomCurve3([
-  [-3, 0, -14], [.4, 2, -10], [1.6, 3, -6], [.2, 4, -3],
-  [-2.5, 4, -1], [-5.6, 2, 4], [-4.1, -1, 8], [-2, -3, 10],
-  [0, -4, 11.5], [3, -3, 12.4], [5.3, -2, 13.6], [6.6, 0, 15.7],
-  [6.8, 1, 18.7], [6.4, 2, 21], [5.7, 2.7, 22.5], [5, 3.1, 23.8],
-  [4, 3.5, 25], [3.1, 3.8, 25.5], [2, 4, 25.7], [1, 4, 25.5],
-  [0, 3.8, 25], [-1, 3.6, 24.2], [-2, 3.2, 23.4], [-3, 2.7, 22.5],
-  [-3.4, 2, 21], [-3.3, 1, 19]
+// 枪尾到蝶翼下缘。游鱼绕过握持区，尾迹不在枪头回旋。
+const spearRoute = new THREE.CatmullRomCurve3([
+  [-1.8,1.2,-17.8], [.7,2.4,-15], [3.1,1.4,-12], [3.2,-1.2,-9.2],
+  [.6,-2.8,-6.3], [-2.8,-2.4,-3.6], [-4.1,.3,-.6], [-2.6,2.6,2.2],
+  [.6,3,5.3], [3.3,1.6,8.3], [3.5,-1.1,11.1], [2,-2.2,13.8]
 ].map(p => new V(...p)));
 
-// The clip cuts off with the crest still visible. Give it time to dissolve
-// before restarting. All moving layers share the game's pausable clock.
+// Sword-local path from the butterfly guard to just below the tip.
+const bladeRoute = new THREE.CatmullRomCurve3([
+  [2.1,-1.3,7.2], [3.4,-2.1,10], [1.2,-2.6,13], [-2.5,-1.7,15],
+  [-4.2,.3,17.4], [-2.9,1.9,20.1], [.2,2.4,22.2], [3.2,1.2,24.1],
+  [3.9,-1.2,26.3], [2.4,-2.2,28.5], [-.4,-1.9,30.4], [-1.5,-.6,32]
+].map(p => new V(...p)));
+
+// Two fine strands span the whole weapon. Keep the brighter accents on
+// the shaft of the spear and clear of the sword's butterfly guard.
+const spearFlow = {
+  route:spearRoute, start:-21.6, length:53, turns:1.85,
+  crestStart:-16, crestLength:26, glowCenter:-5, glowSpacing:8,
+  fishStart:-14, fishSpacing:11.5
+};
+const bladeFlow = {
+  route:bladeRoute, start:5.4, length:29.4, turns:1.16,
+  crestStart:12, crestLength:19, glowCenter:22, glowSpacing:5,
+  fishStart:10, fishSpacing:8.9
+};
+
+
 export function liuliPhase(time) {
   const frame = time * 30 % 90;
   return {
@@ -124,22 +133,27 @@ function material() {
   });
 }
 
-// A single local-space batch shared by all visible copies of this skin.
+// Share a local-space batch per weapon shape, even in mixed matches.
 // Each copy borrows the rendered weapon matrix without altering its bounds.
 export class LiuliSpearVfx {
   constructor() {
-    this.geometry = new THREE.BufferGeometry();
+    this.batches = new Map();
     this.material = material();
     this.copies = [];
     this.points = Array.from({length: 129}, () => new V());
     this.tangent = new V();
+  }
+
+  createBatch() {
+    const geometry = new THREE.BufferGeometry();
     const capacity = 4096;
     for (const [name, size] of Object.entries({position:3, path:4, uv:2, ink:4, kind:1})) {
-      this.geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(capacity*size), size)
+      geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(capacity*size), size)
         .setUsage(THREE.DynamicDrawUsage));
     }
-    this.geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(capacity*3),1)
+    geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(capacity*3),1)
       .setUsage(THREE.DynamicDrawUsage));
+    return geometry;
   }
 
   vertex(p, tangent, radius, x, y, kind, alpha) {
@@ -210,74 +224,65 @@ export class LiuliSpearVfx {
     this.sprite(center,length*.39,halo,small?gold:ice,.32*alpha);
   }
 
-  draw(time,low) {
-    this.indices=this.count=0;
-    const {frame,swim,flash,crest}=liuliPhase(time);
+  drawFlow(t,low,{frame,swim,flash,crest},flow) {
+    const {route,start,length,turns}=flow;
     const p=new V(), direction=new V();
-    const t=time%300;
-    this.material.uniforms.clock.value=t;
-    // Clear glass down the shaft; three finer eddies around the head.
-    for (let i=0;i<3;i++) {
-      this.strip(68,water,i===0?white:blue,i===0 ? .52 : .4,(v,u)=>{
-        const a=10*u+i*2.1-t*2.6, r=.58+1.17*sin(PI*u)**2;
-        v.set(r*cos(a),r*sin(a),-22+u*53.8);
-        return (.34+.36*sin(PI*u))*(1+.23*sin(17*u+t*5));
+    for (let i=0;i<2;i++) {
+      this.strip(76,water,i ? ice : blue,i ? .4 : .51,(v,u)=>{
+        const a=tau*turns*u+i*PI-t*1.8;
+        const r=1.1+1.38*sin(PI*u)+.23*sin(15*u+t*3);
+        v.set(r*cos(a),.72*r*sin(a),start+length*u);
+        return (.14+.32*sin(PI*u))*(1+.22*sin(16*u-4*t+i));
       });
     }
-    for (let i=0;i<3;i++) {
-      this.strip(42,water,i===1?white:ice,.51,(v,u)=>{
-        const a=i*2.08+u*5+t*1.9,r=1.4+(3.8+.52*sin(13*u+t*2))*sin(u*PI);
-        v.set(r*cos(a),r*sin(a),12.2+15.2*u);
-        return (.2+.77*sin(PI*u))*(1+.34*sin(u*11-t*4));
-      });
-    }
-    for (const side of [-1,1]) {
-      p.set(0,side*1.1,20.5);
-      this.sprite(p,7.8+flash*2,mist,blue,.56+flash*.29);
-      this.sprite(p,6.7+flash*3,halo,ice,.19+flash*.31);
-    }
-    for(let i=0;i<5;i++){
-      const a=t*(1.62+.09*i)+i*2.51, r=4.8+.83*cos(a*2);
-      p.set(r*cos(a),r*sin(a),19+5*sin(a*.86+i));
-      direction.set(-sin(a),cos(a),.55*cos(a*.86+i)).normalize();
-      this.fish(p,direction,1.8+.35*sin(i*9),12*t+i,.94,true);
-    }
-
-    // Leave a fading ribbon along the actual path as the silver fish climbs.
-    const head=Math.min(1,Math.max(0,(frame-10)/25));
-    if (head>0 && frame<76) {
-      const tail=Math.max(0,(frame-24)/52);
-      for (const sign of [-1,1]) this.strip(92,water,sign>0?ice:blue,1-smooth(frame,39,76),(v,u)=>{
-        const f=tail+(head-tail)*u;
-        route.getPoint(f,v);
-        v.x+=sign*.36*sin(13*f+t*3);
-        v.y+=sign*.4;
-        return (.26+1.14*u)*(.86+.14*cos(24*f+t*6));
+    // A single wake follows the fish up the blade and thins out behind it.
+    const head=THREE.MathUtils.clamp((frame-10)/25,0,1);
+    if (head>0 && frame<60) {
+      const tail=smooth(frame,17,60);
+      this.strip(80,water,ice,.72*(1-smooth(frame,31,60)),(v,u)=>{
+        route.getPoint(tail+(head-tail)*u,v);
+        return (.14+.61*u)*(.88+.12*sin(18*u-t*5));
       });
       route.getPoint(head,p);
       route.getTangent(head,direction);
-      this.fish(p,direction,5.9,19*t,swim);
+      this.fish(p,direction,4.45,19*t,swim);
     }
-    // Crest and spray: the brightest frame is 38, the lip lingers much longer.
-    for(let i=0;i<3;i++) this.strip(64,water,i===0?white:blue,crest*(i===0 ? .87 : .68),(v,u)=>{
-      const a=5.25*u+.046*frame+i*.22;
-      const r=5.35+2.25*smooth(frame,32,51)+.36*sin(6*a+i+t*4);
-      v.set(r*cos(a),2.5*sin(a*2+i*.6),20.4+r*sin(a));
-      return (.25+1.05*sin(PI*u))*(1+.36*cos(17*u+2*t+i));
-    });
-    for(let i=0;i<(low?16:34);i++){
-      const a=i*2.4+t*.65, z=rand(i+31)*2-1, r=Math.sqrt(1-z*z);
-      const age=fract(.76*t+rand(i));
-      const spray=i%2===0;
-      const radius=spray ? 2+smooth(frame,30,60)*(6+4*rand(i)) : 2.6+4.2*age;
-      p.set(radius*r*cos(a),radius*r*sin(a),20+radius*z+age*1.7);
-      this.sprite(p,.17+.41*rand(i+9),drop,ice,spray?crest*.88:sin(PI*age)*.58);
+    // The crest travels in two tapered arcs towards the tip.
+    const lift=smooth(frame,29,86);
+    for (const side of [-1,1]) {
+      this.strip(64,water,side>0 ? blue : white,.58*crest,(v,u)=>{
+        const a=4.2*u-.048*frame;
+        const r=1.35+(2.75-lift)*sin(PI*u);
+        v.set(side*r*cos(a),side*.7*r*sin(a),flow.crestStart+6*lift+u*(flow.crestLength-3*lift));
+        return (.1+.52*sin(PI*u))*(1+.16*cos(21*u+t*4));
+      });
+      p.set(side*1.25,-side*.65,flow.glowCenter+side*flow.glowSpacing+5*lift);
+      this.sprite(p,3.4,mist,blue,.09+.16*flash);
+      this.sprite(p,2.6,halo,ice,.08+.17*flash);
     }
-    for(let i=0;i<(low?12:30);i++){
-      const a=i*2.4+t*1.2, r=i%3 ? 1.4 : 4.7;
-      p.set(r*cos(a),r*sin(a),i%3 ? -21+51*fract(rand(i)+t*.13) : 15+rand(i)*11);
-      this.sprite(p,.36+rand(i+18)*1.1,star,i%5?white:gold,(.5+.5*sin(7*t+i*1.71))**5);
+    for (let i=0;i<3;i++) {
+      const a=t*1.68+i*tau/3, r=2.94;
+      p.set(r*cos(a),r*sin(a),flow.fishStart+i*flow.fishSpacing+2.1*sin(a));
+      direction.set(-r*sin(a),r*cos(a),2.1*cos(a)).normalize();
+      this.fish(p,direction,1.55,12*t+i,.83,true);
     }
+    for (let i=0;i<(low ? 14 : 28);i++) {
+      const age=fract(rand(i)+t*(.19+.08*rand(i+4)));
+      const a=i*2.4+t, r=1.5+rand(i+9)*2.2;
+      p.set(r*cos(a),.75*r*sin(a),start+1+(length-1.6)*age);
+      const fade=sin(PI*age);
+      if(i%2) this.sprite(p,.12+.24*rand(i+7),drop,ice,fade*(.42+.26*crest));
+      else this.sprite(p,.36+.58*rand(i+5),star,i%6 ? white : gold,fade*(.5+.5*sin(6*t+i))**4);
+    }
+  }
+
+  draw(time,low,modelName=LIULI_SPEAR) {
+    if (!this.batches.has(modelName)) this.batches.set(modelName,this.createBatch());
+    this.geometry=this.batches.get(modelName);
+    this.indices=this.count=0;
+    const t=time%300, phase=liuliPhase(time);
+    this.material.uniforms.clock.value=t;
+    this.drawFlow(t,low,phase,modelName===LIULI_BLADE ? bladeFlow : spearFlow);
     this.geometry.setDrawRange(0,this.indices);
     for(const attr of Object.values(this.geometry.attributes)) {
       attr.clearUpdateRanges(); attr.addUpdateRange(0,this.count*attr.itemSize); attr.needsUpdate=true;
@@ -290,16 +295,18 @@ export class LiuliSpearVfx {
   update(scene,models,time,low=false) {
     this.clear();
     if (!models.length) return;
-    this.draw(time,low);
+    if (models.some(m=>m.name===LIULI_SPEAR)) this.draw(time,low,LIULI_SPEAR);
+    if (models.some(m=>m.name===LIULI_BLADE)) this.draw(time,low,LIULI_BLADE);
     models.forEach((model,i)=>{
-      const mesh=this.copies[i] ??= new THREE.Mesh(this.geometry,this.material);
+      const geometry=this.batches.get(model.name);
+      const mesh=this.copies[i] ??= new THREE.Mesh(geometry,this.material);
+      mesh.geometry=geometry;
       mesh.name='碎光琉璃 · 游鱼水环';
       mesh.frustumCulled=false;
       mesh.matrixAutoUpdate=false;
       mesh.renderOrder=5;
       model.updateWorldMatrix(true,false);
       mesh.matrix.copy(model.matrixWorld);
-      if (model.name===LIULI_BLADE) mesh.matrix.multiply(bladeTransform);
       mesh.matrixWorldNeedsUpdate=true;
       mesh.visible=true;
       if(mesh.parent!==scene)scene.add(mesh);
@@ -310,7 +317,8 @@ export class LiuliSpearVfx {
   dispose() {
     for(const mesh of this.copies) mesh.removeFromParent();
     this.copies.length=0;
-    this.geometry.dispose();
+    for (const geometry of this.batches.values()) geometry.dispose();
+    this.batches.clear();
     this.material.dispose();
   }
 }

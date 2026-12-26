@@ -1,5 +1,5 @@
 import { SPRING_MAP, VERMILION_MAP } from './ferry-maps.js';
-import { t, initLocale, uiText } from './locale.js?v=tiers-1-palace2-jinhua-cure1-crucible2-ferry1-cast4-wharf1-archives1-hudkeys1';
+import { t, initLocale, uiText } from './locale.js?v=tiers-1-palace2-jinhua-cure1-crucible2-ferry1-cast4-wharf1-archives1-hudkeys1-letter2';
 import { mobileGraphics, mobileTextureQuality, setMobileTextureQuality } from './mobile-resources.js';
 import { mountTouchControls } from './touch-controls.js?v=touch-wheel-v2';
 import {selectedWeapon,nativeWeaponFamily,isSuchouStyle} from './weapon-selections.js';
@@ -676,18 +676,23 @@ function contactHTML(){
     <section class="contact-panel">
       <div class="contact-letter">
         <div class="contact-copy">
-          <p>《流星蝴蝶剑》网页重制，聊寄怀旧，纯出热爱。</p>
-          <p>此乃小团体（疯疯、华少）为爱发电项目，网页点开即玩。<br/>兼供 Windows（exe）与 macOS（app）桌面版。</p>
-          <p><strong>今尚为半成品，完善开发未竟</strong>，入群可先观进度、知其可玩，再定去留。</p>
-          <p>群内惟谈体验、反馈、怀旧，无广告，不推销。欢迎老玩家重温，新朋友建言。</p>
+          <p><span>流星蝴蝶剑 网页重制</span><span>聊寄怀旧 纯出热爱</span></p>
+          <p><span>此乃小团体 疯疯 华少</span><span>为爱发电项目 网页点开即玩</span></p>
+          <p><span>今尚为半成品 完善开发未竟</span><span>入群可先观进度</span><span>知其可玩 再定去留</span></p>
+          <p><span>群内惟谈体验 反馈 怀旧</span><span>无广告 不推销</span><span>欢迎老玩家重温 新朋友建言</span></p>
         </div>
         <span class="contact-seal" aria-hidden="true" translate="no">江湖<br>传言</span>
       </div>
       <aside class="contact-channel">
+        <div class="contact-platforms">
+          <strong>另有桌面版</strong>
+          <span>Windows <small>.exe</small></span>
+          <span>macOS <small>.app</small></span>
+        </div>
         <figure><button class="qr-zoom" type="button" aria-label="放大抖音群二维码"><img src="./assets/douyin-group.jpg" alt="流星蝴蝶剑抖音群二维码"></button><figcaption><svg class="douyin-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.83 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>抖音扫码进群</figcaption></figure>
         <div class="contact-ids">
-          <p><strong>抖音群号：</strong>639386069126</p>
-          <p><strong>抖音号：</strong>489163</p>
+          <p><strong>抖音群号</strong>639386069126</p>
+          <p><strong>抖音号</strong>489163</p>
         </div>
       </aside>
     </section>`;

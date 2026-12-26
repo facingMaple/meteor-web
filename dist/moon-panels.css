@@ -667,10 +667,83 @@ dialog.qr-viewer img {
 #modal .original-map-option.selected { outline:2px solid var(--copper); outline-offset:1px; }
 #modal .map-card-placeholder { background:linear-gradient(140deg,#4b4b42,#2c2f29); }
 #modal .weapon-glyph { color:#584837; }
-#modal .contact-panel { color:#35322e; }
-#modal .contact-copy strong { color:#4b4030; }
-#modal .contact-panel figure { justify-self:center; }
+/* The letter uses its own local Ma Shan Zheng subset, loaded only when opened. */
+@font-face {
+  font-family:"Ink Letter";
+  src:url("./assets/menu/ink-letter.woff2") format("woff2");
+  font-weight:400; font-display:swap; unicode-range:U+4E00-9FFF;
+}
+#modal .contact-panel { color:#35322e; align-items:center; }
+#modal .contact-channel { display:grid; justify-items:center; gap:16px; }
+#modal .contact-platforms {
+  width:100%; display:grid; justify-items:center; gap:4px; padding-bottom:14px;
+  font:15px/1.35 var(--moon-type); border-bottom:1px solid #85623e50;
+}
+#modal .contact-platforms strong { color:#614528; margin-bottom:3px; }
+#modal .contact-platforms strong:lang(zh-CN) { font:400 20px/1.2 var(--moon-brush); letter-spacing:.1em; }
+#modal .contact-platforms span { display:flex; gap:10px; align-items:baseline; justify-content:space-between; width:7.7em; }
+#modal .contact-platforms small { color:#6d5438; font:13px/1.2 var(--sans); }
+#modal .contact-channel figure { width:min(100%,164px); text-align:center; }
 #modal .contact-panel figcaption { display:flex; justify-content:center; }
+#modal .contact-ids { font:14px/1.9 var(--moon-type); font-variant-numeric:tabular-nums; }
+#modal .contact-ids strong { display:inline-block; min-width:4em; margin-right:.65em; color:#674829; font-weight:600; }
+#modal .contact-ids:lang(en) { text-align:center; }
+#modal .contact-ids:lang(en) strong { display:block; margin:0; }
+#modal .contact-seal { display:none; }
+#modal[data-kind=contact]:lang(zh-CN) {
+  --letter-size:clamp(18px,min(2.75vw,4.4svh),29px);
+  --column:1.74em;
+  width:calc(21.6 * var(--letter-size) + 260px);
+  background:var(--moon-disc),linear-gradient(110deg,#f2ece0,#e6ddcb);
+}
+#modal .contact-letter:lang(zh-CN) {
+  position:relative; display:grid; justify-items:center;
+  padding:1em .75em 1em 2.35em; color:#302013;
+  font:400 var(--letter-size)/var(--column) "Ink Letter","Kaiti SC",KaiTi,serif;
+  border:1px solid #a67940;
+  background:
+    radial-gradient(ellipse at 3% 92%,#b37b324a,transparent 33%),
+    radial-gradient(ellipse at 86% 2%,#c4873238,transparent 42%),
+    linear-gradient(97deg,#e8c888,#f6e3b1 45%,#f0d49a 85%,#ebcb8f);
+  box-shadow:inset 0 0 1.3em #93520940,inset 0 0 5px #90581d57,0 3px 8px #67471b30;
+}
+#modal .contact-letter:lang(zh-CN)::before {
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:.27; mix-blend-mode:multiply;
+  background:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' width='180' height='180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.52 .85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+}
+#modal .contact-letter:lang(zh-CN)::after {
+  content:""; position:absolute; inset:.38em; pointer-events:none; border:3px double #98512480;
+}
+#modal .contact-copy:lang(zh-CN) {
+  display:block; writing-mode:vertical-rl;
+  padding-inline:.65em; letter-spacing:.08em; word-spacing:.26em; line-height:var(--column);
+  background:linear-gradient(to left,#9f4c2226 1px,transparent 1px) right top / var(--column) 100% repeat-x;
+  border-block-end:1px solid #9f4c2226;
+}
+/* Each phrase gets a column on the Chinese sheet. English reads across paragraphs. */
+#modal .contact-copy:lang(zh-CN) span { display:block; white-space:nowrap; }
+#modal .contact-copy:lang(zh-CN) span:first-child { text-indent:.85em; }
+#modal .contact-seal:lang(zh-CN) {
+  display:block; position:absolute; bottom:2em; left:1.15em; writing-mode:vertical-rl;
+  color:#a32b1a; font-size:.64em; line-height:1; padding:.08em; border:.12em solid;
+  border-radius:8% 5% 10% 4%; box-shadow:inset 0 0 0 1px #a32b1aa6; transform:rotate(-5deg);
+}
+@media(max-width:720px) {
+  #modal[data-kind=contact]:lang(zh-CN) {
+    --letter-size:clamp(15px,calc((100vw - 72px) / 17.6),24px);
+    --column:1.45em;
+    width:calc(100vw - 24px);
+  }
+  #modal .contact-panel { grid-template-columns:minmax(0,1fr); gap:16px; }
+  #modal .contact-channel { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:center; }
+  #modal .contact-platforms { display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; padding-bottom:10px; font-size:14px; }
+  #modal .contact-platforms strong:lang(zh-CN) { font-size:16px; letter-spacing:0; margin:0; }
+  #modal .contact-platforms span { gap:3px; width:auto; }
+  #modal .contact-platforms small { font-size:11px; }
+  #modal .contact-channel figure { width:min(110px,30vw); }
+  #modal .contact-channel figcaption { gap:3px; font-size:12px; }
+  #modal .contact-ids { font-size:13px; }
+}
 #modal .guestbook-message>div:first-child { flex-wrap:wrap; }
 #modal :is(.viewer-loadout,.viewer-hint) { color:var(--muted); }
 #modal .viewer-actions { flex-wrap:wrap; }

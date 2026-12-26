@@ -43,7 +43,7 @@
     "face": "Transferred facial depth and albedo from the separate high resolution FBX bust. Continuous transition at the temples and chin.",
     "displayFit": "Paired open and closed five-finger hands, aligned wrist seams and weapon grips, rigid face, independent skirt and leg weights with shin and heel clearance.",
     "hair": "Seven guided stations with cubic skin weights at the nape, sleeve clearance, damped trailing ends and a small velocity-dependent twist.",
-    "garment": "Square-neck top and lined flutter sleeves from part_4 of the garment FBX, fitted separately from the shoulder skin. The embroidered sash and 12-panel skirt are retained. Restored the front contour under the original neckline."
+    "garment": "Square-neck top and lined flutter sleeves from part_4 of the garment FBX, fitted separately from the shoulder skin. The embroidered sash and 12-panel skirt are retained. Matched the upper chest profile and UVs to the full-body FBX. Gradual waist weights and damped running contact for the rear pleats."
   },
   "provenance": {
     "sourceArchive": "local",
@@ -60,7 +60,8 @@
     {
       "file": "琉如烟.fbx",
       "bytes": 171115196,
-      "sha256": "0846803f7b189d7624720b853c17d42d50a95cee62ccee46c762a88375cc4838"
+      "sha256": "0846803f7b189d7624720b853c17d42d50a95cee62ccee46c762a88375cc4838",
+      "alias": "琉如烟全身.fbx"
     },
     {
       "file": "琉如烟.fbx",

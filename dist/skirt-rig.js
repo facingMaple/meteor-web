@@ -36,7 +36,8 @@ function createArmClearance(spec,bones,legs,baseSkeleton){
   const world=new THREE.Matrix4(),parent=new THREE.Quaternion(),hand=new THREE.Quaternion();
   const smooth=(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b);
   const opposite=new THREE.Line3(),contactPoint=new THREE.Vector3();
-  return (inverse,angles)=>{
+  const hemPoint=new THREE.Vector3();
+  return (inverse,angles,toHem,hemTurn)=>{
     world.copy(inverse).invert();
     spec.legs.forEach(([thigh],k)=>bones[thigh].getWorldPosition(hips[k]).applyMatrix4(inverse));
     for(let index=0;index<arms.length;index++){
@@ -107,7 +108,9 @@ function createArmClearance(spec,bones,legs,baseSkeleton){
           if(spec.bellSkirt&&i>=3){
             // Compare the hand with the current lifted cloth in panel space.
             // Include the release lag during a change of direction.
-            const x=p.x-spec.pivot[0],y=p.y-spec.pivot[1],drop=spec.pivot[2]-p.z;
+            hemPoint.set(p.x-spec.pivot[0],p.y-spec.pivot[1],p.z-spec.pivot[2]);
+            if(toHem)hemPoint.applyQuaternion(toHem);
+            const {x,y}=hemPoint,drop=-hemPoint.z;
             const r=Math.max(.001,Math.hypot(x,y));
             const azimuth=Math.atan2(y,x)*angles.length/(2*Math.PI)+angles.length;
             const panel=Math.floor(azimuth);
@@ -120,6 +123,7 @@ function createArmClearance(spec,bones,legs,baseSkeleton){
             if(gap>push){
               push=gap;
               d.set(x/r*cs,y/r*cs,sn);
+              if(toHem)d.applyQuaternion(hemTurn);
             }
           }
           if(push<=0)continue;
@@ -150,89 +154,6 @@ function createArmClearance(spec,bones,legs,baseSkeleton){
       }
     }
   };
-}
-
-// Running and a tucked jump both lift the heel, but in a stride the feet
-// pass each other at different depths. Solve in actor space, before the hem
-// follows the legs. Only the display joints change, never the motion tracks.
-function createRuyanStride(spec,bones,base,space){
-  const rest=i=>base.boneInverses[i].clone().invert();
-  const legs=spec.legs.map(([upper,lower],i)=>{
-    const foot=spec.heelClearance.ankles[i];
-    const bind=rest(foot);
-    return {
-      thigh:bones[upper],shin:bones[lower],ankle:bones[foot],
-      hipX:rest(upper).elements[12],footX:bind.elements[12],ankleHeight:bind.elements[14],
-      footInverse:base.boneInverses[foot],footBind:new THREE.Quaternion().setFromRotationMatrix(bind),
-      hipTurn:new THREE.Quaternion(),kneeTurn:new THREE.Quaternion(),footTurn:new THREE.Quaternion()
-    };
-  });
-  const inv=new THREE.Matrix4(),matrix=new THREE.Matrix4();
-  const hip=new THREE.Vector3(),knee=new THREE.Vector3(),foot=new THREE.Vector3();
-  const target=new THREE.Vector3(),bend=new THREE.Vector3(),side=new THREE.Vector3(1,0,0);
-  const from=new THREE.Vector3(),to=new THREE.Vector3();
-  const parent=new THREE.Quaternion(),turn=new THREE.Quaternion(),world=new THREE.Quaternion();
-  // Convert the corrected segment orientation back to its parent frame.
-  function aim(joint,origin,end,goal,result){
-    from.subVectors(end,origin).normalize();
-    to.copy(goal).normalize();
-    turn.setFromUnitVectors(from,to);
-    world.setFromRotationMatrix(matrix.multiplyMatrices(inv,joint.matrixWorld)).premultiply(turn);
-    result.multiplyQuaternions(parent.invert(),world);
-    parent.copy(world);
-  }
-  function sample(){
-    inv.copy(space.matrixWorld).invert();
-    for(const leg of legs){
-      const {thigh,shin,ankle,hipX,footX,ankleHeight}=leg;
-      thigh.getWorldPosition(hip).applyMatrix4(inv);
-      shin.getWorldPosition(knee).applyMatrix4(inv);
-      ankle.getWorldPosition(foot).applyMatrix4(inv);
-      // Retain the animated heel roll. The rigid shoe's sole spans from
-      // -3.38 (toe) to +.96 (heel) at 3.26 below its ankle in bind space.
-      matrix.multiplyMatrices(inv,ankle.matrixWorld).multiply(leg.footInverse);
-      const angle=Math.atan2(matrix.elements[6],matrix.elements[5]);
-      const limit=angle<0 ? .13 : 1.85;
-      const swing=limit*Math.tanh(angle/limit);
-      const push=THREE.MathUtils.smoothstep(foot.y,5.5,14);
-      const pitch=swing+Math.max(0,.63-swing)*push;
-      const sole=ankleHeight*Math.cos(pitch)+(pitch>0 ? 3.38 : -.96)*Math.sin(pitch);
-      // Roll onto the toe without dragging it backwards across the floor.
-      const roll=(3.38*(Math.cos(swing)-Math.cos(pitch))+ankleHeight*(Math.sin(pitch)-Math.sin(swing)))
-        *(1-THREE.MathUtils.smoothstep(foot.z,4.5,8));
-      // The longer retargeted shins leave the planted shoe up to one unit
-      // above the floor. Ease out of contact and cap the lifted heel under
-      // the hem without re-timing the original stride.
-      const rise=Math.max(0,foot.z-ankleHeight-.97);
-      const lift=10*Math.tanh(rise/10)*THREE.MathUtils.smoothstep(rise,0,.72);
-      target.set(THREE.MathUtils.lerp(footX,foot.x,.14),foot.y-roll,sole+lift);
-      // Keep each ankle under its own knee despite the pelvis yaw. Solve
-      // the remaining two-link triangle in the forward / vertical plane.
-      const x=THREE.MathUtils.lerp(hipX,knee.x,.22);
-      const upper=Math.sqrt(Math.max(0,shin.position.lengthSq()-(x-hip.x)**2));
-      const lower=Math.sqrt(Math.max(0,ankle.position.lengthSq()-(target.x-x)**2));
-      const dy=target.y-hip.y,dz=target.z-hip.z;
-      const distance=Math.max(.001,Math.hypot(dy,dz));
-      const reach=THREE.MathUtils.clamp(distance,Math.abs(upper-lower)+.01,upper+lower-.01);
-      const along=(upper*upper-lower*lower+reach*reach)/(2*reach);
-      const height=Math.sqrt(Math.max(0,upper*upper-along*along));
-      bend.set(x-hip.x,(along*dy+height*dz)/distance,(along*dz-height*dy)/distance);
-      target.set(target.x-hip.x,reach*dy/distance,reach*dz/distance).sub(bend);
-      parent.setFromRotationMatrix(matrix.multiplyMatrices(inv,thigh.parent.matrixWorld));
-      aim(thigh,hip,knee,bend,leg.hipTurn);
-      aim(shin,knee,foot,target,leg.kneeTurn);
-      leg.footTurn.copy(parent).invert().multiply(turn.setFromAxisAngle(side,pitch)).multiply(leg.footBind);
-    }
-  }
-  function apply(weight){
-    for(const leg of legs){
-      leg.thigh.quaternion.slerp(leg.hipTurn,weight);
-      leg.shin.quaternion.slerp(leg.kneeTurn,weight);
-      leg.ankle.quaternion.slerp(leg.footTurn,weight);
-      leg.thigh.updateMatrixWorld(true);
-    }
-  }
-  return {sample,apply};
 }
 
 // A tucked jump brings the shoes together even when both knees clear the
@@ -371,7 +292,7 @@ function createSleeves(spec,bones,base,space){
 
 // A small set of display bones lifts the skirt panels with each thigh. The
 // original combat skeleton is never altered and source-rest viewing is exact.
-export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>false,ruyanStrideWeight=null}){
+export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>false,stride,strideWeight,hemZ}){
   validateSkirtRig(spec,bones.length);
   const pivot=new THREE.Vector3().fromArray(spec.pivot),restWorld=new THREE.Matrix4().makeTranslation(...spec.pivot),panels=[],restLocal=new THREE.Matrix4().multiplyMatrices(baseSkeleton.boneInverses[spec.pelvis],restWorld);
   const baseRotation=new THREE.Quaternion(),position=new THREE.Vector3(),scale=new THREE.Vector3();restLocal.decompose(position,baseRotation,scale);
@@ -383,45 +304,59 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
   // Test the upper shin and the shoe as well as the thigh. A high back
   // kick can pass the hem before a local vertex projection sees contact.
   const lift=new Float64Array(panels.length),sample=new THREE.Vector3();
-  function liftPanels(){
+  // The waist follows pelvis yaw, but the weighted hem trails it. Sample
+  // contact in that same partially stabilized frame to keep the back of
+  // the skirt over the kicking leg rather than over the opposite hip.
+  const hemTurn=new THREE.Quaternion(),toHem=new THREE.Quaternion();
+  const demands=new Float64Array(panels.length);
+  function liftPanels(run){
+    if(run>0){
+      hemTurn.setFromRotationMatrix(delta);
+      toHem.identity().slerp(hemTurn,.65*run);
+      hemTurn.copy(toHem).invert();
+    }
     lift.fill(0);
     for(let j=0;j<spec.legs.length;j++){
       bones[spec.legs[j][1]].getWorldPosition(a).applyMatrix4(inverse);
       bones[spec.heelClearance.ankles[j]].getWorldPosition(b).applyMatrix4(inverse);
-      for(let k=1;k<=8;k++){
+      for(let k=run>0?0:1;k<=8;k++){
         sample.lerpVectors(a,b,k/8).sub(pivot);
+        if(run>0)sample.applyQuaternion(toHem);
         const radius=Math.hypot(sample.x,sample.y),reach=sample.length();
         if(radius<.01||reach>13.2)continue;
         const contact=1-THREE.MathUtils.smoothstep(reach,10.7,13.2);
         // Account for the shoe extending past the ankle in a tucked kick.
         const margin=1.70+.24*Math.max(0,k-6);
-        const angle=Math.min(.96,Math.atan2(radius,-sample.z)-.375+Math.asin(Math.min(1,margin/reach)))*contact;
+        // Allow a little more room behind the trailing heel as the
+        // load is shared with neighbouring panels below.
+        const backMargin=.03*run*(1+sample.y/radius);
+        const angle=Math.min(.96,Math.atan2(radius,-sample.z)-.375+backMargin+Math.asin(Math.min(1,margin/reach)))*contact;
         if(angle<=0)continue;
         for(let i=0;i<panels.length;i++){
           const theta=i*Math.PI*2/panels.length;
           const along=Math.max(0,(Math.cos(theta)*sample.x+Math.sin(theta)*sample.y)/radius);
-          lift[i]=Math.max(lift[i],angle*along*Math.sqrt(along));
+          lift[i]=Math.max(lift[i],angle*along*Math.sqrt(along)*(k===0?run:1));
         }
       }
     }
   }
-  function reset(){held.fill(0);}
+  let initialized=false;
+  function reset(){held.fill(0);initialized=false;}
   const delta=new THREE.Matrix4(),inverse=new THREE.Matrix4(),a=new THREE.Vector3(),b=new THREE.Vector3(),axis=new THREE.Vector3(),rotation=new THREE.Quaternion();
   const legs=spec.legs.map(()=>new THREE.Vector3());let disposed=false;
   const separateLegs=spec.bellSkirt?createLegClearance(spec,bones):null;
   const clearArms=createArmClearance(spec,bones,legs,baseSkeleton);
-  const stride=ruyanStrideWeight&&spec.bellSkirt?createRuyanStride(spec,bones,baseSkeleton,meshSpace):null;
   function sync(dt=0){
     if(disposed)return;
     // Crossfade the two complete solutions during transitions. Scaling
     // individual passes of the jump solver can still push a planted foot.
-    const run=stride&&!restPose()?THREE.MathUtils.clamp(ruyanStrideWeight(),0,1):0;
-    if(run>0)stride.sample();
+    const gait=stride&&!restPose()?THREE.MathUtils.clamp(strideWeight(),0,1):0;
+    if(gait>0)stride.sample();
     if(restPose()||dt>.25)reset();
     delta.copy(meshSpace.matrixWorld).invert().multiply(bones[spec.pelvis].matrixWorld).multiply(baseSkeleton.boneInverses[spec.pelvis]);inverse.copy(delta).invert().multiply(meshSpace.matrixWorld.clone().invert());
     // Retarget deep knee tucks to this short skirt: limit only the display
     // thigh swing. Native action bones, root motion and weapon sockets stay intact.
-    if(run<1&&spec.maxLegTilt&&!restPose())for(const pair of spec.legs){
+    if(gait<1&&spec.maxLegTilt&&!restPose())for(const pair of spec.legs){
       const thigh=bones[pair[0]],knee=bones[pair[1]];
       thigh.getWorldPosition(a);knee.getWorldPosition(b);
       const worldDirection=b.clone().sub(a).normalize(),localDirection=b.clone().applyMatrix4(inverse).sub(a.clone().applyMatrix4(inverse)).normalize();
@@ -434,7 +369,7 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
       }
     }
     // Limit deep heel tucks behind the hem without shortening the skirt.
-    if(run<1&&spec.heelClearance&&!restPose())spec.legs.forEach((pair,i)=>{
+    if(gait<1&&spec.heelClearance&&!restPose())spec.legs.forEach((pair,i)=>{
       const shin=bones[pair[1]],ankle=bones[spec.heelClearance.ankles[i]];
       shin.getWorldPosition(a).applyMatrix4(inverse);
       ankle.getWorldPosition(b).applyMatrix4(inverse);
@@ -458,28 +393,67 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
         shin.updateMatrixWorld(true);
       }
     });
-    if(run<1&&separateLegs&&!restPose())separateLegs(inverse);
-    if(run>0)stride.apply(run);
+    if(gait<1&&separateLegs&&!restPose())separateLegs(inverse);
+    if(gait>0)stride.apply(gait);
+    // The short skirts keep their thigh-driven panels. Only bell skirts
+    // need the separate swing and trailing-hem calculation.
+    const run=spec.bellSkirt?gait:0;
     spec.legs.forEach((pair,i)=>{bones[pair[0]].getWorldPosition(a).applyMatrix4(inverse);bones[pair[1]].getWorldPosition(b).applyMatrix4(inverse);legs[i].subVectors(b,a);});
-    if(spec.bellSkirt&&!restPose())liftPanels();
+    if(spec.bellSkirt&&!restPose())liftPanels(run);
     for(let i=0;i<panels.length;i++){
       const theta=i*Math.PI*2/panels.length,x=Math.cos(theta),y=Math.sin(theta);let angle=0;
-      if(!restPose())for(const leg of legs){const radial=leg.x*x+leg.y*y;const lateral=Math.hypot(leg.x,leg.y);if(radial>0&&lateral>1e-5)angle=Math.max(angle,(Math.atan2(lateral,-leg.z)-spec.restFlare)*Math.pow(radial/lateral,1.5));}
-      if(spec.bellSkirt&&!restPose())angle=Math.max(angle,lift[i]);
-      angle=THREE.MathUtils.clamp(angle,0,spec.maxAngle);
-      // Clear a rising leg immediately. On release, ease the hem back down.
-      // Pose sampling and attachment queries must never advance the simulation.
+      if(run<1&&!restPose())for(const leg of legs){const radial=leg.x*x+leg.y*y;const lateral=Math.hypot(leg.x,leg.y);if(radial>0&&lateral>1e-5)angle=Math.max(angle,(Math.atan2(lateral,-leg.z)-spec.restFlare)*Math.pow(radial/lateral,1.5));}
+      if(spec.bellSkirt&&!restPose())angle=Math.max(angle*(1-run),lift[i]);
+      demands[i]=THREE.MathUtils.clamp(angle,0,spec.maxAngle);
+    }
+    for(let i=0;i<panels.length;i++){
+      const theta=i*Math.PI*2/panels.length,x=Math.cos(theta),y=Math.sin(theta);
+      let angle=demands[i];
+      if(run>0){
+        // Tension distributes a local push to adjacent panels. The free
+        // edges have a little more lag than the centre of a contact.
+        const neighbours=demands[(i+1)%panels.length]+demands[(i+panels.length-1)%panels.length];
+        angle+=.18*run*(neighbours-2*angle);
+        // Keep some air in the moving skirt between footfalls, especially
+        // at the trailing edge, instead of folding flat at each crossover.
+        const trail=.39*Math.max(0,y)**1.6+.14*Math.max(0,-y)**1.8+.03;
+        angle=Math.max(angle,run*Math.min(trail,spec.maxAngle));
+      }
+      // In a stride the outer cloth can absorb a short rise before the
+      // existing per-vertex leg projection takes over. Retain immediate
+      // clearance for tucked jumps and kicks. Never advance on pose queries.
       if(spec.returnTime&&!restPose()){
+        const riseLag=run*(.075-.04*Math.max(0,y));
+        const lag=initialized?THREE.MathUtils.clamp(held[i]-angle,-riseLag,.145+.12*run):0;
         if(dt>0){
-          const lag=Math.min(.145,Math.max(0,held[i]-angle));
-          held[i]=angle+lag*Math.exp(-dt/spec.returnTime);
-        }
-        angle=Math.max(angle,Math.min(held[i],angle+.145));
+          const time=lag<0 ? .044 : spec.returnTime;
+          held[i]=angle+lag*Math.exp(-dt/time);
+          angle=held[i];
+        }else angle+=lag;
       }
       lift[i]=angle;
-      axis.set(y,-x,0);rotation.setFromAxisAngle(axis,angle);panels[i].quaternion.copy(baseRotation).multiply(rotation);panels[i].updateMatrixWorld(true);
+      axis.set(y,-x,0);rotation.setFromAxisAngle(axis,angle);panels[i].quaternion.copy(baseRotation);
+      if(run>0)panels[i].quaternion.multiply(hemTurn);
+      panels[i].quaternion.multiply(rotation);
+      if(stride&&hemZ!==undefined){
+        // The panel pivots are at the pelvis centre. A lifted panel can
+        // otherwise fold its middle rows back over the waist. Take up the
+        // slack towards the embroidered edge and keep the heel clearance.
+        const rear=run*THREE.MathUtils.smoothstep(y,-.1,.90);
+        const shorten=.405*rear*Math.sin(angle);
+        panels[i].scale.z=1-shorten;
+        panels[i].position.copy(position);
+        if(rear>0){
+          axis.set(0,0,(hemZ-pivot.z)*shorten).applyQuaternion(panels[i].quaternion);
+          panels[i].position.add(axis);
+          axis.set(x,y,0).applyQuaternion(hemTurn).applyQuaternion(baseRotation);
+          panels[i].position.addScaledVector(axis,rear*1.37);
+        }
+      }
+      panels[i].updateMatrixWorld(true);
     }
-    if(clearArms&&!restPose())clearArms(inverse,lift);
+    if(dt>0&&!restPose())initialized=true;
+    if(clearArms&&!restPose())clearArms(inverse,lift,run>0?toHem:null,hemTurn);
     sleeves?.sync(restPose());
     skeleton.update();
   }

@@ -6,14 +6,25 @@ import { unpackNativeAnimation } from './native-animation-pack.js';
 import * as THREE from './vendor/three.module.js';
 import { parsePos } from './native-combat.js';
 import { createHairSprings, validateHairRig } from './hair-springs.js?v=ruyan-7c09a2095ace';
-import {createProportionalRig,validateProportionalRig} from './proportional-rig.js?v=ruyan-89d31e45e0db';
-import {configureSourceMaterial} from './character-materials.js?v=ruyan-e9ead6e651b4';
-import {createSkirtRig,validateSkirtRig} from './skirt-rig.js?v=ruyan-9c34f28c3b06';
-import {createSkirtCollision,validateSkirtCollision} from './skirt-collision.js?v=20261219-panel-weights';
+import {createProportionalRig,validateProportionalRig} from './proportional-rig.js?v=stride-339291300df9';
+import {configureSourceMaterial} from './character-materials.js?v=ruyan-4fc7f5d05cf9';
+import {createSkirtRig,validateSkirtRig} from './skirt-rig.js?v=stride-d8bfce8c2e7e';
+import {createSkirtCollision,validateSkirtCollision} from './skirt-collision.js?v=ruyan-a33c85bc42ce';
 
 // Native animation rigs drive both converted meshes and the remaining SKC skins.
 const baseURL=new URL('./assets/original/characters/',import.meta.url);
 const dataCache=new Map(), textureCache=new Map(), enhancedCache=new Map();
+// Sole extents relative to the ankle and the retargeted lift at foot plant,
+// measured in native model units. Only Ruyan's long hem needs shortening.
+const strideFits={
+  'xinghun-new':{toe:2.8,heel:.7,solePad:.025,plantOffset:1.28,maxLift:9.8,stanceRatio:.75,heelPitch:.01,tip:3.2},
+  'lengyan-new':{toe:3.333,heel:.34,plantOffset:1.4,maxLift:8.4,stanceRatio:.68,heelPitch:.02},
+  'liuxi-one':{toe:3.72,heel:.34,plantOffset:1.29,maxLift:8.4,stanceRatio:.8},
+  liumu:{toe:3.27,heel:1.27,plantOffset:1.08,maxLift:8.4,stanceRatio:.78,heelRise:.14,arch:1.66},
+  liuxingling:{toe:2.736,heel:1.06,plantOffset:1.09,maxLift:8.4,stanceRatio:.79},
+  liuruyan:{toe:3.38,heel:.96,plantOffset:1.09,maxLift:10,hemZ:13.9},
+  'doujie-new':{toe:4.115,heel:1.314,plantOffset:.82,maxLift:8.4,stanceRatio:.76}
+};
 // Parent labels are immutable BANIM metadata, shared by actors using the same
 // animation. Bound the cache so traversing every pose cannot retain all frames.
 const parentFrameCache=new WeakMap();
@@ -731,14 +742,18 @@ export function createNativeCharacter(data,options={}){
     // Reuse the original binding transform as well as the live skeleton.
     // Binding from the actor's current animated pose would deform the mesh.
     try{
-      if(asset.skin.bodyRig)visual.proportionalRig=createProportionalRig({rig:asset.skin.bodyRig,nativeBones:boneNodes,nativeSpace});
+      const strideFit=asset.skin.bodyRig&&strideFits[requested];
+      if(asset.skin.bodyRig)visual.proportionalRig=createProportionalRig({
+        rig:asset.skin.bodyRig,nativeBones:boneNodes,nativeSpace,strideFit,deferStride:!!asset.skin.skirtRig
+      });
       const displayBones=visual.proportionalRig?.bones||boneNodes;
       let displaySkeleton=visual.proportionalRig?.skeleton||skeleton;
+      const strideWeight=strideFit ? ()=>runWeight : null;
       if(asset.skin.skirtRig){
         visual.skirtRig=createSkirtRig({
           spec:asset.skin.skirtRig,bones:displayBones,baseSkeleton:displaySkeleton,meshSpace:nativeSpace,
           restPose:()=>visual.proportionalRig?.restPose,
-          ruyanStrideWeight:requested==='liuruyan'&&visual.proportionalRig ? ()=>runWeight : null
+          stride:visual.proportionalRig?.stride,strideWeight,hemZ:strideFit?.hemZ
         });
         displaySkeleton=visual.skirtRig.skeleton;
       }
@@ -748,7 +763,7 @@ export function createNativeCharacter(data,options={}){
         wideSleeves:requested==='liuruyan',knit:requested==='doujie-new',feixiGripY:replacements.has(requested) ? .68 : 0
       });
       if(asset.skin.gripPose)visual.grip=createGripPose(visual.mesh,visual.proportionalRig,asset.skin.gripPose);
-      if(asset.skin.skirtCollision)visual.skirtCollision=createSkirtCollision({spec:asset.skin.skirtCollision,mesh:visual.mesh,bones:displayBones,restPose:()=>visual.proportionalRig?.restPose});
+      if(asset.skin.skirtCollision)visual.skirtCollision=createSkirtCollision({spec:asset.skin.skirtCollision,strideWeight:asset.skin.skirtRig?.bellSkirt?strideWeight:null,mesh:visual.mesh,bones:displayBones,restPose:()=>visual.proportionalRig?.restPose});
     }catch(error){visual.dispose();throw error;}
     return visual;
   }

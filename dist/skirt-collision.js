@@ -98,6 +98,7 @@ attribute vec3 skirtOutward;
 attribute float skirtLayerOffset;
 uniform float skirtOutwardEnabled;
 uniform float skirtEnabled;
+uniform float skirtStride;
 uniform float skirtMaxOffset;
 uniform vec4 skirtFrom[${COUNT}];
 uniform vec4 skirtTo[${COUNT}];
@@ -172,7 +173,7 @@ vec3 clearSkirt(vec3 p,float hem) {
   return clearHip(p);
 }
 `;
-export function createSkirtCollision({spec,mesh,bones,restPose=()=>false}){
+export function createSkirtCollision({spec,mesh,bones,restPose=()=>false,strideWeight=null}){
   validateSkirtCollision(spec,mesh.geometry.attributes.position.count,bones.length,mesh.material.length);
   const positions=mesh.geometry.attributes.position,weights=new Float32Array(positions.count),hemWeights=new Float32Array(positions.count),directions=new Float32Array(positions.count*3),layers=new Float32Array(positions.count);
   for(let i=spec.vertexStart;i<spec.vertexStart+spec.vertexCount;i++){
@@ -187,7 +188,7 @@ export function createSkirtCollision({spec,mesh,bones,restPose=()=>false}){
   mesh.geometry.setAttribute('skirtHemClearance',new THREE.BufferAttribute(hemWeights,1));
   const capsules=spec.capsules.map(c=>({start:new THREE.Vector3(),end:new THREE.Vector3(),radius:c.radius,tipRadius:c.tipRadius}));
   const hip=spec.hip?{matrix:new THREE.Matrix4(),inverse:new THREE.Matrix4(),center:new THREE.Vector3().fromArray(spec.hip.center),radii:new THREE.Vector3().fromArray(spec.hip.radii)}:null;
-  const uniforms={skirtOutwardEnabled:{value:spec.outward?1:0},skirtEnabled:{value:1},skirtMaxOffset:{value:spec.maxOffset??0},skirtFrom:{value:capsules.map(()=>new THREE.Vector4())},skirtTo:{value:capsules.map(()=>new THREE.Vector4())},skirtHipEnabled:{value:hip?1:0},skirtHipToModel:{value:hip?.matrix||new THREE.Matrix4()},skirtModelToHip:{value:hip?.inverse||new THREE.Matrix4()},skirtHipCenter:{value:hip?.center||new THREE.Vector3()},skirtHipRadii:{value:hip?.radii||new THREE.Vector3(1,1,1)}};
+  const uniforms={skirtStride:{value:0},skirtOutwardEnabled:{value:spec.outward?1:0},skirtEnabled:{value:1},skirtMaxOffset:{value:spec.maxOffset??0},skirtFrom:{value:capsules.map(()=>new THREE.Vector4())},skirtTo:{value:capsules.map(()=>new THREE.Vector4())},skirtHipEnabled:{value:hip?1:0},skirtHipToModel:{value:hip?.matrix||new THREE.Matrix4()},skirtModelToHip:{value:hip?.inverse||new THREE.Matrix4()},skirtHipCenter:{value:hip?.center||new THREE.Vector3()},skirtHipRadii:{value:hip?.radii||new THREE.Vector3(1,1,1)}};
   function install(material){
     const compile=material.onBeforeCompile,cache=material.customProgramCacheKey();
     material.onBeforeCompile=(shader,renderer)=>{
@@ -198,7 +199,9 @@ export function createSkirtCollision({spec,mesh,bones,restPose=()=>false}){
           float shift=length(corrected-transformed)*skirtClearance;
           // Shadow normalBias uses transformedNormal, while lighting uses vNormal.
           // Both must follow the corrected cloth surface after projection.
-          transformedNormal=normalize(mix(transformedNormal,normalize(normalMatrix*direction),0.88*smoothstep(0.02,0.45,shift)));
+          // Small running contacts should retain the light on the pleats.
+          float correction=mix(.88*smoothstep(.02,.45,shift),.32*smoothstep(.01,1.35,shift),skirtStride);
+          transformedNormal=normalize(mix(transformedNormal,normalize(normalMatrix*direction),correction));
           vNormal=transformedNormal;
         }
 #endif
@@ -213,13 +216,14 @@ export function createSkirtCollision({spec,mesh,bones,restPose=()=>false}){
         transformed+=shift;
       }`);
     };
-    material.customProgramCacheKey=()=>cache+':skirt-clearance-v5';material.needsUpdate=true;
+    material.customProgramCacheKey=()=>cache+':skirt-clearance-v6';material.needsUpdate=true;
   }
   for(const i of spec.materials)install(mesh.material[i]);
   const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide}),distance=new THREE.MeshDistanceMaterial({side:THREE.DoubleSide});
   install(depth);install(distance);mesh.customDepthMaterial=depth;mesh.customDistanceMaterial=distance;
   const inverse=new THREE.Matrix4(),a=new THREE.Vector3(),b=new THREE.Vector3();
   function sync(){
+    uniforms.skirtStride.value=strideWeight?.()??0;
     uniforms.skirtEnabled.value=restPose()?0:1;inverse.copy(mesh.matrixWorld).invert();
     spec.capsules.forEach((c,i)=>{
       bones[c.fromBone].getWorldPosition(a).applyMatrix4(inverse);bones[c.toBone].getWorldPosition(b).applyMatrix4(inverse);

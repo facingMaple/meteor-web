@@ -9,6 +9,22 @@ export const DEFAULT_TRAINING_MAP = 'sn06bg';
 export const DEFAULT_TRAINING_DIFFICULTY = 'hard';
 export const TRAINING_RAGE_DEFAULT_VERSION = 1;
 
+// Practice defaults are separate from the saved story and online loadout.
+export function trainingLoadout(prefs = {}) {
+  const weaponAppearances = { ...prefs.weaponAppearances };
+  // Older profiles also recorded 'original' when the sword was never changed.
+  if (!weaponAppearances.sword || (weaponAppearances.sword === 'original' && !prefs.swordAppearanceSelected)) {
+    weaponAppearances.sword = 'meteor-feixi-sword';
+  }
+  return {
+    character: prefs.characterSelected ? prefs.character : NATIVE_APPEARANCES.liuruyan.characterId,
+    characterAppearance: prefs.characterSelected ? prefs.characterAppearance : 'liuruyan',
+    weapon: prefs.weapon ?? 'sword',
+    weaponAppearances,
+    map: prefs.map ?? DEFAULT_TRAINING_MAP
+  };
+}
+
 // Older releases saved the former false default without an explicit choice.
 // Apply the new default once, then respect the player's saved switch setting.
 export function trainingInfiniteRagePreference(saved) {

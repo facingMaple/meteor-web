@@ -48,7 +48,7 @@ export function configureSourceMaterial(material,spec){
     material.emissiveIntensity=Number.isFinite(spec.emissiveIntensity)?Math.max(0,spec.emissiveIntensity):1;
   }
   if(spec.normalEncoding!=='unity-rg-or-ag'&&spec.roughnessChannel!=='r'&&!localTint&&!maskedEmission)return;
-  material.customProgramCacheKey=()=>`source-material:${ruyan?'ruyan-silk:chestnut:':''}${violet?'liumu-cotton:violet-bob:':''}${lilac?'lilac:body-skin:':''}${portrait?'portrait:':''}${satin?'xingling-satin:':''}${softSkin?(softCloth?'soft-cloth:':'soft-skin:'):''}${spec.normalEncoding||'rgb'}:${spec.roughnessChannel||'g'}:${localTint?`tint-${tintChannel}${preserveDark?'-detail':''}`:'color'}:${maskedEmission?`emit-${tintChannel}`:'solid'}`;
+  material.customProgramCacheKey=()=>`source-material:${ruyan?'ruyan-silk:chestnut:atlas:':''}${violet?'liumu-cotton:violet-bob:':''}${lilac?'lilac:body-skin:':''}${portrait?'portrait:':''}${satin?'xingling-satin:':''}${softSkin?(softCloth?'soft-cloth:':'soft-skin:'):''}${spec.normalEncoding||'rgb'}:${spec.roughnessChannel||'g'}:${localTint?`tint-${tintChannel}${preserveDark?'-detail':''}`:'color'}:${maskedEmission?`emit-${tintChannel}`:'solid'}`;
   material.onBeforeCompile=shader=>{
     if(maskedEmission){
       shader.fragmentShader=shader.fragmentShader.replace(
@@ -502,12 +502,17 @@ const ruyanColor=`
     ruDye=mix(ruDye,vec3(.78,.37,.32),ear*.56);
     ruDye=mix(ruDye,faceColor,ruFace*front*temple*forehead);
   #endif
-  // Soft occlusion where the bodice meets the sternum. Bind coordinates
-  // keep the colour on the front skin as the torso turns.
-  float sternum=(1.-smoothstep(-1.42,-.91,ruPoint.y))*smoothstep(30.31,30.69,h)
-    *(1.-smoothstep(30.7,31.32,h));
-  float lateral=x/(.108+.28*smoothstep(30.64,31.45,h));
-  ruDye*=1.-vec3(.159,.274,.257)*sternum*exp(-lateral*lateral);
+  #ifdef USE_MAP
+    // Transfer the original shading on the refitted neckline, blending
+    // back to the shared complexion before the atlas seams.
+    float neckline=(1.-smoothstep(-1.54,-1.10,ruPoint.y))*smoothstep(30.32,30.53,h)
+      *(1.-smoothstep(31.12,31.47,h))*(1.-smoothstep(.30,.57,x));
+    if(neckline>0.){
+      vec3 detail=mix(textureLod(map,vMapUv,1.25).rgb,ruSource,smoothstep(.009,.028,pixel));
+      vec3 tint=clamp(detail/vec3(.94,.658,.613),vec3(.84,.62,.57),vec3(1.02,1.045,1.056));
+      ruDye*=mix(vec3(1.),tint,neckline);
+    }
+  #endif
   diffuseColor.rgb=mix(ruSource,ruDye,ruSkin);
   // Use the crown's parting above the nape. Below it keep a constant strand
   // spacing in bind space so the fine lines don't spread out towards the tips.

@@ -7,6 +7,10 @@ export function validateSkirtRig(spec,nativeCount=30){
   if(spec.bellSkirt!==undefined&&(typeof spec.bellSkirt!=='boolean'||(spec.bellSkirt&&!spec.heelClearance)))throw new Error('Invalid bell skirt setting');
   if(spec.armClearance!==undefined&&(!Array.isArray(spec.armClearance)||spec.armClearance.length!==2||
     spec.armClearance.some(a=>!Array.isArray(a)||a.length!==5||a.slice(0,3).some(i=>!Number.isInteger(i)||i<0||i>=nativeCount)||![1,-1].includes(a[3])||!vec(a[4]))))throw new Error('Invalid skirt arm clearance');
+  const robe=spec.longRobe;
+  if(robe!==undefined&&(!Array.isArray(robe?.ankles)||robe.ankles.length!==2||
+    robe.ankles.some(i=>!Number.isInteger(i)||i<0||i>=nativeCount)||
+    ![robe.length,robe.clearance,robe.aspect].every(v=>Number.isFinite(v)&&v>0)))throw new Error('Invalid long robe setting');
   const heel=spec.heelClearance;
   if(heel!==undefined&&(!Number.isFinite(heel?.limit)||!Array.isArray(heel.ankles)||heel.ankles.length!==2||
     heel.ankles.some(i=>!Number.isInteger(i)||i<0||i>=nativeCount)))throw new Error('Invalid heel clearance');
@@ -309,6 +313,56 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
   // the skirt over the kicking leg rather than over the opposite hip.
   const hemTurn=new THREE.Quaternion(),toHem=new THREE.Quaternion();
   const demands=new Float64Array(panels.length);
+  // An ankle-length robe can catch the heel well after it has cleared the
+  // thigh. Work in a partially upright frame so leaning over doesn't invert
+  // the train. Keep upside-down acrobatics in the actor's own frame.
+  function liftRobe(gait){
+    const conf=spec.longRobe;
+    axis.set(0,0,1);
+    // Read the native vertical in pelvis coordinates. Use the existing
+    // world-to-pelvis transform for the leg samples below.
+    sample.copy(axis).transformDirection(meshSpace.matrixWorld).transformDirection(inverse);
+    // In a high kick the pelvis is nearly sideways. Follow that rotation
+    // at the waist, otherwise the boot emerges through the middle of a panel.
+    let kick=0;
+    for(const index of conf.ankles){
+      bones[index].getWorldPosition(a).applyMatrix4(inverse).sub(pivot);
+      kick=Math.max(kick,THREE.MathUtils.smoothstep(a.dot(sample)/conf.length,.06,.55));
+    }
+    const upright=THREE.MathUtils.smoothstep(sample.z,-.1,.7)*(1-kick);
+    rotation.setFromUnitVectors(axis,sample);
+    hemTurn.identity().slerp(rotation,upright*.86);
+    toHem.copy(hemTurn).invert();
+    demands.fill(0);
+    for(let j=0;j<spec.legs.length;j++){
+      bones[spec.legs[j][1]].getWorldPosition(a).applyMatrix4(inverse);
+      bones[conf.ankles[j]].getWorldPosition(b).applyMatrix4(inverse);
+      for(let k=0;k<=4;k++){
+        sample.lerpVectors(a,b,k/4).sub(pivot).applyQuaternion(toHem);
+        const radius=Math.hypot(sample.x,sample.y),reach=sample.length();
+        if(radius<.01)continue;
+        const contact=1-THREE.MathUtils.smoothstep(reach,conf.length,conf.length+3);
+        const margin=conf.clearance*(.88+k*.045);
+        // The robe is wider across the hips. Subtract the space already
+        // available at this height before asking a panel to open.
+        const width=radius/Math.hypot(sample.x/conf.aspect,sample.y);
+        const flare=width*(spec.restFlare+.095*(1-k/4));
+        const high=kick*THREE.MathUtils.smoothstep(sample.z/reach,-.68,.15);
+        const angle=Math.min(spec.maxAngle+.42*high,Math.atan2(radius,-sample.z)-flare+Math.asin(Math.min(1,margin/reach))+.20*high)*contact;
+        if(angle<=0)continue;
+        for(let i=0;i<panels.length;i++){
+          const theta=i*Math.PI*2/panels.length,x=Math.cos(theta),y=Math.sin(theta)/conf.aspect;
+          const dot=Math.max(0,(x*sample.x+y*sample.y)/(radius*Math.hypot(x,y)));
+          demands[i]=Math.max(demands[i],angle*dot*Math.sqrt(dot+high*(1-dot)));
+        }
+      }
+    }
+    for(let i=0;i<panels.length;i++){
+      const y=Math.sin(i*Math.PI*2/panels.length);
+      demands[i]=Math.max(demands[i],gait*(.08+.47*Math.max(0,y)));
+    }
+    return kick;
+  }
   function liftPanels(run){
     if(run>0){
       hemTurn.setFromRotationMatrix(delta);
@@ -400,12 +454,14 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
     if(gait>0)stride.apply(gait);
     if(contact)footing.solve(contact,true);
     if(shoeGround)footing.fitTerrain(shoeGround,gait,contact);
-    // The short skirts keep their thigh-driven panels. Only bell skirts
-    // need the separate swing and trailing-hem calculation.
+    // Long robes and bell skirts sample the shin as well as the thigh.
     const run=spec.bellSkirt?gait:0;
     spec.legs.forEach((pair,i)=>{bones[pair[0]].getWorldPosition(a).applyMatrix4(inverse);bones[pair[1]].getWorldPosition(b).applyMatrix4(inverse);legs[i].subVectors(b,a);});
     if(spec.bellSkirt&&!restPose())liftPanels(run);
-    for(let i=0;i<panels.length;i++){
+    const robe=spec.longRobe&&!restPose();
+    let kick=0;
+    if(robe)kick=liftRobe(gait);
+    else for(let i=0;i<panels.length;i++){
       const theta=i*Math.PI*2/panels.length,x=Math.cos(theta),y=Math.sin(theta);let angle=0;
       if(run<1&&!restPose())for(const leg of legs){const radial=leg.x*x+leg.y*y;const lateral=Math.hypot(leg.x,leg.y);if(radial>0&&lateral>1e-5)angle=Math.max(angle,(Math.atan2(lateral,-leg.z)-spec.restFlare)*Math.pow(radial/lateral,1.5));}
       if(spec.bellSkirt&&!restPose())angle=Math.max(angle*(1-run),lift[i]);
@@ -438,9 +494,13 @@ export function createSkirtRig({spec,bones,baseSkeleton,meshSpace,restPose=()=>f
       }
       lift[i]=angle;
       axis.set(y,-x,0);rotation.setFromAxisAngle(axis,angle);panels[i].quaternion.copy(baseRotation);
-      if(run>0)panels[i].quaternion.multiply(hemTurn);
+      if(run>0||robe)panels[i].quaternion.multiply(hemTurn);
       panels[i].quaternion.multiply(rotation);
-      if(stride&&hemZ!==undefined){
+      if(spec.longRobe){
+        // Gather the folds near the raised knee instead of swinging a rigid
+        // full-length panel through the upper body. Reset on rest previews.
+        panels[i].scale.z=1-.42*kick*THREE.MathUtils.smoothstep(angle,.45,1.48);
+      }else if(stride&&hemZ!==undefined){
         // The panel pivots are at the pelvis centre. A lifted panel can
         // otherwise fold its middle rows back over the waist. Take up the
         // slack towards the embroidered edge and keep the heel clearance.

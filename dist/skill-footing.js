@@ -37,6 +37,14 @@ export function createSkillFooting(mesh,rig,space,nativeBones,kneeClearance=1.36
   for(const i of mesh.geometry.index.array){
     if(used[i]||xyz[i*3+2]>4.35)continue;
     used[i]=1;
+    // A train can reach ankle height. Its hip and thigh joints have no
+    // transforms in the foot palette and cannot be used as sole samples.
+    let onBoot=false;
+    for(let k=4*i;k<4*i+4;k++){
+      const joint=indices[k];
+      if(weights[k]>0&&((joint>=4&&joint<=6)||(joint>=8&&joint<=10))){onBoot=true;break;}
+    }
+    if(!onBoot)continue;
     legs[xyz[i*3]>0?0:1].points.push(i);
   }
   const inv=new Matrix4(),matrix=new Matrix4(),rows=new Float64Array(4*11);

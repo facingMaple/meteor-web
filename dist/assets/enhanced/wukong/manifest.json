@@ -2,7 +2,7 @@
   "schema": 1,
   "characterId": 0,
   "appearance": "wukong",
-  "label": "悟空",
+  "label": "悟空-新",
   "mesh": "mesh.json",
   "complete": true,
   "completeness": {
@@ -34,7 +34,8 @@
     "hairPhysicsProfile": "none (single scanned mesh, hair and headband fused to the body)",
     "originalMmdPhysics": false,
     "clothPhysics": false,
-    "fingerArticulation": "Fitted thumb and index chains move the fingertips; the scan has no separate finger topology."
+    "fingerArticulation": "Replacement five-finger hands join the scanned cuffs. The display wrists pivot at the palm base and the grip follows the weapon.",
+    "headBinding": "Rigid facial features, eyes and crown on bau_Head with a tapered blend below the jaw and at the collar."
   },
   "provenance": {
     "sourceArchive": "local",

@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "liuxuanche",
+  "label": "琉玄澈-新",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false
+  },
+  "stats": {
+    "sourceVertices": 2168920,
+    "sourceTriangles": 3982602,
+    "vertices": 128458,
+    "triangles": 199044,
+    "sourceBones": 0,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 19,
+    "hairBones": 7,
+    "materials": 3,
+    "textures": 5
+  },
+  "retarget": {
+    "method": "双 FBX 统一比例，独立肩袖、长袍、靴子、手腕与持械姿势，原生动作骨架驱动。",
+    "sourceSkeletonMissing": true,
+    "sourcePose": "A-pose",
+    "hairPhysics": true,
+    "clothPhysics": false,
+    "skirtClearance": true,
+    "face": "保留头部 FBX 的原脸与发型，颈部延伸至交领内。",
+    "displayFit": "独立五指、银边护腕和武器握姿。"
+  },
+  "provenance": {
+    "sourceArchive": "local",
+    "sourceModel": "琉玄澈全身.fbx",
+    "modelAuthor": "未知",
+    "rigAuthor": "本地拟合原生 30 骨骨架",
+    "credit": "用户提供的琉玄澈全身与头部 FBX。",
+    "limits": [
+      "原素材无表情骨架。长袍为分片骨骼驱动，极端动作可能有局部穿插。"
+    ],
+    "upstreamSha256": "5d4f8e7aaba84e99729ebc24436789b1bb14ae6d579651e117d79b71e06ae330"
+  },
+  "sourceFiles": [
+    {
+      "file": "琉玄澈全身.fbx",
+      "role": "body",
+      "bytes": 168987324,
+      "sha256": "5d4f8e7aaba84e99729ebc24436789b1bb14ae6d579651e117d79b71e06ae330"
+    },
+    {
+      "file": "琉玄澈头.fbx",
+      "role": "head",
+      "bytes": 171683484,
+      "sha256": "91aeb9e6537b0c02dd5e3cf30b1cd899457abb47a72ec986c77104ea453acb76"
+    }
+  ]
+}

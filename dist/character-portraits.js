@@ -1,3 +1,5 @@
+import {NATIVE_WEAPONS,NATIVE_GUARD_REACTIONS} from './native-combat.js';
+
 // Facial colour is defined in the model's bind coordinates, so features follow
 // the skinned surface and stay put when the fighter or camera turns.
 const common = `
@@ -143,7 +145,7 @@ const doujieBlink = `
 
 // The scan has a single atlas, including the hair in front of the left eye.
 // Work in bind space so the corneal reflection never slides onto the fringe.
-const doujieView = `
+const portraitView = `
   #include <project_vertex>
   mat3 headAxes=mat3(modelViewMatrix);
   #ifdef USE_SKINNING
@@ -191,29 +193,115 @@ const doujieLight = `
   #include <opaque_fragment>
 `;
 
+// Doubao shares her face material with both arms. The collar separates the
+// regions in bind space even when the hands are raised above the head.
+const doubaoLight = `
+  if(facePoint.z>31.){
+    vec3 dye=diffuseColor.rgb;
+    vec2 p=vec2(abs(facePoint.x-.045),facePoint.z);
+    float front=smoothstep(.98,1.58,-facePoint.y);
+    float eye=front*spot(p-vec2(.91,35.32),vec2(.59,.405));
+    float nose=front*spot(p-vec2(0.,34.57),vec2(.34,.31));
+    float lips=front*spot(p-vec2(0.,34.00),vec2(.74,.26));
+    float neck=1.-smoothstep(32.21,33.58,p.y);
+    // The white collar curves up behind the neck. Match the unfilled
+    // skin at the fabric boundary before easing into the face lighting.
+    float collar=32.15+.43*smoothstep(-.72,.10,facePoint.y);
+    float coverage=smoothstep(collar,collar+.92,p.y);
+    float ambient=smoothstep(.005,.14,reflectedLight.indirectDiffuse.r/max(.001,dye.r));
+    float up=inverseTransformDirection(normal,viewMatrix).y;
+    float wrap=.83+.14*up+.115*max(0.,normal.z)-.20*neck;
+    float shade=1.-smoothstep(.48,1.24,outgoingLight.r/max(.001,dye.r));
+    // Keep the painted highlights in the amber irises and the smile line.
+    float fill=mix(.33,.56,smoothstep(.10,.55,dye.r));
+    fill=mix(fill,.78,eye)+.115*nose+.09*lips;
+    vec3 bounce=dye*vec3(1.,.996,.985)*mix(wrap,1.,eye);
+    float sclera=eye*smoothstep(.60,.91,min(dye.g,dye.b));
+    bounce*=1.-.16*sclera;
+    outgoingLight=mix(outgoingLight,bounce,coverage*ambient*fill*mix(.30,1.,shade));
+  }
+  #include <opaque_fragment>
+`;
+
+// Measurements are in each fitted head's bind space. Hair and beard use
+// their own material, so the skin fill doesn't wash out individual strands.
+const robePortraits=new Map([
+  ['liuxuanche',  {axis:'-.043',eyeX:'.620',eyeZ:'36.646',fill:'.64',brow:'.253',rim:1}],
+  ['liuhengzhi',  {axis:'.060', eyeX:'.670',eyeZ:'36.43', fill:'.61',brow:'.290',rim:.55}],
+  ['cizhaoyiseng',{axis:'0.',   eyeX:'.760',eyeZ:'36.82', fill:'.49',brow:'.550',rim:0}]
+]);
+const robeLight=({axis,eyeX,eyeZ,fill,brow,rim})=>`
+  vec3 dye=diffuseColor.rgb;
+  vec2 p=vec2(facePoint.x-(${axis}),facePoint.z);
+  vec2 eye=vec2(abs(p.x)-${eyeX},p.y-${eyeZ});
+  float front=smoothstep(.83,1.37,-facePoint.y);
+  float orbit=front*spot(eye,vec2(.47,.28));
+  float brow=front*spot(vec2(eye.x+.10,eye.y-${brow}-.23*eye.x),vec2(.42,.126));
+  float lid=front*spot(eye,vec2(.53,.168));
+  float skin=smoothstep(.11,.51,dye.r);
+  float neck=1.-smoothstep(33.68,34.96,p.y);
+
+  // Like Doujie, bounce warm atlas colour into the shaded side. The
+  // environment controls the fill, so the face can still go dark at night.
+  float ambient=smoothstep(.005,.14,reflectedLight.indirectDiffuse.r/max(.001,dye.r));
+  float up=inverseTransformDirection(normal,viewMatrix).y;
+  float wrap=.85+.16*up+.105*max(0.,normal.z)-.18*neck;
+  float shadow=1.-smoothstep(.49,1.28,outgoingLight.r/max(.001,dye.r));
+  float fill=mix(.37,${fill},skin)+.13*orbit;
+  fill=mix(fill,.80,lid);
+  fill*=mix(.29,1.,shadow);
+  // Preserve the scanned iris colour, with separate lid correction for
+  // the two heads that have painted shadows around the eyes.
+  vec3 bounce=dye*vec3(1.,.966,.927)*mix(wrap,1.,lid);
+  bounce+=vec3(.095,.067,.057)*brow*(1.-skin)*${rim.toFixed(2)};
+  float red=smoothstep(.021,.16,dye.r-dye.g)*(1.-smoothstep(.155,.46,dye.g));
+  float rim=front*spot(eye+vec2(0.,.052),vec2(.52,.126));
+  bounce*=1.-.12*lid;
+  bounce=mix(bounce,vec3(.46,.289,.267),(.31*lid+.54*rim)*red*${rim.toFixed(2)});
+  outgoingLight=mix(outgoingLight,bounce,fill*ambient);
+  // A small catchlight follows the viewing angle and fades at gameplay distance.
+  float px=lineWidth(eye);
+  float glint=ambient*front*smoothstep(.20,.77,-faceView.y)*(1.-smoothstep(.008,.045,px));
+  vec2 lens=p-vec2(${eyeX}*sign(p.x),${eyeZ})-.041*faceView.xz;
+  outgoingLight+=vec3(.49,.52,.55)*glint*spot(lens-vec2(-.032,.024),vec2(.014,.012)+.20*px);
+  #include <opaque_fragment>
+`;
+
 export function configurePortrait(material,profile){
   // The original Liuxi overlay sits in front of the sclera. Drawing both
   // surfaces would double the iris when viewed at a grazing angle.
   if(profile==='liuxi-overlay'){material.visible=false;return;}
   const iris=profile==='liuxi-iris';
   const doujie=profile==='doujie-new';
-  if(!doujie&&!iris&&profile!=='liuxi'&&profile!=='liuxi-neck')return;
+  const doubao=profile==='doubao';
+  const robe=robePortraits.get(profile);
+  if(!doujie&&!doubao&&!robe&&!iris&&profile!=='liuxi'&&profile!=='liuxi-neck')return;
   const eyes=doujie?createDoujieEyes(Math.imul(material.id,2654435761)):null;
   const configure=material.onBeforeCompile;
   const key=material.customProgramCacheKey();
   material.customProgramCacheKey=()=>key+':portrait-'+profile;
-  if(profile!=='liuxi-neck'){material.roughness=.77;if(material.isMeshPhysicalMaterial)material.specularIntensity=.145;}
+  if(!doubao&&profile!=='liuxi-neck'){material.roughness=.77;if(material.isMeshPhysicalMaterial)material.specularIntensity=.145;}
   material.onBeforeCompile=(shader,renderer)=>{
     configure.call(material,shader,renderer);
     shader.vertexShader='varying vec3 facePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nfacePoint=position;');
     let fragment=common+shader.fragmentShader;
+    if(doubao){
+      shader.fragmentShader=fragment.replace('#include <opaque_fragment>',doubaoLight);
+      return;
+    }
+    if(robe){
+      const view='varying vec3 faceView;\n';
+      shader.vertexShader=view+shader.vertexShader.replace('#include <project_vertex>',portraitView);
+      shader.fragmentShader=view+fragment.replace('#include <opaque_fragment>',robeLight(robe));
+      return;
+    }
     if(doujie){
       shader.uniforms.eyeMotion=eyes;
       const varying='varying vec3 faceView;\nuniform vec3 eyeMotion;\n';
       shader.vertexShader=varying+shader.vertexShader
         .replace('#include <begin_vertex>','#include <begin_vertex>\n'+doujieBlink)
-        .replace('#include <project_vertex>',doujieView);
+        .replace('#include <project_vertex>',portraitView);
       shader.fragmentShader=varying+fragment.replace('#include <color_fragment>',`
         // Lift the dark atlas seam just under the left nostril to the local skin tone.
         float seam=spot(facePoint.xz-vec2(-.088,34.855),vec2(.044,.088))*smoothstep(1.86,1.98,-facePoint.y);
@@ -248,4 +336,165 @@ export function configurePortrait(material,profile){
     `);
   };
   return eyes;
+}
+
+// A pose can be driven directly by the lobby, a replay or a remote fighter.
+// Read the sampled clip, not the last local combat command.
+const yanClips=new WeakMap();
+function lengyanClips(poses){
+  if(yanClips.has(poses))return yanClips.get(poses);
+  const ready=new Set([0,...Object.values(NATIVE_WEAPONS).flatMap(w=>
+    [w.stance,...Object.values(w.modes??{}).map(m=>m.stance)])]);
+  const guarding=new Set([...Object.values(NATIVE_WEAPONS).map(w=>w.guard),
+                          ...Object.values(NATIVE_GUARD_REACTIONS).flat()]);
+  const clips=[];
+  for(const p of poses.values()){
+    if(!p.valid)continue;
+    const mode=guarding.has(p.id)||p.attacks.length?2:ready.has(p.id)?1:0;
+    if(!mode)continue;
+    const frames=clips[p.source]??=[];
+    for(let i=p.start;i<=p.end;i++)frames[i]=Math.max(frames[i]??0,mode);
+  }
+  yanClips.set(poses,clips);
+  return clips;
+}
+
+function lengyanMotion(seed,poses){
+  const clips=lengyanClips(poses);
+  const clock=createDoujieEyes(seed);
+  const value=new Float32Array(3); // closure, smile, concentration
+  let waiting,smileTime;
+  function delay(){
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    return seed/4294967296;
+  }
+  function reset(){
+    clock.reset();
+    value.fill(0);
+    waiting=1.1+delay()*1.2;
+    smileTime=0;
+  }
+  function update(dt,source,frame){
+    if(!Number.isFinite(dt)||dt<=0)return;
+    dt=Math.min(.1,dt);
+    clock.update(dt);
+    value[0]=clock.value[2];
+    const mode=clips[source]?.[Math.floor(frame)]??0;
+    const focus=mode===2;
+    value[2]+=((focus?1:0)-value[2])*(1-Math.exp(-dt/(focus ? .105 : .24)));
+    if(mode!==1){
+      smileTime=0;
+      waiting=Math.max(waiting,1.15);
+    }else if((waiting-=dt)<=0){
+      smileTime+=dt;
+      if(smileTime>=2.15){smileTime=0;waiting=4+3.4*delay();}
+    }
+    const smile=Math.sin(Math.PI*smileTime/2.15)**2;
+    value[1]+=(smile-value[1])*(1-Math.exp(-dt/.09));
+  }
+  reset();
+  return {value,update,reset};
+}
+
+// Fitted to the repaired head in bind space. Its cornea, eyelids and
+// lashes share one surface. Roll the upper lid in front of the fixed iris.
+const lengyanDeform=`
+  float x=position.x-.019, u=abs(x), z=position.z, y=position.y;
+  if(y<-.93 && u<1.37 && z>34.34 && z<37.07){
+    float smile=yanExpression.y, focus=yanExpression.z;
+    if(z>35.73 && u>.27){
+      float d=clamp(u-.8,-.42,.39);
+      float high=36.390+.028*d-.73*d*d-5.18*d*d*d*d;
+      float low=36.095+.033*d+1.024*d*d+2.11*d*d*d;
+      float gap=max(0.,high-low);
+      float depth=y-(-1.499+d*(.331+d*(.941+1.123*d)));
+      float edge=smoothstep(.31,.407,u)*(1.-smoothstep(1.08,1.255,u))
+                *smoothstep(-.239,-.186,depth);
+      float upper=smoothstep(-.049,-.009,z-high)*(1.-smoothstep(.066,.255,z-high));
+      float lower=(1.-smoothstep(.003,.036,z-low))*smoothstep(-.18,-.055,z-low);
+      float blink=yanExpression.x;
+      float down=blink+(1.-blink)*(.056*focus+.025*smile);
+      float up=blink+(1.-blink)*(.29*smile+.22*focus);
+      transformed.z+=edge*gap*(.126*up*lower-.957*down*upper);
+      transformed.y-=edge*upper*down*(.029+.048*(1.-down));
+      // Keep the fringe still while drawing the inner brow slightly in.
+      float browDepth=y-(-1.753+.46*d+.52*d*d);
+      float brow=1.-smoothstep(.078,.202,abs(z-(36.735+.12*d-.40*d*d)));
+      brow*=smoothstep(.27,.42,u)*(1.-smoothstep(.64,1.01,u))*smoothstep(-.06,-.014,browDepth);
+      transformed.z+=brow*(.014*smile-.056*focus);
+      transformed.x-=sign(x)*brow*.022*focus;
+    }
+    if(z<36.12){
+      float cheek=(1.-smoothstep(.24,.64,abs(u-.725)))*(1.-smoothstep(.02,.36,abs(z-35.76)));
+      transformed.z+=.028*smile*cheek*smoothstep(-1.81,-1.59,y);
+      float lip=1.-smoothstep(.119,.412,abs(z-34.83));
+      float corner=lip*smoothstep(.04,.394,u)*(1.-smoothstep(.409,.78,u));
+      transformed.z+=corner*(.074*smile-.017*focus);
+      transformed.x+=corner*sign(x)*(.031*smile-.009*focus);
+      transformed.y+=corner*.024*smile;
+    }
+  }
+`;
+
+// The fringe shares the head atlas. Limit warm fill to the face, fading
+// across the jaw. Strong direct light should keep its original highlights.
+const lengyanSurface=`
+  vec3 dye=diffuseColor.rgb;
+  float u=abs(facePoint.x-.019);
+  float skin=smoothstep(.085,.47,dye.r);
+  float face=smoothstep(33.99,34.67,facePoint.z)*(1.-smoothstep(37.50,38.15,facePoint.z))
+             *smoothstep(-.46,1.12,-facePoint.y)*(1.-smoothstep(1.51,2.04,u));
+  roughnessFactor=mix(roughnessFactor,.74,face*skin);
+  #include <lights_physical_fragment>
+  material.specularColor*=1.-.52*face*skin;
+`;
+
+const lengyanLight=`
+  vec2 eye=facePoint.xz-vec2(.019+.733*sign(facePoint.x-.019),36.267);
+  float d=clamp(u-.8,-.42,.39);
+  float depth=facePoint.y-(-1.499+d*(.331+d*(.941+1.123*d)));
+  float lids=spot(eye,vec2(.427,.255))*smoothstep(-.24,-.18,depth);
+  float iris=(1.-smoothstep(.139,.186,length(eye)))*smoothstep(-.105,-.046,depth)
+             *(1.-smoothstep(.083,.16,depth));
+  float ambient=smoothstep(.005,.12,reflectedLight.indirectDiffuse.r/max(.001,dye.r));
+  float shadow=1.-smoothstep(.60,1.27,outgoingLight.r/max(.001,dye.r));
+  float up=inverseTransformDirection(normal,viewMatrix).y;
+  float wrap=.79+.26*up+.18*max(0.,normal.z);
+  float fill=mix(.055,.50,skin);
+  fill=mix(fill,.70,lids);
+  fill=mix(fill,.78,iris);
+  vec3 bounce=dye*vec3(1.,.957,.917)*mix(wrap,1.,max(lids,iris));
+  outgoingLight=mix(outgoingLight,bounce,face*ambient*fill*shadow);
+
+  // Keep the reflection on the fixed cornea, including during a half blink.
+  float pixel=lineWidth(eye);
+  float reflected=iris*ambient*smoothstep(.14,.69,-faceView.y)
+                  *(1.-smoothstep(.009,.051,pixel))*(1.-smoothstep(.16,.46,yanExpression.x));
+  if(reflected>0.){
+    vec2 lens=eye-.054*faceView.xz;
+    vec2 glint=lens-vec2(-.050,.031);
+    vec3 reflection=vec3(.052,.064,.081)*spot(glint,vec2(.054,.026));
+    reflection+=vec3(.72,.743,.765)*spot(glint,vec2(.014,.012)+.23*pixel);
+    reflection+=vec3(.093,.081,.073)*spot(lens-vec2(.071,-.064),vec2(.011,.009)+.16*pixel);
+    outgoingLight+=reflection*reflected;
+  }
+  #include <opaque_fragment>
+`;
+
+export function configureLengyanFace(material,poses){
+  const motion=lengyanMotion(Math.imul(material.id,2654435761),poses);
+  const compile=material.onBeforeCompile,key=material.customProgramCacheKey();
+  material.customProgramCacheKey=()=>key+':lengyan-expression';
+  material.onBeforeCompile=(shader,renderer)=>{
+    compile.call(material,shader,renderer);
+    shader.uniforms.yanExpression=motion;
+    const varying='uniform vec3 yanExpression;\nvarying vec3 faceView;\n';
+    shader.vertexShader=varying+'varying vec3 facePoint;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nfacePoint=position;\n'+lengyanDeform)
+      .replace('#include <project_vertex>',portraitView);
+    shader.fragmentShader=varying+common+shader.fragmentShader
+      .replace('#include <lights_physical_fragment>',lengyanSurface)
+      .replace('#include <opaque_fragment>',lengyanLight);
+  };
+  return motion;
 }

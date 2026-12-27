@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "liuhengzhi",
+  "label": "琉珩之-新",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false
+  },
+  "stats": {
+    "sourceVertices": 2155392,
+    "sourceTriangles": 3990134,
+    "vertices": 128782,
+    "triangles": 205149,
+    "sourceBones": 0,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 19,
+    "hairBones": 7,
+    "materials": 3,
+    "textures": 5
+  },
+  "retarget": {
+    "method": "双 FBX 统一比例，独立肩袖、长袍、靴子、手腕与持械姿势，原生动作骨架驱动。",
+    "sourceSkeletonMissing": true,
+    "sourcePose": "A-pose",
+    "hairPhysics": true,
+    "clothPhysics": false,
+    "skirtClearance": true,
+    "face": "保留头部 FBX 的原脸与须发，颈部延伸至交领内。",
+    "displayFit": "独立五指、腕口衔接和武器握姿。"
+  },
+  "provenance": {
+    "sourceArchive": "local",
+    "sourceModel": "琉珩之的身体.fbx",
+    "modelAuthor": "未知",
+    "rigAuthor": "本地拟合原生 30 骨骨架",
+    "credit": "用户提供的琉珩之身体与头部 FBX。",
+    "limits": [
+      "原素材无表情骨架。长袍为分片骨骼驱动，极端动作可能有局部穿插。"
+    ],
+    "upstreamSha256": "be7594ed8c0d7a50e8f7a70613f74603c7bae7e14f3c609c11b477ff974aa99f"
+  },
+  "sourceFiles": [
+    {
+      "file": "琉珩之的身体.fbx",
+      "role": "body",
+      "bytes": 165687164,
+      "sha256": "be7594ed8c0d7a50e8f7a70613f74603c7bae7e14f3c609c11b477ff974aa99f"
+    },
+    {
+      "file": "琉珩之-的头.fbx",
+      "role": "head",
+      "bytes": 173271276,
+      "sha256": "6849b27040ca000b02fad6d46467e0894a1e1f14d415b50093ea112d90cd8aee"
+    }
+  ]
+}

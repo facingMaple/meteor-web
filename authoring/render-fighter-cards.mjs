@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import { createNetworkServer } from '../network-server.mjs';
-import { appearanceDetails } from '../dist/character-appearances.js';
+import { hasFighterCard } from '../dist/character-appearances.js';
 
 // The source rigs have individual eye heights and head proportions.
 const shots = {
@@ -14,7 +14,12 @@ const shots = {
   liuxingling:   { distance:2.43, y:2.79, yaw:-.33, roll:.03, head:-.15, exposure:.92 },
   'liuxi-one':   { distance:2.24, y:2.79, yaw:.33, roll:-.055, head:.08, exposure:.98 },
   'liuchao-new': { distance:2.32, y:2.82, yaw:-.30, roll:-.025, head:-.17, exposure:.97 },
-  'doujie-new':  { distance:2.23, y:2.82, yaw:.37, roll:.05, head:.23, exposure:1.04 }
+  liuxuanche:    { distance:2.12, y:2.838, yaw:.34, roll:-.01, head:.12, exposure:1.04, rim:3.8 },
+  liuhengzhi:    { distance:2.18, y:2.83, yaw:-.34, roll:.02, head:-.14, exposure:1.04, rim:3.8 },
+  cizhaoyiseng:  { distance:2.18, y:2.83, yaw:.31, roll:-.02, head:.11, exposure:1.02, rim:3.6 },
+  'doujie-new':  { distance:2.23, y:2.82, yaw:.37, roll:.05, head:.23, exposure:1.04 },
+  doubao:        { distance:2.23, y:2.816, yaw:.28, pitch:.068, roll:-.045, head:.12, exposure:1, rim:4.1 },
+  wukong:        { distance:2.67, y:2.74, yaw:-.36, pitch:.045, roll:.026, head:-.16, exposure:1.12, rim:4.2 }
 };
 
 async function photograph({id, shot}) {
@@ -78,7 +83,7 @@ async function photograph({id, shot}) {
 const directory = new URL('../dist/assets/menu/fighter-cards/', import.meta.url);
 const ids = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(shots);
 for (const id of ids) {
-  if (!Object.hasOwn(shots,id) || !/-(?:新|NEW)$/.test(appearanceDetails(id).name)) throw Error('Unknown portrait: ' + id);
+  if (!Object.hasOwn(shots,id) || !hasFighterCard(id)) throw Error('Unknown portrait: ' + id);
 }
 await mkdir(directory, {recursive:true});
 const server = createNetworkServer().listen(0, '127.0.0.1');

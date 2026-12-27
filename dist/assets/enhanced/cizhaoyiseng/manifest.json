@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "characterId": 0,
+  "appearance": "cizhaoyiseng",
+  "label": "慈照医僧-新",
+  "mesh": "mesh.json",
+  "complete": true,
+  "completeness": {
+    "bodyGeometry": true,
+    "headHairGeometry": true,
+    "eyes": true,
+    "faceGeometry": true,
+    "sourcePmxSkeleton": false,
+    "originalSourceGameSkeleton": false
+  },
+  "stats": {
+    "sourceVertices": 2076234,
+    "sourceTriangles": 3996784,
+    "vertices": 118505,
+    "triangles": 201616,
+    "sourceBones": 0,
+    "bones": 30,
+    "dummies": 6,
+    "secondaryBones": 12,
+    "hairBones": 0,
+    "materials": 3,
+    "textures": 5
+  },
+  "retarget": {
+    "method": "双 FBX 统一比例，独立肩袖、长袍、靴子、手腕与持械姿势，原生动作骨架驱动。",
+    "sourceSkeletonMissing": true,
+    "sourcePose": "A-pose",
+    "hairPhysics": false,
+    "clothPhysics": false,
+    "skirtClearance": true,
+    "face": "保留头部 FBX 的原脸与须发，颈部延伸至交领内。",
+    "displayFit": "独立五指、腕口衔接和武器握姿。"
+  },
+  "provenance": {
+    "sourceArchive": "local",
+    "sourceModel": "慈照医僧的身体.fbx",
+    "modelAuthor": "未知",
+    "rigAuthor": "本地拟合原生 30 骨骨架",
+    "credit": "用户提供的慈照医僧身体与头部 FBX。",
+    "limits": [
+      "原素材无表情骨架。长袍为分片骨骼驱动，极端动作可能有局部穿插。"
+    ],
+    "upstreamSha256": "3bca3c63dbbc910d2458fd38b502dea78ee26039566e7424b7751cd63b96567a"
+  },
+  "sourceFiles": [
+    {
+      "file": "慈照医僧的身体.fbx",
+      "role": "body",
+      "bytes": 164866476,
+      "sha256": "3bca3c63dbbc910d2458fd38b502dea78ee26039566e7424b7751cd63b96567a"
+    },
+    {
+      "file": "慈照医僧的头.fbx",
+      "role": "head",
+      "bytes": 165062860,
+      "sha256": "eb9012e6e6da597d4f81ad95cddd6cfb7371173b168e12efdbf23fece1538915"
+    }
+  ]
+}

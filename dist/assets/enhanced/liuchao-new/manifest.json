@@ -15,36 +15,38 @@
     "originalSourceGameSkeleton":false
   },
   "stats":{
-    "vertices":107963,
-    "triangles":186000,
+    "vertices":118593,
+    "triangles":192877,
     "sourceBones":52,
     "bones":30,
     "dummies":6,
     "secondaryBones":0,
-    "materials":3,
-    "textures":5
+    "materials":7,
+    "textures":7
   },
   "retarget":{
     "method":"琉汐原始骨架对应 30 个动作关节，颈部连续过渡。",
     "hairPhysics":false,
     "clothPhysics":false,
     "skirtCollision":true,
-    "displayFit":"fit.json · 依照新腕口适配握持，保留原始面部轮廓。"
+    "displayFit":"fit.json · 依照新腕口适配握持，白发版鼻唇与橙色短发头共用头部骨骼。"
   },
   "provenance":{
     "sourceArchive":"assets/source/liuchao/琉潮-新.blend",
-    "sourceBlendSha256":"17f4091243100e33be080b15034ebed59fbaded845bcb9eb34379d260a2df79e",
+    "sourceBlendSha256":"9c94fe5986cdefd413837931eef4c1a1244b79f74ff69408b6cc8420e781dee2",
     "components":[
       "琉汐原始底模.blend",
-      "琉潮头.fbx",
-      "薇斯纳薄荷色泳装.blend"
+      "橙色短发.fbx",
+      "琉潮头.fbx（鼻子与嘴唇）",
+      "Robin_Summeretto",
+      "Robin 原配泳装裤（加宽全包版）"
     ]
   },
   "sourceFiles":[
     {
       "file":"assets/source/liuchao/琉潮-新.blend",
-      "sha256":"17f4091243100e33be080b15034ebed59fbaded845bcb9eb34379d260a2df79e",
-      "bytes":13265796
+      "sha256":"9c94fe5986cdefd413837931eef4c1a1244b79f74ff69408b6cc8420e781dee2",
+      "bytes":12874045
     }
   ]
 }

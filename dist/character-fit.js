@@ -14,6 +14,10 @@ export function prepareCharacterFit(skin,fit){
     !indices(j.bones,30)||j.bones.length!==j.weights.length)fail();
   for(const [side,h] of fit.hands.entries()){
     const m=h.weight?.length;
+    if(h.wrist!=null&&(!array(h.wrist,3)||!skin.bodyRig?.bones?.[h.bone]))fail();
+    if(h.supportSlope!=null&&(!Number.isFinite(h.supportSlope)||Math.abs(h.supportSlope)>.75))fail();
+    if(h.handleCenters!=null&&(typeof h.handleCenters!=='object'||Array.isArray(h.handleCenters)||
+      !Object.values(h.handleCenters).every(center=>array(center,3))))fail();
     // Optional per-weapon sections store radial offsets, centre and taper.
     if(h.handleProfiles!=null&&(typeof h.handleProfiles!=='object'||Array.isArray(h.handleProfiles)||
       !Object.values(h.handleProfiles).every(profile=>array(profile,5))))fail();
@@ -29,6 +33,13 @@ export function prepareCharacterFit(skin,fit){
   scatter(j.vertices,3,j.normals,skin.normals);
   scatter(j.joints,4,j.bones,skin.skinIndices);
   scatter(j.joints,4,j.weights,skin.skinWeights);
+  // Some scan wrists were placed in the palm. Retain the original landmark
+  // for combat sampling while moving the display joint to the cuff.
+  for(const h of fit.hands)if(h.wrist){
+    const joint=skin.bodyRig.bones[h.bone];
+    h.sourceWrist=joint.position;
+    joint.position=h.wrist;
+  }
   for(const h of fit.hands)for(const i of h.fore){
     skin.skinIndices[i*4]=h.bone-1;
     skin.skinWeights[i*4]=1;
@@ -108,7 +119,119 @@ const handles={
   knuckle:[0,0,0],qiankun:[0,0,0],wheel:[0,.26,0],dart:[0,.25,0],musket:[0,.34,0]
 };
 
-function makeHand(mesh,rig,spec,first,feixiGripY){
+// Grip centres in d_wpnR space and effective radii of the wrapped sections.
+// Feixi's equipped clone also has an axial offset, applied in seatFeixiGrip.
+const swordHilts=new Map([
+  ['collection-meteor-feixi-sword',{center:[-.035,-1.90,0],rx:.221,rz:.174}],
+  ['collection-meteor-jinyao-sword',{center:[-.022,-1.90,0],rx:.234,rz:.17}],
+  ['collection-butterfly-sword',{center:[0,-.22,0],rx:.24,rz:.22}],
+  ['w0_0',{center:handles.sword,rx:.346,rz:.16}],
+  ['w0_4',{center:[-.056,2.93,.304],rx:.528,rz:.534,diamond:true}]
+]);
+
+// A straight fist puts the hilt perpendicular to the metacarpals. Let it
+// cross the palm diagonally as the arm extends, so a thrust doesn't require
+// bending the wrist through the entire angle or turning the blade away.
+function createSwordWrist(attrs,first,spec,local,back,center){
+  const frame=new T.Matrix4().setFromMatrix3(back).premultiply(local);
+  const acrossLocal=new T.Vector3().setFromMatrixColumn(frame,0).normalize();
+  const shaft=new T.Vector3().setFromMatrixColumn(frame,1).normalize();
+  const normal=new T.Vector3().setFromMatrixColumn(frame,2).normalize();
+  const axis=new T.Vector3().setFromMatrix3Column(back,2).normalize();
+  const arm=new T.Vector3(),q=new T.Quaternion(),turn=new T.Matrix4();
+  const point=new T.Vector3(),rotated=new T.Vector3();
+  const across=new T.Vector3().setFromMatrix3Column(back,0);
+  const along=new T.Vector3().setFromMatrix3Column(back,1);
+  // Normalize the open-hand landmarks to the reference pose. The wrist
+  // centre comes from this rig's inverse bind, not the model's world X.
+  const length=-point.copy(center).applyMatrix4(local).dot(acrossLocal)/1.26048;
+  let width=0;
+  const blend=new Float32Array(spec.weight.length);
+  for(let i=0;i<blend.length;i++){
+    const x=point.fromArray(spec.closed,i*3).sub(center).dot(across)/length;
+    const open=point.fromArray(spec.positions,i*3).sub(center).dot(across)/length;
+    if(open<0)width=Math.max(width,point.dot(along)/.878575);
+    const finger=1-T.MathUtils.smoothstep(open,-.4,.22);
+    // Vertices sewn to the forearm must follow it through the entire arm swing.
+    if(spec.weight[i]>0)blend[i]=Math.max(finger,1-T.MathUtils.smoothstep(x,.01,1.31));
+  }
+  // Doujie's wider palm has a deeper thumb arc and longer curled tips.
+  const spread=width-length;
+  function wrap(radial,open,hilt){
+    const {rx,rz}=hilt;
+    const r=Math.max(.15,Math.hypot(radial.x,radial.z));
+    const falloff=1-T.MathUtils.smoothstep(r/length,.445,1.535);
+    // The festive wand has four flat sides rather than a round wrap.
+    const flat=hilt.diamond?r/Math.max(.28,Math.abs(radial.x)/rx+Math.abs(radial.z)/rz):0;
+    radial.x+=((flat||rx)-.323*length)*radial.x/r*falloff;
+    radial.z+=((flat||rz)-.307*length)*radial.z/r*falloff;
+    // Use the open pose to distinguish individual fingers before they overlap.
+    const x=open.x/length,y=open.y/width;
+    const thumb=(1-T.MathUtils.smoothstep(y,-1.27,-.71))*T.MathUtils.smoothstep(x,-1.11,-.69);
+    const tips=(1-T.MathUtils.smoothstep(x,-1.51,-1.08))*(hilt.diamond ? .34 : 1);
+    const little=T.MathUtils.smoothstep(y,.33,.71);
+    const curl=1-T.MathUtils.smoothstep(x,-1.04,-.48);
+    radial.y+=thumb*(.19*width+spread)-radial.y*.075*falloff-tips*.06*open.y;
+    radial.x+=thumb*(.072*length-spread)+tips*length*(.225-.05*little-.10*Math.abs(radial.y/width));
+    radial.z+=thumb*(.034*length+1.25*spread)+curl*.058*little*length+
+      tips*(.45*spread+length*(.019+.06*little+.144*T.MathUtils.smoothstep(radial.x/length,.18,.42)));
+    // The hand scales with the actor. The hilt itself stays the same size.
+    const radius=hilt.diamond?Math.abs(radial.x)/rx+Math.abs(radial.z)/rz:Math.hypot(radial.x/rx,radial.z/rz);
+    if(radius>0&&radius<1.08){
+      const pad=(1.08-radius)*.76/radius;
+      radial.x*=1+pad;
+      radial.z*=1+pad;
+    }
+  }
+  let previous,normals;
+  function pose(hand,foreAxis,wrapped,changed){
+    arm.copy(foreAxis).applyQuaternion(q.copy(hand.quaternion).invert());
+    // Roll about the shaft first. This eases palm flexion without moving
+    // the sword tip. Keep the roll continuous even when pointing forward.
+    const x=-arm.dot(acrossLocal),z=arm.dot(normal);
+    const roll=.65*Math.atan2(z,Math.max(.26,x));
+    const deviation=Math.atan2(-arm.dot(shaft),Math.max(.12,x*Math.cos(roll)+z*Math.sin(roll)));
+    const slope=T.MathUtils.clamp(.55*deviation,-.42,.60);
+    const steer=T.MathUtils.clamp(.13*deviation,-.155,.155);
+    hand.quaternion.multiply(q.setFromAxisAngle(shaft,roll)).multiply(q.setFromAxisAngle(normal,slope+steer));
+    turn.makeRotationAxis(normal,-slope);
+    if(!changed&&Math.abs(previous-slope)<.001)return;
+    previous=slope;
+    if(changed){
+      // Rebuild shading once per grip, retaining the original wrist seam.
+      const surface=new T.BufferGeometry();
+      surface.setAttribute('position',new T.Float32BufferAttribute(wrapped,3));
+      surface.setIndex(spec.triangles);
+      surface.computeVertexNormals();
+      normals=surface.attributes.normal.array;
+      for(let i=0;i<blend.length;i++){
+        const weight=.72*blend[i];
+        for(let j=i*3;j<i*3+3;j++)normals[j]=T.MathUtils.lerp(spec.closedNormals[j],normals[j],weight);
+      }
+      surface.dispose();
+    }
+    // The fingers and socket turn together around the grip centre. Fade
+    // through the palm, leaving the stitched wrist ring exactly at rest.
+    q.setFromAxisAngle(axis,-slope);
+    for(const [attr,src] of [[attrs.position,wrapped],[attrs.normal,normals]]){
+      for(let i=0;i<blend.length;i++){
+        point.fromArray(src,i*3);
+        if(attr===attrs.position)point.sub(center);
+        rotated.copy(point).applyQuaternion(q);
+        point.lerp(rotated,blend[i]);
+        if(attr===attrs.position)point.add(center);
+        point.toArray(attr.array,(first+i)*3);
+      }
+      // A pose can be sampled repeatedly between draws or off screen.
+      if(!attr.updateRanges.some(range=>range.start===first*3&&range.count===blend.length*3))
+        attr.addUpdateRange(first*3,blend.length*3);
+      attr.needsUpdate=true;
+    }
+  }
+  return {turn,pose,wrap};
+}
+
+function makeHand(mesh,rig,spec,first,feixiGripY,diagonalSword=false){
   const {bone,weight}=spec,hand=rig.bones[bone],fore=hand.parent;
   const local=rig.skeleton.boneInverses[bone];
   const anchor=new T.Vector3().fromArray(spec.anchor).applyMatrix4(local);
@@ -118,28 +241,42 @@ function makeHand(mesh,rig,spec,first,feixiGripY){
   const transform=new T.Matrix4(),nativeInverse=new T.Matrix4();
   const attrs=mesh.geometry.attributes;
   let amount=0,active=false,sliding=false,profile=0;
-  let wrapped=spec.closed;
+  let wrapped=spec.closed,wrappedNormals=spec.closedNormals;
   // Fit the fingers to the cross-section of a round staff or a flatter
   // hilt. Work in the grip frame and blend out before the wrist seam.
   const basis=new T.Matrix3().set(...spec.basis),back=basis.clone().transpose();
   const center=new T.Vector3().fromArray(spec.anchor),radial=new T.Vector3();
+  const wrist=diagonalSword?createSwordWrist(attrs,first,spec,local,back,center):null;
+  let sword=false,hilt;
+  const supportSlope=spec.supportSlope??0;
   function setProfile(entry){
-    if(!entry)return;
+    // A relaxed hand must not inherit a previous two-handed weapon's width.
+    if(!entry){
+      if(profile)amount=-1;
+      profile=0;wrapped=spec.closed;wrappedNormals=spec.closedNormals;
+      return;
+    }
     const stock=!entry.modelId?.startsWith('collection-');
-    const section=stock&&spec.handleProfiles&&Object.hasOwn(spec.handleProfiles,entry.weapon) ? spec.handleProfiles[entry.weapon] : null;
-    const next=section||(entry.weapon==='hammer'&&stock?3:entry.weapon==='spear'&&stock?2:
+    const profileKey=stock?entry.weapon:entry.modelId;
+    const section=spec.handleProfiles&&Object.hasOwn(spec.handleProfiles,profileKey) ? spec.handleProfiles[profileKey] : null;
+    const slope=entry.weapon==='blade'?supportSlope:0;
+    const next=hilt||section||slope||(entry.weapon==='hammer'&&stock?3:entry.weapon==='spear'&&stock?2:
       (entry.weapon==='dual'||entry.weapon==='sword')&&stock?1:0);
     if(next===profile)return;
     profile=next;amount=-1;
     wrapped=spec.closed;
+    wrappedNormals=slope?new Float32Array(spec.closedNormals):spec.closedNormals;
     if(!profile)return;
-    wrapped=new Float32Array(spec.closed.length);
+    wrapped=new Float32Array(spec.closed);
     const wide=profile===3 ? .285 : profile===2 ? .217 : 0;
     for(let i=0;i<wrapped.length;i+=3){
+      if((hilt||spec.wrist)&&weight[i/3]===0)continue;
       radial.fromArray(spec.closed,i).sub(center).applyMatrix3(basis);
       const r=Math.max(.15,Math.hypot(radial.x,radial.z));
       const falloff=section ? 1-T.MathUtils.smoothstep(r,.445,1.535) : 1-T.MathUtils.smoothstep(r,.63,1.23);
-      if(section){
+      if(hilt){
+        wrist.wrap(radial,point.fromArray(spec.positions,i).sub(center).applyMatrix3(basis),hilt);
+      }else if(section){
         // Swept in the handle frame. A tapered blade grip shifts sideways along Y.
         if(entry.weapon==='dual'){
           // The twin dagger guard passes between the middle and ring fingers.
@@ -153,22 +290,37 @@ function makeHand(mesh,rig,spec,first,feixiGripY){
         radial.x*=1+wide*falloff/r;
         radial.z*=1+(wide||(entry.weapon==='dual'?-.101:-.076))*falloff/r;
       }
+      if(slope){
+        // Counter-rotate the fingers around the handle as the wrist tilts.
+        // Fade through the palm so the wrist stays joined to the sleeve.
+        const turn=-slope*T.MathUtils.smoothstep(radial.x,-1.6,-.55);
+        const x=radial.x,c=Math.cos(turn),s=Math.sin(turn);
+        radial.x=x*c-radial.y*s;
+        radial.y=x*s+radial.y*c;
+        point.fromArray(spec.closedNormals,i).applyMatrix3(basis);
+        point.set(point.x*c-point.y*s,point.x*s+point.y*c,point.z).applyMatrix3(back).toArray(wrappedNormals,i);
+      }
       radial.applyMatrix3(back).add(center).toArray(wrapped,i);
     }
   }
   function close(t){
     if(amount===t)return;
     amount=t;
-    for(const [attr,from,to] of [[attrs.position,spec.positions,wrapped],[attrs.normal,spec.normals,spec.closedNormals]]){
+    for(const [attr,from,to] of [[attrs.position,spec.positions,wrapped],[attrs.normal,spec.normals,wrappedNormals]]){
       for(let i=0;i<to.length;i++)attr.array[first*3+i]=from[i]+(to[i]-from[i])*t;
       attr.addUpdateRange(first*3,weight.length*3);
       attr.needsUpdate=true;
     }
   }
-  function equip(entry,support=null){
+  function equip(entry,support=null,freeCurl=0){
+    const wasSword=sword;
+    // The workshop supplies the model id without a combat weapon.
+    sword=!!wrist&&!!entry?.modelId&&(entry.weapon==='sword'||(!entry.weapon&&entry.modelId==='w0_0'));
+    hilt=sword?swordHilts.get(entry.modelId):null;
     setProfile(entry||support);
     active=!!entry;
-    if(!support)close(active?1:0);
+    if(wasSword!==sword)amount=-1;
+    if(!support&&!sword)close(active?1:freeCurl);
     if(!active)return;
     sliding=entry.weapon==='spear'||entry.weapon==='hammer';
     grip.fromArray(handles[entry.weapon]||handles.sword);
@@ -176,6 +328,7 @@ function makeHand(mesh,rig,spec,first,feixiGripY){
     // The replacement hands close 0.68 units past the centre of Feixi's wrap.
     if(entry.modelId==='collection-meteor-feixi-sword')grip.y=feixiGripY;
     if(entry.modelId==='collection-butterfly-blade')grip.set(-.02,-1.36,-.015);
+    if(spec.handleCenters&&Object.hasOwn(spec.handleCenters,entry.modelId))grip.fromArray(spec.handleCenters[entry.modelId]);
     if(entry.weapon==='dual'&&bone===17&&!entry.modelId?.startsWith('collection-'))grip.x=-.46;
   }
   // Share twist along the forearm. Rotate around the forearm's own axis so
@@ -192,17 +345,33 @@ function makeHand(mesh,rig,spec,first,feixiGripY){
     if(angle>limit)hand.quaternion.slerp(neutral,1-limit/angle);
     fore.updateMatrixWorld(true);
   }
-  function align(target,host,pivot,nativeHand){
+  function poseSword(entry){
+    if(hilt){
+      // Unseated proxy grips have no mesh offset. Keep their original
+      // socket convention until the game installs the visible weapon.
+      if(entry.modelId!=='collection-meteor-feixi-sword')grip.fromArray(hilt.center);
+      else if(entry.gripOffsetZ!=null||feixiGripY){
+        grip.fromArray(hilt.center);
+        grip.y-=entry.gripOffsetZ??-2.48;
+      }
+    }
+    wrist.pose(hand,axis,wrapped,amount!==1);
+    amount=1;
+    hand.updateMatrixWorld(true);
+  }
+  function align(target,host,pivot,nativeHand,display=true){
     if(!active||pivot.parent!==nativeHand||!(host===pivot||host.parent===pivot))return;
     // A spear slides along the shaft. Retain only its axial displacement.
     point.copy(grip);
     if(host!==pivot&&sliding)point.y-=host.position.y;
-    transform.multiplyMatrices(hand.matrixWorld,nativeInverse.copy(nativeHand.matrixWorld).invert());
+    transform.copy(hand.matrixWorld);
+    if(sword&&display)transform.multiply(wrist.turn);
+    transform.multiply(nativeInverse.copy(nativeHand.matrixWorld).invert());
     target.multiplyMatrices(transform,host.matrixWorld);
     offset.copy(anchor).applyMatrix4(hand.matrixWorld).sub(point.applyMatrix4(target));
     target.setPosition(point.setFromMatrixPosition(target).add(offset));
   }
-  return {bone,hand,close,equip,align,relax};
+  return {bone,hand,close,equip,align,relax,poseSword,get sword(){return sword;}};
 }
 const identity=new T.Quaternion();
 
@@ -384,17 +553,18 @@ function createCuffClearance(rig,hands){
   };
 }
 
-export function createFittedGrip(mesh,rig,hands,createSupport,{wideSleeves=false,knit=false,feixiGripY=0}={}){
+export function createFittedGrip(mesh,rig,hands,createSupport,{wideSleeves=false,knit=false,bladeGripY=knit?4.95:4.13,feixiGripY=0,diagonalSword=false}={}){
   const clear=wideSleeves?createSleeveClearance(rig):null;
   const cuff=knit?createCuffClearance(rig,hands):null;
   const [right,left]=hands;
   const start=mesh.geometry.attributes.position.count-right.weight.length-left.weight.length;
-  const R=makeHand(mesh,rig,right,start,feixiGripY),L=makeHand(mesh,rig,left,start+right.weight.length,0);
+  const R=makeHand(mesh,rig,right,start,feixiGripY,diagonalSword),L=makeHand(mesh,rig,left,start+right.weight.length,0);
   const support=createSupport(rig,left,R.hand,knit);
   const other=new T.Vector3(),matrix=new T.Matrix4(),inverse=new T.Matrix4();
+  const contactMatrix=diagonalSword?new T.Matrix4():null;
   return {
-
-    equip(attachments,resolve,bones){
+    get swordContact(){return R.sword?contactMatrix:null;},
+    equip(attachments,resolve,bones,freeHandCurl=0){
       let r=null,l=null;
       if(!rig.restPose)for(const [model,entry] of attachments){
         if(!model.parent||!model.visible)continue;
@@ -408,11 +578,20 @@ export function createFittedGrip(mesh,rig,hands,createSupport,{wideSleeves=false
       }
       const shaft=r?.weapon==='spear'||r?.weapon==='hammer';
       const paired=!l&&(r?.weapon==='blade'||shaft);
-      R.equip(r);L.equip(l,paired?r:null);
+      R.equip(r);
+      L.equip(l,paired?r:null,r?.weapon==='sword'?freeHandCurl:0);
       if(!rig.restPose){
         R.relax();L.relax();
         if(cuff&&!paired)cuff.separate(!!r,!!l);
         if(clear&&!l&&r?.weapon==='sword')clear();
+        if(R.sword){
+          // Capture the old contact pose after sleeve/arm clearance but
+          // before adjusting the display. Store it relative to the dummy.
+          const host=resolve('d_wpnR');
+          R.align(matrix,host,resolve('d_wpnRP'),bones[25],false);
+          contactMatrix.multiplyMatrices(inverse.copy(host.matrixWorld).invert(),matrix);
+          R.poseSword(r);
+        }
         rig.skeleton.update();
       }
       if(paired){
@@ -425,7 +604,8 @@ export function createFittedGrip(mesh,rig,hands,createSupport,{wideSleeves=false
           const stockHammer=r.weapon==='hammer'&&!r.modelId?.startsWith('collection-');
           other.set(0,T.MathUtils.clamp(other.y,stockHammer ? -4 : -15.7,15.2),stockHammer ? -.02 : 0);
         }else if(r.modelId==='collection-butterfly-blade')other.set(-.02,1.35,-.015);
-        else other.set(.42,knit?4.95:4.13,-.03);
+        else if(left.handleCenters&&Object.hasOwn(left.handleCenters,r.modelId))other.fromArray(left.handleCenters[r.modelId]);
+        else other.set(.42,bladeGripY,-.03);
         if(cuff&&!shaft&&cuff.blade(matrix,other))R.align(matrix,host,pivot,bones[25]);
         if(cuff&&cuff.hem(matrix,other,shaft))R.align(matrix,host,pivot,bones[25]);
         if(clear&&!shaft&&clear(matrix,other))R.align(matrix,host,pivot,bones[25]);

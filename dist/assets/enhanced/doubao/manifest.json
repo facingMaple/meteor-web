@@ -2,7 +2,7 @@
   "schema": 1,
   "characterId": 0,
   "appearance": "doubao",
-  "label": "豆包",
+  "label": "豆包-新",
   "mesh": "mesh.json",
   "complete": true,
   "completeness": {

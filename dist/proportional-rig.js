@@ -84,6 +84,7 @@ export function createProportionalRig({rig,nativeBones,nativeSpace,strideFit,def
         }
       }
     }
+    stride?.fitHips(nativeSpace.userData.swordStride,restPose?0:runWeight);
     roots.forEach(b=>b.updateMatrixWorld(true));neckGuide?.sync();
     // Skirt rigs blend between the stride and their crouch/jump clearance
     // after syncing these joints. Other rigs can finish the stride here.
@@ -130,13 +131,15 @@ function createNeckGuide(bones, rest) {
 // Running and a tucked jump both lift the heel, but in a stride the feet
 // pass each other at different depths. Solve in actor space, before the hem
 // follows the legs. Only the display joints change, never the motion tracks.
-function createRunningStride(bones,base,space,{toe,heel,plantOffset,maxLift,stanceRatio,solePad=0,heelPitch=.13,tip,heelRise,arch},chains=[[3,4,5],[7,8,9]]){
+export function createRunningStride(bones,base,space,{toe,heel=0,swordOffset=0,plantOffset,maxLift,stanceRatio,solePad=0,heelPitch=.13,tip,heelRise,arch},chains=[[3,4,5],[7,8,9]]){
   const rest=i=>base.boneInverses[i].clone().invert();
   const legs=chains.map(([upper,lower,foot])=>{
     const bind=rest(foot);
     return {
-      toes:bones[foot+1],toeRest:bones[foot+1].quaternion.clone(),
-      thigh:bones[upper],shin:bones[lower],ankle:bones[foot],
+      toes:bones[foot+1],toeRest:maxLift===undefined
+        ? new THREE.Quaternion().setFromRotationMatrix(base.boneInverses[foot].clone().multiply(rest(foot+1)))
+        : bones[foot+1].quaternion.clone(),
+      socketZ:bones[upper].position.z,thigh:bones[upper],shin:bones[lower],ankle:bones[foot],
       hipX:rest(upper).elements[12],footX:bind.elements[12],ankleHeight:bind.elements[14],
       footInverse:base.boneInverses[foot],footBind:new THREE.Quaternion().setFromRotationMatrix(bind),
       hipTurn:new THREE.Quaternion(),kneeTurn:new THREE.Quaternion(),footTurn:new THREE.Quaternion()
@@ -156,6 +159,18 @@ function createRunningStride(bones,base,space,{toe,heel,plantOffset,maxLift,stan
     result.multiplyQuaternions(parent.invert(),world);
     parent.copy(world);
   }
+  // Local Z of the two fitted thigh sockets points across the pelvis.
+  // Keep their bind separation for every pose outside the sword sprint.
+  let hipsAdjusted=false;
+  function fitHips(paths,weight){
+    if(!paths && !hipsAdjusted)return;
+    hipsAdjusted=!!paths;
+    for(const leg of legs){
+      const side=Math.sign(leg.hipX);
+      const inset=paths?.[side>0 ? 0 : 1]?.inset;
+      leg.thigh.position.z=leg.socketZ-side*(inset||0)*weight;
+    }
+  }
   function sample(){
     inv.copy(space.matrixWorld).invert();
     for(const leg of legs){
@@ -169,7 +184,8 @@ function createRunningStride(bones,base,space,{toe,heel,plantOffset,maxLift,stan
       const limit=angle<0 ? heelPitch : 1.85;
       const swing=limit*Math.tanh(angle/limit);
       const push=THREE.MathUtils.smoothstep(foot.y,5.5,14);
-      const pitch=swing+Math.max(0,.63-swing)*push;
+      const path=space.userData.swordStride?.[hipX>0 ? 0 : 1];
+      const pitch=path ? path.pitch : swing+Math.max(0,.63-swing)*push;
       // Roll over a rounded boot tip or a raised heel. The arch can
       // become the lowest support before the heel touches the ground.
       const front=tip ? THREE.MathUtils.lerp(toe,tip,THREE.MathUtils.smoothstep(pitch,.12,.52)) : toe;
@@ -177,22 +193,28 @@ function createRunningStride(bones,base,space,{toe,heel,plantOffset,maxLift,stan
       const sole=heelRise&&pitch<0
         ? Math.max((ankleHeight-heelRise)*cos-heel*sin,ankleHeight*cos+arch*sin)
         : ankleHeight*cos+(pitch>0 ? front : -heel)*sin;
-      // Roll onto the toe without dragging it backwards across the floor.
-      const roll=(toe*(Math.cos(swing)-Math.cos(pitch))+ankleHeight*(Math.sin(pitch)-Math.sin(swing)))
-        *(1-THREE.MathUtils.smoothstep(foot.z,4.5,8));
-      // Account for the height added by retargeting. Ease out of contact
-      // as the foot trails the hip without re-timing the original stride.
-      const rise=Math.max(0,foot.z-ankleHeight-plantOffset+1.55*THREE.MathUtils.smoothstep(foot.y,5.5,11));
-      const lift=maxLift*Math.tanh(rise/maxLift)*THREE.MathUtils.smoothstep(rise,0,.72);
-      // A wide T-pose would leave the boots outside the knees. Land nearer
-      // the centre line and ease back to hip width on the recovery swing.
-      const track=stanceRatio===undefined ? footX :
-        hipX*THREE.MathUtils.lerp(stanceRatio,1,THREE.MathUtils.smoothstep(lift,0,8.4));
-      target.set(THREE.MathUtils.lerp(track,foot.x,.08),foot.y-roll,sole+solePad+lift);
+      if(path){
+        // Pitch about the point of support under the sole instead of its ankle.
+        const pivot=toe*(1-cos)+ankleHeight*sin;
+        target.set(Math.sign(hipX)*path.track,path.back+swordOffset-pivot,sole+solePad+path.lift);
+      }else{
+        // Roll onto the toe without dragging it backwards across the floor.
+        const roll=(toe*(Math.cos(swing)-Math.cos(pitch))+ankleHeight*(Math.sin(pitch)-Math.sin(swing)))
+          *(1-THREE.MathUtils.smoothstep(foot.z,4.5,8));
+        // Account for the height added by retargeting. Ease out of contact
+        // as the foot trails the hip without re-timing the original stride.
+        const rise=Math.max(0,foot.z-ankleHeight-plantOffset+1.55*THREE.MathUtils.smoothstep(foot.y,5.5,11));
+        const lift=maxLift*Math.tanh(rise/maxLift)*THREE.MathUtils.smoothstep(rise,0,.72);
+        // A wide T-pose would leave the boots outside the knees. Land nearer
+        // the centre line and ease back to hip width on the recovery swing.
+        const track=stanceRatio===undefined ? footX :
+          hipX*THREE.MathUtils.lerp(stanceRatio,1,THREE.MathUtils.smoothstep(lift,0,8.4));
+        target.set(THREE.MathUtils.lerp(track,foot.x,.08),foot.y-roll,sole+solePad+lift);
+      }
       // Keep each ankle under its own knee despite the pelvis yaw. Solve
       // the remaining two-link triangle in the forward / vertical plane.
       const kneeTrack=stanceRatio===undefined ? hipX : THREE.MathUtils.lerp(hipX,target.x,.38);
-      const x=THREE.MathUtils.lerp(kneeTrack,knee.x,.16);
+      const x=path ? Math.sign(hipX)*path.knee : THREE.MathUtils.lerp(kneeTrack,knee.x,.16);
       const upper=Math.sqrt(Math.max(0,shin.position.lengthSq()-(x-hip.x)**2));
       const lower=Math.sqrt(Math.max(0,ankle.position.lengthSq()-(target.x-x)**2));
       const dy=target.y-hip.y,dz=target.z-hip.z;
@@ -218,5 +240,5 @@ function createRunningStride(bones,base,space,{toe,heel,plantOffset,maxLift,stan
       leg.thigh.updateMatrixWorld(true);
     }
   }
-  return {sample,apply};
+  return {sample,apply,fitHips};
 }

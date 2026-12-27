@@ -415,7 +415,7 @@
     },
     {
       "id": 3,
-      "name": "破空",
+      "name": "夜猫子",
       "vertices": 1128,
       "triangles": 1369,
       "bones": 30,
@@ -549,7 +549,7 @@
     },
     {
       "id": 4,
-      "name": "夜猫子",
+      "name": "破空",
       "vertices": 1163,
       "triangles": 1483,
       "bones": 30,

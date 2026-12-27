@@ -3,7 +3,7 @@ import { parseNativeAnimation } from './native-character.js';
 import { AUTHORED_MOVES, NATIVE_MOVE_CATALOG } from './native-move-catalog.js';
 
 export const SPEAR_PILLAR_POSE_ID = 690;
-export const SPEAR_PILLAR_REVISION = '20261214-pillar-kick';
+export const SPEAR_PILLAR_REVISION = 'pillar-vault-v2';
 export const SPEAR_PILLAR_PLANT_FRAME = 10;
 export const SPEAR_PILLAR_KICK_FRAME = 17;
 export const SPEAR_PILLAR_RELEASE_FRAME = 25;
@@ -113,7 +113,7 @@ export function syncSpearPillarMount(actor, segment) {
   const exact = Math.abs(local - Math.round(local)) < 1e-3;
   if (local < SPEAR_PILLAR_PLANT_FRAME || local >= SPEAR_PILLAR_RELEASE_FRAME) {
     if (state) actor.spearPillarPlant = null;
-    if (!exact && local>=SPEAR_PILLAR_CHOP_SOURCE.splice && local<SPEAR_PILLAR_FRAMES-1) syncSpearTail(actor,segment,grip);
+    if (!exact && local>=SPEAR_PILLAR_RELEASE_FRAME && local<SPEAR_PILLAR_FRAMES-1) syncSpearTail(actor,segment,grip);
     return;
   }
   const tip = grip.localToWorld(new Vector3(0, SPEAR_PILLAR_TIP, 0));

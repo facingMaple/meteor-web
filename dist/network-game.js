@@ -10,6 +10,7 @@ import {createPlayerControl,clearPlayerCommands,applyPlayerLook,PLAYER_LOOK_YAW_
 import {nativeSameTeam} from './native-teams.js';
 import {networkProjectileSnapshot,NetworkProjectileMotion,NetworkShortFlights} from './network-projectiles.js';
 import {NetworkFrameBuffer} from './network-frame-buffer.js';
+import { JumpMotion } from './jump-motion.js';
 import {NetworkJumpPreview} from './network-jump-preview.js';
 import {NetworkLocalMovement} from './network-local-movement.js';
 import {NetworkMeleeHistory} from './network-melee-history.js';
@@ -148,7 +149,15 @@ export class NetworkGame{
 
     game.action=function(name,down=true){
       if(!session.active||session.result||session.inputSuspended&&down)return;if(/^weapon/.test(name))return;
-      if(!client.host){if(name==='lock'&&down){game._toggleCombatLock?.(game.hero,game.localControl||game);game.cameraManualUntil=0;}const viewTime=name==='attack'&&down?session.attackViewTime():undefined;const sequence=client.send(name,down,viewTime),time=client.now?.();if(sequence!==undefined)session.localMovement?.input(name,down,sequence,time);session.jumpPreview?.input(name,down,sequence,time);return;}
+      if(!client.host){
+        if(name==='lock'&&down){game._toggleCombatLock?.(game.hero,game.localControl||game);game.cameraManualUntil=0;}
+        const viewTime=name==='attack'&&down?session.attackViewTime():undefined;
+        const sequence=client.send(name,down,viewTime),time=client.now?.();
+        if(sequence!==undefined)session.localMovement?.input(name,down,sequence,time);
+        if(session.localMovement?.attack)game.jumpMotion?.forget(game.hero);
+        session.jumpPreview?.input(name,down,sequence,time);
+        return;
+      }
       return session.original.action.call(game,name,down);
     };
     game.releaseInput=function(options={}){if(options.releaseMouse!==false)session.inputSuspended=true;session.jumpPreview?.cancel();session.localMovement?.clear();client.send('clear',false);session.original.releaseInput.call(game,options);};
@@ -255,7 +264,7 @@ export class NetworkGame{
   apply(frame){if(this.client.host||!this.active||frame.sequence<=this.lastFrame||Number.isFinite(this.presentationTime)&&frame.time<this.presentationTime)return;this.restoreLocalPresentation();this.lastFrame=frame.sequence;const g=this.game,duration=frame.time-this.presentationTime;this.presentationTime=frame.time;g.matchElapsed=frame.time;
     g._applyLootState?.(frame.loot);
     for(const state of frame.players){const f=this.actors.get(state.id);if(!f||!f.combat.data.poses.has(state.pose))continue;
-      const previousFrame=f.character.frame,previousSerial=f.networkSerial;
+      const previousFrame=f.character.frame,previousSerial=f.networkSerial,wasGrounded=f.grounded;
       const enteringAim=!f.musketAim&&state.musketAim;if(f===g.hero&&enteringAim){(g.localControl||g).aimPitch=Number.isFinite(state.aimPitch)?state.aimPitch:0;g.cameraAngle=state.angle-Math.PI;}
       if(Number.isInteger(state.kills)&&Number.isInteger(state.deaths))this.scores.set(state.id,{kills:state.kills,deaths:state.deaths});
       if ((!f.dead && state.dead && state.context?.poseId !== 468) || (!f.networkReactionPhase && state.reactionPhase)) g._stopSounds?.(f);
@@ -269,6 +278,18 @@ export class NetworkGame{
       if(Array.isArray(state.statuses))f.networkItemStatuses=state.statuses.map(item=>({...item}));
       if(Number.isInteger(state.pickupSerial)){if(f.pickupSerial!==undefined&&state.pickupSerial>f.pickupSerial){g._soundDefinition?.('getitem',{position:f.root.position});g.rageVfx?.playItem(f,'getitem');}f.pickupSerial=state.pickupSerial;}
       const serial=weaponChanged||f.networkSerial!==state.serial||f.combat.timeline?.pose.id!==state.pose;
+      // A wall kick can reuse the backflip pose. Stop the ordinary jump
+      // layer even when the incoming pose number itself hasn't changed.
+      if (!state.grounded) {
+        // A second launch in midair is a wall kick, not an ordinary jump.
+        const launch=serial && state.moveVelocity?.[1]>0 && state.pose>=151 && state.pose<=160;
+        if (!state.freeAir || (launch && !wasGrounded)) g.jumpMotion?.forget(f);
+        else if (launch) {
+          g.jumpMotion ??= new JumpMotion();
+          g.jumpMotion.receive(f,g.elapsed,state);
+        }
+        g.jumpMotion?.observe(f,g.elapsed,state.moveVelocity?.[1]);
+      }
       if(serial){f.combat.play(state.pose,{force:true,context:state.context,attack:f.combat.data.poses.get(state.pose).attacks.length>0});f.networkSerial=state.serial;}
       this.presentation.receive(f,state,duration,{poseChanged:serial});
       const pose=f.combat.timeline.pose,at=Math.max(pose.start,Math.min(pose.end,state.frame));

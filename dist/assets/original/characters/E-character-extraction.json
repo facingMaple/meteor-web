@@ -223,7 +223,7 @@
       },
       {
         "id": 3,
-        "name": "破空",
+        "name": "夜猫子",
         "portrait": "./assets/original/characters/portraits/p3.jpg",
         "portraitSource": "/Users/dulinfeng/Downloads/流星86726/lxhdj_/image/P004.JPG",
         "vertices": 1128,
@@ -293,7 +293,7 @@
       },
       {
         "id": 4,
-        "name": "夜猫子",
+        "name": "破空",
         "portrait": "./assets/original/characters/portraits/p4.jpg",
         "portraitSource": "/Users/dulinfeng/Downloads/流星86726/lxhdj_/image/P005.JPG",
         "vertices": 1163,

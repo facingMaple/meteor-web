@@ -29,14 +29,14 @@ export class ActorRenderMotion {
 
   // Direct grounded commands do not have a native ACT crossfade. Ease only
   // the drawn skeleton, without delaying movement or advancing a hit window.
-  transition(actor, duration) {
+  transition(actor, duration, fromRun) {
     const sample = this.samples.get(actor), timeline = actor.combat.timeline;
     if (!sample || sample.character !== actor.character || !timeline ||
         !actor.character.refreshRenderPose || actor.combat.poseBlend) return;
     const character = actor.character;
     sample.joints ??= [...character.bones, ...character.dummies].map(trackJoint);
     const previous = sample.ease;
-    for (const joint of sample.joints) {
+    for (const [i,joint] of sample.joints.entries()) {
       const { node } = joint;
       joint.fromPosition ??= new THREE.Vector3();
       joint.fromRotation ??= new THREE.Quaternion();
@@ -48,10 +48,12 @@ export class ActorRenderMotion {
         joint.fromPosition.copy(node.position);
         joint.fromRotation.copy(node.quaternion);
       }
+      if (fromRun?.rotations[i]) joint.fromRotation.copy(fromRun.rotations[i]);
+      if (fromRun && i===0) joint.fromPosition.z=fromRun.height;
       joint.fromParent = node.parent;
     }
     const firstHit = Math.min(...timeline.pose.attacks.map(a => a.start));
-    sample.ease = { timeline, duration, firstHit, alpha: 0, fromStride: previous?.stride ?? character.renderStride };
+    sample.ease = { timeline, duration, firstHit, alpha: 0, fromStride: fromRun?.stride ?? previous?.stride ?? character.renderStride };
   }
 
   capture(actor) {

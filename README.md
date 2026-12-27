@@ -16,7 +16,9 @@
 | macOS Apple 芯片 | `Mac Apple芯片.zip` | `流星续剑录·江湖遗梦 2027.app` |
 | macOS Intel 芯片 | `Mac Intel芯片.zip` | `流星续剑录·江湖遗梦 2027.app` |
 
-从 v1.3.0 起，桌面版启动后会从 linfengya.cn 检查更新，也可以按 F8 手动检查。兼容补丁压缩后不超过 20 MB 时可直接下载，重启游戏后生效。补丁超过 20 MB 或需要升级客户端程序时，按提示下载完整包。旧版玩家首次需要换用一次支持增量更新的完整包。详见[桌面版使用说明](Windows_Mac/GitHub-Releases/RELEASE_NOTES.md)和[补丁发布流程](desktop/README.md)。
+**桌面版 v1.3.4 完整包已在本地生成，尚未上架。** 每次启动客户端进入大厅后，游戏都会向 linfengya.cn 检查更新，持续运行期间每 6 小时再检查一次。点击首页左下角或「游戏设置」中的「检查更新」可手动查看，包括已跳过的版本。macOS 也可从应用菜单检查。
+
+桌面版从 v1.3.0 起支持增量更新。兼容补丁压缩后不超过 20 MB 时可直接从官网下载，重启游戏后生效。补丁超过 20 MB 或需要升级客户端程序时，按提示下载完整包。新版检查方式需要换用 v1.3.4 或后续完整包。详见[桌面版使用说明](Windows_Mac/GitHub-Releases/RELEASE_NOTES.md)和[补丁发布流程](desktop/README.md)。
 
 ## 网页与 Android
 

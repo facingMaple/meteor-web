@@ -104,7 +104,7 @@ export async function releasePatch({ publish = false, notes } = {}, {
     } catch (error) {
       throw new Error('v' + version + ' 已上线并通过校验，但本地发布文件保存失败。' + error.message);
     }
-    log('v' + version + ' 已上线。官网已核对清单签名和补丁大小，玩家可按 F8 更新。');
+    log('v' + version + ' 已上线。已核对官网清单签名和补丁大小。玩家可在首页左下角或「游戏设置」中点击「检查更新」。');
     return { status: 'published', version };
   } finally {
     if (candidate) await rm(candidate, { recursive: true, force: true });

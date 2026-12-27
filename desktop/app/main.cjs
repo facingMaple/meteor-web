@@ -17,7 +17,7 @@ const DEFAULT_PORT = 47173;
 const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const AUTO_UPDATE_DELAY_MS = Number(process.env.METEOR_UPDATE_AUTO_DELAY_MS) > 0
   ? Number(process.env.METEOR_UPDATE_AUTO_DELAY_MS)
-  : 4500;
+  : 0;
 const ENABLE_DEVTOOLS = process.env.METEOR_DEVTOOLS === '1' || !app.isPackaged;
 const ALLOW_MULTIPLE = process.argv.includes('--allow-multiple') || process.env.METEOR_ALLOW_MULTIPLE === '1';
 
@@ -67,7 +67,8 @@ let runningVersion = baseVersion;
 let baseId, patchStore, gameOverlay, confirmTrial, trialTimer;
 let offer = null;
 let installStage = '';
-let checkingUpdates = false;
+let checkingUpdates = null;
+let manualCheckRequested = false;
 let autoUpdateTimer = null;
 let updateIntervalTimer = null;
 let powerBlockerId = 0;
@@ -283,29 +284,31 @@ function rollbackTrial() {
   return true;
 }
 
-function showOffer() {
+function showOffer(manual) {
   // The renderer receives display information only. Download paths and
   // signatures stay in the main process.
   const { envelope, ...display } = offer;
-  sendToPage('desktop:update-available', { ...display, stage: installStage || 'available' });
+  sendToPage('desktop:update-available', { ...display, manual, stage: installStage || 'available' });
 }
 
 async function runUpdateCheck({ manual = false } = {}) {
   if (installStage) {
-    if (manual) showOffer();
+    if (manual) showOffer(true);
     return offer;
   }
-  if (checkingUpdates || confirmTrial) {
-    if (manual) sendToPage('desktop:update-status', { status: 'checking' });
-    return { status: 'checking' };
+  // A click during the startup request should get its result, even when
+  // this version was skipped for automatic prompts.
+  if (manual) {
+    manualCheckRequested = true;
+    clearTimeout(autoUpdateTimer);
+    sendToPage('desktop:update-status', { status: 'checking' });
   }
-  checkingUpdates = true;
-  if (manual) sendToPage('desktop:update-status', { status: 'checking' });
-  try {
-    const result = await updates.checkForUpdates({
-      currentVersion: runningVersion, baseVersion, baseId,
-      feed: process.env.METEOR_UPDATE_FEED || undefined,
-    });
+  if (confirmTrial) return { status: 'checking' };
+  if (checkingUpdates) return checkingUpdates;
+  checkingUpdates = updates.checkForUpdates({
+    currentVersion: runningVersion, baseVersion, baseId,
+    feed: process.env.METEOR_UPDATE_FEED || undefined,
+  }).then(result => {
     if (installStage) return offer;
     if (result.status !== 'error') {
       settings.lastUpdateCheckAt = result.checkedAt;
@@ -313,16 +316,18 @@ async function runUpdateCheck({ manual = false } = {}) {
     }
     if (result.status === 'available') {
       offer = result;
-      if (manual || settings.skippedVersion !== result.version) showOffer();
-    } else if (manual) {
+      if (manualCheckRequested || settings.skippedVersion !== result.version) showOffer(manualCheckRequested);
+    } else if (manualCheckRequested) {
       sendToPage('desktop:update-status', {
         status: result.status, error: result.error || '', currentVersion: runningVersion
       });
     }
     return result;
-  } finally {
-    checkingUpdates = false;
-  }
+  }).finally(() => {
+    checkingUpdates = null;
+    manualCheckRequested = false;
+  });
+  return checkingUpdates;
 }
 
 function manualUpdateCheck() {
@@ -330,16 +335,13 @@ function manualUpdateCheck() {
 }
 
 function scheduleAutoUpdateChecks() {
-  clearTimeout(autoUpdateTimer);
-  clearInterval(updateIntervalTimer);
-  const due = () => {
-    const forced = process.env.METEOR_UPDATE_FORCE === '1';
-    if (!forced && Date.now() - settings.lastUpdateCheckAt < UPDATE_INTERVAL_MS) return;
-    runUpdateCheck({ manual: false }).catch(() => {});
-  };
-  autoUpdateTimer = setTimeout(due, AUTO_UPDATE_DELAY_MS);
+  // Check once when the lobby is ready on every launch, including relaunches
+  // within six hours. Returning from a match does not start another timer.
+  if (updateIntervalTimer) return;
+  const check = () => runUpdateCheck().catch(() => {});
+  autoUpdateTimer = setTimeout(check, AUTO_UPDATE_DELAY_MS);
   autoUpdateTimer.unref?.();
-  updateIntervalTimer = setInterval(due, UPDATE_INTERVAL_MS);
+  updateIntervalTimer = setInterval(check, UPDATE_INTERVAL_MS);
   updateIntervalTimer.unref?.();
 }
 
@@ -416,11 +418,6 @@ function attachInputRules(win) {
     if (key === 'F11') {
       event.preventDefault();
       toggleFullscreen();
-      return;
-    }
-    if (key === 'F8') {
-      event.preventDefault();
-      manualUpdateCheck();
       return;
     }
     if (ENABLE_DEVTOOLS && (key === 'F12' || (primaryModifier && input.shift && lower === 'i'))) {
@@ -636,17 +633,22 @@ function registerIpc() {
     return localServer && mainWindow && event.sender === mainWindow.webContents &&
       event.senderFrame === event.sender.mainFrame && event.senderFrame.url.startsWith(localServer.url);
   }
+  let lobbyReady = false;
   ipcMain.on('desktop:game-ready', async event => {
-    if (!fromGame(event) || !confirmTrial) return;
-    clearTimeout(trialTimer);
-    const confirm = confirmTrial;
-    try {
-      await confirm();
-      confirmTrial = null;
-    } catch (error) {
-      console.warn('更新状态保存失败：', error.message);
-      rollbackTrial();
+    if (!fromGame(event) || lobbyReady) return;
+    lobbyReady = true;
+    if (confirmTrial) {
+      clearTimeout(trialTimer);
+      try {
+        await confirmTrial();
+        confirmTrial = null;
+      } catch (error) {
+        console.warn('更新状态保存失败：', error.message);
+        rollbackTrial();
+        return;
+      }
     }
+    scheduleAutoUpdateChecks();
   });
   ipcMain.handle('desktop:open-release', (event, url) => {
     if (!fromGame(event) || !isFullUrl(url) || url !== (offer?.htmlUrl || updates.RELEASES_PAGE)) return false;
@@ -730,7 +732,6 @@ async function start() {
   console.log(`[meteor-desktop] 版本 ${runningVersion} · 平台 ${process.platform}/${process.arch} · 资源目录 ${gameRoot}`);
   if (confirmTrial) trialTimer = setTimeout(rollbackTrial, 60000);
   createWindow(localServer.port);
-  scheduleAutoUpdateChecks();
 }
 
 function shutdown() {

@@ -27,6 +27,8 @@ function dialog(invoke = () => true) {
     controls = new Map();
     classList = { add() {}, remove() {}, toggle() {} };
     appendChild(el) { elements.set(el.id, el); }
+    showModal() { this.open = true; }
+    close() { this.open = false; }
     remove() { elements.delete(this.id); }
     setAttribute(key, value) { this.attributes.set(key, value); }
     getAttribute(key) { return this.attributes.get(key); }
@@ -72,7 +74,7 @@ function dialog(invoke = () => true) {
   };
 }
 
-test('patch download survives Escape and F8, filters progress, and restarts only by explicit choice', async () => {
+test('patch download survives Escape and a manual check, filters progress, and restarts only by explicit choice', async () => {
   const install = Promise.withResolvers();
   const ui = dialog(channel => channel === 'desktop:install-patch' ? install.promise : true);
   ui.document.pointerLockElement = {};

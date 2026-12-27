@@ -75,6 +75,7 @@ function getJson(url) {
 const baseEnv = { ...process.env };
 delete baseEnv.ELECTRON_RUN_AS_NODE;
 delete baseEnv.NODE_OPTIONS;
+delete baseEnv.METEOR_UPDATE_FORCE;
 
 let child = null;
 let browser = null;
@@ -94,7 +95,6 @@ async function launch({ feed = true, env = {} } = {}) {
       METEOR_PORT: String(PORT),
       METEOR_ALLOW_MULTIPLE: '1',
       METEOR_EXTERNAL_LOG: externalLog,
-      METEOR_UPDATE_FORCE: '1',
       METEOR_UPDATE_AUTO_DELAY_MS: '1800',
       ...(feed ? { METEOR_UPDATE_FEED: `file://${feedFile}` } : { METEOR_UPDATE_FEED: `file://${path.join(workDir, 'empty-feed.json')}` }),
       ...env,
@@ -144,6 +144,16 @@ const overlayOpen = () => page.evaluate(() => Boolean(document.querySelector('#m
 const waitOverlay = (open, timeout = 15000) => waitFor(async () => (await overlayOpen()) === open, { timeout, label: `overlay ${open ? 'open' : 'closed'}` });
 const waitFullscreen = (value, timeout = 8000) => waitFor(async () => (await isFullscreen()) === value, { timeout, interval: 120, label: `fullscreen=${value}` });
 
+async function launchWithSkippedVersion() {
+  const previousCheck = readSettings().lastUpdateCheckAt;
+  await launch();
+  await page.locator('#lobby[data-page="home"]').waitFor();
+  // A missing dialog alone would also pass if startup never checked the feed.
+  await waitFor(() => readSettings().lastUpdateCheckAt > previousCheck, { label: 'automatic check after skip' });
+  await sleep(400);
+  check('重启后再次检查并尊重「跳过此版本」', readSettings().skippedVersion === FEED_VERSION && !(await overlayOpen()));
+}
+
 async function main() {
   await fsp.mkdir(profileDir, { recursive: true });
   await fsp.mkdir(shotsDir, { recursive: true });
@@ -162,6 +172,11 @@ async function main() {
   console.log(`Work dir: ${workDir}`);
 
   // ---------- Launch 1 ----------
+  // Seed the matching cache ID too, or first-run cache invalidation resets the timestamp.
+  const recentCheck = Date.now() - 10000;
+  fs.writeFileSync(settingsPath, JSON.stringify({
+    resourceCacheId: `${baseId}/${baseVersion}`, lastUpdateCheckAt: recentCheck,
+  }));
   await launch();
   const origin = `http://127.0.0.1:${PORT}`;
   await page.waitForFunction(() => !document.querySelector('#lobby').classList.contains('hidden'), null, { timeout: 20000 });
@@ -191,7 +206,8 @@ async function main() {
     focused: document.activeElement?.getAttribute('data-mdl'),
     hasScrollHint: document.querySelector('.mdl-notes')?.classList.contains('is-scrollable') || false,
   }));
-  check('自动检测到更新并弹窗', popup.title?.includes('v9.9.9'), popup.title);
+  check('刚检查过更新，启动时仍自动检查并弹窗', popup.title?.includes('v' + FEED_VERSION) &&
+    readSettings().lastUpdateCheckAt > recentCheck, popup.title);
   check('弹窗显示当前版本与发布日期', popup.current?.includes(`v${PRODUCT_VERSION}`) && popup.current?.includes('2026-12-24'), popup.current);
   check('更新说明来自 release notes', popup.notes.includes('新增两把可切换的演武兵器皮肤'), `${popup.notes.length} 字`);
   check('超过 20 MB 引导下载完整客户端', popup.status?.includes('补丁超过 20 MB') && popup.hint?.includes('在下载页选择对应系统的客户端'), popup.status);
@@ -207,26 +223,53 @@ async function main() {
   const toastAfterDownload = await page.evaluate(() => ({ text: document.querySelector('#mdl-toast')?.textContent, visible: document.querySelector('#mdl-toast')?.classList.contains('is-visible') }));
   check('外链提示出现', toastAfterDownload.visible && toastAfterDownload.text.includes('客户端下载页'), toastAfterDownload.text);
 
-  // Manual check -> Escape closes, game keys are isolated
-  const manual = await page.evaluate(() => window.meteorDesktop.checkForUpdates());
-  check('手动检查更新返回可用版本', manual.status === 'available' && manual.version === FEED_VERSION, JSON.stringify(manual));
+  const checkedBeforeF8 = readSettings().lastUpdateCheckAt;
+  await page.keyboard.press('F8');
+  await sleep(800);
+  check('F8 不再触发检查或弹窗', !(await overlayOpen()) && readSettings().lastUpdateCheckAt === checkedBeforeF8);
+
+  // Exercise both visible entry points instead of invoking the bridge directly.
+  await page.locator('#lobby[data-page="home"] [data-check-update]:visible').click();
   await waitOverlay(true, 5000);
-  await sleep(350);
+  check('首页点击检查更新显示新版本', (await page.locator('#mdl-title').innerText()).includes('v' + FEED_VERSION));
   await page.keyboard.press('Escape');
   await waitOverlay(false, 3000);
   check('Esc 关闭更新弹窗', true);
 
-  // Skip version
-  await page.evaluate(() => window.meteorDesktop.checkForUpdates());
+  await page.locator('[data-open="settings"]:visible').first().click();
+  const settingsPage = page.locator('#page-content:has([data-settings-tab])');
+  await page.screenshot({ path: path.join(shotsDir, 'e2e-settings-update.png') });
+  await settingsPage.locator('[data-check-update]:visible').click();
   await waitOverlay(true, 5000);
-  await sleep(350);
-  await page.evaluate(() => document.querySelector('#mdl-root [data-mdl="skip"]').click());
+  check('设置页点击检查更新显示新版本', (await page.locator('#mdl-title').innerText()).includes('v' + FEED_VERSION));
+  await page.locator('#mdl-root [data-mdl="skip"]').click();
   await waitOverlay(false, 3000);
   await sleep(350);
   check('跳过此版本写入设置', readSettings().skippedVersion === FEED_VERSION, readSettings().skippedVersion);
   const skipToast = await page.evaluate(() => document.querySelector('#mdl-toast')?.textContent || '');
   check('跳过提示出现', skipToast.includes('已跳过') && skipToast.includes(FEED_VERSION), skipToast);
-  await page.evaluate(() => window.meteorDesktop.checkForUpdates());
+  if (opts.has('updates-only')) {
+    // Exercise the native dialog stack used when opening Settings from pause.
+    await page.evaluate(() => {
+      const modal = document.querySelector('#modal');
+      modal.dataset.kind = 'settings';
+      modal.querySelector('#modal-content').replaceChildren(document.querySelector('#page-content .modal-desc').cloneNode(true));
+      modal.showModal();
+    });
+    await page.locator('#modal [data-check-update]').click();
+    await waitOverlay(true, 5000);
+    await page.locator('#mdl-root button[data-mdl="later"]').click();
+    await waitOverlay(false, 3000);
+    check('关闭更新弹窗后原设置窗口仍在', await page.locator('#modal:modal').isVisible());
+    await page.evaluate(() => document.querySelector('#modal').close());
+  }
+  await settingsPage.locator('[data-route="home"]').click();
+  if (opts.has('updates-only')) {
+    await quit();
+    await launchWithSkippedVersion();
+  }
+  const manual = await page.evaluate(() => window.meteorDesktop.checkForUpdates());
+  check('手动检查更新返回可用版本', manual.status === 'available' && manual.version === FEED_VERSION, JSON.stringify(manual));
   await waitOverlay(true, 5000);
   await sleep(300);
   await page.evaluate(() => document.querySelector('#mdl-root .mdl-secondary').click());
@@ -245,7 +288,7 @@ async function main() {
     fs.writeFileSync(path.join(workDir, version, filename), packed);
     fs.writeFileSync(feedFile, signed({ ...release, version, title: '本地更新测试',
       patches: [{ baseVersion, baseId, bytes: packed.length, sha256: digest(packed), path: version + '/' + filename }] }));
-    await page.evaluate(() => window.meteorDesktop.checkForUpdates());
+    await page.locator('#lobby[data-page="home"] [data-check-update]:visible').click();
     await waitOverlay(true);
     await page.locator('#mdl-root [data-mdl="download"]').click();
     await page.waitForSelector('#mdl-root[data-stage="ready"]', { timeout: 10000 });
@@ -275,6 +318,13 @@ async function main() {
       version: window.meteorDesktop.info.version, status: (await fetch('./' + name)).status,
     }), probe);
     check('损坏的补丁自动回退至完整包', fallback.version === baseVersion && fallback.status === 404, JSON.stringify(fallback));
+    await page.locator('.moon-footer [data-check-update]').click();
+    await page.locator('#mdl-toast.is-visible', { hasText: '已是最新版本' }).waitFor({ timeout: 5000 });
+    check('没有新版时手动检查显示当前版本', (await page.locator('#mdl-toast').innerText()).includes(baseVersion));
+    fs.writeFileSync(path.join(workDir, 'empty-feed.json'), '{}');
+    await page.locator('.moon-footer [data-check-update]').click();
+    await page.locator('#mdl-toast.is-visible', { hasText: '检查更新失败' }).waitFor({ timeout: 5000 });
+    check('无效清单返回可见错误，大厅仍可操作', await page.locator('.moon-footer [data-check-update]').isEnabled());
     await quit();
     if (results.some(item => !item.ok)) process.exitCode = 1;
     return;
@@ -359,15 +409,11 @@ async function main() {
   await quit();
 
   // ---------- Launch 2: same profile, skipped version + localStorage ----------
-  await launch();
-  await page.waitForFunction(() => !document.querySelector('#lobby').classList.contains('hidden'), null, { timeout: 20000 });
-  await sleep(4200);
+  await launchWithSkippedVersion();
   const second = await page.evaluate(async () => ({
-    overlay: Boolean(document.querySelector('#mdl-root')),
     probe: localStorage.getItem('meteor-e2e-probe'),
     fullscreen: await window.meteorDesktop.isFullscreen(),
   }));
-  check('重启后自动检查尊重「跳过此版本」', second.overlay === false);
   check('固定本地地址保留游戏设置（localStorage）', second.probe === 'persisted-ok', String(second.probe));
   check('重启后仍为全屏', second.fullscreen === true);
 

@@ -37,9 +37,12 @@ html.desktop-client #load-details > small:last-child{display:none}
 }
 #mdl-root{
   position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;
+  width:100%;height:100%;max-width:none;max-height:none;margin:0;
+  border:none;background:transparent;box-shadow:none;
   grid-template: minmax(0,1fr) / minmax(0,1fr);
   padding:clamp(8px,3vmin,24px);
 }
+#mdl-root::backdrop{background:none;backdrop-filter:none}
 #mdl-root *,#mdl-root *::before,#mdl-root *::after{box-sizing:border-box;margin:0;padding:0}
 #mdl-root [hidden]{display:none!important}
 #mdl-root .mdl-backdrop{position:absolute;inset:0;background:#15141299;animation:mdl-fade .2s ease both}
@@ -277,13 +280,21 @@ function syncNotesFade(root) {
 }
 
 function buildOverlay(payload) {
-  const root = document.createElement('div');
+  // A native modal can sit above the in-match settings dialog without
+  // closing it or resuming combat.
+  const root = document.createElement('dialog');
   root.id = 'mdl-root';
+  root.setAttribute('aria-labelledby', 'mdl-title');
+  root.setAttribute('aria-describedby', 'mdl-status mdl-notes');
+  root.addEventListener('cancel', event => {
+    event.preventDefault();
+    handleOverlayAction('later');
+  });
   root.setAttribute('translate', 'no');
   root.setAttribute('data-meteor-desktop', 'update');
   root.innerHTML = `
     <div class="mdl-backdrop" data-mdl="later"></div>
-    <section class="mdl-card" role="dialog" aria-modal="true" aria-labelledby="mdl-title" aria-describedby="mdl-status mdl-notes">
+    <section class="mdl-card">
       <span class="mdl-corner mdl-corner-tl" aria-hidden="true"></span>
       <span class="mdl-corner mdl-corner-tr" aria-hidden="true"></span>
       <span class="mdl-corner mdl-corner-bl" aria-hidden="true"></span>
@@ -322,6 +333,7 @@ function buildOverlay(payload) {
 
 function closeOverlay() {
   if (!overlay) return;
+  overlay.close();
   overlay.remove();
   overlay = null;
   overlayPayload = null;
@@ -334,7 +346,7 @@ function closeOverlay() {
   }
 }
 
-// Keep the download state when Esc closes the dialog. F8 can reopen the
+// Keep the download state when Esc closes the dialog. A manual check reopens the
 // same download, but only a click on the ready screen requests a restart.
 async function installPatch(payload) {
   const job = patch = { payload, stage: 'installing', received: 0, total: payload.bytes };
@@ -348,10 +360,10 @@ async function installPatch(payload) {
   if (overlay && overlayPayload.version === payload.version) {
     renderActions(overlay, overlayPayload);
   } else if (job.stage === 'ready') {
-    showToast('补丁已就绪，重启游戏后生效。按 F8 查看', 'Patch ready. Restart to apply it. Press F8 for details.');
+    showToast('补丁已就绪，重启游戏后生效。', 'Patch ready. Restart to apply it.');
   } else {
-    showToast('补丁下载或校验失败，原版本仍可使用。按 F8 重试',
-      'The update failed. You can keep playing and press F8 to retry.');
+    showToast('补丁下载或校验失败，原版本仍可使用。点击「检查更新」重试。',
+      'The update failed. You can keep playing. Select “Check for updates” to retry.');
   }
 }
 
@@ -423,6 +435,7 @@ function openOverlay(payload) {
   });
   overlay.addEventListener('scroll', () => syncNotesFade(overlay), true);
   document.body.appendChild(overlay);
+  overlay.showModal();
   syncNotesFade(overlay);
   const primary = overlay.querySelector('[data-mdl="download"]');
   requestAnimationFrame(() => {
@@ -434,8 +447,11 @@ function openOverlay(payload) {
 
 function flushPendingUpdate() {
   if (!pendingUpdate) return;
-  // A native dialog is above the update layer. Wait so its controls keep focus.
-  if (document.pointerLockElement || document.querySelector('dialog[open]')) return;
+  // Only an explicit check in Settings may interrupt a game dialog.
+  if (document.pointerLockElement) return;
+  if (document.querySelector('dialog[open]:not(#mdl-root)') &&
+      !(pendingUpdate.manual && document.querySelector('#modal[open][data-kind="settings"]'))) return;
+  if (!pendingUpdate.manual && document.querySelector('#lobby.hidden')) return;
   if (document.readyState === 'loading') return;
   const payload = pendingUpdate;
   pendingUpdate = null;
@@ -452,8 +468,9 @@ function showToast(zh, en, duration = 2800) {
       toastEl.setAttribute('translate', 'no');
       toastEl.setAttribute('role', 'status');
       toastEl.setAttribute('aria-live', 'polite');
-      document.body.appendChild(toastEl);
     }
+    const host = document.querySelector('#modal[open][data-kind="settings"]') || document.body;
+    if (toastEl.parentElement !== host) host.appendChild(toastEl);
     toastCopy = [zh, en];
     toastEl.textContent = copy(zh, en);
     toastEl.classList.remove('is-visible');
@@ -480,7 +497,8 @@ ipcRenderer.on('desktop:update-available', (_event, payload) => {
       patch.stage = 'ready';
     }
   }
-  if (patch && patch.stage !== 'error') payload = patch.payload;
+  if (patch && patch.stage !== 'error') payload = { ...patch.payload, manual: payload.manual };
+  if (toastEl) toastEl.classList.remove('is-visible');
   pendingUpdate = payload;
   ready(flushPendingUpdate);
 });
@@ -595,6 +613,8 @@ window.addEventListener('drop', (event) => event.preventDefault());
 ready(() => {
   injectStyle();
   document.documentElement.classList.add('desktop-client');
+  const lobby = document.querySelector('#lobby');
+  if (lobby) new MutationObserver(flushPendingUpdate).observe(lobby, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(() => {
     if (overlay) fillOverlay(overlay, overlayPayload, true);
     if (toastCopy) toastEl.textContent = copy(...toastCopy);

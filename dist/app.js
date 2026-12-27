@@ -238,6 +238,26 @@ const desktopClient = window.meteorDesktop;
 const installedVersion = desktopClient?.isDesktop && desktopClient.info?.version;
 const gameVersion = 'v' + (/^\d+\.\d+\.\d+$/.test(installedVersion) ? installedVersion : $('meta[name="game-version"]').content);
 for (const label of $$('[data-game-version]')) label.textContent = gameVersion;
+const updateButton = desktopClient?.isDesktop && typeof desktopClient.checkForUpdates === 'function'
+  ? `<button type="button" class="desktop-check-update" data-check-update>
+       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.2 8.2 0 0 0-14-4L3 9m0-5v5h5M4 14a8.2 8.2 0 0 0 14 4l3-3m0 5v-5h-5"/></svg>
+       <span data-en="Check for updates">检查更新</span>
+     </button>` : '';
+if (updateButton) $('.moon-footer .home-version').insertAdjacentHTML('afterend', updateButton);
+
+async function checkDesktopUpdates(button) {
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    // The desktop bridge owns the progress, result and download dialog.
+    await desktopClient.checkForUpdates();
+  } catch {
+    toast('检查更新失败，请稍后重试');
+  } finally {
+    button.disabled = false;
+  }
+}
+
 const debuggerKey = 'meteor-game-debugger-v1';
 const debuggerRequested = new URLSearchParams(location.search).get('debugger') === 'true';
 const showDeveloperSettings = desktopClient?.isDesktop
@@ -1031,7 +1051,7 @@ function settingsHTML(){
   const contents={picture:(mobileGraphics?mobilePicture:desktopPicture)+frameLimitRow,sound:row('音乐与音效','立即切换背景音乐与战斗音效',`<button class="secondary-button" data-do="sound" aria-label="音乐与音效" aria-pressed="${!prefs.muted}">${prefs.muted?'开启声音':'关闭声音'}</button>`),controls:mouseRow+row('自定义按键','按移动、战斗和视角配置；支持保存与恢复默认','<button class="secondary-button" data-open="keys">设置按键</button>')+'<p>进入游戏后点击画面锁定鼠标，移动鼠标转动视角。Esc 打开暂停菜单。倒地落地后按移动方向键翻滚起身，无需下蹲或双击。</p>',interface:row('实时帧率','排查性能时开启；显示 FPS、帧耗时与渲染倍率',`<input id="show-fps" aria-label="实时帧率" type="checkbox" ${prefs.showFps?'checked':''}>`)};
   if(showDeveloperSettings)contents.developer=developerSettingsHTML();
   const version = `<span class="settings-version"><span data-en="Current version">当前版本</span> <b data-game-version translate="no">${gameVersion}</b></span>`;
-  return header('JIANGHU / SETTINGS','游戏设置',version+'<span>画面、声音与界面设置即时保存到本机。</span>')+`<div class="settings-layout"><nav class="settings-tabs" aria-label="设置分类">${Object.entries(tabs).map(([id,name])=>`<button data-settings-tab="${id}" aria-pressed="${settingsTab===id}">${name}</button>`).join('')}</nav><section class="settings-content"><h3>${tabs[settingsTab]}</h3>${contents[settingsTab]}<p class="modal-note" ${settingsTab==='developer'?'hidden':''}>战前整装可选择角色、兵器和演武选项。单机任务可在暂停菜单中开启无限怒气。${running?'关闭后返回暂停菜单。':''}</p></section></div>`;
+  return header('JIANGHU / SETTINGS','游戏设置',version+updateButton+'<span>画面、声音与界面设置即时保存到本机。</span>')+`<div class="settings-layout"><nav class="settings-tabs" aria-label="设置分类">${Object.entries(tabs).map(([id,name])=>`<button data-settings-tab="${id}" aria-pressed="${settingsTab===id}">${name}</button>`).join('')}</nav><section class="settings-content"><h3>${tabs[settingsTab]}</h3>${contents[settingsTab]}<p class="modal-note" ${settingsTab==='developer'?'hidden':''}>战前整装可选择角色、兵器和演武选项。单机任务可在暂停菜单中开启无限怒气。${running?'关闭后返回暂停菜单。':''}</p></section></div>`;
 }
 function pauseHTML() {
   if(networkLobby?.session)return header('MULTIPLAYER','联机对战','打开菜单不会暂停其他玩家的战斗。')+'<div class="pause-actions"><button class="primary-button" data-do="resume">继续对战</button><button class="secondary-button" data-open="guide">查看招式</button><button class="secondary-button" data-open="settings">游戏设置</button><button class="secondary-button" data-do="lobby">退出房间</button></div>';
@@ -1833,6 +1853,8 @@ function handleEnd(r){
 function toggleSound(){prefs.muted=!prefs.muted;game?.setMuted(prefs.muted);syncMusic();save();updateSelection();if(modalKind==='settings'||!running&&lobbyPage==='settings')openModal('settings');}
 document.addEventListener('click',e=>{
   if(characterSelectionBusy||loadingMatch)return;
+  const checkButton = e.target.closest('[data-check-update]');
+  if (checkButton && updateButton) { checkDesktopUpdates(checkButton); return; }
   if (e.target.closest('[data-model-view]')) { openModelViewer(); return; }
   const viewAction = e.target.closest('[data-view-action]');
   if (viewAction) { modelViewer?.adjust(viewAction.dataset.viewAction); return; }

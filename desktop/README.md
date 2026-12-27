@@ -69,17 +69,17 @@ desktop/
 ## 窗口与输入
 
 - 默认全屏（`settings.json` 的 `fullscreen`）；`F11`、macOS 菜单「切换全屏（F11）」以及游戏内 `#fullscreen` 按钮（preload 捕获点击后转 IPC）统一调用 `toggleFullscreen()`，并保存用户选择与窗口位置（全屏切换动画期间不记录中间尺寸）。
-- 拦截 `F5`、`Ctrl/Cmd+R`、`Ctrl/Cmd+W`、`Ctrl/Cmd+±0`、页面缩放、拖放导航、`window.open` 与外部跳转（外链交给系统浏览器）；`F8` 手动检查更新；开发模式可用 `F12` 或 `METEOR_DEVTOOLS=1` 打开 DevTools。
+- 拦截 `F5`、`Ctrl/Cmd+R`、`Ctrl/Cmd+W`、`Ctrl/Cmd+±0`、页面缩放、拖放导航、`window.open` 与外部跳转（外链交给系统浏览器）。开发模式可用 `F12` 或 `METEOR_DEVTOOLS=1` 打开 DevTools。
 - `backgroundThrottling: false` + 禁用后台节流开关，窗口失焦时游戏/房主模拟仍继续运行；窗口获得焦点时阻止显示器休眠。
 - 单实例锁（`--allow-multiple` 或 `METEOR_ALLOW_MULTIPLE=1` 可多开做本机联机测试）。
 
 ## 更新检查与回退
 
-**v1.3.0 是首个支持增量更新的完整包。** 官网已部署 [v1.3.0 签名清单](https://linfengya.cn/lx/updates/desktop/latest.json) 和[独立下载页](https://linfengya.cn/lx/updates/desktop/download.html)。三端 ZIP 已在本地打包，尚未发布到 GitHub。旧版玩家需先获取一次 v1.3.0 或后续完整包。下载页以 QQ 群和抖音群为主，GitHub Releases 为备用渠道。
+**v1.3.4 是首个采用新版检查方式的完整包。** Windows x64、Mac Apple 芯片和 Mac Intel 芯片三个完整包已在本地生成，尚未上架。v1.3.0 起支持增量更新，但本次修改了桌面程序，旧版玩家需换用新版完整包。官网提供[签名清单](https://linfengya.cn/lx/updates/desktop/latest.json)和[下载页](https://linfengya.cn/lx/updates/desktop/download.html)。下载页以 QQ 群和抖音群为主，GitHub Releases 为备用渠道。
 
-1. 启动约 4.5 秒后检查是否到期，此后每 6 小时检查。成功检查后 6 小时内跳过自动请求。按 F8 或选择 macOS 菜单「检查更新…」可手动检查，包括已跳过的版本。断网时仍可运行单机和演武。
+1. 每次启动客户端，大厅调用 `reportReady()` 后立即检查更新。即使上次成功检查距今不足 6 小时，重新启动也会检查。持续运行期间每 6 小时再检查一次。点击首页左下角或「游戏设置」中的「检查更新」可手动检查，macOS 也可使用应用菜单「检查更新…」。选择「跳过此版本」只关闭该版本的自动提醒，手动检查时仍能看到它。断网时仍可运行单机和演武。
 2. 主进程用内置公钥验证清单，比较当前运行版本。完整包内 `lan/update-base.json` 的 `version` 和 `baseId` 必须同时匹配。每个基准只需下载一个累积补丁。**含文件清单的 gzip 补丁最多 20,000,000 字节，恰好达到上限仍可安装。** 超限、基准不匹配或无补丁时显示「前往下载页」。玩家先退出游戏，再完整解压对应平台的 ZIP 启动。
-3. 点击「下载补丁」后可以选择「后台下载」，中断后按 F8 重试，服务器支持时可续传。主进程校验大小、补丁 SHA-256、路径及逐文件摘要，再记录待启用版本。失败可继续使用原版。点击「立即重启」会结束当前对局，也可选「稍后重启」。
+3. 点击「下载补丁」后可以选择「后台下载」，中断后点击「检查更新」重试，服务器支持时可续传。主进程校验大小、补丁 SHA-256、路径及逐文件摘要，再记录待启用版本。失败可继续使用原版。点击「立即重启」会结束当前对局，也可选「稍后重启」。
 4. 重启时重新验证缓存的签名和补丁，在用户数据目录的 `desktop-updates/<baseId>/` 下解出本次运行资源。每次仅启用一份补丁，应用包、局域网服务、存档和设置保留在原处。版本变化会清理 HTTP 缓存。
 5. 大厅调用 `reportReady()` 后才确认新版本。试运行时主页面加载失败、渲染进程异常退出或 60 秒内未确认，客户端会提示并重启，恢复上个可用版本。试运行期间异常中断，下次启动也会回退。启动时若补丁损坏，按可用性选择上一补丁或内置完整包。已确认发布后发现玩法问题，应以更高版本发布修复。
 
@@ -101,7 +101,7 @@ node test/e2e-mac.mjs --updates-only
 
 本机的更新端到端测试使用 `node test/e2e-mac.mjs --updates-only`，保留 Chromium 沙箱。游戏正常启动也无需额外参数。
 
-可用的调试环境变量：`METEOR_USER_DATA`（独立数据目录）、`METEOR_PORT`、`METEOR_GAME_ROOT`、`METEOR_REMOTE_SERVER`、`METEOR_ALLOW_MULTIPLE`、`METEOR_UPDATE_FEED`（测试可用 `file://` 指向已签名的本地 latest.json，网络请求仅接受内置官网清单地址）、`METEOR_UPDATE_FORCE=1`（忽略 6 小时缓存）、`METEOR_UPDATE_AUTO_DELAY_MS`、`METEOR_EXTERNAL_LOG`（把要打开的外链写入文件而不真正打开，用于测试）、`METEOR_DEVTOOLS=1`、`METEOR_DESKTOP_DEBUG=1`。
+可用的调试环境变量：`METEOR_USER_DATA`（独立数据目录）、`METEOR_PORT`、`METEOR_GAME_ROOT`、`METEOR_REMOTE_SERVER`、`METEOR_ALLOW_MULTIPLE`、`METEOR_UPDATE_FEED`（测试可用 `file://` 指向已签名的本地 latest.json，网络请求仅接受内置官网清单地址）、`METEOR_UPDATE_AUTO_DELAY_MS`（测试用，控制大厅就绪后首次检查的延迟，默认 0 毫秒）、`METEOR_EXTERNAL_LOG`（把要打开的外链写入文件而不真正打开，用于测试）、`METEOR_DEVTOOLS=1`、`METEOR_DESKTOP_DEBUG=1`。
 
 ## 构建与发布
 
@@ -146,15 +146,15 @@ npm run patch:publish -- --notes "修复单机任务中的道具刷新"
 
 ### 手动发布累积补丁
 
-只改游戏脚本、关卡或素材时，先在 `dist/` 完成改动并测试。以从 v1.3.0 升至 v1.3.1 为例，保留完整包版本号，补丁版本由 `--version` 指定。
+只改游戏脚本、关卡或素材时，先在 `dist/` 完成改动并测试。以 v1.3.4 完整包上架后发布 v1.3.5 补丁为例，保留完整包版本号，补丁版本由 `--version` 指定。
 
 ```sh
-node desktop/scripts/build-update.mjs --version 1.3.1 \
-  --base artifacts/desktop-baselines/1.3.0.json --notes "修复单机任务中的道具刷新"
+node desktop/scripts/build-update.mjs --version 1.3.5 \
+  --base artifacts/desktop-baselines/1.3.4.json --notes "修复单机任务中的道具刷新"
 node desktop/scripts/publish-update.mjs --dry-run
 ```
 
-`build-update.mjs` 按桌面打包规则整理资源，输出到 `artifacts/desktop-updates/`。后续 v1.3.2 仍传 v1.3.0 的完整包基准，包含从该基准到目标版本的全部变化和删除记录。若原包与同版本重打包都已发放，在同一条命令中为每个实际分发的基准各传一次 `--base`，包括带 `-<baseId>` 的文件。也可同时支持不同版本的完整包。每个兼容基准分别计算实际传输字节数。
+`build-update.mjs` 按桌面打包规则整理资源，输出到 `artifacts/desktop-updates/`。后续 v1.3.6 仍传 v1.3.4 的完整包基准，包含从该基准到目标版本的全部变化和删除记录。若原包与同版本重打包都已发放，在同一条命令中为每个实际分发的基准各传一次 `--base`，包括带 `-<baseId>` 的文件。也可同时支持不同版本的完整包。每个兼容基准分别计算实际传输字节数。
 
 确认所有目标基准的结果。如果某个基准不兼容或超过上限，先确保玩家能从下载页指引取得可升级的完整包。超限记录只保留大小等信息，上传工具跳过相应文件。补丁解压后最多 128 MiB，文件头最多 8 MiB，新增或修改文件与删除项合计最多 10,000 条。桌面壳、Electron、局域网服务及其共用模块变化时要发完整包。
 
@@ -164,7 +164,7 @@ node desktop/scripts/publish-update.mjs --dry-run
 node desktop/scripts/publish-update.mjs --publish
 ```
 
-省略 `--publish` 只做本地校验。可用 `--source`、`--host`、`--identity` 指定清单目录、SSH 目标和身份文件。发布工具仅上传当前已验签清单所需的缺失补丁。服务器逐个校验 SHA-256，核对全部文件后在同一目录原子替换 `latest.json`。中断时使用原来的清单重试。服务器拒绝降级及同版本不同内容，重新生成清单会改变签署的发布时间。上线后从对应基准的客户端按 F8 验证下载、重启和大厅版本。
+省略 `--publish` 只做本地校验。可用 `--source`、`--host`、`--identity` 指定清单目录、SSH 目标和身份文件。发布工具仅上传当前已验签清单所需的缺失补丁。服务器逐个校验 SHA-256，核对全部文件后在同一目录原子替换 `latest.json`。中断时使用原来的清单重试。服务器拒绝降级及同版本不同内容，重新生成清单会改变签署的发布时间。上线后，在对应基准的客户端点击「检查更新」，验证下载、重启和大厅版本。
 
 ### 发布新完整包
 
@@ -186,7 +186,7 @@ node desktop/scripts/publish-update.mjs --dry-run
 node desktop/scripts/publish-update.mjs --publish
 ```
 
-4. 用旧基准的客户端按 F8 确认出现「前往下载页」，用新完整包确认显示最新版本。后续小补丁改用 `artifacts/desktop-baselines/1.4.0.json`。
+4. 在旧基准客户端手动检查更新，确认出现「前往下载页」，用新完整包确认显示最新版本。后续小补丁改用 `artifacts/desktop-baselines/1.4.0.json`。
 
 ## 离线资源与体积验证
 

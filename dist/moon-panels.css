@@ -495,6 +495,13 @@ html:lang(en) :is(#page-content,#modal) .mission-card strong { font-size:clamp(1
   background:#f7edda80; color:#604c32; font:13px/1.4 var(--sans);
 }
 .settings-version b { font-size:14px; color:#853622; font-variant-numeric:tabular-nums; }
+:is(#page-content,#modal) .modal-desc:has(>.desktop-check-update:not([hidden])) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:7px 12px;
+}
+.settings-version:has(+.desktop-check-update:not([hidden])) {
+  align-items:center; min-height:34px; margin:0;
+}
+.modal-desc>.desktop-check-update:not([hidden]) { display:inline-flex; }
 @media(max-width:680px){
   .settings-version { display:flex; width:fit-content; margin-bottom:6px; }
 }

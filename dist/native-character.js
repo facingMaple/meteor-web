@@ -79,7 +79,7 @@ function parentDefaults(animation){
   dummyParentDefaults.set(animation,parents);return parents;
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-import { DEFAULT_CHARACTER_APPEARANCE, NATIVE_APPEARANCES, NATIVE_CHARACTERS, resolveCharacterAppearance, resolveCharacterModel } from './character-catalog.js';
+import { DEFAULT_CHARACTER_APPEARANCE, NATIVE_APPEARANCES, NATIVE_CHARACTERS, resolveCharacterAppearance, resolveCharacterModel, usesEnhancedLocomotion } from './character-catalog.js';
 export { DEFAULT_CHARACTER_APPEARANCE, NATIVE_APPEARANCES, NATIVE_CHARACTERS };
 const replacements = new Set(NATIVE_CHARACTERS.map(actor => actor.replacement).filter(Boolean));
 // Fitted hands with a calibrated diagonal sword grip.
@@ -256,19 +256,25 @@ export async function loadEnhancedCharacterData(id=0,appearance=DEFAULT_CHARACTE
     const manifest=await readGameAsset(manifestURL);if(manifest.characterId!==descriptor.characterId||typeof manifest.mesh!=='string'||(manifest.appearance!==undefined&&manifest.appearance!==appearance))throw new Error('人物外观资源清单与骨架或外观不匹配');
     const meshURL=new URL(manifest.mesh,enhancedURL);
     if(descriptor.assetRevision)meshURL.searchParams.set('v',descriptor.assetRevision);
-    const [skin,fit,jumpRig]=await Promise.all([readGameAsset(meshURL),descriptor.fitRevision
-      ?readGameAsset(new URL('fit.json?v='+descriptor.fitRevision,enhancedURL)):null,
-      appearance==='lengyan-new' ? cachedRig(13) : null]);
+    const [skin,fit]=await Promise.all([readGameAsset(meshURL),descriptor.fitRevision
+      ?readGameAsset(new URL('fit.json?v='+descriptor.fitRevision,enhancedURL)):null]);
     if(fit)prepareCharacterFit(skin,fit);
-    return {manifest,skin:validateEnhancedSkin(skin),path:new URL('./',meshURL),jumpRig};
+    return {manifest,skin:validateEnhancedSkin(skin),path:new URL('./',meshURL)};
   })().catch(error=>{enhancedCache.delete(key);throw error;}));
   const pending=enhancedCache.get(key);
   // The parsed JSON includes all triangle records. Once converted to typed
   // buffers it need not be retained for every opponent in previous matches.
-  if(mobileGraphics) return pending.finally(()=>{
+  const visual=mobileGraphics ? pending.finally(()=>{
     if(enhancedCache.get(key)===pending) enhancedCache.delete(key);
-  });
-  return pending;
+  }) : pending;
+  if(!usesEnhancedLocomotion(descriptor.characterId,appearance))return visual;
+  // Share Phoenix's clips, never her actor ID or running speed. Keep a missing
+  // motion pack out of the mesh cache so the next load can retry it.
+  const [asset,jumpRig]=await Promise.all([visual,cachedRig(13).catch(error=>{
+    console.warn('凤凰动作载入失败，暂用原有跳跃',error);
+    return null;
+  })]);
+  return {...asset,jumpRig};
 }
 
 function appearanceCompleteness(manifest){
@@ -917,7 +923,11 @@ export function createNativeCharacter(data,options={}){
     // Binding from the actor's current animated pose would deform the mesh.
     try{
       if(requested==='lengyan-new')visual.eyes=configureLengyanFace(visual.mesh.material[1],data.combatPoses);
-      if(asset.jumpRig)visual.jumpMotion=bindJumpMotion(asset.jumpRig,asset.skin.bodyRig.nativeRootBind[2]);
+      if(asset.jumpRig){
+        // Hu Tao uses the native skeleton directly, with no separate display rig.
+        const rootHeight=asset.skin.bodyRig?.nativeRootBind[2]??data.skeleton.bones[0].position[2];
+        visual.jumpMotion=bindJumpMotion(asset.jumpRig,rootHeight);
+      }
       const strideFit=asset.skin.bodyRig&&strideFits[requested];
       if(asset.skin.bodyRig)visual.proportionalRig=createProportionalRig({
         rig:asset.skin.bodyRig,nativeBones:boneNodes,nativeSpace,strideFit,deferStride:!!asset.skin.skirtRig

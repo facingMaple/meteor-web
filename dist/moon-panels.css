@@ -489,6 +489,15 @@ html:lang(en) :is(#page-content,#modal) .mission-card strong { font-size:clamp(1
 :is(#page-content,#modal) .settings-row { flex-wrap:wrap; gap:12px; }
 :is(#page-content,#modal) .settings-row>label { flex:1 1 190px; color:var(--ink-text); }
 :is(#page-content,#modal) .settings-layout { align-items:start; }
+.settings-version {
+  display:inline-flex; align-items:baseline; gap:.48em; white-space:nowrap;
+  margin-right:1em; padding:.24em .65em; border:1px solid #8f714c70; border-radius:2px;
+  background:#f7edda80; color:#604c32; font:13px/1.4 var(--sans);
+}
+.settings-version b { font-size:14px; color:#853622; font-variant-numeric:tabular-nums; }
+@media(max-width:680px){
+  .settings-version { display:flex; width:fit-content; margin-bottom:6px; }
+}
 :is(#page-content,#modal) .settings-tabs button { padding:10px 14px; }
 #page-content .resource-link { border-left:2px solid var(--trim); overflow-wrap:anywhere; }
 #page-content .resource-link strong { color:var(--ink-text); font:18px var(--serif); }

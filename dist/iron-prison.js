@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {mobileGraphics,mobileTextureQuality,loadGameTexture} from './mobile-resources.js';
+import {useLiteMapDetails,loadGameTexture} from './mobile-resources.js';
 import {dressProps} from './snow-city-props.js';
 import {buildIronWalk} from './iron-walk.js';
 import {buildIronWall} from './iron-wall.js';
@@ -20,7 +20,7 @@ function practiceReturn(game,actor,spawn){
 }
 
 export async function enhanceIronPrison(model,props){
-  const low=mobileGraphics&&mobileTextureQuality==='low',assets={},clock={value:0};
+  const low=useLiteMapDetails(),assets={},clock={value:0};
   const sun=new T.DirectionalLight(0xb6dfff,2.63),loader=new T.TextureLoader();
   const dispose=()=>{sun.shadow.dispose();for(const tex of Object.values(assets))tex.dispose();};
   try{

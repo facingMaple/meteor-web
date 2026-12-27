@@ -25,6 +25,8 @@ export const NATIVE_MISSIONS = Object.freeze([
     musicProvenance: 'Original local track; browser selection.',
     description: '击败捕头王强。冷燕倒下后，可在她身旁救治。留意城中可破坏的桥梁。',
     objective: '击败捕头王强', objectiveType: 'assassinate', vipName: '捕头﹒王强', reviveName: '冷燕',
+    successText: '已击败捕头王强，闯过金华城。',
+    failureText: '你的气血已耗尽。',
     source: 'Level/sn13_.pst', completion: 'Rule 4 targets the opposing captain. The allied follower can fall and be revived (sn13_.pst:342–350, npc13_01.pst).' }),
   Object.freeze({ stage: 5, id: 'sn04', mapId: 'sn04', name: '炽雪城', rule: 3, playerHp: 2000,
     weapon: '偃月枪 · 刃牙双刺', weaponKey: 'spear', enemyCount: 7, music: 's2.mp3',

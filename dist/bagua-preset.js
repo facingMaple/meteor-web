@@ -1,4 +1,4 @@
-import { loadGameTexture, mobileGraphics, mobileTextureQuality } from './mobile-resources.js';
+import { loadGameTexture, useLiteMapDetails } from './mobile-resources.js';
 import * as THREE from './vendor/three.module.js';
 import { createFloor, projectStone } from './bagua-stone.js';
 import { createRim } from './bagua-rim.js';
@@ -70,7 +70,7 @@ export async function applyBaguaPreset(model){
   const step=model.userData.shaderTextures.indexOf('sn06zf.jpg');
   const platform=model.getObjectByName('Box02');
   if(!platform||cap<0||step<0)throw new Error('云海晨光 · 玄玉八卦台缺少中央石台或台面分组');
-  const low=mobileGraphics&&mobileTextureQuality==='low';
+  const low=useLiteMapDetails();
   const loader=new THREE.TextureLoader(),clock={value:0};
   async function load(file,limit,repeat=true){
     const t=await loadGameTexture(loader,new URL(file,root).href,limit);

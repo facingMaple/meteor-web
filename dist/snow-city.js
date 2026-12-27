@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {mobileGraphics,mobileTextureQuality,loadGameTexture} from './mobile-resources.js';
+import {useLiteMapDetails,loadGameTexture} from './mobile-resources.js';
 import {cityField,snowfall,winterSky} from './snow-city-weather.js';
 import {winterSurfaces} from './snow-city-material.js';
 import {dressProps} from './snow-city-props.js';
@@ -116,7 +116,7 @@ function drifts(parent,assets,clock,low){
 }
 
 export async function enhanceSnowCity(model,props){
-  const low=mobileGraphics&&mobileTextureQuality==='low',clock={value:0};
+  const low=useLiteMapDetails(),clock={value:0};
   const loader=new T.TextureLoader(),assets={};
   const field=cityField(low?448:896);
   const sun=new T.DirectionalLight(0xffdfb0,2.67);

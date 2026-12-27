@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {mobileGraphics,mobileTextureQuality,loadGameTexture} from './mobile-resources.js';
+import {useLiteMapDetails,loadGameTexture} from './mobile-resources.js';
 import {buildOrbit} from './karst-orbit.js';
 import {buildCavern} from './karst-cavern.js';
 import {buildHall} from './karst-hall.js';
@@ -160,7 +160,7 @@ function air(model,clock){
 }
 
 export async function enhanceKarst(model,props){
-  const clock={value:0},low=mobileGraphics&&mobileTextureQuality==='low';
+  const clock={value:0},low=useLiteMapDetails();
   const loader=new T.TextureLoader(),assets={};
   const release=()=>Object.values(assets).forEach(t=>t.dispose());
   const loads=await Promise.allSettled(Object.entries(sources).map(async([key,path])=>{

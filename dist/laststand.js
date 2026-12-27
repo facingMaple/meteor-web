@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {mobileGraphics,mobileTextureQuality,loadGameTexture} from './mobile-resources.js';
+import {useLiteMapDetails,loadGameTexture} from './mobile-resources.js';
 import {buildRim} from './laststand-rim.js';
 import {buildTiles} from './laststand-tiles.js';
 import {buildDais} from './laststand-dais.js';
@@ -139,7 +139,7 @@ function practiceReturn(game,actor,spawn){
 }
 
 export async function enhanceLastStand(model,props){
-  const low=mobileGraphics&&mobileTextureQuality==='low',clock={value:0},assets={};
+  const low=useLiteMapDetails(),clock={value:0},assets={};
   const loader=new T.TextureLoader(),sun=new T.DirectionalLight(0xffe2b4,3.23);
   const dispose=()=>{sun.shadow.dispose();for(const t of Object.values(assets))t.dispose();};
   try{

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {mobileGraphics,mobileTextureQuality,loadGameTexture} from './mobile-resources.js';
+import {useLiteMapDetails,loadGameTexture} from './mobile-resources.js';
 import {growGorge} from './gorge-grove.js';
 import {dressGorgeProps} from './gorge-props.js';
 import {dressGorgeStone} from './gorge-stone.js';
@@ -119,7 +119,7 @@ function drift(clock,low){
 }
 
 export async function enhanceGorge(model,props){
-  const low=mobileGraphics&&mobileTextureQuality==='low',clock={value:0};
+  const low=useLiteMapDetails(),clock={value:0};
   const loader=new T.TextureLoader(),assets={};
   const release=()=>Object.values(assets).forEach(tex=>tex.dispose());
   const results=await Promise.allSettled(Object.entries(art).map(async ([name,path])=>{

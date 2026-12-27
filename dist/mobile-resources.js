@@ -3,6 +3,22 @@ import { loadTextureSource } from './game-assets.js';
 export const mobileGraphics = !!(globalThis.navigator?.userAgentData?.mobile ||
   globalThis.matchMedia?.('(pointer: coarse)').matches);
 
+// Resource policy is fixed for the lifetime of a renderer. A mid-round
+// preference change can adjust the drawing buffer without mixing asset tiers.
+export let desktopLiteGraphics = false;
+export function setDesktopLiteGraphics(enabled) {
+  desktopLiteGraphics = !mobileGraphics && !!enabled;
+}
+
+export function pictureQuality(value) {
+  if (value === 'low' || value === 'high' || (!mobileGraphics && value === 'ultra-low')) return value;
+  return mobileGraphics ? 'low' : 'high';
+}
+
+export function useLiteMapDetails() {
+  return desktopLiteGraphics || (mobileGraphics && mobileTextureQuality === 'low');
+}
+
 // A live scene keeps a single texture tier until it is replaced. High doubles
 // the long edge but retains the mobile queues and a hard cap on large maps.
 export let mobileTextureQuality = 'low';
@@ -31,11 +47,15 @@ export function createLoadQueue(limit) {
 }
 
 const decodeTexture = createLoadQueue(2);
-export const loadCharacter = mobileGraphics ? createLoadQueue(1) : task => task();
+const loadOneCharacter = createLoadQueue(1);
+export function loadCharacter(task) {
+  return mobileGraphics || desktopLiteGraphics ? loadOneCharacter(task) : task();
+}
 
 export function loadGameTexture(loader, url, maxEdge = 512) {
-  if (!mobileGraphics) return loader.loadAsync(url);
-  const limit = mobileTextureQuality === 'high' ? maxEdge * 2 : maxEdge;
+  if (!mobileGraphics && !desktopLiteGraphics) return loader.loadAsync(url);
+  const limit = desktopLiteGraphics ? Math.min(1024, maxEdge * 2)
+    : mobileTextureQuality === 'high' ? maxEdge * 2 : maxEdge;
   return decodeTexture(async () => {
     const texture = await loadTextureSource(loader, url);
     const image = texture.image;
@@ -48,7 +68,7 @@ export function loadGameTexture(loader, url, maxEdge = 512) {
     canvas.width = Math.max(1, Math.round(image.width * scale));
     canvas.height = Math.max(1, Math.round(image.height * scale));
     const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (!context) throw new Error('无法分配移动端贴图画布');
+    if (!context) throw new Error('无法分配贴图画布');
     context.imageSmoothingQuality = 'high';
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     texture.image = canvas;

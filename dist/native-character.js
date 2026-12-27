@@ -2,7 +2,7 @@ import {createSkillFooting,skillFrames} from './skill-footing.js?v=terrain-7ecf6
 import {configurePortrait,configureLengyanFace} from './character-portraits.js?v=portraits-ec7a31e435cd';
 import {prepareCharacterFit,softenJawBake,appendHands,createFittedGrip} from './character-fit.js?v=grip8-ea9644ecfb30-wk207bd1c2b146a';
 import { readGameAsset } from './game-assets.js';
-import { loadCharacter, loadGameTexture, mobileGraphics, mobileTextureQuality } from './mobile-resources.js';
+import { loadCharacter, loadGameTexture, mobileGraphics, mobileTextureQuality, desktopLiteGraphics } from './mobile-resources.js';
 import { unpackNativeAnimation } from './native-animation-pack.js';
 import * as THREE from './vendor/three.module.js';
 import { parsePos } from './native-combat.js';
@@ -16,6 +16,15 @@ import {createSkirtCollision,validateSkirtCollision} from './skirt-collision.js?
 // Native animation rigs drive both converted meshes and the remaining SKC skins.
 const baseURL=new URL('./assets/original/characters/',import.meta.url);
 const dataCache=new Map(), textureCache=new Map(), enhancedCache=new Map();
+// Called only after retiring the desktop renderer and its actors. Keep the
+// common motion and skeleton data; discard full-size textures and mesh JSON.
+export function clearCharacterGraphicsCache() {
+  enhancedCache.clear();
+  for (const entry of textureCache.values()) {
+    entry.ready.then(texture => texture.dispose(), () => {});
+  }
+  textureCache.clear();
+}
 // Sole extents relative to the ankle and the retargeted lift at foot plant,
 // measured in native model units. Only Ruyan's long hem needs shortening.
 const strideFits={
@@ -187,13 +196,15 @@ function getCommon() {
   return commonPromise ||= loadCommonAnimation().catch(error => { commonPromise = null; throw error; });
 }
 // Several materials, and even multiple fighters, can share the same texture.
-// On phones only the last owner may release it, including after a failed load.
+// In memory-constrained modes only the last owner may release a shared texture.
 function visualTextures(){
+  const bounded = mobileGraphics || desktopLiteGraphics;
+  const tier = desktopLiteGraphics ? 'ultra-low' : mobileGraphics ? mobileTextureQuality : 'full';
   const owned = new Set();
   let released = false;
   function acquire(url, color=true){
     if(released) throw new Error('人物已释放');
-    const key = `${mobileTextureQuality}:${color?'color':'data'}:${url}`;
+    const key = `${tier}:${color?'color':'data'}:${url}`;
     let entry = textureCache.get(key);
     if(!entry){
       entry = { key, users:0 };
@@ -207,7 +218,7 @@ function visualTextures(){
       });
       textureCache.set(key,entry);
     }
-    if(mobileGraphics && !owned.has(entry)){
+    if(bounded && !owned.has(entry)){
       owned.add(entry);
       entry.users++;
     }
@@ -260,11 +271,11 @@ export async function loadEnhancedCharacterData(id=0,appearance=DEFAULT_CHARACTE
       ?readGameAsset(new URL('fit.json?v='+descriptor.fitRevision,enhancedURL)):null]);
     if(fit)prepareCharacterFit(skin,fit);
     return {manifest,skin:validateEnhancedSkin(skin),path:new URL('./',meshURL)};
-  })().catch(error=>{enhancedCache.delete(key);throw error;}));
+  })().catch(error=>{if(enhancedCache.get(key)===pending)enhancedCache.delete(key);throw error;}));
   const pending=enhancedCache.get(key);
   // The parsed JSON includes all triangle records. Once converted to typed
   // buffers it need not be retained for every opponent in previous matches.
-  const visual=mobileGraphics ? pending.finally(()=>{
+  const visual=mobileGraphics || desktopLiteGraphics ? pending.finally(()=>{
     if(enhancedCache.get(key)===pending) enhancedCache.delete(key);
   }) : pending;
   if(!usesEnhancedLocomotion(descriptor.characterId,appearance))return visual;
@@ -296,7 +307,7 @@ function createSkinVisual(skin,path,{enhanced=false,loadTextures=true}={}){
     const Material=enhanced&&(s.hairSurface||s.skinSurface||s.fabricSheen>0)?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial;
     // On an antialiased canvas, partial pixel coverage smooths the edge of
     // a cutout as it moves while keeping its opaque depth/sorting behavior.
-    const alphaToCoverage=!mobileGraphics&&enhanced&&alphaTest>0&&!transparent&&depthWrite;
+    const alphaToCoverage=!mobileGraphics&&!desktopLiteGraphics&&enhanced&&alphaTest>0&&!transparent&&depthWrite;
     const material=new Material({name:s.name??'',color:enhanced?(s.color??0xffffff):0xffffff,roughness:enhanced?(s.roughness??.78):.85,metalness:enhanced?(s.metalness??0):0,side:s.twoSide?THREE.DoubleSide:THREE.FrontSide,transparent,opacity,alphaTest,depthWrite,alphaToCoverage});
     material.vertexColors=enhanced&&s.vertexColors===true;
     if(enhanced)configureSourceMaterial(material,s);
@@ -981,7 +992,7 @@ export function createNativeCharacter(data,options={}){
   function applyVisual(key){
     const previous=appearance;
     const next=visuals.get(key).mesh;if(next!==mesh){mesh?.removeFromParent();mesh=next;nativeSpace.add(mesh);group.updateMatrixWorld(true);skeleton.update();}
-    if(mobileGraphics&&previous!=='original'&&previous!==key){
+    if((mobileGraphics||desktopLiteGraphics)&&previous!=='original'&&previous!==key){
       visuals.get(previous)?.dispose();
       visuals.delete(previous);
     }

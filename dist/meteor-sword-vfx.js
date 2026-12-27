@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import { desktopLiteGraphics } from './mobile-resources.js';
 
 export const FEIXI_APPEARANCE = 'meteor-feixi-sword';
 export const JINYAO_APPEARANCE = 'meteor-jinyao-sword';
@@ -62,6 +63,7 @@ export function addFeixiRadiance(material,clock) {
  material.customProgramCacheKey=()=> 'feixi-aurora-1';
 }
 const STARTS = [1, 4.9, 8.7, 12.8], COUNTS = [3, 2, 4, 3], DURATIONS = [.78, .84, .72, .80];
+const MAX_COMETS = Math.max(...COUNTS);
 const PATHS = [
   [[175,330],[420,370],[655,480],[865,555]],
   [[825,650],[650,710],[460,820],[235,890]],
@@ -171,7 +173,7 @@ function material(fragmentShader, uniforms = {}) {
   transparent:true, blending:THREE.AdditiveBlending, depthTest:true, depthWrite:false,
   side:THREE.DoubleSide, toneMapped:false, forceSinglePass:true });
 }
-function ribbonGeometry(segments=24) {
+function ribbonGeometry(segments) {
  const g=new THREE.BufferGeometry(), uv=[],indices=[];
  for(let i=0;i<=segments;i++){uv.push(i/segments,0,i/segments,1);if(i<segments){const j=i*2;indices.push(j,j+1,j+2,j+2,j+1,j+3);}}
  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((segments+1)*6),3).setUsage(THREE.DynamicDrawUsage));
@@ -187,15 +189,16 @@ function point(batch,index,progress,profile,out) {
  return out.set((pink?512-x:x-512)/945*L,Math.sin(progress*Math.PI)*(index%2?1:-1)*L*.045,
   profile.tip-(y+(pink?((batch%2)?-45:35):0)-75)/945*L);
 }
-export function meteorSwordSamples(time,{low=false}={}) {
+export function meteorSwordSamples(time,{low=false,lite=false}={}) {
  const phase=((time%16)+16)%16, samples=[];
- for(let i=0;i<4;i++)for(let k=0;k<(low?Math.min(2,COUNTS[i]):COUNTS[i]);k++){
+ const limit=lite?1:low?2:MAX_COMETS;
+ for(let i=0;i<4;i++)for(let k=0;k<Math.min(limit,COUNTS[i]);k++){
   const duration=DURATIONS[i]+k*.08, progress=(phase-STARTS[i]-k*.13)/duration;
   if(progress>0&&progress<1)samples.push({batch:i,index:k,progress});
  }
  return samples;
 }
-const HISTORY=40, LIFETIME=.21, SUBSTEPS=6;
+const HISTORY=40, LIFETIME=.21, SUBSTEPS=6, LOW_SUBSTEPS=2;
 // Interpolate both sides of each strip through the recorded world positions.
 // Limit tangents on short intervals so a sudden stop doesn't leave a loop.
 function arcPoint(out,a,b,c,d,t){
@@ -206,16 +209,23 @@ function arcPoint(out,a,b,c,d,t){
  return out.copy(b).lerp(c,blend).addScaledVector(c,m0).addScaledVector(a,-m0)
   .addScaledVector(d,m1).addScaledVector(b,-m1);
 }
-function feixiAccents(root,time){
- const aurora=new THREE.Mesh(new THREE.PlaneGeometry(5,11),material(AURORA,{time}));
- // AURORA already outputs the light contribution. Add it once (ONE, ONE)
- // without attenuating the glow a second time by its coverage.
- aurora.material.premultipliedAlpha=true;
- const trail=new THREE.Mesh(ribbonGeometry((HISTORY-1)*SUBSTEPS),material(WAKE,{time}));
- aurora.frustumCulled=trail.frustumCulled=false;
+function feixiAccents(root,time,lite){
+ // Keep the emissive hilt and attack trail in every tier. The additional
+ // transparent glints on top of the tassel are purely decorative.
+ let aurora=null;
+ if(!lite){
+  aurora=new THREE.Mesh(new THREE.PlaneGeometry(5,11),material(AURORA,{time}));
+  // AURORA already outputs the light contribution. Add it once (ONE, ONE)
+  // without attenuating the glow a second time by its coverage.
+  aurora.material.premultipliedAlpha=true;
+  aurora.frustumCulled=false;
+  root.add(aurora);
+ }
+ const trail=new THREE.Mesh(ribbonGeometry((HISTORY-1)*(lite?LOW_SUBSTEPS:SUBSTEPS)),material(WAKE,{time}));
+ trail.frustumCulled=false;
  trail.visible=false;
  trail.geometry.attributes.uv.setUsage(THREE.DynamicDrawUsage);
- root.add(aurora,trail);
+ root.add(trail);
  const samples=Array.from({length:HISTORY},()=>({base:new THREE.Vector3(),tip:new THREE.Vector3(),time:0}));
  return {aurora,trail,samples,count:0,head:0};
 }
@@ -223,29 +233,33 @@ function feixiAccents(root,time){
 export class MeteorSwordVfx {
  constructor(scene,{quality='high'}={}) {
   this.scene=scene;this.quality=quality;this.time=0;this.entries=new Map();this.disposed=false;
+  this.lite=desktopLiteGraphics;
   this.inverse=new THREE.Matrix4();this.sceneInverse=new THREE.Matrix4();this.eye=new THREE.Vector3();this.right=new THREE.Vector3();
   this.visualWorld=new THREE.Matrix4();this.gripShift=new THREE.Matrix4();
   this.a=new THREE.Vector3();this.b=new THREE.Vector3();this.tangent=new THREE.Vector3();this.offset=new THREE.Vector3();
  }
+ get flameDetail(){return this.lite?2:this.quality==='low'?3:5;}
  _create(actor,model) {
   const profile=model.userData.meteorBlade,root=new THREE.Group(),variant={value:profile.palette==='jinyao'?0:1};root.name=`流星剑-${profile.palette==='jinyao'?'烬曜':'绯曦'} · 燃焰与流星`;root.matrixAutoUpdate=false;
-  const flameMaterial=material(FIRE,{time:{value:0},edgeFactor:{value:1},detail:{value:this.quality==='low'?3:5},variant});
+  const flameMaterial=material(FIRE,{time:{value:0},edgeFactor:{value:1},detail:{value:this.flameDetail},variant});
   const flame=new THREE.Mesh(new THREE.PlaneGeometry(1,1),flameMaterial);flame.frustumCulled=false;root.add(flame);
   const comets=[];
-  for(let i=0;i<4;i++){
-   const tail=new THREE.Mesh(ribbonGeometry(),material(COMET,{variant})),head=new THREE.Mesh(new THREE.PlaneGeometry(1,1),material(HEAD,{variant}));
+  for(let i=0;i<(this.lite?1:MAX_COMETS);i++){
+   const tail=new THREE.Mesh(ribbonGeometry(this.lite?8:24),material(COMET,{variant})),head=new THREE.Mesh(new THREE.PlaneGeometry(1,1),material(HEAD,{variant}));
    tail.frustumCulled=head.frustumCulled=false;tail.visible=head.visible=false;root.add(tail,head);comets.push({tail,head});
   }
   const entry={model,profile,root,flame,comets};
-  if(profile.palette==='feixi')entry.accents=feixiAccents(root,flameMaterial.uniforms.time);
+  if(profile.palette==='feixi')entry.accents=feixiAccents(root,flameMaterial.uniforms.time,this.lite);
   this.scene.add(root);this.entries.set(actor,entry);return entry;
  }
  _accents(e,combat,dt){
   const fx=e.accents,{aurora,trail,samples}=fx;
   // Face the viewer around the shaft axis, just above the inlaid gems.
-  aurora.position.copy(this.eye).normalize().multiplyScalar(.43);
-  aurora.position.z+=.5;
-  aurora.rotation.set(Math.PI/2,0,Math.atan2(this.right.y,this.right.x),'ZXY');
+  if(aurora){
+   aurora.position.copy(this.eye).normalize().multiplyScalar(.43);
+   aurora.position.z+=.5;
+   aurora.rotation.set(Math.PI/2,0,Math.atan2(this.right.y,this.right.x),'ZXY');
+  }
   const now=this.time;
   while(fx.count && now-samples[(fx.head-fx.count+HISTORY)%HISTORY].time>=LIFETIME)fx.count--;
   if(dt>0 && combat?.attacking){
@@ -268,7 +282,7 @@ export class MeteorSwordVfx {
   // the arc stays behind instead of rotating with the next animation frame.
   const {position,uv}=trail.geometry.attributes;
   const at=i=>samples[(fx.head-fx.count+clamp(i,0,fx.count-1)+HISTORY)%HISTORY];
-  const steps=this.quality==='low'?2:SUBSTEPS;
+  const steps=this.lite||this.quality==='low'?LOW_SUBSTEPS:SUBSTEPS;
   let vertex=0;
   for(let i=0;i<fx.count-1;i++){
    const a=at(i-1),b=at(i),c=at(i+1),d=at(i+2);
@@ -285,7 +299,7 @@ export class MeteorSwordVfx {
   trail.geometry.setDrawRange(0,6*(fx.count-1)*steps);
  }
  clearActor(actor){const e=this.entries.get(actor);if(!e)return;e.root.removeFromParent();e.root.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});this.entries.delete(actor);}
- setQuality(quality){this.quality=quality;for(const e of this.entries.values())e.flame.material.uniforms.detail.value=quality==='low'?3:5;}
+ setQuality(quality){this.quality=quality;for(const e of this.entries.values())e.flame.material.uniforms.detail.value=this.flameDetail;}
  update(dt,{actors=[],camera}={}) {
   if(this.disposed)return;
   this.time+=Number.isFinite(dt)?Math.max(0,dt):0;
@@ -315,7 +329,7 @@ export class MeteorSwordVfx {
    const projected=Math.hypot(this.right.x*profile.halfWidth,this.right.y*profile.halfThickness);
    flame.material.uniforms.edgeFactor.value=projected/profile.halfWidth;
    flame.material.uniforms.time.value=this.time;
-   const samples=meteorSwordSamples(this.time-(profile.palette==='jinyao'?0:1.4),{low:this.quality==='low'});
+   const samples=meteorSwordSamples(this.time-(profile.palette==='jinyao'?0:1.4),{low:this.quality==='low',lite:this.lite});
    e.comets.forEach(({tail,head},i)=>{
     const s=samples[i];tail.visible=head.visible=!!s;if(!s)return;
     const envelope=clamp(s.progress/.1,0,1)*clamp((1-s.progress)/.2,0,1);

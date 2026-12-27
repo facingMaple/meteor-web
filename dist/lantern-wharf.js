@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import { Batch,frame } from './snow-city-craft.js';
-import { mobileGraphics,mobileTextureQuality,loadGameTexture } from './mobile-resources.js';
+import { useLiteMapDetails,loadGameTexture } from './mobile-resources.js';
 import { QIYUN_MAP } from './qiyun-map.js';
 import { foliageMaterial } from './autumn-canopy.js';
 import { buildHouses } from './lantern-houses.js';
@@ -209,7 +209,7 @@ function passages(model,material,mill){
 }
 
 export async function loadLanternWharf({collisionMaterial}={}){
-  const low=mobileGraphics&&mobileTextureQuality==='low',assets={},tick={value:0};
+  const low=useLiteMapDetails(),assets={},tick={value:0};
   const loader=new T.TextureLoader(),model=new T.Group(),sun=new T.DirectionalLight(0xc2dbff,2.45);
   model.name=QIYUN_MAP.name;
   let releaseMirror;

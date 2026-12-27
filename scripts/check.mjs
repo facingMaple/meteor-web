@@ -13,9 +13,10 @@ console.log(`Syntax checked ${files.length} runtime modules.`);
 
 // The year is a separate edition mark on the cover and in written references.
 const source = name => readFile(new URL(name, root), 'utf8');
-const { productName } = JSON.parse(await source('desktop/app/package.json'));
+const { productName, version } = JSON.parse(await source('desktop/app/package.json'));
 const [, mainTitle, subtitle, year] = productName.match(/^(.+)·(.+) (\d{4})$/);
 const html = await source('dist/index.html');
+assert.equal(html.match(/<meta name="game-version" content="([^"]+)">/)?.[1], version, 'Game and desktop source versions must match');
 assert.equal(html.match(/<title\b[^>]*>([^<]+)<\/title>/)?.[1], productName);
 assert.equal(html.match(/class="moon-wordmark">([^<]+)/)?.[1], productName);
 assert.ok(html.includes(`<span>${subtitle}</span> <b>${year}</b>`), 'Check the cover subtitle and edition');

@@ -164,7 +164,18 @@ html:lang(zh-CN) .moon-shortcuts{font:400 clamp(18px,1.37cqw,26px) var(--moon-br
   font:14px/1.4 var(--sans);scrollbar-width:thin;
 }
 .desktop-download.is-open .desktop-download-menu{display:block}
-.desktop-download-kicker{display:block;padding:0 2px 9px;color:#5a4930;font-size:13px}
+.download-version{display:none}
+@container (min-width:1280px){
+  [data-page=home] .download-version{
+    display:inline-block;font:600 13px/1.3 var(--sans);font-variant-numeric:tabular-nums;
+    letter-spacing:.02em;color:#f4d396;
+  }
+}
+.desktop-download-kicker{display:flex;justify-content:space-between;gap:8px;padding:0 2px 11px;color:#5a4930;font-size:12px}
+.desktop-download-kicker>span{display:grid;gap:2px}
+.desktop-download-kicker>span:last-child{text-align:right}
+.desktop-download-kicker b{font:600 16px/1.25 var(--sans);font-variant-numeric:tabular-nums;color:#3d3427}
+.desktop-download-kicker [data-desktop-download-kicker]{color:#8a321e}
 .desktop-download-list{display:grid;gap:6px}
 .desktop-download-menu a{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#332f27;text-decoration:none}
 .desktop-download-item{padding:9px;border:1px solid #78654450;background:#ffffff30}
@@ -209,6 +220,13 @@ html[lang=en] .moon-project{letter-spacing:0}
 .moon-footer{position:relative;z-index:4;justify-content:space-between;gap:10px;margin:0 3.4%;padding:10px 0 18px;border-top:1px solid var(--moon-line);font-size:15px;line-height:1.5;letter-spacing:.08em;color:#302e28}
 [data-page=home] .moon-footer{position:absolute;bottom:2.6%;left:3.9%;right:3.4%;font-size:clamp(13px,1.15cqw,26px);margin:0;padding:0;border:0;text-shadow:none;color:#302e28}
 .moon-links{gap:1em}
+.home-version{display:none}
+[data-page=home] .home-version{
+  display:block;flex:none;border-right:1px solid var(--moon-line);padding-right:1em;
+  font:500 clamp(12px,1cqw,19px)/1.15 var(--sans);font-variant-numeric:tabular-nums;
+  letter-spacing:.045em;color:#62523b;
+}
+[data-page=home] .moon-links{margin-right:auto}
 .moon-links>button,.moon-links summary{display:flex;align-items:center;gap:.46em;font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer;min-height:36px;border:none;background:none;white-space:nowrap;width:auto;padding:0}
 .moon-links svg{width:1.16em;height:1.16em;color:var(--moon-gold)}
 .moon-links summary svg{width:.84em;height:.84em;transform:rotate(-90deg)}
@@ -249,6 +267,9 @@ html[lang=en] .moon-verse{font:italic clamp(12px,1.14cqw,22px) var(--moon-type)}
   .moon-verse{display:none}
   .moon-notices>:where(a,button){padding:.5em .7em;min-height:32px}
   .moon-footer{font-size:14px}
+}
+@media(max-width:1050px),(max-aspect-ratio:6/5),(max-height:530px){
+  [data-page=home] .home-version{order:1;padding-right:0;border:0}
 }
 @media(max-width:780px){
   #lobby:not([data-page=home]) .brand-emblem{width:30px;height:30px}

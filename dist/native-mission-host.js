@@ -568,7 +568,12 @@ export class NativeMissionHost {
   finish(win, reason, provenance) {
     if (this.completed) return;
     this.revive = null;
-    this.completed = { win, reason, provenance }; this.publishState();
+    this.completed = { win, reason, provenance };
+    // Only the player's lethal hit belongs in the result, even if an ally
+    // fell to another attacker during the same simulation step.
+    const defeatedBy = reason === 'player-death' && this.actor(0)?.defeatedBy;
+    if (defeatedBy) this.completed.defeatedBy = defeatedBy;
+    this.publishState();
     this.emit({ type: 'mission-complete', win, reason, provenance, mapId: this.mapId });
     if (this.game.finishStory) this.game.finishStory(this.completed);
     else this.game._finish?.(win);

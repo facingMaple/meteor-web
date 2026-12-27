@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {mobileGraphics,mobileTextureQuality,loadGameTexture} from './mobile-resources.js';
+import {useLiteMapDetails,loadGameTexture} from './mobile-resources.js';
 import {dressProps} from './snow-city-props.js';
 import {buildJinhuaFort} from './jinhua-fort.js';
 import {buildJinhuaHomes} from './jinhua-homes.js';
@@ -142,7 +142,7 @@ function bridgeCamera(arch){
 }
 
 export async function enhanceJinhua(model,props){
-  const low=mobileGraphics&&mobileTextureQuality==='low',assets={},clock={value:0};
+  const low=useLiteMapDetails(),assets={},clock={value:0};
   const loader=new T.TextureLoader(),sun=new T.DirectionalLight(0xffd7a2,3.08);
   const owned=new Set();let street;
   function dispose(){

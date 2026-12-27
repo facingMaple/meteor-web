@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {mobileGraphics,mobileTextureQuality,loadGameTexture} from './mobile-resources.js';
+import {useLiteMapDetails,loadGameTexture} from './mobile-resources.js';
 import {Batch,frame} from './snow-city-craft.js';
 import {ZHAOXUAN_MAP} from './zhaoxuan-map.js';
 import {workshops,finishCraft,bellHouse,greatBell,hall,pagoda,fence,pennant,vessel} from './tide-temple-craft.js';
@@ -145,7 +145,7 @@ function adorn(w,low){
 }
 
 export async function loadTideTemple({collisionMaterial}={}){
-  const low=mobileGraphics&&mobileTextureQuality==='low',assets={},time={value:0};
+  const low=useLiteMapDetails(),assets={},time={value:0};
   const loader=new T.TextureLoader(),model=new T.Group(),sun=new T.DirectionalLight(0xffd19f,3.17);
   model.name='听潮悬寺';
   const dispose=()=>{sun.shadow.dispose();for(const t of Object.values(assets))t.dispose();};

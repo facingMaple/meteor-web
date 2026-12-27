@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {loadGameTexture,mobileGraphics,mobileTextureQuality} from './mobile-resources.js';
+import {loadGameTexture,useLiteMapDetails} from './mobile-resources.js';
 import {dressProps} from './snow-city-props.js';
 import {buildTerrain} from './sulfur-terrain.js';
 import {buildCourt} from './sulfur-court.js';
@@ -201,7 +201,7 @@ function provisions(props,assets,low){
 }
 
 export async function applySulfurIsland(model,props){
-  const low=mobileGraphics&&mobileTextureQuality==='low',clock={value:0},assets={};
+  const low=useLiteMapDetails(),clock={value:0},assets={};
   const loader=new T.TextureLoader();
   const loaded=await Promise.allSettled(Object.entries(library).map(async ([k,path])=>{
     const sky=k==='caldera'||k==='ridge';

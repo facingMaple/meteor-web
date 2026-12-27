@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {Batch,frame} from './snow-city-craft.js';
-import {mobileGraphics,mobileTextureQuality,loadGameTexture} from './mobile-resources.js';
+import {useLiteMapDetails,loadGameTexture} from './mobile-resources.js';
 
 export const V=(x,y,z)=>new T.Vector3(x,y,z);
 export const both=[-1,1];
@@ -137,7 +137,7 @@ function passage(model,config,material){
 }
 
 export async function makeBattlefield(config,build,collisionMaterial){
-  const low=mobileGraphics&&mobileTextureQuality==='low',assets={},tick={value:0};
+  const low=useLiteMapDetails(),assets={},tick={value:0};
   const {entry,banks,starts,palace}=config;
   const loader=new T.TextureLoader(),model=new T.Group(),sun=new T.DirectionalLight(0xffdfab,palace?2.87:2.6);
   model.name=entry.name;

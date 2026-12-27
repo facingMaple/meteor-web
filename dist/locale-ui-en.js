@@ -377,6 +377,9 @@ export const strings = {
   '根据帧率自动调整渲染倍率；流畅优先降低像素密度': 'Resolution scales with frame rate. Performance mode uses fewer pixels.',
   '精致画面': 'Quality',
   '流畅优先': 'Performance',
+  '极致流畅': 'Ultra Performance',
+  '适合低配电脑。战场画面最高 720p，精简贴图、远景和特效，界面保持清晰。': 'For slower PCs. Limits 3D rendering to 720p and reduces textures, scenery and effects. The interface stays sharp.',
+  '分辨率立即调整。贴图、场景细节和抗锯齿从下局生效。': 'Resolution changes immediately. Textures, scenery and anti-aliasing change next match.',
   '音乐与音效': 'Music & effects',
   '立即切换背景音乐与战斗音效': 'Toggle music and combat effects now.',
   '开启音效': 'Enable sound',
@@ -737,6 +740,9 @@ export const strings = {
   '剧情进行中 · 对话后恢复操作': 'Story in progress · Controls resume after dialogue',
   '任务结束': 'Mission over',
   '靠近倒下的冷燕': 'Move closer to Leng Yan',
+  '冷燕倒下了': 'Leng Yan is down',
+  '仍可追击王强': 'You can still pursue Wang Qiang',
+  '救治': 'Revive',
   '救治冷燕': 'Revive Leng Yan',
   '救治中': 'Reviving',
   '救治中断': 'Revive interrupted',
@@ -779,6 +785,9 @@ export const strings = {
   '返回江湖首页': 'Return Home',
   '任务完成': 'Mission Clear',
   '任务失败': 'Mission Failed',
+  '任务时限已到。': 'Time ran out.',
+  '你的气血已耗尽。': 'You ran out of health.',
+  '已击败捕头王强，闯过金华城。': 'You defeated Captain Wang Qiang and cleared Jinhua City.',
   '一剑定江湖': 'Victory',
   '胜负，留待来日': 'Defeat',
   '守卫已击败。可以返回任务列表，选择下一场挑战。': 'The guards are down. Choose another challenge from the mission list.',
@@ -993,6 +1002,7 @@ function camera(text, t) {
 export function dynamic(text, t = key => strings[key] || key) {
   let m;
   if (!/[\u3400-\u9fff]/u.test(text)) return;
+  if ((m = /^你被「(.+)」击倒，气血耗尽。$/u.exec(text))) return 'You were defeated by ' + t(m[1]) + '.';
   if (/房间|房主|加入 |（你）|准备：|正在等待：|并列第一：|获胜：|击杀 \/ |局域网邀请|分钟$|杀(获胜)?$|中继往返/u.test(text)) {
     const result = multiplayer(text, t);
     if (result !== undefined) return result;

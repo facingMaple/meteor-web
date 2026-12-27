@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import { desktopLiteGraphics } from './mobile-resources.js';
 
 import { iceNoise } from './frost-material.js';
 import { WeaponSweep } from './weapon-sweep.js';
@@ -69,7 +70,7 @@ export class FrostVfx extends WeaponSweep {
     if(model.name!=='w4_0' && Math.abs(base[axis])>Math.abs(tip[axis])) [base[axis],tip[axis]]=[tip[axis],base[axis]];
     base.applyMatrix4(matrix);tip.applyMatrix4(matrix);
     const time=this.clock.value;
-    const n=Math.ceil((this.low?5:10)*Math.min(1.6,length/19+.28));
+    const n=Math.ceil((desktopLiteGraphics?2:this.low?5:10)*Math.min(1.6,length/19+.28));
     for(let i=0;i<n*2;i++) {
       const shard=i>=n, seed=i*2.39996+(index%101)*1.73;
       const age=frac(time*(shard ? .68 : .44)+seed*.37);

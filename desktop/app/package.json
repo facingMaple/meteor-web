@@ -1,7 +1,7 @@
 {
   "name": "meteor-sword-desktop",
   "productName": "流星续剑录·江湖遗梦 2027",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "private": true,
   "description": "流星续剑录·江湖遗梦 2027 离线桌面客户端",
   "main": "main.cjs",

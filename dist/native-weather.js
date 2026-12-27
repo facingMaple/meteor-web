@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import { desktopLiteGraphics } from './mobile-resources.js';
 
 // SetScene arguments are preserved from the original PST. Particle placement,
 // size conversion and the camera-local volume are browser presentation choices;
@@ -20,7 +21,8 @@ export class NativeWeather {
   rebuild() {
     this.remove();
     if (!this.settings.snow?.[0]) return;
-    const count = Math.max(0, Math.min(2000, Math.trunc(this.settings.snowdensity?.[0] ?? 200)));
+    const density = Math.max(0, Math.min(2000, Math.trunc(this.settings.snowdensity?.[0] ?? 200)));
+    const count = desktopLiteGraphics ? Math.ceil(density / 4) : density;
     const positions = new Float32Array(count * 3);
     this.offsets = Array.from({ length: count }, (_, i) => {
       // Stable offsets avoid per-frame random draws. Three.js construction may generate random UUIDs.

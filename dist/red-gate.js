@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {mobileGraphics,mobileTextureQuality,loadGameTexture} from './mobile-resources.js';
+import {useLiteMapDetails,loadGameTexture} from './mobile-resources.js';
 import {MINGSHA_MAP} from './mingsha-map.js';
 import {V,TAU,atelier,contactAtlas} from './red-gate-craft.js';
 import {city} from './red-gate-city.js';
@@ -89,7 +89,7 @@ function mesas(b,rand,low){
 
 export async function loadRedGate({collisionMaterial}={}){
   const model=new T.Group(),colliders=[],assets={},windTime={value:0};
-  const low=mobileGraphics&&mobileTextureQuality==='low',loader=new T.TextureLoader();
+  const low=useLiteMapDetails(),loader=new T.TextureLoader();
   model.name='赤沙龙关 · 丝路水市';
   const sun=new T.DirectionalLight(0xffe8c5,3.94);
   let seed=798303;

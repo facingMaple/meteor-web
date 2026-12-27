@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {mobileGraphics,mobileTextureQuality,loadGameTexture} from './mobile-resources.js';
+import {useLiteMapDetails,loadGameTexture} from './mobile-resources.js';
 import {dressProps} from './snow-city-props.js';
 import {buildFeipengHall} from './feipeng-hall.js';
 import {buildFeipengRavine} from './feipeng-ravine.js';
@@ -131,7 +131,7 @@ function sparks(points,clock,fireflies=false){
 }
 
 export async function enhanceFeipeng(model,props){
-  const low=mobileGraphics&&mobileTextureQuality==='low',assets={},clock={value:0};
+  const low=useLiteMapDetails(),assets={},clock={value:0};
   const loader=new T.TextureLoader(),sun=new T.DirectionalLight(0xb1d9ff,2.35);
   const owned=new Set();
   function dispose(){sun.shadow.dispose();for(const t of owned)t.dispose();}

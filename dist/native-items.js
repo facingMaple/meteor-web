@@ -7,8 +7,8 @@ export const NATIVE_ITEM_PICKUP_PROFILE = Object.freeze({
   provenance: Object.freeze({
     effect: 'Meteor.res type2/id1 Item01 肉包: stat2 mode0 value300, valueOffset53204; 004d4d30 clamps current HP to 0..effective maxHP.',
     interaction: 'Browser adapter: grounded automatic proximity pickup plus optional manual assist, horizontal radius1.8 world units, vertical tolerance2; exact EXE range/state gates remain unverified.',
-    fullHp: 'Browser adapter: keep positive immediate HP/rage items when that resource is full; original full-HP consumption and item respawn timing remain unverified.',
-    scope: 'World RES records1/2/3/4/5/7/8/16/17/18/27/28/29/30/31, refinement crystals9/23/24/25/26 and available original weapons. Crystal parameter17 selects the held weapon family variant; parameter13 supplies its respawn delay. Other item respawn remains pending.'
+    fullHp: 'Browser adapter: keep positive immediate HP/rage items when that resource is full; original full-HP consumption remains unverified.',
+    scope: 'World RES records1/2/3/4/5/7/8/16/17/18/27/28/29/30/31, refinement crystals9/23/24/25/26 and available original weapons. Crystal parameter17 selects the held weapon family variant. Parameter13 supplies the respawn delay for crystals and story jug buns.'
   })
 });
 
@@ -203,12 +203,18 @@ export function nativeMeatbunEffect(record) {
 }
 
 const worldItemIds=new Set([2,3,4,5,7,8,16,17,18,27,28,29,30,31]);
+const jugBunIds = new Set([1, 16, 17, 18]);
+function itemRespawnSeconds(record) {
+  const delay = record.parameters?.find(parameter => parameter.words[0] === 13)?.words[1];
+  return Number.isFinite(delay) && delay > 0 ? delay : 0;
+}
+
 const refinementModels = new Map([[9, 'item09'], [23, 'item0901'], [24, 'item0902'], [25, 'item0903'], [26, 'item0904']]);
 export function nativeRefinementEffect(record) {
   if (record?.type !== 2 || normalizedModel(record.model) !== refinementModels.get(record.id)) return null;
   const variant = record.parameters?.find(parameter => parameter.words[0] === 17)?.words[1];
-  const respawn = record.parameters?.find(parameter => parameter.words[0] === 13)?.words[1];
-  if (!Number.isInteger(variant) || variant < 0 || variant > 4 || !Number.isFinite(respawn) || respawn <= 0) return null;
+  const respawn = itemRespawnSeconds(record);
+  if (!Number.isInteger(variant) || variant < 0 || variant > 4 || !respawn) return null;
   return { kind: 'refinement', itemId: record.id, name: record.name, model: normalizedModel(record.model),
     variant, respawn, record, recordOffset: record.offset, description: '炼化当前兵器' };
 }
@@ -264,7 +270,7 @@ export class NativeItemSystem {
     const reachable=candidates.filter(candidate=>this.canReach(actor,candidate.instance));
     return reachable.find(candidate=>!candidate.full)||reachable[0]||null;
   }
-  tryPickup(actor) {
+  tryPickup(actor, mode = 'story') {
     const candidate = this.peek(actor);
     if (!candidate) return { ok: false, reason: 'no-item', healed: 0 };
     if (candidate.full) return { ok: false, reason: candidate.fullReason, healed: 0, candidate };
@@ -276,6 +282,10 @@ export class NativeItemSystem {
     else if(candidate.itemId===1){actor.hp=Math.max(0,Math.min(actor.maxHp,before+candidate.heal));applied={refreshed:false};}
     else applied=useNativeScriptItem(actor,candidate.record);
     if(!applied)return {ok:false,reason:'unsupported-effect',healed:0};
+    // jug.pst activates one placed drop. Respawn that instance without rerolling the jar.
+    if (mode === 'story' && candidate.kind !== 'weapon' && jugBunIds.has(candidate.itemId) && /^D_itR?Jug\d+$/i.test(candidate.objectName)) {
+      candidate.respawn = itemRespawnSeconds(candidate.record);
+    }
     return this._commitPickup(candidate, actor, applied, before, rageBefore);
   }
   async _refine(actor, candidate) {
@@ -287,7 +297,6 @@ export class NativeItemSystem {
     try {
       const applied = await this.onRefine(actor, candidate, () => valid() && actor.weaponId === weaponId);
       if (!applied || !valid()) return { ok: false, reason: 'refinement-cancelled', healed: 0 };
-      this.respawns.set(instance, { remaining: candidate.respawn, active: instance.attributes.active ?? 1, interactive: instance.attributes.interactive ?? 1 });
       return this._commitPickup(candidate, actor, { refreshed: false }, actor.hp, actor.rage || 0);
     } catch (error) {
       console.warn('炼化兵器未能完成', error);
@@ -299,6 +308,9 @@ export class NativeItemSystem {
   _commitPickup(candidate, actor, applied, before, rageBefore) {
     const after=actor.hp;
     const instance = candidate.instance;
+    if (candidate.respawn > 0) {
+      this.respawns.set(instance, { remaining: candidate.respawn, active: instance.attributes?.active ?? 1, interactive: instance.attributes?.interactive ?? 1 });
+    }
     this.consumed.add(instance);
     if(!instance.weaponId)this.consumedNames.add(instance.name);
     instance.attributes ||= {}; instance.attributes.active = 0; instance.attributes.interactive = 0; instance.attributes.collision = 0;
@@ -314,9 +326,10 @@ export class NativeItemSystem {
     const step = Number.isFinite(dt) ? Math.max(0, dt) : 0;
     for (const [instance, state] of this.respawns) {
       state.remaining -= step;
-      if (state.remaining > 0) continue;
+      if (state.remaining > 1e-9) continue;
       instance.attributes.active = state.active; instance.attributes.interactive = state.interactive;
-      instance.setActive?.(state.active); instance.setCollision?.(false);
+      if (instance.setActive) instance.setActive(!!state.active); else instance.root.visible = !!state.active;
+      instance.setCollision?.(false);
       this.consumed.delete(instance); this.consumedNames.delete(instance.name); this.respawns.delete(instance);
     }
     for(const instance of this.getInstances()||[])if(this.itemsByModel.has(normalizedModel(instance.source?.properties?.model)))instance.setCollision?.(false);

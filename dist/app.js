@@ -1,5 +1,5 @@
 import { SPRING_MAP, VERMILION_MAP } from './ferry-maps.js';
-import { t, initLocale, uiText } from './locale.js?v=roster-24d27702bab2-map-groups1';
+import { t, initLocale, uiText } from './locale.js?v=cloth-8613cfa4d729-missions1-story-rage1';
 import { mobileGraphics, mobileTextureQuality, setMobileTextureQuality } from './mobile-resources.js';
 import { mountTouchControls } from './touch-controls.js?v=touch-wheel-v2';
 import {selectedWeapon,nativeWeaponFamily,isSuchouStyle} from './weapon-selections.js';
@@ -683,13 +683,16 @@ async function selectTrainingWeapon(selection) {
     if (modalKind === 'training-weapons') focused?.focus?.({ preventScroll: true });
   }
 }
+function syncRageSwitch(input, enabled) {
+  input.checked = enabled;
+  uiText($('#' + input.id + '-status'), enabled ? '已开启' : '已关闭');
+}
 function updateSelection(){
   const loadout = trainingLoadout(prefs);
   const { weapon, weaponAppearances } = loadout;
   const skin = nativeWeaponAppearanceName(weapon, weaponAppearances[weapon]);
   updateEnemyCount();
-  $('#infinite-rage').checked=prefs.infiniteRage;
-  $('#infinite-rage-status').textContent=prefs.infiniteRage?'已开启':'已关闭';
+  syncRageSwitch($('#infinite-rage'), prefs.infiniteRage);
   $$('.arena-card').forEach(el=>{const selected=canonicalMap(el.dataset.map)===canonicalMap(loadout.map);el.classList.toggle('selected',selected);el.setAttribute('aria-pressed',String(selected));});
   $$('[data-weapon]').forEach(el=>{const selected=el.dataset.weapon===weapon;el.classList.toggle('selected',selected);el.setAttribute('aria-pressed',String(selected));});
   updateWeaponAppearanceOptions(weapon, weaponAppearances[weapon]);
@@ -981,10 +984,35 @@ function settingsHTML(){
   </div><label class="settings-row quality-prompt-toggle">进入大厅前选择画质<input id="show-mobile-quality" type="checkbox" ${prefs.showMobileQuality?'checked':''}></label>`;
   const contents={picture:mobileGraphics?mobilePicture:row('画面品质','根据帧率自动调整渲染倍率；流畅优先降低像素密度',`<select aria-label="画面品质" id="quality" class="setting-select"><option value="high" ${prefs.quality==='high'?'selected':''}>精致画面</option><option value="low" ${prefs.quality==='low'?'selected':''}>流畅优先</option></select>`),sound:row('音乐与音效','立即切换背景音乐与战斗音效',`<button class="secondary-button" data-do="sound" aria-label="音乐与音效" aria-pressed="${!prefs.muted}">${prefs.muted?'开启声音':'关闭声音'}</button>`),controls:mouseRow+row('自定义按键','按移动、战斗和视角配置；支持保存与恢复默认','<button class="secondary-button" data-open="keys">设置按键</button>')+'<p>进入游戏后点击画面锁定鼠标，移动鼠标转动视角。Esc 打开暂停菜单。倒地落地后按移动方向键翻滚起身，无需下蹲或双击。</p>',interface:row('实时帧率','排查性能时开启；显示 FPS、帧耗时与渲染倍率',`<input id="show-fps" aria-label="实时帧率" type="checkbox" ${prefs.showFps?'checked':''}>`)};
   if(showDeveloperSettings)contents.developer=developerSettingsHTML();
-  return header('JIANGHU / SETTINGS','游戏设置','画面、声音与界面设置即时保存到本机。')+`<div class="settings-layout"><nav class="settings-tabs" aria-label="设置分类">${Object.entries(tabs).map(([id,name])=>`<button data-settings-tab="${id}" aria-pressed="${settingsTab===id}">${name}</button>`).join('')}</nav><section class="settings-content"><h3>${tabs[settingsTab]}</h3>${contents[settingsTab]}<p class="modal-note" ${settingsTab==='developer'?'hidden':''}>角色与兵器在战前整装中选择，对手难度和无限怒气仅放在演武选项中。${running?'关闭后返回暂停菜单。':''}</p></section></div>`;
+  return header('JIANGHU / SETTINGS','游戏设置','画面、声音与界面设置即时保存到本机。')+`<div class="settings-layout"><nav class="settings-tabs" aria-label="设置分类">${Object.entries(tabs).map(([id,name])=>`<button data-settings-tab="${id}" aria-pressed="${settingsTab===id}">${name}</button>`).join('')}</nav><section class="settings-content"><h3>${tabs[settingsTab]}</h3>${contents[settingsTab]}<p class="modal-note" ${settingsTab==='developer'?'hidden':''}>战前整装可选择角色、兵器和演武选项。单机任务可在暂停菜单中开启无限怒气。${running?'关闭后返回暂停菜单。':''}</p></section></div>`;
 }
-function pauseHTML(){if(networkLobby?.session)return header('MULTIPLAYER','联机对战','打开菜单不会暂停其他玩家的战斗。')+'<div class="pause-actions"><button class="primary-button" data-do="resume">继续对战</button><button class="secondary-button" data-open="guide">查看招式</button><button class="secondary-button" data-open="settings">游戏设置</button><button class="secondary-button" data-do="lobby">退出房间</button></div>';return `<div class="pause-title">${header('A MOMENT OF STILLNESS','且歇片刻')}</div><div class="pause-actions"><button class="primary-button" data-do="resume"><span>继续对决</span>${icon('arrow')}</button><button class="secondary-button" data-open="guide">查看招式</button><button class="secondary-button" data-open="settings">游戏设置</button><button class="secondary-button" data-do="restart">重新论剑</button><button class="secondary-button" data-do="prepare">重新整装</button><button class="secondary-button" data-do="lobby">返回江湖首页</button></div>`;}
+function pauseHTML() {
+  if(networkLobby?.session)return header('MULTIPLAYER','联机对战','打开菜单不会暂停其他玩家的战斗。')+'<div class="pause-actions"><button class="primary-button" data-do="resume">继续对战</button><button class="secondary-button" data-open="guide">查看招式</button><button class="secondary-button" data-open="settings">游戏设置</button><button class="secondary-button" data-do="lobby">退出房间</button></div>';
+  const storyRage = currentMode === 'story' ? `
+    <label class="rage-debug-toggle" for="story-infinite-rage">
+      <span class="rage-debug-copy">
+        <strong id="story-infinite-rage-title">无限怒气</strong>
+        <span id="story-infinite-rage-description">仅本局生效，施招和爆气不消耗怒气。</span>
+      </span>
+      <span class="rage-debug-control">
+        <input type="checkbox" role="switch" id="story-infinite-rage" aria-labelledby="story-infinite-rage-title" aria-describedby="story-infinite-rage-description">
+        <span id="story-infinite-rage-status" aria-hidden="true"></span>
+      </span>
+    </label>` : '';
+  return `<div class="pause-title">${header('A MOMENT OF STILLNESS','且歇片刻')}</div>
+    <div class="pause-actions">
+      ${storyRage}
+      <button class="primary-button" data-do="resume"><span>继续对决</span>${icon('arrow')}</button>
+      <button class="secondary-button" data-open="guide">查看招式</button>
+      <button class="secondary-button" data-open="settings">游戏设置</button>
+      <button class="secondary-button" data-do="restart">重新论剑</button>
+      <button class="secondary-button" data-do="prepare">重新整装</button>
+      <button class="secondary-button" data-do="lobby">返回江湖首页</button>
+    </div>`;
+}
 const missionStageNumber = new Intl.NumberFormat('zh-CN-u-nu-hanidec');
+// Keep the shared map catalogue and the original mission scripts unchanged.
+const missionMapName = ({ name }) => name.endsWith('-新') ? name : name + '-新';
 function missionEffectiveWeapon(mission) {
   if (prefs.missionWeapon && Object.hasOwn(weapons, prefs.missionWeapon)) return prefs.missionWeapon;
   if (mission?.weaponKey && Object.hasOwn(weapons, mission.weaponKey)) return mission.weaponKey;
@@ -1014,13 +1042,11 @@ function refreshMissionLoadout() {
 function missionHTML() {
   const chosen = missionById(currentMissionId) || NATIVE_MISSIONS[0];
   const side = !!chosen.campaign;
-  const playerName = side && !prefs.characterSelected ? '孟星魂' : appearanceCharacterName(prefs.character, prefs.characterAppearance);
-  const effectiveWeapon = missionEffectiveWeapon(chosen);
   const cards = (side ? SIDE_MISSIONS : NATIVE_MISSIONS).map(mission => {
     const selected = mission.id === chosen.id, completed = prefs.completedMissions.includes(mission.id);
     return `<button class="mission-card ${selected ? 'mission-selected' : ''}" data-select-mission="${mission.id}" aria-pressed="${selected}">
-      ${side ? `<img src="${mission.image}" alt="">` : ''}
-      <small>关卡${missionStageNumber.format(mission.stage)}${completed ? ' · 已完成' : ''}</small><strong>${mission.name}</strong>
+      <img src="./assets/menu/thumbs/${mission.mapId}.webp" alt="" decoding="async">
+      <small>关卡${missionStageNumber.format(mission.stage)}${completed ? ' · 已完成' : ''}</small><strong>${missionMapName(mission)}</strong>
     </button>`;
   }).join('');
   return `<h2 class="modal-title">单机任务</h2>
@@ -1028,14 +1054,20 @@ function missionHTML() {
       <button data-campaign="main" aria-pressed="${!side}">正传</button>
       <button data-campaign="ferry" aria-pressed="${side}">外传 · ${SIDE_TITLE}</button>
     </nav>
-    <div class="mission-layout${side ? ' ferry-layout' : ''}">
+    <div class="mission-layout">
       <div class="mission-list" aria-label="关卡列表">${cards}</div>
-      <section class="mission-detail">
-        ${side ? `<details class="bridge-prologue">
+      <section class="mission-detail">${missionDetailHTML(chosen)}</section>
+    </div>`;
+}
+function missionDetailHTML(chosen) {
+  const side = !!chosen.campaign;
+  const playerName = side && !prefs.characterSelected ? '孟星魂' : appearanceCharacterName(prefs.character, prefs.characterAppearance);
+  const effectiveWeapon = missionEffectiveWeapon(chosen);
+  return `${side ? `<details class="bridge-prologue">
           <summary>序章 · 铁索桥</summary>
           <div>${SIDE_PROLOGUE.map(line => `<p>${line}</p>`).join('')}</div>
         </details>` : ''}
-        <h3>${chosen.name}${side ? `<small> · ${chosen.subtitle}</small>` : ''}</h3>
+        <h3>${missionMapName(chosen)}${side ? `<small> · ${chosen.subtitle}</small>` : ''}</h3>
         <p>${chosen.description}</p>
         <p class="mission-objective">${chosen.objective}</p>
         <dl>
@@ -1052,9 +1084,7 @@ function missionHTML() {
           </dd>
         </dl>
         <p class="modal-note">${side ? '孟星魂与冷燕同行。走入金色光圈触发剧情，冷燕倒下后可在她身旁救治。' : '剧情身份仍是孟星魂。敌人与关卡流程由关卡决定，出战兵器与兵器皮肤可自由选择。'}</p>
-        <div class="page-dock"><button class="primary-button" data-do="story" data-mission="${chosen.id}">开始任务 →</button></div>
-      </section>
-    </div>`;
+        <div class="page-dock"><button class="primary-button" data-do="story" data-mission="${chosen.id}">开始任务 →</button></div>`;
 }
 function charactersHTML(){
   const player = (running ? currentMode === 'training' : lobbyPage === 'prep') ? trainingLoadout(prefs) : prefs;
@@ -1324,6 +1354,7 @@ function openModal(kind){
   if(!running&&!ended&&pageKinds.has(kind)){
     showLobbyPage(kind);$('#page-content').innerHTML='<button class="game-back" data-route="home" aria-label="返回游戏大厅">← 返回大厅</button>'+(renderers[kind]||guideHTML)();
     if(kind==='network')networkLobby.mount($('#network-lobby'));
+    if(kind==='mission')$('#page-content .mission-selected').scrollIntoView({block:'nearest',inline:'nearest'});
     $('#page-content').focus({preventScroll:true});return;
   }
   if(!modal.open)priorFocus=document.activeElement;
@@ -1346,6 +1377,15 @@ function openModal(kind){
       summary.append(line);
     }
     $('#modal .pause-actions').before(summary);
+    const storyRage = $('#story-infinite-rage');
+    if (storyRage) {
+      syncRageSwitch(storyRage, game.infiniteRage);
+      storyRage.addEventListener('change', () => {
+        if (currentMode !== 'story' || !running || !paused) return;
+        game.setInfiniteRage(storyRage.checked);
+        syncRageSwitch(storyRage, game.infiniteRage);
+      });
+    }
   }
   if (kind === 'mobile-quality') {
     modal.setAttribute('aria-describedby','quality-help');
@@ -1364,6 +1404,7 @@ function openModal(kind){
   if(kind==='network')networkLobby.mount($('#network-lobby'));
   if(kind==='keys')disposeKeySettings=mountKeySettings($('#key-settings'),{bindings:keyBindings,storage:keyStorage,onSave:next=>{keyBindings=next;game?.setKeyBindings(next);refreshKeyGuide();}});
   if(!modal.open)modal.showModal();
+  if(kind==='mission')$('#modal .mission-selected').scrollIntoView({block:'nearest',inline:'nearest'});
   if(kind==='contact'||kind==='guestbook')mountGroupTabs();
   if (kind === 'training-weapons') {
     const selected = $('[data-training-weapon][autofocus]') || $('[data-training-weapon]');
@@ -1457,7 +1498,7 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
   if (mission) { currentMissionId = mission.id; prefs.mission = mission.id; save(); }
   const loadout = currentMode === 'training' ? trainingLoadout(prefs) : prefs;
   const map = mission?.mapId ?? (currentMode === 'network' ? NETWORK_MAP : loadout.map);
-  const mapName = mission?.name || maps[map]?.name || map;
+  const mapName = mission ? missionMapName(mission) : maps[map]?.name || map;
   const selection = mission?.campaign && !prefs.characterSelected
     ? {character:0, characterAppearance:'original'}
     : battleCharacterSelection(currentMode === 'network' ? roomSelection : loadout);
@@ -1513,7 +1554,7 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
     instance.setMuted(prefs.muted);
     instance.setQuality(prefs.quality);
     syncMusic();
-    announce(currentMode === 'network' ? '联机战场载入中' : mission?.campaign ? SIDE_TITLE + ' · ' + mission.name : mission ? mission.name + ' · 单机任务' : '演武 · 开始', 2200);
+    announce(currentMode === 'network' ? '联机战场载入中' : mission?.campaign ? SIDE_TITLE + ' · ' + mapName : mission ? mapName + ' · 单机任务' : '演武 · 开始', 2200);
     canvas.setAttribute('tabindex', '-1');
     canvas.focus();
     if (canLock && document.pointerLockElement !== canvas) uiText($('#battle-hint-text'), withBattleKeys('点击战场锁定鼠标 · 按 ' + keyHint('attack') + ' 出招'));
@@ -1642,7 +1683,7 @@ function updateHUD(s){if(!running)return;
   else if (s.queuedMoveName) hint = '已接招：'+s.queuedMoveName;
   else if (s.hp <= 0) hint = currentMode === 'story' ? '任务结束' : '胜败乃兵家常事 · 正在重返战场';
   else {
-    const action = s.infiniteRage ? '无限怒气调试中 · 暂停后查看各兵器招式'
+    const action = s.infiniteRage && currentMode === 'training' ? '无限怒气调试中 · 暂停后查看各兵器招式'
       : burstReady ? '按 '+keyHint('burst')+' 爆气震倒近身敌人'
       : s.locked ? '镜头跟随锁定目标 · 战斗镜头固定方向'
       : s.weapon === 'dart' ? '七星飞镖 · '+keyHint('attack')+' 投掷 · 暂停后可查看招式'
@@ -1704,13 +1745,13 @@ function handleEnd(r){
   const mission=currentMode==='story'?missionById(currentMissionId):null;
   if(mission&&r.win&&!prefs.completedMissions.includes(mission.id))prefs.completedMissions.push(mission.id);
   prefs.best=Math.max(Number(prefs.best)||0,r.kills||0);save();
-  const title=mission?mission.name+' · '+(r.win?'任务完成':'任务失败'):(r.win?'一剑定江湖':'胜负，留待来日');
+  const title=mission?missionMapName(mission)+' · '+(r.win?'任务完成':'任务失败'):(r.win?'一剑定江湖':'胜负，留待来日');
   const message=mission?(r.win?(mission.successText||'守卫已击败。可以返回任务列表，选择下一场挑战。'):(mission.failureText||'孟星魂倒下了。重整兵器，再试一次。')):(r.win?'剑锋所指，皆为坦途。':'整装，再出发。');
   const next = r.win && mission?.next && sideMission(mission.next);
   const toPrologue = r.win && mission?.id === 'sn10';
   const onward = toPrologue
     ? `<button class="primary-button" data-continue-side>续入外传 · ${SIDE_TITLE}${icon('arrow')}</button>`
-    : next ? `<button class="primary-button" data-do="story" data-mission="${next.id}">下一关 · ${next.name}${icon('arrow')}</button>` : '';
+    : next ? `<button class="primary-button" data-do="story" data-mission="${next.id}">下一关 · ${missionMapName(next)}${icon('arrow')}</button>` : '';
   renderDialog('result', `<span class="result-seal">${r.win?'此战 · 胜':'再战 · 江湖'}</span>${header(mission?.campaign?SIDE_TITLE:mission?'THE ORIGINAL STORY':'THE DUEL IS OVER',title,message)}<div class="results-grid"><div><strong>${Number(r.kills)||0}</strong><span>击败对手</span></div><div><strong>${Number(r.deaths)||0}</strong><span>倒下次数</span></div><div><strong>${Math.round(Number(r.damage)||0)}</strong><span>造成伤害</span></div></div><div class="modal-actions">${onward}<button class="${onward ? 'secondary-button' : 'primary-button'}" data-do="restart"><span>再战一场</span>${icon('arrow')}</button>${mission?'<button class="secondary-button" data-open="mission">任务列表</button>':''}<button class="secondary-button" data-do="lobby">返回江湖</button></div>`);if(!modal.open)modal.showModal();
 }
 function toggleSound(){prefs.muted=!prefs.muted;game?.setMuted(prefs.muted);syncMusic();save();updateSelection();if(modalKind==='settings'||!running&&lobbyPage==='settings')openModal('settings');}
@@ -1740,7 +1781,19 @@ document.addEventListener('click',e=>{
     }
     return;
   }
-  const missionChoice=e.target.closest('[data-select-mission]');if(missionChoice){currentMissionId=missionChoice.dataset.selectMission;openModal('mission');return;}
+  const missionChoice = e.target.closest('[data-select-mission]');
+  if (missionChoice) {
+    currentMissionId = missionChoice.dataset.selectMission;
+    const layout = missionChoice.closest('.mission-layout');
+    for (const card of layout.querySelectorAll('.mission-card')) {
+      const selected = card === missionChoice;
+      card.classList.toggle('mission-selected', selected);
+      card.setAttribute('aria-pressed', String(selected));
+    }
+    layout.querySelector('.mission-detail').innerHTML = missionDetailHTML(missionById(currentMissionId));
+    missionChoice.scrollIntoView({block:'nearest',inline:'nearest'});
+    return;
+  }
   const sound=e.target.closest('.sound-toggle');if(sound){toggleSound();return;}
   const trainingAudio=e.target.closest('[data-training-audio]');
   if (trainingAudio && modalKind === 'training-audio') {

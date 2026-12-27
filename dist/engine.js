@@ -3077,7 +3077,7 @@ export class MeteorGame {
       }
       for (const actor of actors) if (actor?.phoenixSpear?.visible) actor.phoenixSpear.userData.update(time);
   }
-  _tryPickupActor(actor){if(this.running&&!this.paused&&!this.lootReplica&&actor&&actor.grounded!==false&&!actor.dead&&!actor.combat.busy&&!actor.guard)return this.items?.tryPickup(actor);}
+  _tryPickupActor(actor){if(this.running&&!this.paused&&!this.lootReplica&&actor&&actor.grounded!==false&&!actor.dead&&!actor.combat.busy&&!actor.guard)return this.items?.tryPickup(actor, this.mode);}
   _updateLoot(){if(this.running&&!this.paused&&!this.lootReplica)for(const actor of [this.hero,...this.enemies])if(actor&&this._controlFor(actor)&&actor.grounded)this._tryPickupActor(actor);}
   _renderScene() {
     if (this.renderSizePending) this._applyRenderSize();

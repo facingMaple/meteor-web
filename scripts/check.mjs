@@ -35,9 +35,15 @@ for (const file of ['README.md', 'desktop/README.md', 'android/README.md', 'Wind
   assert.ok((await source(file)).startsWith(`# 《${mainTitle}·${subtitle}》${year}`), file);
 }
 
+const dist = new URL('dist/', root);
+const { NATIVE_MISSIONS } = await import('../dist/native-missions.js');
+const { SIDE_MISSIONS } = await import('../dist/side-stories.js');
+for (const { mapId } of [...NATIVE_MISSIONS, ...SIDE_MISSIONS]) {
+  await access(new URL(`assets/menu/thumbs/${mapId}.webp`, dist));
+}
+
 // Catch a legacy re-import before a release silently filters out the old files.
 const { NATIVE_APPEARANCES, NATIVE_CHARACTERS, resolveCharacterModel } = await import('../dist/character-catalog.js');
-const dist = new URL('dist/', root);
 const original = new URL('assets/original/', dist);
 const roster = JSON.parse(await readFile(new URL('characters/roster.json', original), 'utf8'));
 const portraits = await readdir(new URL('characters/portraits/', original));

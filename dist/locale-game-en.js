@@ -925,7 +925,7 @@ export const strings = {
   "由可编辑 .blend 直接导入，保留原模型身高、躯干与四肢比例，网格与贴图未经压缩，沿用《流星》动作；头发在原模型中为刚性，没有独立弹簧链。原模型版权归 miHoYo；本包未附署名或配布说明。裙摆与流苏尚未接入物理。": "Imported from Blender with original proportions, uncompressed geometry and textures, and the game’s animations. Rigid hair with no spring chains. Original model © miHoYo. No credits or distribution notes were included. Skirt and tassel physics are pending.",
   "选用冷燕小号蝴蝶领带版。面部使用原始 8K 贴图并提高五官网格密度，沿用原生 30 骨动作适配。": "The small bow tie version of Leng Yan uses the original 8K face texture, denser facial geometry and the game’s 30-bone rig.",
   "由本地 星魂.fbx 静态扫描件适配：199 万面减到 2.3 万面，重新展 UV 并从高模烘焙颜色/法线/粗糙度；关节位置按轮廓实测后拟合《流星》原生 30 骨，沿用原版动作。扫描件无骨骼，兜裆长裤遮住真实胯点、腿部枢轴按体型估算；头发、袖子与灯笼裤已合并进单一网格，随邻近骨骼运动，没有布料或弹簧解算。": "Adapted from a static scan, reduced from 1.99 million faces to 23,000. The new UV map uses baked color, normal and roughness textures. The original 30-bone rig follows the scanned outline. Trousers obscure the hips, so leg pivots are estimated. Hair, sleeves and trousers follow nearby bones without cloth or spring physics.",
-  "由本地 悟空.fbx 静态扫描件适配：199 万面减到 4.7 万面，4K 颜色 / 2K 法线 / 1K 粗糙度从高模烘焙；按 Q 版比例实测关节（裆 0.39 H、膝 0.245 H、颈 0.83 H）后拟合《流星》原生 30 骨，沿用原版动作与武器挂点。眼睛是独立凸起几何，但眼睑、眉毛与嘴仍是贴图；金箍、虎口袖与虎皮裙为刚性，随邻近骨骼运动，没有布料或弹簧解算。": "Adapted from a static scan, reduced from 1.99 million faces to 47,000. Baked textures include 4K color, 2K normals and 1K roughness. The original 30-bone rig and weapon mounts fit the compact proportions. Eyes use separate geometry. Eyelids, eyebrows and mouth are textured. Headband, cuffs and skirt follow nearby bones without cloth or spring physics.",
+  "悟空.fbx 适配原生 30 骨动作与武器挂点。虎皮裙的外缘随跑跳起伏，腰带和金箍保持固定。": "The Wukong FBX uses the original 30-bone rig and weapon mounts. The edge of the tiger pelt sways with each stride and jump. The belt and headband stay in place.",
   "本地模型与原版动作适配。": "Local model adapted to the original animations.",
 
   // Story characters
@@ -1324,6 +1324,7 @@ export function dynamic(text) {
   const metres = text.match(/^(\d+) 米$/);
   if (metres) return metres[1] + ' m';
   let match;
+  if ((match = /^(.+)-新$/u.exec(text)) && Object.hasOwn(strings, match[1])) return strings[match[1]] + ' (New)';
   // Preserve one-character names in the fighter / weapon / arena summary.
   if (text.includes(' / ')) {
     const parts = text.split(' / ');

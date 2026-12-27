@@ -21,15 +21,68 @@ export class FrameMeter {
   }
 }
 
+// RAF can keep firing at 120 Hz while several frames of mouse input wait in
+// the GPU queue. Probe one submission at a time. A delayed callback by itself
+// is not evidence of a backlog: only count work that is *still* unfinished.
+export class GpuQueueProbe {
+  constructor(gl) {
+    this.gl = gl;
+    this.pending = null;
+    this.late = this.probes = 0;
+  }
+  reset() {
+    if (this.pending) this.gl.deleteSync(this.pending);
+    this.pending = null;
+    this.late = this.probes = 0;
+  }
+  sample(now) {
+    const gl = this.gl;
+    if (this.pending) {
+      if (now - this.sent < 25) return;
+      const status = gl.clientWaitSync(this.pending, 0, 0);
+      gl.deleteSync(this.pending);
+      this.pending = null;
+      if (status === gl.WAIT_FAILED) { this.reset(); return; }
+      this.probes++;
+      if (status === gl.TIMEOUT_EXPIRED) this.late++;
+    }
+    this.pending = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    this.sent = now;
+  }
+  takePressure() {
+    const pressure = this.late >= 3 && this.late * 3 >= this.probes;
+    this.late = this.probes = 0;
+    return pressure;
+  }
+}
+
 // Conservative 60Hz budget with hysteresis. Never change simulation cadence.
 export class RenderScaleController {
   constructor(maximum = 2) { this.reset(maximum); }
-  reset(maximum) { this.maximum = maximum; this.minimum = Math.min(maximum, .75); this.ratio = maximum; this.slow = this.fast = 0; }
-  update(stats, active = true) {
-    if (!active || !stats || stats.frameMs > 80 || stats.cpuMs > 22) { this.slow = this.fast = 0; return this.ratio; }
-    this.slow = stats.fps < 52 ? this.slow + 1 : 0;
-    this.fast = stats.fps > 58 && stats.p95Ms < 22 ? this.fast + 1 : 0;
-    if (this.slow >= 3) { this.ratio = Math.max(this.minimum, Math.round((this.ratio - .15) * 100) / 100); this.slow = this.fast = 0; }
+  reset(maximum) { this.maximum = maximum; this.minimum = Math.min(maximum, .75); this.ratio = maximum; this.resetHistory(); }
+  resetHistory() { this.slow = this.fast = 0; }
+  startDesktop(width, height) {
+    // Start large Retina viewports near 4 MP, then recover to the selected
+    // maximum with headroom. Never reduce a 1x or already smaller buffer here.
+    const initial = Math.sqrt(4194304 / Math.max(1, width * height));
+    this.ratio = Math.min(this.maximum, Math.max(1, Math.floor(initial * 100) / 100));
+    return this.ratio;
+  }
+  update(stats, active = true, gpuPressure = false, frameLimit = 60) {
+    if (!active || !stats || (!gpuPressure && (stats.frameMs > 80 || stats.cpuMs > 22))) { this.slow = this.fast = 0; return this.ratio; }
+    // A deliberate 30 FPS cap doubles the expected frame time. Higher
+    // caps keep the existing 60 Hz budget, even on slower monitors.
+    const budget = frameLimit === 30 ? 2 : 1;
+    const belowTarget = stats.fps < 52 / budget;
+    this.slow = gpuPressure || belowTarget ? this.slow + 1 : 0;
+    this.fast = !gpuPressure && stats.fps > 58 / budget && stats.p95Ms < 22 * budget ? this.fast + 1 : 0;
+    if (this.slow >= (gpuPressure ? 2 : 3)) {
+      // At high refresh, shed excess supersampling before sacrificing native resolution.
+      const floor = belowTarget ? this.minimum : Math.min(this.ratio, 1);
+      const drop = gpuPressure && this.ratio > 1.8 ? .3 : .15;
+      this.ratio = Math.max(floor, Math.round((this.ratio - drop) * 100) / 100);
+      this.slow = this.fast = 0;
+    }
     else if (this.fast >= 12) { this.ratio = Math.min(this.maximum, Math.round((this.ratio + .05) * 100) / 100); this.slow = this.fast = 0; }
     return this.ratio;
   }

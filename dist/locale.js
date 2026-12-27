@@ -11,7 +11,7 @@ const ignored = 'script,style,noscript,textarea,svg,[translate=no],[contentedita
 
 function loadEnglish(){
   return loading ||= Promise.all([
-    import('./locale-ui-en.js?v=paper-3-tiers1-jinhua-cure1-ferry1-wharf1-archives1-hudkeys1-letter4-ids1-xujian1-author1-groups1-spring-tale1-map-groups1-story-rage1-lite1-jinhua-end1'), import('./locale-game-en.js?v=cloth-e19637650225-missions1'),
+    import('./locale-ui-en.js?v=paper-3-tiers1-jinhua-cure1-ferry1-wharf1-archives1-hudkeys1-letter4-ids1-xujian1-author1-groups1-spring-tale1-map-groups1-story-rage1-lite1-jinhua-end1-fps1'), import('./locale-game-en.js?v=cloth-e19637650225-missions1'),
     import('./locale-shell-en.js?v=ink-2-xujian1')
   ]).then(([ui,game,shell])=>{
     const entries = new Map(Object.entries({...game.strings,...ui.strings,...shell.strings}));

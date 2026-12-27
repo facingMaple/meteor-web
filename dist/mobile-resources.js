@@ -1,4 +1,4 @@
-import { loadTextureSource } from './game-assets.js';
+import { loadTextureSource, readGameAsset } from './game-assets.js';
 // Keep the policy stable across orientation changes and Bluetooth mouse pairing.
 export const mobileGraphics = !!(globalThis.navigator?.userAgentData?.mobile ||
   globalThis.matchMedia?.('(pointer: coarse)').matches);
@@ -52,8 +52,53 @@ export function loadCharacter(task) {
   return mobileGraphics || desktopLiteGraphics ? loadOneCharacter(task) : task();
 }
 
+// Retain the compressed source until the first desktop upload. Decoding a
+// large WebP directly from an HTMLImageElement can block WebGL for hundreds
+// of milliseconds, even after image.decode() has resolved.
+const desktopImages = new WeakMap();
+async function loadDesktopImage(loader, url) {
+  const blob = await readGameAsset(url, 'blob');
+  const src = URL.createObjectURL(blob);
+  try {
+    const texture = await loader.loadAsync(src);
+    const {width, height} = texture.image;
+    if (width * height >= 1024 * 1024) desktopImages.set(texture.image, blob);
+    return texture;
+  } finally {
+    URL.revokeObjectURL(src);
+  }
+}
+
+export async function uploadDesktopTexture(renderer, texture, current) {
+  const image = texture.image;
+  const blob = desktopImages.get(image);
+  if (!blob) return renderer.initTexture(texture);
+  let bitmap;
+  try {
+    // WebGL ignores UNPACK_FLIP_Y and premultiplication for ImageBitmap.
+    bitmap = await createImageBitmap(blob, {
+      imageOrientation: texture.flipY ? 'flipY' : 'none',
+      premultiplyAlpha: texture.premultiplyAlpha ? 'premultiply' : 'none',
+      colorSpaceConversion: 'none'
+    }).catch(() => null);
+    if (!current()) return;
+    if (bitmap) texture.image = bitmap;
+    renderer.initTexture(texture);
+    desktopImages.delete(image);
+  } finally {
+    // Keep the original source usable for another renderer or context restore.
+    texture.image = image;
+    bitmap?.close();
+  }
+}
+
 export function loadGameTexture(loader, url, maxEdge = 512) {
-  if (!mobileGraphics && !desktopLiteGraphics) return loader.loadAsync(url);
+  if (!mobileGraphics && !desktopLiteGraphics) {
+    if (globalThis.meteorDesktop?.isDesktop && globalThis.createImageBitmap && /\.webp(?:[?#]|$)/i.test(url)) {
+      return loadDesktopImage(loader, url);
+    }
+    return loader.loadAsync(url);
+  }
   const limit = desktopLiteGraphics ? Math.min(1024, maxEdge * 2)
     : mobileTextureQuality === 'high' ? maxEdge * 2 : maxEdge;
   return decodeTexture(async () => {

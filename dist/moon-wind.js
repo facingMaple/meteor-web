@@ -1,3 +1,5 @@
+import { FramePacer, LOBBY_FPS } from './frame-pacing.js';
+
 // All coordinates use the cover painting's 1536 × 864 space, including on portrait screens.
 const art = document.querySelector('.moon-art');
 const canvas = document.querySelector('.moon-wind');
@@ -459,11 +461,12 @@ function swordButterfly(t) {
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const lobby = document.querySelector('#lobby');
 const loading = document.querySelector('#load-screen');
+const pacer = new FramePacer(LOBBY_FPS);
 let frame, last, time = 0;
 function tick(now) {
   frame = requestAnimationFrame(tick);
-  const delta = now-last;
-  if (delta < 32) return;
+  if (!pacer.shouldRender(now)) return;
+  const delta = last === null ? 0 : now-last;
   last = now;
   time += Math.min(delta,80)/1000;
   const wind = .71 + .23*sin(1.17*time) + .11*sin(.49*time);
@@ -515,7 +518,8 @@ function sync() {
   if (document.querySelector('dialog[open]') || !loading.classList.contains('hidden')) return;
   swordButterfly(time%swordCycle);
   flight.setAttribute('opacity',1);
-  last = performance.now()-34;
+  pacer.reset();
+  last = null;
   frame = requestAnimationFrame(tick);
 }
 

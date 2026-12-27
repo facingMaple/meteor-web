@@ -1,5 +1,5 @@
 import { readGameAsset } from './game-assets.js';
-import { mobileGraphics, desktopLiteGraphics, pictureQuality, createLoadQueue } from './mobile-resources.js';
+import { mobileGraphics, desktopLiteGraphics, pictureQuality, createLoadQueue, uploadDesktopTexture } from './mobile-resources.js';
 import {DUAL_SWORD_SELECTION,DUAL_SWORD_ITEM_ID,DUAL_SWORD_ITEM,SUCHOU_STYLE_ITEMS,nativeWeaponFamily,selectedWeapon,styleItemId,isSuchouStyle,styleModelSelection} from './weapon-selections.js';
 import {loadSuchouStyle,loadSuchouModel,suchouCombat,applySuchouAnimations,registerSuchouEffects} from './suchou-styles.js';
 import {NativeStealthFeedback} from './native-stealth-feedback.js';
@@ -17,7 +17,8 @@ import { ActorRenderMotion } from './actor-render-motion.js?v=run-cf4f2f3d84ea';
 import { meleeWindows, meleeContact, previousMeleePoints } from './melee-contacts.js?v=combat1';
 import { visibleTread } from './terrain-treads.js?v=terrain-5816d5770da7';
 import { NATIVE_WALL_POSES, NATIVE_WALL_PHYSICS, NATIVE_AIR_WALL_PHYSICS, nativeWallVerticalVelocity, nativeWallJumpVelocity, nativeAirWallJumpVelocity, WALL_TRAVERSAL_ADAPTER as WALL } from './native-wall-traversal.js';
-import { FrameMeter, RenderScaleController, createFrameOverlay } from './frame-meter.js';
+import { FrameMeter, GpuQueueProbe, RenderScaleController, createFrameOverlay } from './frame-meter.js';
+import { FramePacer, LOBBY_FPS, DEFAULT_BATTLE_FPS, battleFrameLimit } from './frame-pacing.js';
 import { ColliderCoverageIndex, installColliderGrids } from './collider-grid.js';
 import { terrainWalls, clearCliffs } from './terrain-motion.js';
 import { bindLocalPlayerControl, clearPlayerCommands, applyPlayerLook, usesPlayerLook, updatePlayerTurn } from './player-control.js';
@@ -249,7 +250,12 @@ export class MeteorGame {
     this.godRays = new NativeGodRays(this.renderer);
     this.baseLights = this.scene.children.filter(object => object.isLight);
     this.frameMeter = new FrameMeter(); this.frameOverlay = createFrameOverlay(canvas.ownerDocument);
+    this.menuPacer = new FramePacer(LOBBY_FPS);
+    this.framePacer = new FramePacer(DEFAULT_BATTLE_FPS);
     this.renderScale = new RenderScaleController(this.renderer.getPixelRatio());
+    if (window.meteorDesktop?.isDesktop && this.renderer.getContext().fenceSync) {
+      this.gpuQueue = new GpuQueueProbe(this.renderer.getContext());
+    }
     this.clock = new THREE.Clock(); this.simulationClock = new FixedStepClock(); this.elapsed = 0; this.updateAccum = 0; this.running = false; this.paused = false;
     this.map = 'sifang'; this.weapon = 'sword'; this.weaponAppearances = { ...DEFAULT_NATIVE_WEAPON_APPEARANCES }; this.swordStyle = this.weaponAppearances.sword; this.spearStyle = this.weaponAppearances.spear; this.infiniteRage = false; this.characterId = 0; this.characterAppearance = DEFAULT_CHARACTER_APPEARANCE; this.appearanceRequest = 0; this.actorSerial = 0; this.mode = 'training'; this.enemies = []; this.keys = new Set();
     this.cameraManualUntil = 0; this.cameraAngle = .4; this.cameraPitch = .45; this.cameraDistance = 8; this.cameraTarget = v3(); this.locked = null;
@@ -1501,6 +1507,7 @@ export class MeteorGame {
     for (const actor of this.enemies) this.scene.add(actor.root);
   }
   exitToMenu() {
+    this.gpuQueue?.reset();
     this.trainingTactics = null;
     this.butterflySweep?.clear();
     this.liuliSpearVfx?.clear();
@@ -1530,6 +1537,14 @@ export class MeteorGame {
   requestMouseLock() { return this.mouseLook?.request(); }
   setKeyBindings(bindings) { this.keyboard?.setBindings(bindings);this.mouseLook?.setBindings(bindings); }
   setMouseSensitivity(value) { this.mouseSensitivity=mouseSensitivity(value); }
+  setFrameLimit(value) {
+    const limit = battleFrameLimit(value);
+    if (this.framePacer?.limit === limit) return;
+    this.framePacer = new FramePacer(limit);
+    this.frameMeter?.reset();
+    this.gpuQueue?.reset();
+    this.renderScale?.resetHistory();
+  }
   releaseInput({releaseMouse=true}={}) { clearPlayerCommands(this.localControl||this); this.keyboard?.reset(); if(releaseMouse)this.mouseLook?.release(); this.keys.clear(); this.pointer=null; if(this.hero)this.hero.guard=false; }
   pause(value = true, {keepMouse=false}={}) {
     const wasPaused = !!this.paused, resuming = wasPaused && !value;
@@ -1817,6 +1832,7 @@ export class MeteorGame {
     if (this.master) this.master.gain.value = this.muted || this.paused ? 0 : .25;
   }
   setQuality(value) {
+    this.gpuQueue?.reset();
     this.pictureQuality = pictureQuality(value);
     // Existing VFX, cloth, shadows and light shafts use a two-level switch.
     const lite = this.pictureQuality === 'ultra-low';
@@ -2981,6 +2997,10 @@ export class MeteorGame {
   }
   _emit(text, type = 'info', amount, point, extra = {}) { const p = point?.clone().project(this.camera); this.onEvent({ text, type, amount, x: p ? (p.x + 1) / 2 : undefined, y: p ? (1 - p.y) / 2 : undefined, ...extra }); }
   _resetWorldClock() {
+    this.framePacer?.reset();
+    this.menuPacer?.reset();
+    this.pendingFrameSeconds = this.pendingWorldMs = 0;
+    this.gpuQueue?.reset();
     this.simulationClock?.reset();
     this.actorRenderMotion?.reset();
     this.clock?.getDelta();
@@ -3134,6 +3154,58 @@ export class MeteorGame {
   }
   _tryPickupActor(actor){if(this.running&&!this.paused&&!this.lootReplica&&actor&&actor.grounded!==false&&!actor.dead&&!actor.combat.busy&&!actor.guard)return this.items?.tryPickup(actor, this.mode);}
   _updateLoot(){if(this.running&&!this.paused&&!this.lootReplica)for(const actor of [this.hero,...this.enemies])if(actor&&this._controlFor(actor)&&actor.grounded)this._tryPickupActor(actor);}
+  // Keep the loading screen responsive while the desktop GPU receives large
+  // images. Traverse the active scene only, including props outside the first
+  // camera frustum that will otherwise upload on the player's first turn.
+  async prepareDesktopFrame(isCurrent) {
+    const nextFrame = () => new Promise(requestAnimationFrame);
+    const current = () => isCurrent() && !this.disposed && this.running;
+    const textures = new Set();
+    const collect = t => {
+      if (t?.isTexture && t.version && (t.image?.decode || t.image?.getContext)) textures.add(t);
+    };
+    this.scene.traverseVisible(({material}) => {
+      if (!material) return;
+      for (const m of Array.isArray(material) ? material : [material]) {
+        if (!m?.visible) continue;
+        for (const value of Object.values(m)) collect(value);
+        if (m.uniforms) for (const uniform of Object.values(m.uniforms)) collect(uniform?.value);
+      }
+    });
+    await nextFrame();
+    // Allow two decodes to overlap, without expanding the entire map to RGBA.
+    const pixels = t => t.image.width * t.image.height;
+    const pending = [...textures].sort((a,b) => pixels(b) - pixels(a)).values();
+    const upload = async () => {
+      let started = performance.now();
+      for (const texture of pending) {
+        if (!current()) return;
+        await uploadDesktopTexture(this.renderer, texture, current);
+        if (performance.now() - started >= 8) {
+          await nextFrame();
+          started = performance.now();
+        }
+      }
+    };
+    await Promise.all([upload(), upload()]);
+    if (!current()) return;
+    this.pendingRenderRatio = this.renderScale.startDesktop(this.canvas.clientWidth, this.canvas.clientHeight);
+    this.resize();
+    // Prime the actual material variants and opening effects with no gameplay
+    // ticks. Restore temporary joints exactly as in a regular frame.
+    for (let pass = 0; pass < 2; pass++) {
+      try {
+        this._updatePresentation(0);
+        this._renderScene();
+      } finally {
+        this.jumpMotion?.restore();
+        this.runMotion?.restore();
+      }
+      await nextFrame();
+      if (!current()) return;
+    }
+    this._resetWorldClock();
+  }
   _renderScene() {
     if (this.renderSizePending) this._applyRenderSize();
     this.currentMap?.prepareRender?.(this.camera, this.quality, this.hero);
@@ -3160,9 +3232,21 @@ export class MeteorGame {
     // Static menu shell needs no world updates or WebGL submissions. Reset the
     // clocks so returning to combat never accumulates menu time as catch-up work.
     if (this.menuIdle) { this.clock.getDelta(); this.simulationClock.reset(); return; }
+    // Keep input, simulation and network state current even on skipped draws.
+    // Camera, effects and the frame meter advance only on a presented frame.
     const started = performance.now();
-    const seconds = this.clock.getDelta(), dt = Number.isFinite(seconds) ? Math.max(0, Math.min(.05, seconds)) : 0;
-    this._advanceWorld(seconds);
+    const delta = this.clock.getDelta();
+    this._advanceWorld(delta);
+    const seconds = (this.pendingFrameSeconds || 0) + delta;
+    const pacer = this.running ? this.framePacer : this.menuPacer;
+    if (pacer && !pacer.shouldRender(timestamp)) {
+      this.pendingFrameSeconds = seconds;
+      this.pendingWorldMs = (this.pendingWorldMs || 0) + performance.now() - started;
+      return;
+    }
+    const workStart = started - (this.pendingWorldMs || 0);
+    this.pendingFrameSeconds = this.pendingWorldMs = 0;
+    const dt = Number.isFinite(seconds) ? Math.max(0, Math.min(.05, seconds)) : 0;
     const motion = this.running && !this.paused && !this.lootReplica ? this.actorRenderMotion : null;
     let worldEnd, cameraEnd;
     try {
@@ -3200,20 +3284,23 @@ export class MeteorGame {
       motion?.restore();
     }
     const ended = performance.now();
-    const stats = this.frameMeter?.sample(Number.isFinite(timestamp) ? timestamp : started, { cpu: ended - started, world: worldEnd - started, camera: cameraEnd - worldEnd, render: ended - cameraEnd });
+    if (this.gpuQueue && this.running && !this.paused && !document.hidden) this.gpuQueue.sample(ended);
+    const stats = this.frameMeter?.sample(Number.isFinite(timestamp) ? timestamp : started, { cpu: ended - workStart, world: worldEnd - workStart, camera: cameraEnd - worldEnd, render: ended - cameraEnd });
     if (stats) {
       this.frameOverlay?.update(stats, this.renderer);
       const previous = this.pictureQuality === 'ultra-low' ? this.renderScale.ratio : this.renderer.getPixelRatio();
-      const ratio = this.renderScale?.update(stats, this.running && !this.paused && !document.hidden);
+      const ratio = this.renderScale?.update(stats, this.running && !this.paused && !document.hidden, this.gpuQueue?.takePressure(), pacer?.limit);
       if (ratio && Math.abs(ratio - previous) > .001) { this.pendingRenderRatio = ratio; this.resize(); }
     }
   }
   _bind() {
     const bind = (el, name, fn, options) => { el.addEventListener(name, fn, options); this._listeners.push(() => el.removeEventListener(name, fn, options)); };
     bind(document, 'visibilitychange', () => this._resetWorldClock());
-    this.keyboard = bindKeyboard(window, { bindings: defaultBindings(), enabled: () => this.running && !this.paused && !document.querySelector('dialog[open]') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName), action: (name, down) => this.action(name, down),onReset:()=>this.action('clear',false) });
+    if (this.gpuQueue) bind(this.canvas, 'webglcontextlost', () => this.gpuQueue.reset());
+    const acceptsInput = () => this.running && !this.menuIdle && !this.paused && !document.querySelector('dialog[open]');
+    this.keyboard = bindKeyboard(window, { bindings: defaultBindings(), enabled: () => acceptsInput() && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName), action: (name, down) => this.action(name, down),onReset:()=>this.action('clear',false) });
     this._listeners.push(() => this.keyboard.dispose());
-    this.mouseLook = createMouseLook(this.canvas, { active: () => this.running && !this.paused && !document.querySelector('dialog[open]'), move: (dx, dy) => turnMouseCamera(this, dx, dy), action: (name, down) => this.action(name, down),onReset:()=>this.action('clear',false), onUnlock: () => this.onEvent({ type: 'pointer-unlock' }), onError: () => this.onEvent({ type: 'pointer-error', text: '鼠标锁定未成功，请点击游戏画面重试；也可继续使用键盘操作。' }) });
+    this.mouseLook = createMouseLook(this.canvas, { active: acceptsInput, move: (dx, dy) => turnMouseCamera(this, dx, dy), action: (name, down) => this.action(name, down),onReset:()=>this.action('clear',false), onUnlock: () => this.onEvent({ type: 'pointer-unlock' }), onError: () => this.onEvent({ type: 'pointer-error', text: '鼠标锁定未成功，请点击游戏画面重试；也可继续使用键盘操作。' }) });
     this._listeners.push(() => this.mouseLook.dispose());
     bind(window, 'blur', () => this.releaseInput());
     bind(this.canvas, 'contextmenu', e => e.preventDefault());
@@ -3286,6 +3373,7 @@ export class MeteorGame {
     await this.soundPlayback.play(track.cues,track.files,{age,actor,position});
   }
   dispose({ discardGraphics = false } = {}) {
+    this.gpuQueue?.reset();
     this.godRays?.dispose();
     this._stopSounds();
     this.debugTools?.reset();

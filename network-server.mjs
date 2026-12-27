@@ -253,7 +253,7 @@ export function startNetworkServers({onListening}={}){
   const rooms=new NetworkRooms(),port=Number(process.env.PORT)||4173;
   for(const host of [...new Set([process.env.HOST||'127.0.0.1',process.env.LAN_HOST].filter(Boolean))]){
     const server=createNetworkServer({rooms});server.on('error',e=>console.error(`联机服务监听失败：${e.code}`));server.listen(port,host,()=>{
-      console.log(`流星蝴蝶剑（联机开发版）： http://${host.includes(':')?`[${host}]`:host}:${port}/`);
+      console.log(`流星续剑录·江湖遗梦 2027（联机开发版）： http://${host.includes(':')?`[${host}]`:host}:${port}/`);
       if(['127.0.0.1','localhost','0.0.0.0','::'].includes(host)) console.log(`在浏览器打开：http://localhost:${port}/`);
       onListening?.({host,port});
     });

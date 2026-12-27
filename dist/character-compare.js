@@ -118,7 +118,7 @@ function updateVariantLabels() {
   $('#apply-appearance').disabled = !state.complete;
   $('#compare-description').textContent = `左侧为${reference.name}，右侧为${details.name}。两侧共用视角、灯光和动作进度。`;
   $('#appearance-note').textContent = state.complete ? details.note : actors[1]?.appearanceStatus.reason || '当前模型尚不完整，仅供工坊预览。';
-  document.title = `${details.name} · 人物外观对照`;
+  document.title = `${details.name} · 人物外观对照 · 流星续剑录·江湖遗梦 2027`;
   const url = new URL(location.href); url.searchParams.set('appearance', state.appearance); history.replaceState(null, '', url.pathname + url.search + url.hash);
   for (const [index, selector] of ['#reference-stats', '#variant-stats'].entries()) {
     $(selector).textContent = `${(actors[index].mesh.geometry.index.count / 3).toLocaleString()} 三角面`;

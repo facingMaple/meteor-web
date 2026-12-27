@@ -82,6 +82,7 @@ function injectStyle() {
 }
 
 function fillOverlay(root, payload) {
+  root.querySelector('.mdl-name').textContent = info.appName;
   const version = root.querySelector('.mdl-version');
   if (version) version.textContent = `v${payload.version || ''}`;
   const current = root.querySelector('.mdl-current');
@@ -134,7 +135,7 @@ function buildOverlay(payload) {
       <div class="mdl-head">
         <div>
           <p class="mdl-eyebrow">江湖有新篇 · 桌面版更新</p>
-          <h2 class="mdl-title" id="mdl-title">流星蝴蝶剑-2027重制版 <em class="mdl-version"></em></h2>
+          <h2 class="mdl-title" id="mdl-title"><span class="mdl-name" lang="zh-CN"></span> <em class="mdl-version"></em></h2>
           <p class="mdl-current"></p>
         </div>
         <span class="mdl-seal" aria-hidden="true">新</span>

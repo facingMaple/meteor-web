@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">流星蝴蝶剑-base.apk</string>
+    <string name="app_name">流星续剑录·江湖遗梦 2027</string>
     <string name="game_url">https://linfengya.cn/lx/</string>
     <color name="launcher_background">#181918</color>
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">

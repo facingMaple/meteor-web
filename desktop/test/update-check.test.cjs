@@ -7,21 +7,22 @@ const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const updates = require('../app/update-check.cjs');
+const { productName } = require('../app/package.json');
 
 function release(overrides) {
   return {
     tag_name: 'desktop-v1.1.0',
-    name: '流星蝴蝶剑 桌面版 v1.1.0',
+    name: `${productName} 桌面版 v1.1.0`,
     body: '修复若干问题\n\n- 优化加载',
     draft: false,
     prerelease: false,
     html_url: 'https://github.com/facingMaple/meteor-web/releases/tag/desktop-v1.1.0',
     published_at: '2026-12-20T10:00:00Z',
     assets: [
-      { name: '流星蝴蝶剑-2027重制版-1.1.0-win-x64-portable.zip', browser_download_url: 'https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/流星蝴蝶剑-2027重制版-1.1.0-win-x64-portable.zip', size: 800 },
-      { name: '流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.dmg', browser_download_url: 'https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.dmg', size: 810 },
-      { name: '流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.zip', browser_download_url: 'https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.zip', size: 820 },
-      { name: '流星蝴蝶剑-2027重制版-1.1.0-Mac Intel芯片.dmg', browser_download_url: 'https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/流星蝴蝶剑-2027重制版-1.1.0-Mac Intel芯片.dmg', size: 830 },
+      { name: `${productName}-1.1.0-win-x64-portable.zip`, browser_download_url: `https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/${productName}-1.1.0-win-x64-portable.zip`, size: 800 },
+      { name: `${productName}-1.1.0-Mac Apple芯片.dmg`, browser_download_url: `https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/${productName}-1.1.0-Mac Apple芯片.dmg`, size: 810 },
+      { name: `${productName}-1.1.0-Mac Apple芯片.zip`, browser_download_url: `https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/${productName}-1.1.0-Mac Apple芯片.zip`, size: 820 },
+      { name: `${productName}-1.1.0-Mac Intel芯片.dmg`, browser_download_url: `https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/${productName}-1.1.0-Mac Intel芯片.dmg`, size: 830 },
     ],
     ...overrides,
   };
@@ -87,12 +88,12 @@ test('pickAsset matches the platform and architecture', () => {
   assert.match(updates.pickAsset(assets, 'darwin', 'arm64').name, /Mac Apple芯片\.dmg$/);
   assert.match(updates.pickAsset(assets, 'darwin', 'x64').name, /Mac Intel芯片\.dmg$/);
   assert.equal(updates.pickAsset(assets, 'darwin', 'ia32'), null);
-  assert.equal(updates.pickAsset([{ name: '流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.zip', browser_download_url: 'https://x/y.zip' }], 'darwin', 'arm64').name, '流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.zip');
+  assert.equal(updates.pickAsset([{ name: `${productName}-1.1.0-Mac Apple芯片.zip`, browser_download_url: 'https://x/y.zip' }], 'darwin', 'arm64').name, `${productName}-1.1.0-Mac Apple芯片.zip`);
   assert.equal(updates.pickAsset([{ name: 'old-mac-arm64.zip', browser_download_url: 'https://x/y.zip' }], 'darwin', 'arm64').name, 'old-mac-arm64.zip');
   assert.equal(updates.pickAsset([{ name: 'old-mac-x64.zip', browser_download_url: 'https://x/y.zip' }], 'darwin', 'x64').name, 'old-mac-x64.zip');
   assert.equal(updates.pickAsset([{ name: 'unrelated.zip', browser_download_url: 'https://x/y.zip' }], 'win32', 'x64'), null);
   assert.equal(updates.pickAsset(null, 'win32', 'x64'), null);
-  assert.match(updates.pickAsset([{ name: '流星蝴蝶剑-2027重制版-1.1.0-win-x64-setup.exe', browser_download_url: 'https://x/y.exe' }], 'win32', 'x64').name, /setup\.exe$/);
+  assert.match(updates.pickAsset([{ name: `${productName}-1.1.0-win-x64-setup.exe`, browser_download_url: 'https://x/y.exe' }], 'win32', 'x64').name, /setup\.exe$/);
 });
 
 test('checkForUpdates reads a file feed and reports availability', async () => {
@@ -106,15 +107,15 @@ test('checkForUpdates reads a file feed and reports availability', async () => {
     assert.equal(result.version, '1.1.0');
     assert.equal(result.currentVersion, '1.0.0');
     assert.equal(result.checkedAt, 12345);
-    assert.equal(result.assetName, '流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.dmg');
-    assert.match(result.downloadUrl, /releases\/download\/desktop-v1\.1\.0\/流星蝴蝶剑-2027重制版-1\.1\.0-Mac Apple芯片\.dmg$/);
+    assert.equal(result.assetName, `${productName}-1.1.0-Mac Apple芯片.dmg`);
+    assert.equal(result.downloadUrl, `https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/${result.assetName}`);
     assert.equal(result.htmlUrl, 'https://github.com/facingMaple/meteor-web/releases/tag/desktop-v1.1.0');
 
     const current = await updates.checkForUpdates({ currentVersion: '1.1.0', platform: 'darwin', arch: 'arm64', feed: url });
     assert.equal(current.status, 'current');
 
     const win = await updates.checkForUpdates({ currentVersion: '1.0.0', platform: 'win32', arch: 'x64', feed: url });
-    assert.equal(win.assetName, '流星蝴蝶剑-2027重制版-1.1.0-win-x64-portable.zip');
+    assert.equal(win.assetName, `${productName}-1.1.0-win-x64-portable.zip`);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

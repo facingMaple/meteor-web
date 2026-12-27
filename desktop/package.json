@@ -2,7 +2,7 @@
   "name": "meteor-sword-desktop-tools",
   "version": "1.0.0",
   "private": true,
-  "description": "Build tooling for the 流星蝴蝶剑 desktop clients",
+  "description": "Build tooling for the 流星续剑录·江湖遗梦 2027 desktop clients",
   "scripts": {
     "test": "node --test test/*.test.cjs",
     "icon": "node scripts/make-icon.mjs",

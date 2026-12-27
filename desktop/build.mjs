@@ -24,7 +24,6 @@ const RAW_DIR = path.join(BUILD_DIR, 'raw');
 const ASSETS_DIR = path.join(APP_DIR, 'assets');
 const RELEASES_DIR = path.join(OUT_ROOT, 'GitHub-Releases');
 
-const APP_NAME = '流星蝴蝶剑-2027重制版';
 const APP_ID = 'cn.linfengya.meteor-sword';
 
 const args = new Map(process.argv.slice(2).map((arg) => {
@@ -37,8 +36,7 @@ const makeZips = !args.has('no-zip');
 const keepStage = args.has('keep-stage');
 const skipStage = args.has('skip-stage');
 
-const appPkg = JSON.parse(await fsp.readFile(path.join(APP_DIR, 'package.json'), 'utf8'));
-const VERSION = appPkg.version;
+const { productName: APP_NAME, version: VERSION } = JSON.parse(await fsp.readFile(path.join(APP_DIR, 'package.json'), 'utf8'));
 
 // Mirrors scripts/private-runtime-files.json (authoring files never ship) plus
 // desktop-only exclusions: precompressed sidecars (the local server sends the

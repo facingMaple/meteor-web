@@ -98,6 +98,11 @@ public final class SmokeInstrumentation extends Instrumentation {
                 check(webView.getUrl().startsWith("https://linfengya.cn/lx/"), "correct online game URL");
             });
             waitForPage();
+            runOnMainSync(() -> {
+                String gameTitle = "流星续剑录·江湖遗梦 2027";
+                check(gameTitle.contentEquals(activity.getApplicationInfo().loadLabel(activity.getPackageManager()))
+                    && gameTitle.contentEquals(activity.getTitle()), "launcher and activity keep the game title after page load");
+            });
             check(Boolean.TRUE.equals(evaluate("(function(){const gl=document.createElement('canvas').getContext('webgl2');if(!gl)return false;const ext=gl.getExtension('WEBGL_lose_context');if(ext)ext.loseContext();return true;})()")), "WebGL 2 rendering is available");
             JSONObject viewport = new JSONObject((String)evaluate("JSON.stringify({scale:visualViewport.scale,viewport:document.querySelector('meta[name=viewport]').content})"));
             check(Math.abs(viewport.getDouble("scale") - 1) < .01, "initial visual viewport scale is one");

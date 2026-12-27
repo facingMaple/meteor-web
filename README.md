@@ -1,14 +1,16 @@
-# 流星蝴蝶剑 ->  Web 原版移植
+# 《流星续剑录·江湖遗梦》2027
 
 # 下载安装（Windows / macOS 免安装版，双击即玩）
+
+以下列出更名后的文件名，历史版本保留发布时的名称。
 
 无需安装 Node.js，内置全部游戏资源，断网也能玩单机任务与自由演武（默认全屏，F11 切换窗口）。不知道选哪个包，直接问豆包即可：
 
 **桌面版下载地址：** [https://github.com/facingMaple/meteor-web/releases](https://github.com/facingMaple/meteor-web/releases)
 
-- **Windows x64**：解压 `流星蝴蝶剑-2027重制版-1.0.1-win-x64-portable.zip`，双击 `流星蝴蝶剑-2027重制版.exe`。
-- **macOS Apple 芯片**：解压 `流星蝴蝶剑-2027重制版-1.0.1-Mac Apple芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
-- **macOS Intel 芯片**：解压 `流星蝴蝶剑-2027重制版-1.0.1-Mac Intel芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
+- **Windows x64**：解压 `流星续剑录·江湖遗梦 2027-<版本号>-win-x64-portable.zip`，双击 `流星续剑录·江湖遗梦 2027.exe`。
+- **macOS Apple 芯片**：解压 `流星续剑录·江湖遗梦 2027-<版本号>-Mac Apple芯片.zip`，双击 `流星续剑录·江湖遗梦 2027.app`。
+- **macOS Intel 芯片**：解压 `流星续剑录·江湖遗梦 2027-<版本号>-Mac Intel芯片.zip`，双击 `流星续剑录·江湖遗梦 2027.app`。
 - 客户端启动会自动检查更新，按 `F8` 可手动检查。
 
 用源码本地启动：安装 Node.js 20+ 后，macOS 双击 `mac.启动游戏.command`、Windows 双击 `windows.双击我启动游戏.bat`，或运行 `sh ./start.sh` / `npm start`（含 `npm run dev`），然后访问 [http://localhost:4173](http://localhost:4173)。游戏运行时请保持终端窗口打开；按 Ctrl+C 停止游戏。macOS 首次打开若提示无法验证，详见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。更多说明见下文「启动游戏」。
@@ -27,17 +29,17 @@
 
 # 没带电脑？安卓版也有！
 
-**安卓版下载地址：** [android/apk/release/流星蝴蝶剑-base.apk](android/apk/release/流星蝴蝶剑-base.apk)
+**安卓版下载地址：** [流星续剑录·江湖遗梦 2027.apk](android/apk/release/流星续剑录·江湖遗梦%202027.apk)
 
-# 桌面离线免安装版：流星蝴蝶剑-2027重制版（Windows / macOS）
+# 桌面离线免安装版：流星续剑录·江湖遗梦 2027（Windows / macOS）
 
 无需安装 Node.js，内置全部游戏资源，断网也能玩单机任务与自由演武，双击即玩（默认全屏，F11 切换窗口）。
 
 **下载地址：** [https://github.com/facingMaple/meteor-web/releases](https://github.com/facingMaple/meteor-web/releases)
 
-- **Windows x64**：解压 `流星蝴蝶剑-2027重制版-1.0.1-win-x64-portable.zip`，双击文件夹里的 `流星蝴蝶剑-2027重制版.exe`。
-- **macOS Apple 芯片**：解压 `流星蝴蝶剑-2027重制版-1.0.1-Mac Apple芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
-- **macOS Intel**：解压 `流星蝴蝶剑-2027重制版-1.0.1-Mac Intel芯片.zip`，双击 `流星蝴蝶剑-2027重制版.app`。
+- **Windows x64**：解压 `流星续剑录·江湖遗梦 2027-<版本号>-win-x64-portable.zip`，双击文件夹里的 `流星续剑录·江湖遗梦 2027.exe`。
+- **macOS Apple 芯片**：解压 `流星续剑录·江湖遗梦 2027-<版本号>-Mac Apple芯片.zip`，双击 `流星续剑录·江湖遗梦 2027.app`。
+- **macOS Intel**：解压 `流星续剑录·江湖遗梦 2027-<版本号>-Mac Intel芯片.zip`，双击 `流星续剑录·江湖遗梦 2027.app`。
 
 客户端启动后会自动检查 GitHub Releases 更新，有新版本会弹窗提示并可跳转下载；也可按 `F8` 手动检查。详细的按键说明、联机说明与常见问题见 [Windows_Mac/README.md](Windows_Mac/README.md)。
 
@@ -141,7 +143,7 @@ npm run dev
 
 ## 打包本地游戏
 
-执行 `npm run package`（打包时需要 Python 3），生成 `artifacts/meteor-web-v<版本>.zip`。压缩包包含 `dist/` 中可公开的运行资源、本地服务器和启动文件，各精选人物的转换网格和运行贴图会一同打入。打包不依赖 Git 是否暂存这些资源。
+执行 `npm run package`（打包时需要 Python 3），生成 `artifacts/流星续剑录·江湖遗梦 2027-Web-v<版本>.zip`。压缩包包含 `dist/` 中可公开的运行资源、本地服务器和启动文件，各精选人物的转换网格和运行贴图会一同打入。打包不依赖 Git 是否暂存这些资源。
 
 打包和预压缩共用 `scripts/private-runtime-files.json` 排除规则：原始 PMX/FBX/Blender 等模型与工程、源素材压缩包、工作记录、页面备份、系统目录信息及它们的 gzip/Brotli 副本不进入发布包。旧人物验证页面也不发布；大厅地图缩略图、人物运行网格、骨骼、贴图与动作数据保留。制作源文件和人物展示图放在非公开且被 Git 忽略的 `assets/source/`、`assets/model-previews/`，不要放入 `dist/`。
 

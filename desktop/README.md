@@ -1,4 +1,4 @@
-# 流星蝴蝶剑-2027重制版 · 桌面客户端（Electron）
+# 《流星续剑录·江湖遗梦》2027 · 桌面客户端（Electron）
 
 `desktop/` 是 `Windows_Mac/` 中两个平台离线客户端的源码与构建工具，不改动游戏本身的 `dist/` 代码。
 
@@ -7,7 +7,7 @@
 ```
 desktop/
   app/                     ← 打进客户端的运行时源码（无第三方依赖）
-    package.json            应用名（productName=流星蝴蝶剑-2027重制版）、版本（发版时改这里的 version）
+    package.json            应用名（productName=流星续剑录·江湖遗梦 2027）、版本（发版时改这里的 version）
     main.cjs                主进程：窗口、全屏、设置、菜单、更新检查、IPC
     preload.cjs             预加载：window.meteorDesktop 桥 + 更新弹窗/提示 UI + 按键隔离
     local-server.cjs        内置 HTTP 服务：静态资源 + /api/* 反向代理

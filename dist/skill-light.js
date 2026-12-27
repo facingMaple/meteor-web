@@ -1,5 +1,7 @@
 import { rangedWeapon, sampleRanged, paintRanged, paintFlights } from './ranged-light.js';
 import { stanceWeapon, sampleStance, paintStance } from './stance-light.js';
+import { sampleSnowCloud, paintSnowCloud } from './snow-cloud-light.js';
+import { sampleFengAn, paintFengAn } from './feng-an-light.js';
 import { glint, embers, flash, mote, reflection, seal, shards, plume } from './light-brush.js';
 import { forgeWeapon, sampleForge, paintForge } from './forge-light.js';
 import { shortWeapon, sampleShort, paintShort } from './short-light.js';
@@ -484,18 +486,24 @@ export class SkillLight {
   }
   dispose(){this.clear();this.auras.dispose();this.phoenix.dispose();this.bloom.dispose();this.mesh.removeFromParent();this.light.removeFromParent();this.geometry.dispose();this.mesh.material.dispose();}
   setup(effect,pose){
+    // Profile mappings are not one-to-one with base pose numbers. For example
+    // 凤黯流 560 is the last part of 暗犽, and 雪云刀 369 belongs to 死斗.
+    const profile=effect.actor.weaponSelection??effect.actor.combat?.data?.profile;
+    const suchou=pose && (profile==='snow-cloud'||profile==='feng-an') &&
+      effect.id.startsWith('suchou-'+profile+'-pos') ? profile : null;
     const spear=isSpearPose(pose?.id,effect.actor);
     const blade=isBladePose(pose?.id,effect.actor);
     const short=shortWeapon(effect,pose),forge=forgeWeapon(effect,pose);
     const ranged=rangedWeapon(effect,pose);
     const stance=stanceWeapon(effect,pose);
-    if(!ranged&&!stance&&!forge&&!short&&!blade&&!spear&&!replacements.has(pose?.id))return;
-    if(!ranged&&!forge&&!short&&effect.id!=='pos'+(pose.id===567?489:pose.id))return;
+    if(!suchou&&!ranged&&!stance&&!forge&&!short&&!blade&&!spear&&!replacements.has(pose?.id))return;
+    if(!suchou&&!ranged&&!forge&&!short&&effect.id!=='pos'+(pose.id===567?489:pose.id))return;
     effect.brushPose=pose;
     effect.brushTransform=new THREE.Matrix4();
     effect.brushHits=[];
     effect.tipPath=[];
-    effect.swordLight=swordLights.has(pose.id);
+    effect.suchouLight=suchou;
+    effect.swordLight=!suchou && swordLights.has(pose.id);
     // Keep the original graph and its attack anchors intact for both visual
     // attachment and gameplay. Replaced meshes are never submitted to WebGL.
     effect.spearLight=spear;
@@ -505,11 +513,11 @@ export class SkillLight {
     effect.rangedLight=ranged;
     if(pose.id===554)effect.groundHeight=this.groundHeight;
     effect.stanceLight=stance;
-    effect.replaced=!!ranged||!!stance||!!forge||!!short||blade||spear||replacements.has(pose.id);
+    effect.replaced=true;
   }
   sample(effect,state){
     // The animation clock can change speed independently of the effect clock.
-    if(effect?.brushPose?.id===560){
+    if(effect?.swordLight&&effect.brushPose?.id===560){
       effect.waveFrame=state.blend||state.pose?.id!==560 ? undefined : state.frame;
     }
     if(!effect?.brushPose||!state.pose||state.blend)return;
@@ -517,12 +525,18 @@ export class SkillLight {
       // EF0 follow-ups share their predecessor's running attack graph.
       // Only the hand tracks and attack windows restart at the POS link.
       if(effect.brushPose.link!==state.pose.id)return;
-      const linked=effect.stanceLight==='qiankun'?[522,524,487]:effect.forgeLight?[373,487]:[];
+      const linked=effect.stanceLight==='qiankun'||effect.suchouLight==='snow-cloud'?[522,524,487]:
+        effect.suchouLight==='feng-an'?[487]:effect.forgeLight?[373,487]:[];
       if(!linked.includes(state.pose.id))return;
       effect.brushPose=state.pose;effect.brushHits=[];effect.limbs=null;effect.lastLimbSample=null;
     }
     effect.actor.root.updateWorldMatrix(true,false);
     effect.brushTransform.copy(effect.actor.root.matrixWorld);
+    if(effect.suchouLight){
+      this.sampleHits(effect,state);
+      if(effect.suchouLight==='snow-cloud')return sampleSnowCloud(effect,state,this.socket);
+      return sampleFengAn(effect,state,this.socket);
+    }
     if(effect.brushPose.id===368){
       const m=effect.actor.character.getVisualAttachmentMatrix?.('bau_Head',this.socket);
       if(m){
@@ -606,7 +620,7 @@ export class SkillLight {
   update(effects,camera,flights){
     this.clear();
     let casters=0;
-    for(const e of effects)if((e.brushPose?.id===368||e.brushPose?.id===369)&&e.live)casters++;
+    for(const e of effects)if(e.swordLight&&(e.brushPose.id===368||e.brushPose.id===369)&&e.live)casters++;
     // Draw the player's casts first so the crowd budget always protects them.
     for(const hero of [true,false])for(const e of effects){
       if(!e.brushPose||!!e.actor.hero!==hero||(e.actor.dead&&!e.persistAfterDeath)||e.actor.disposed||e.actor.scriptRemoved)continue;
@@ -1453,6 +1467,8 @@ export class SkillLight {
     });
   }
   paint(e,t,camera,casters){
+    if(e.suchouLight==='snow-cloud')return paintSnowCloud(this,e,t,camera,casters);
+    if(e.suchouLight==='feng-an')return paintFengAn(this,e,t,camera,casters);
     if(e.forgeLight&&paintForge(this,e,t))return;
     if(e.shortLight)return paintShort(this,e,t);
     if(e.bladeLight)return paintBlade(this,e,t);

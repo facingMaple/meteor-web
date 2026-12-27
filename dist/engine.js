@@ -5,6 +5,7 @@ import {loadSuchouStyle,loadSuchouModel,suchouCombat,applySuchouAnimations,regis
 import {NativeStealthFeedback} from './native-stealth-feedback.js';
 import { loadOriginalManifest } from './original-manifest.js';
 import { NativeAudioPlayback, nativeSoundCues, nativeSoundMix } from './native-audio.js';
+import { installSwordAudio } from './sword-audio.js';
 import { NativeGodRays } from './native-god-rays.js';
 import {validCombatTarget,acquireCombatTarget} from './combat-targeting.js';
 import {nativeSameTeam} from './native-teams.js';
@@ -401,6 +402,7 @@ export class MeteorGame {
     });
     this.effectDefinitions = new Map((manifest.sounds?.effectDefinitions || []).map(e => [e.id.toLowerCase(), e]));
     this.waveFiles = new Map((manifest.sounds?.effects || []).map(e => [e.id.toLowerCase(), e]));
+    installSwordAudio(this.effectDefinitions, this.waveFiles);
     if (deferWorld) {
       await effectContactsReady;
       return this;
@@ -3014,6 +3016,10 @@ export class MeteorGame {
       // 指定对手也可能带蝴蝶飞轮皮肤，所以每个角色各自检查。
       for (const actor of actors) {
         const held = actor?.weaponModel;
+        // The changing phantom weapon takes the dagger's place. On a link,
+        // interrupt or finish only the live graph controls the held mesh.
+        if (actor?.weaponSelection === 'feng-an' && held)
+          held.visible = !this.rageVfx?.actors?.get(actor)?.fengForm;
         if (actor?.weapon !== 'wheel' || !held?.userData?.butterflyBlade) continue;
         const flight = wheels.find(shot => shot.owner === actor && shot.visual?.userData?.butterflyBlade);
         const target = flight?.visual ?? (held.visible ? held : null);

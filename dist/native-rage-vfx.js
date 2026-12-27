@@ -3,7 +3,6 @@ import { loadNativeEffectManifest, createEffectTransforms, setEffectTime, effect
 import { NativeWeaponTrails } from './native-weapon-trails.js';
 import { SkillLight } from './skill-light.js';
 import { WeaponSkillAccents } from './weapon-skill-accents.js';
-import { createStyleEmitter, sampleStyleEmitter, STYLE_PARTICLE_LIMITS } from './suchou-particles.js';
 export { sampleEffectKeys } from './native-effect-transforms.js';
 
 // Original PonEF keys/textures drive presentation only. No visual shape becomes
@@ -108,7 +107,6 @@ export class NativeRageVfx {
     this.group = new THREE.Group(); this.group.name = '原版怒气技能特效'; scene.add(this.group);
   }
   setQuality(value) {
-    this.lowParticles = value === 'low';
     this.lightFx?.setQuality(value);
   }
   async addResourcePack(pack,models=new Map()) {
@@ -162,8 +160,10 @@ export class NativeRageVfx {
         else character.setPoseFrame?.(segment.source ?? segment.pose?.source, segment.frame);
         result = this._sampleSegment(actor, segment, fps, this.time + offset + (segment.consumed || 0));
         this.lightFx?.sample(result, segment);
-        if (!result?.replaced) this.accents.sample(actor, segment, offset);
-        if (!result?.swordLight && !result?.spearLight && !result?.bladeLight && !result?.shortLight && !result?.forgeLight && !result?.stanceLight && !result?.rangedLight) this.trails.sample(actor, segment, offset);
+        if (!result?.replaced) {
+          this.accents.sample(actor, segment, offset);
+          this.trails.sample(actor, segment, offset);
+        }
         offset += Math.max(0, segment.consumed || 0);
       }
     } finally {
@@ -221,7 +221,8 @@ export class NativeRageVfx {
       return current||null;
     }
     const id = this._effectId(actor,state.pose);
-    if(current?.stanceLight==='qiankun'&&current.id==='pos456'&&state.pose?.id===487)current.finishingCuts=true;
+    if(state.pose?.id===487 && current?.brushPose?.id===456 &&
+        (current.stanceLight==='qiankun'||current.suchouLight==='snow-cloud'))current.finishingCuts=true;
     if (!this.manifest.effects[id]) {
       if(current&&Number.isInteger(context?.poseId)&&current.castPoseId===context.poseId&&state.pose?.raw?.fields.effectid===0){
         current.time+=Math.max(0,state.consumed||0);current.anchorSnapshot=snapshotEffectAnchors(current);return current;
@@ -259,6 +260,13 @@ export class NativeRageVfx {
     for (const node of effect.nodes) {
       const { source } = node; node.mesh = null;
       if (effect.rangedLight) continue;
+      if (effect.suchouLight) {
+        // Only the snow-cloud finisher leaves released cuts in the world.
+        // Its invisible attack helpers can live much longer than those cuts.
+        if (id==='suchou-snow-cloud-pos456' && source.name.startsWith('SLASH'))
+          effect.visualEnd=Math.max(effect.visualEnd,source.keys.at(-1)?.[0]||0);
+        continue;
+      }
       if (effect.replaced) {
         // Only 死斗's released cuts outlive the cast. Invisible helpers
         // run for longer and must not hold a slot in the light budget.
@@ -279,12 +287,8 @@ export class NativeRageVfx {
       }
       const particle=definition.particleAdapter && source.type==='PARTICLE';
       if ((!FORMATS.has(source.type) && !particle) || !source.texture) continue;
-      if (particle && source.particle?.capacity > 0 && id.startsWith('suchou-')) {
-        node.emitter = createStyleEmitter(node);
-        effect.particleCount = (effect.particleCount || 0) + node.emitter.count;
-      }
-      const geometry = particle ? node.emitter?.geometry ?? new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(24),3)) : effectGeometry(source); if (!geometry) continue;
-      const material = particle ? new THREE.PointsMaterial({size:node.emitter?.size ?? .10,vertexColors:!!node.emitter,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false}) : new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+      const geometry = particle ? new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(24),3)) : effectGeometry(source); if (!geometry) continue;
+      const material = particle ? new THREE.PointsMaterial({size:.10,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false}) : new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
         depthWrite: false, depthTest: true, side: THREE.DoubleSide, toneMapped: false });
       const mesh = node.mesh = particle ? new THREE.Points(geometry,material) : new THREE.Mesh(geometry, material); mesh.name = source.name;
       node.alphaZeroInvisible = configureNativeEffectBlend(material, source.blend);
@@ -306,6 +310,7 @@ export class NativeRageVfx {
   }
   _retire(effect, at = this.time, followSerial = null) {
     effect.retiredAt = effect.time;
+    if(effect.suchouLight && !effect.finishingCuts)effect.visualEnd=0;
     if(effect.rangedLight&&effect.visualEnd){
       effect.releaseTail = effect.persistAfterDeath || (effect.id!=='pos468' && effect.time>=.57);
       if(!effect.releaseTail)effect.visualEnd=0;
@@ -327,10 +332,6 @@ export class NativeRageVfx {
     if (this.disposed) return;
     const step = Number.isFinite(dt) ? Math.max(0, dt) : 0;
     this.time += step; this.trails.update(step); this.accents.update(step, camera);
-    let requested = 0;
-    for (const effect of this.active) requested += effect.particleCount || 0;
-    const budget = this.lowParticles ? STYLE_PARTICLE_LIMITS.low : STYLE_PARTICLE_LIMITS.high;
-    const share = requested > budget ? budget / requested : 1;
     for (const effect of [...this.active]) {
       if (effect.actor.dead&&!effect.persistAfterDeath || effect.actor.disposed || effect.actor.scriptRemoved || effect.live && effect.actor.combat?.reacting) { this._remove(effect); continue; }
       if (effect.following) {
@@ -360,11 +361,8 @@ export class NativeRageVfx {
           mesh.visible=alpha>.001;continue;
         }
         const texture = this._texture(source.texture, effect.time); if (!texture) continue;
-        if (node.emitter) {
-          const limit = Math.floor(node.emitter.count * share);
-          if (!sampleStyleEmitter(node, effect.time, matrix, limit)) continue;
-        } else mesh.matrix.copy(matrix);
-        if(mesh.isPoints && !node.emitter){
+        mesh.matrix.copy(matrix);
+        if(mesh.isPoints){
           // Presentation adapter only: original keys/anchors/texture, bounded deterministic spread.
           const positions=mesh.geometry.attributes.position,age=Math.max(0,effect.time-keys[0][0]);
           for(let i=0;i<8;i++){const phase=(age*2+i/8)%1,a=i*2.399963;positions.setXYZ(i,Math.cos(a)*phase*5,Math.sin(a)*phase*5,phase*2);}

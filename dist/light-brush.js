@@ -10,7 +10,7 @@ function pathsFor(e,keys,fallback){
     const model=actor.weaponModels?.find(m=>/l$/i.test(m.name)===left)??actor.weaponModel;
     // 乾坤刀 re-seats both meshes when drawn, combined or thrown. Read the
     // displayed weapon axis rather than the AMB dummy left on the sheath.
-    const mounted=armed&&e.stanceLight==='qiankun'&&model?.matrixWorld?model:null;
+    const mounted=armed&&(e.stanceLight==='qiankun'||e.suchouLight==='snow-cloud')&&model?.matrixWorld?model:null;
     const sockets=armed&&(mounted?.userData?.qiankunGripAttachments??resolveWeaponSockets(manifest,model?.name,actor));
     const tip=armed?(sockets?.[left?'d_wpnle':'d_wpnre']?.position??
       fallback):[0,0,0];

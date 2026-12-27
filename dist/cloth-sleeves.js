@@ -4,39 +4,87 @@ const {smoothstep,clamp}=THREE.MathUtils;
 const vector=()=>new THREE.Vector3();
 const step=1/90;
 
-// Liu Xuanche's rest pose runs along ±X. The white fabric is gathered into
-// a rigid navy bracer at 13.2. The wrist join and the shoulder cap must stay
-// on their original bones, including the duplicate vertices along UV seams.
-function fitSleeves({position,skinIndex,skinWeight},first){
+// Rest positions in the native T-pose, mirrored across X. Each fold is
+// [arm segment, anchor, lag, drop, reach, stiffness, damping, fullness].
+const fits={
+  liuxuanche:{
+    start:5.52,end:13.2,tipStart:11.4,tipEnd:12.46,stretch:.39,
+    // The white fabric gathers into a rigid navy bracer at 13.2.
+    loose:x=>smoothstep(x,5.52,8.25)*(1-smoothstep(x,11.56,13.2)),
+    folds:[[0,.65,.62,.54,.99,186,13,.18],
+           [1,.23,.76,.76,1.22,152,11,.29],
+           [1,.45,.86,.91,1.26,118,10,.32]]
+  },
+  liuhengzhi:{
+    start:5.8,end:14.75,tipStart:11.4,tipEnd:13.55,stretch:.19,
+    // The embroidered outer train reaches the wrist. Pin the narrow inner
+    // lining and the grip mesh on the same section, leaving the train free.
+    loose(x,y,z){
+      const r=Math.hypot(y-.29+Math.max(0,x-9.73)*.13,z-31.43);
+      return smoothstep(x,5.8,9.2)*smoothstep(r,.86,2.67);
+    },
+    folds:[[0,.69,.53,.4,.83,191,14,.11],
+           [1,.31,.7,.58,1.06,141,11,.16],
+           [1,.79,.88,.81,1.29,106,10,.19]]
+  },
+  cizhaoyiseng:{
+    start:6.05,end:14.05,tipStart:11.4,tipEnd:12.65,stretch:.17,
+    // The kasaya has a broad elbow but a much shorter saffron cuff.
+    loose(x,y,z){
+      const r=Math.hypot(y-.29+Math.max(0,x-9.73)*.13,z-31.43);
+      return smoothstep(x,6.05,8.8)*smoothstep(r,.91,2.81)*(1-smoothstep(x,11.96,14.05));
+    },
+    folds:[[0,.71,.55,.43,.84,195,15,.09],
+           [1,.25,.67,.57,1.01,161,13,.13],
+           [1,.55,.78,.68,1.16,129,12,.16]]
+  },
+  'xinghun-new':{
+    start:3.91,end:8.5,tipStart:5.55,tipEnd:7.25,stretch:.12,
+    // The short flared sleeve ends above the elbow. The bare arm crosses
+    // the same X range inside the trim, so keep the entire inner ring fixed.
+    loose(x,y,z){
+      const r=Math.hypot(y-.679,z-31.86);
+      return smoothstep(x,3.91,6.18)*smoothstep(r,.96,1.49);
+    },
+    folds:[[0,.36,.31,.13,.27,245,19,.035],
+           [0,.69,.4,.21,.36,192,15,.055]]
+  }
+};
+
+function fitSleeves({position,skinIndex,skinWeight},first,fit){
+  const count=fit.folds.length,tipSegment=fit.folds[count-1][0];
   for(let i=0;i<position.count;i++){
     const x=Math.abs(position.getX(i));
-    if(x<=5.52||x>=13.2||position.getZ(i)<28)continue;
+    if(x<=fit.start||x>=fit.end||position.getZ(i)<28)continue;
     const right=position.getX(i)<0;
-    const arm=right?23:15,base=first+(right?3:0);
-    const loose=smoothstep(x,5.52,8.25)*(1-smoothstep(x,11.56,13.2));
-    // The forearm is single-weighted beyond the elbow blend. At the puff,
-    // share that bone's influence between two independently lagging folds.
-    const puff=smoothstep(x,11.4,12.46);
+    const arm=right?23:15,base=first+(right?count:0);
+    const loose=fit.loose(x,position.getY(i),position.getZ(i));
+    if(!loose)continue;
+    // Only split the original arm weights. The outermost part of the
+    // sleeve shares one segment's influence between two lagging folds.
+    const puff=smoothstep(x,fit.tipStart,fit.tipEnd);
     let used=0;
     for(let j=0;j<4;j++)if(skinWeight.getComponent(i,j)>0)used=j+1;
     let next=used;
     for(let j=0;j<used;j++){
       const id=skinIndex.getComponent(i,j),w=skinWeight.getComponent(i,j);
-      if(!w||(id!==arm&&id!==arm+1))continue;
-      const tip=id===arm+1?puff:0;
+      if(!w||id<arm||id>arm+tipSegment)continue;
+      const tip=id===arm+tipSegment?puff:0;
       if(next+(tip>0?2:1)>4)continue;
       skinWeight.setComponent(i,j,w*(1-loose));
       skinIndex.setComponent(i,next,base+id-arm);
       skinWeight.setComponent(i,next++,w*loose*(1-tip));
       if(tip>0){
-        skinIndex.setComponent(i,next,base+2);
+        skinIndex.setComponent(i,next,base+count-1);
         skinWeight.setComponent(i,next++,w*loose*tip);
       }
     }
   }
 }
 
-export function createClothSleeves({mesh,space}){
+export function createClothSleeves({mesh,space,fit=true}){
+  const profile=fits[fit===true?'liuxuanche':fit];
+  if(!profile)return null;
   const base=mesh.skeleton,parts=[],inverses=[];
   function fold(id,t,lag,drop,reach,k,damping,fullness){
     const parent=base.bones[id],end=base.bones[id+1],bone=new THREE.Bone();
@@ -50,11 +98,9 @@ export function createClothSleeves({mesh,space}){
       now:vector(),last:vector(),guide:vector(),speed:vector(),offset:vector(),smooth:vector(),previous:vector()});
   }
   for(const arm of [15,23]){
-    fold(arm,.65,.62,.54,.99,186,13,.18);
-    fold(arm+1,.23,.76,.76,1.22,152,11,.29);
-    fold(arm+1,.45,.86,.91,1.26,118,10,.32);
+    for(const [segment,...params] of profile.folds)fold(arm+segment,...params);
   }
-  fitSleeves(mesh.geometry.attributes,base.bones.length);
+  fitSleeves(mesh.geometry.attributes,base.bones.length,profile);
   const display=new THREE.Skeleton([...base.bones,...parts.map(p=>p.bone)],[...base.boneInverses,...inverses]);
   mesh.skeleton=display;
 
@@ -112,7 +158,7 @@ export function createClothSleeves({mesh,space}){
     const m=inv.elements;
     const {x,y,z}=delta;
     dir.set(m[0]*x+m[4]*y+m[8]*z,m[1]*x+m[5]*y+m[9]*z,m[2]*x+m[6]*y+m[10]*z).multiplyScalar(unit);
-    const a=.39/(.32+dir.length());
+    const a=profile.stretch/(.32+dir.length());
     v.copy(dir).multiplyScalar(a);
     const pressure=p.oldPressure+alpha*(p.pressure-p.oldPressure);
     const swell=p.fullness*pressure*weight,axis=p.localAxis;

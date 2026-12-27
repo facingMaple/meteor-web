@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import {createHairFlow} from './hair-flow.js?v=hair-b54587f5873d';
 
 // Cosmetic secondary skeleton. Native BNC bones, animation and gameplay never
 // receive physics transforms. Units below are the host's Web world units.
@@ -27,9 +28,9 @@ export function validateHairRig(rig, nativeCount = 30) {
   return rig.bones.length;
 }
 
-export function createHairSprings({ rig, nativeBones, nativeSkeleton, root, restPose = () => false }) {
+export function createHairSprings({ rig, nativeBones, nativeSkeleton, root, restPose = () => false, flow }) {
   validateHairRig(rig, nativeBones.length);
-  if (rig.type === 'draped-hair') return createDrapedHair(nativeBones, nativeSkeleton, rig.anchors, restPose);
+  if (rig.type === 'draped-hair') return createDrapedHair(nativeBones, nativeSkeleton, rig.anchors, restPose, flow);
   const nativeCount = nativeBones.length, bones = [], nodes = [], roots = [];
   const inverses = nativeSkeleton.boneInverses.map(m => m.clone());
   const bindMatrices = nativeSkeleton.boneInverses.map(m => m.clone().invert());
@@ -171,20 +172,22 @@ export function createHairSprings({ rig, nativeBones, nativeSkeleton, root, rest
 
 // A long curtain needs a torso-relative guide. A head-relative spring alone
 // would rotate the ends right through the shoulders on a full weapon swing.
-function createDrapedHair(nativeBones, skeleton, anchors, restPose) {
+function createDrapedHair(nativeBones, skeleton, anchors, restPose, profile) {
   const [hips, chest, head] = [1, 11, 13];
   const inv = skeleton.boneInverses;
   const rest = anchors.map(p => new THREE.Vector3().fromArray(p));
-  const bones = rest.map((_, i) => {
+  const flow = profile && createHairFlow(profile,skeleton.bones.length,rest);
+  const bind = flow ? rest.concat(flow.bind) : rest;
+  const bones = bind.map((_, i) => {
     const b = new THREE.Bone();
-    b.name = 'back-hair-' + i;
+    b.name = i < rest.length ? 'back-hair-' + i : flow.names[i-rest.length];
     nativeBones[chest].add(b);
     return b;
   });
   // Append AFTER the skirt panels. Their indices and bind matrices stay intact.
   const display = new THREE.Skeleton([...skeleton.bones, ...bones], [
     ...inv.map(m => m.clone()),
-    ...rest.map(p => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z))
+    ...bind.map(p => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z))
   ]);
   const chestWorld = new THREE.Matrix4(), inverse = new THREE.Matrix4();
   const headFrame = new THREE.Matrix4(), pelvisFrame = new THREE.Matrix4();
@@ -194,16 +197,18 @@ function createDrapedHair(nativeBones, skeleton, anchors, restPose) {
   const down = new THREE.Vector3(), base = new THREE.Vector3(), target = new THREE.Vector3();
   const guides = rest.map(() => new THREE.Vector3());
   const rotations = rest.map(() => new THREE.Quaternion());
+  const positions = flow ? guides.concat(flow.positions) : guides;
+  const orientations = flow ? rotations.concat(flow.rotations) : rotations;
   const velocity = rest.map(() => new THREE.Vector3());
   const middle = new THREE.Vector3(), diff = new THREE.Vector3(), direction = new THREE.Vector3();
   const tilt = new THREE.Quaternion(), twist = new THREE.Quaternion();
   const tangents = rest.map((_,i) => rest[Math.min(rest.length-1,i+1)].clone().sub(rest[Math.max(i-1,0)]).normalize());
-  const previous = rest.map(() => new THREE.Vector3()), tips = rest.map(() => new THREE.Vector3());
+  const previous = bind.map(() => new THREE.Vector3()), tips = bind.map(() => new THREE.Vector3());
   const lag = rest.map(() => new THREE.Vector3()), motion = new THREE.Vector3();
   const identity = new THREE.Quaternion(), world = new THREE.Vector3(), last = new THREE.Vector3();
   const smooth = THREE.MathUtils.smoothstep;
   let initialized = false, enabled = true, disposed = false, time = 0, resets = 0;
-  function solve(dt) {
+  function solve(dt,settings) {
     if (disposed) return;
     chestWorld.multiplyMatrices(nativeBones[chest].matrixWorld, inv[chest]);
     inverse.copy(chestWorld).invert();
@@ -224,14 +229,19 @@ function createDrapedHair(nativeBones, skeleton, anchors, restPose) {
     // Signed velocity of the animated attachment, in the torso frame. Filter
     // only the secondary lag, never the attachment or the collision envelope.
     world.copy(rest[0]).applyMatrix4(headFrame).applyMatrix4(chestWorld);
-    const snap = !initialized || dt > .2 || world.distanceToSquared(last) > 2.25;
+    const snap = !initialized || dt > .2 || world.distanceToSquared(last) > 2.25 ||
+      (flow && (settings?.clothReset || dt > .12));
     if (dt > 0 || snap) {
+      if (snap && flow) {
+        if (initialized) resets++;
+        flow.reset();
+      }
       motion.copy(last).applyMatrix4(inverse).sub(target.copy(world).applyMatrix4(inverse));
       motion.multiplyScalar(.016 / Math.max(dt, .004)).clampLength(0, .88);
       last.copy(world);
     }
-    for (let i = 0; i < bones.length; ++i) {
-      const p = rest[i], t = i / (bones.length - 1);
+    for (let i = 0; i < rest.length; ++i) {
+      const p = rest[i], t = i / (rest.length - 1);
       const follow = (1 - t) ** (2.25 + turn * 1.2);
       rotation.copy(identity).slerp(headQ, follow);
       // Transfer turn around the neck, without carrying full pitch into the
@@ -301,6 +311,24 @@ function createDrapedHair(nativeBones, skeleton, anchors, restPose) {
         middle.y = Math.max(middle.y, g[i].y - .55);
         g[i].lerp(middle,d);
       }
+      // Xuanche's back kick lifts the robe behind a nearly horizontal
+      // torso. Bend the free locks around it without stretching the guides.
+      if (flow && down.y < -.35) {
+        const left = base.setFromMatrixPosition(nativeBones[4].matrixWorld).applyMatrix4(inverse).y;
+        const right = base.setFromMatrixPosition(nativeBones[8].matrixWorld).applyMatrix4(inverse).y;
+        const flare = smooth(-down.y,.35,.72) * smooth(Math.max(left,right),.2,6);
+        if (flare > 0) {
+          middle.set(0,0,0);
+          for (let i=3;i<g.length;i++) {
+            direction.subVectors(g[i],g[i-1]).add(middle);
+            const angle = .41 * flare * smooth(i,1,5);
+            const c=Math.cos(angle), s=Math.sin(angle);
+            middle.y += (c-1)*direction.y - s*direction.z;
+            middle.z += s*direction.y + (c-1)*direction.z;
+            g[i].add(middle);
+          }
+        }
+      }
       // Follow the curve on the free section, including the tips. Bone
       // positions stay in chest space, independent of the combat skeleton.
       for (let i=2;i<g.length;i++) {
@@ -315,11 +343,17 @@ function createDrapedHair(nativeBones, skeleton, anchors, restPose) {
         rotations[i].premultiply(tilt).premultiply(twist);
       }
     }
+    if (flow) {
+      if (enabled && !atRest && dt>0 && dt<=.12 && !settings?.clothReset) {
+        flow.advance(dt,settings,chestWorld,inverse,headFrame,down);
+      }
+      flow.apply(guides,rotations);
+    }
     for (let i=0;i<bones.length;i++) {
       const b = bones[i];
-      target.copy(guides[i]);
+      target.copy(positions[i]);
       b.position.copy(target).applyMatrix4(inv[chest]);
-      b.quaternion.copy(bindRotation).multiply(rotations[i]);
+      b.quaternion.copy(bindRotation).multiply(orientations[i]);
       b.updateMatrixWorld(true);
       if (dt > 0 || snap) previous[i].copy(tips[i]);
       tips[i].copy(target).applyMatrix4(chestWorld);
@@ -336,12 +370,13 @@ function createDrapedHair(nativeBones, skeleton, anchors, restPose) {
   return {
     skeleton:display, bones, reset,
     syncPose(){ solve(0); },
-    update(dt){ if (Number.isFinite(dt) && dt > 0) solve(dt); },
+    update(dt,settings){ if (Number.isFinite(dt) && dt > 0) solve(dt,settings); },
     setEnabled(value){ enabled = !!value; reset(); },
     get status(){ return {available:true,enabled,bones:bones.length,colliders:2,time,resets}; },
     snapshot(){
       return bones.map((b,i) => {
-        const start = i ? tips[i-1] : nativeBones[head].getWorldPosition(new THREE.Vector3());
+        const parent = i<rest.length ? i-1 : flow.parents[i-rest.length];
+        const start = parent>=0 ? tips[parent] : nativeBones[head].getWorldPosition(new THREE.Vector3());
         return {name:b.name, position:start.toArray(), tail:tips[i].toArray(),
           previous:previous[i].toArray(), length:start.distanceTo(tips[i])};
       });

@@ -1,18 +1,67 @@
 import * as THREE from './vendor/three.module.js';
-import {createClothSleeves} from './cloth-sleeves.js?v=cloth-cbbcc3dea362';
+import {createClothSleeves} from './cloth-sleeves.js?v=cloth-a76167cbe9c2';
 import {createClothStreamers} from './cloth-streamers.js?v=cloth-c036ca07f2ca';
+import {createClothEdges} from './cloth-edges.js?v=cloth-de0122f51b1b';
+import {createWukongCloth} from './cloth-wukong.js?v=cloth-0b398064e428';
 
 // A fitted panel skirt supplies animated collision-safe guides. Simulate only
 // deviations from them, so a kick can still open the garment in a single frame.
 // Profile dimensions are in bind space (Z up), radii measured on the depth axis.
+// Pleated skirts have up to four original influences, including the hip
+// and thigh. Drive the existing panels rather than dropping any of them.
+const pleats = {
+  compact:true, inertia:.62, damping:9.6, recovery:112,
+  travel:.265, breeze:.022, flare:.16, trail:.17, ripple:.062, canopy:.14
+};
 export const clothProfiles = Object.freeze({
   liuxuanche: {
     radius: [2.35, 2.65, 3.08, 3.60, 3.98],
     length: 18.9, aspect: 1.43, inertia: .94, damping: 6.4, recovery: 58,
     travel: .60, breeze: .043, flare: .22,
     trail: .32, ripple: .088, canopy: .26, sleeves: true, streamers: true
-  }
+  },
+  liuhengzhi: {
+    radius:[2.95,3.28,3.78,4.12,4.5],
+    length:20.6, aspect:1.48, inertia:.87, damping:6.9, recovery:62,
+    travel:.55, breeze:.037, flare:.21, trail:.30, ripple:.079, canopy:.23,
+    sleeves:'liuhengzhi'
+  },
+  cizhaoyiseng: {
+    radius:[3.94,4.12,4.35,4.4,4.42],
+    length:20.6, aspect:1.38, inertia:.74, damping:8.5, recovery:78,
+    travel:.40, breeze:.024, flare:.145, trail:.215, ripple:.061, canopy:.17,
+    sleeves:'cizhaoyiseng'
+  },
+  liuruyan: {...pleats, radius:[2.96,4,5.05,5.78],length:9.32,aspect:1.17,
+    kick:{maxAngle:1.14,maxOffset:5.45},
+    inertia:.83,damping:7.4,recovery:74,travel:.41,trail:.26,canopy:.22,breeze:.036},
+  'doujie-new': {...pleats,radius:[2.71,3.37,3.86],length:5.96,aspect:1.38,travel:.315,
+    kick:{maxAngle:.88,maxOffset:4.28,crossRelief:.68}},
+  doubao: {...pleats,radius:[2.23,3,3.67],length:7.7,aspect:1.4,travel:.34,recovery:94},
+  liumu: {...pleats,radius:[2.16,2.55,2.85],length:4.5,aspect:1.5,travel:.235,
+    kick:{maxAngle:.72,maxOffset:4.35,thigh:.25,knee:.18,clearanceRamp:.32}},
+  liuxingling: {...pleats,radius:[2.68,3.24,3.72],length:4.95,aspect:1.4,travel:.28,
+    kick:{maxAngle:.72,maxOffset:4.35,thigh:.07,knee:.10,crossRelief:.68}},
+  'liuchao-new': {edges:'train'},
+  'lengyan-new': {edges:'tails'},
+  'xinghun-new': {edges:'sash',sleeves:'xinghun-new'},
+  'liuxi-one': {edges:'shorts'},
+  wukong: {tigerSkirt:true}
 });
+
+// Keep simulation guides and GPU clearance on the same fitted dimensions.
+// A cached skin can be shared by several actors. Never edit its bind data.
+export function fitSkirtMotion({skirtRig:rig,skirtCollision:region},profile){
+  const fit=profile?.kick;
+  if(!fit||!rig||!region)return {rig,region};
+  const fitted={...region,maxOffset:fit.maxOffset,highKicks:true,crossRelief:fit.crossRelief};
+  if(fit.thigh)fitted.capsules=region.capsules.map((c,i)=>i<2?
+    {...c,radius:c.radius+fit.thigh,tipRadius:c.tipRadius+fit.knee}:c);
+  if(fit.clearanceRamp&&region.clearanceWeights){
+    fitted.clearanceWeights=region.clearanceWeights.map(w=>THREE.MathUtils.smoothstep(w,0,fit.clearanceRamp));
+  }
+  return {rig:{...rig,maxAngle:fit.maxAngle},region:fitted};
+}
 
 const STEP = 1/60, MAX_STEPS = 4;
 const clamp = THREE.MathUtils.clamp;
@@ -61,6 +110,12 @@ function makeLinks(cols,rows){
 }
 
 export function createClothMotion({mesh,space,rig,region,firstPanel,profile}){
+  if(profile.tigerSkirt)return createWukongCloth({mesh,space});
+  if(profile.edges){
+    const sleeves=profile.sleeves?createClothSleeves({mesh,space,fit:profile.sleeves}):null;
+    return createClothEdges({mesh,space,region,fit:profile.edges,sleeves});
+  }
+  if(!rig||!region)return null;
   const cols=rig.panels,rows=profile.radius.length,n=cols*rows;
   const base=mesh.skeleton,start=base.bones.length;
   const panels=base.bones.slice(firstPanel,firstPanel+cols);
@@ -69,17 +124,19 @@ export function createClothMotion({mesh,space,rig,region,firstPanel,profile}){
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
     const phi=2*Math.PI*c/cols,rad=profile.radius[r];
     rest.push(new THREE.Vector3(Math.cos(phi)*rad*profile.aspect,Math.sin(phi)*rad,-profile.length*r/heights));
-    if(!r)continue;
+    if(!r||profile.compact)continue;
     const b=new THREE.Bone();
     b.name='cloth-'+c+'-'+r;
     panels[c].add(b);
     bones.push(b);
     bind.push(base.boneInverses[firstPanel+c].clone());
   }
-  bindRows(mesh.geometry,firstPanel,cols,start,rows,rig.pivot[2],profile.length,region);
-  const display=new THREE.Skeleton([...base.bones,...bones],[...base.boneInverses,...bind]);
-  mesh.skeleton=display;
-  const sleeves=profile.sleeves?createClothSleeves({mesh,space}):null;
+  const display=profile.compact?null:new THREE.Skeleton([...base.bones,...bones],[...base.boneInverses,...bind]);
+  if(display){
+    bindRows(mesh.geometry,firstPanel,cols,start,rows,rig.pivot[2],profile.length,region);
+    mesh.skeleton=display;
+  }
+  const sleeves=profile.sleeves?createClothSleeves({mesh,space,fit:profile.sleeves}):null;
   const streamers=profile.streamers?createClothStreamers({mesh,space,rig,profile,rest,bones,panels}):null;
 
   // World-space point motion includes translation, yaw and actual waist sway.
@@ -110,14 +167,33 @@ export function createClothMotion({mesh,space,rig,region,firstPanel,profile}){
     lastStart:new THREE.Vector3(),lastDelta:new THREE.Vector3(),
     nextStart:new THREE.Vector3(),nextDelta:new THREE.Vector3()
   }));
-  let initialized=false,acc=0,time=0,span=1,spin=0,fall=0,rise=0;
+  let initialized=false,acc=0,time=0,span=1,spin=0,fall=0,rise=0,still=0;
+
+  // Short skirts can rotate about their original waist anchors. Capture
+  // the fitted pose after each rig sync, before applying any cloth motion.
+  const panelPose=profile.compact?panels.map(p=>p.quaternion.clone()):null;
+  const rotations=panelPose?.map(()=>new THREE.Quaternion());
+  function posePanels(){
+    for(let c=0;c<cols;c++){
+      panels[c].quaternion.copy(panelPose[c]).multiply(rotations[c]);
+      panels[c].updateMatrixWorld(true);
+    }
+  }
+  function syncPose(dt){
+    for(let c=0;c<cols;c++)panelPose[c].copy(panels[c].quaternion);
+    if(!dt&&initialized)posePanels();
+  }
 
   function reset(){
     sleeves?.reset();
     streamers?.reset();
-    initialized=false;acc=0;time=0;spin=0;fall=0;rise=0;
+    initialized=false;acc=0;time=0;spin=0;fall=0;rise=0;still=0;
     flow.set(0,0,0);
     velocity.fill(0);offset.fill(0);prevOffset.fill(0);
+    if(panelPose){
+      for(const rotation of rotations)rotation.identity();
+      posePanels();
+    }
     for(const b of bones){
       b.position.set(0,0,0);b.quaternion.identity();b.updateMatrixWorld(true);
     }
@@ -294,6 +370,19 @@ export function createClothMotion({mesh,space,rig,region,firstPanel,profile}){
       curve[j].set(x,y,z).multiplyScalar(weight);
       local[j].set(m[0]*x+m[4]*y+m[8]*z,m[1]*x+m[5]*y+m[9]*z,m[2]*x+m[6]*y+m[10]*z).multiplyScalar(weight);
     }
+    if(panelPose){
+      // Use both the moving fold and the tip. The waist remains pinned and
+      // the existing skin weights fade the motion into the fitted bodice.
+      for(let c=0;c<cols;c++){
+        const end=n-cols+c;
+        axis.copy(rest[end]).normalize();
+        tangent.copy(rest[end]).addScaledVector(local[end],.85)
+          .addScaledVector(local[end-cols],.3).normalize();
+        rotations[c].setFromUnitVectors(axis,tangent);
+      }
+      posePanels();
+      return;
+    }
     for(let j=cols;j<n;j++){
       const next=j+cols<n?j+cols:j,b=bones[j-cols];
       axis.subVectors(rest[next],rest[j-cols]);
@@ -334,6 +423,21 @@ export function createClothMotion({mesh,space,rig,region,firstPanel,profile}){
       return;
     }
     const elapsed=Math.min(dt,STEP*MAX_STEPS);
+    if(panelPose){
+      // The short, fitted hems come to rest with their guide. Decay the
+      // remaining folds after the last step, including a turn in place.
+      let movement=0;
+      for(let i=3*(n-cols);i<now.length;i++)movement+=(now[i]-last[i])**2;
+      const moving=movement>cols*(span*dt*.04)**2;
+      if(still>=.68&&!moving){saveSample();return;}
+      still=moving?0:still+elapsed;
+      if(still>=.68){
+        reset();initialized=true;still=.68;
+        guide.set(now);saveSample();
+        return;
+      }
+      weight*=1-THREE.MathUtils.smoothstep(still,.26,.68);
+    }
     const speed=direction.distanceTo(oldDirection)/dt;
     const targetSpin=clamp(speed*speed/27,0,1);
     const vertical=(root.y-oldRoot.y)/(span*dt);
@@ -360,10 +464,10 @@ export function createClothMotion({mesh,space,rig,region,firstPanel,profile}){
     streamers?.update(elapsed,weight,low);
   }
   const parts=Object.freeze({robe:n,sleeves:sleeves?.points??0,streamers:streamers?.points??0});
-  return {points:n+parts.sleeves+parts.streamers,parts,update,reset,dispose(){
+  return {points:n+parts.sleeves+parts.streamers,parts,update,reset,syncPose:panelPose?syncPose:null,dispose(){
     streamers?.dispose();
     sleeves?.dispose();
     for(const b of bones)b.removeFromParent();
-    display.dispose();
+    display?.dispose();
   }};
 }

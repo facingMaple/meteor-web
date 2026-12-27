@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { DEFAULT_CHARACTER_APPEARANCE, loadNativeCharacter } from './native-character.js';
+import { DEFAULT_CHARACTER_APPEARANCE, clothProfiles, loadNativeCharacter } from './native-character.js';
 import { resolveCharacterAppearance } from './character-catalog.js';
 import { WORKSHOP_APPEARANCES, appearanceDetails } from './character-appearances.js';
 import { loadNativeCombat, NativePoseTimeline, summarizeNativeMove } from './native-combat.js';
@@ -12,7 +12,7 @@ const canvas = $('#compare-world'), stage = canvas.parentElement;
 const params = new URL(location.href).searchParams;
 const requestedAppearance = resolveCharacterAppearance(params.get('appearance'));
 const initialAppearance = WORKSHOP_APPEARANCES.includes(requestedAppearance) ? requestedAppearance : DEFAULT_CHARACTER_APPEARANCE;
-const compareCloth = appearance => params.get('cloth') === '1' && appearance === 'liuxuanche';
+const compareCloth = appearance => params.get('cloth') === '1' && Object.hasOwn(clothProfiles,appearance);
 const referenceAppearance = appearance => compareCloth(appearance) ? appearance : appearance === 'hutao' ? 'liuxi-one' : 'hutao';
 const initialAngle = appearance => compareCloth(appearance) ? 1.12 : .1;
 $('#compare-appearance').replaceChildren(...WORKSHOP_APPEARANCES.map(id => { const option = document.createElement('option'); option.value = id; option.textContent = appearanceDetails(id).title; return option; }));
@@ -74,6 +74,7 @@ function updateSourceRestControl(){
   const available=!!actors[1]?.sourceRestAvailable,active=!!actors[1]?.sourceRestPose,button=$('#source-rest');
   const paired = compareCloth(state.appearance);
   button.hidden=!available||paired;button.setAttribute('aria-pressed',String(active));button.textContent=active?'返回动作预览':'原模型姿态';
+  $('#hair-physics').hidden=!actors.some(actor=>actor.secondaryMotionStatus?.available);
   $('#hair-physics').disabled=active;$('#hair-physics').textContent=active?'头发物理：暂停':state.physics?'头发物理：开':'头发物理：关';
   const cloth = $('#cloth-physics'), status = actors[1]?.clothPhysicsStatus;
   cloth.hidden = !status?.available;
@@ -290,7 +291,7 @@ function updateVariantLabels() {
   $('#variant-title').textContent = details.title;
   $('#apply-appearance').textContent = state.complete ? '使用此外观进入游戏 ↗' : '模型不完整，暂不可启用';
   $('#apply-appearance').disabled = !state.complete;
-  if (paired) label($('#compare-description'), '左侧保留原版，右侧模拟袍摆、宽袖和腰间飘带。切换走路或跳跃，可半速观察。', 'Original on the left. The robe, sleeves and ribbons move on the right. Try walking and jumping at half speed.');
+  if (paired) label($('#compare-description'), '左侧关闭布料物理，右侧可开关对比。试试半速观察跑动、回身和落地。', 'Cloth physics is off on the left. Toggle it on the right and compare running, turning and landing at half speed.');
   else label($('#compare-description'), `左侧为${reference.name}，右侧为${details.name}。两侧共用视角、灯光和动作进度。`);
   $('#appearance-note').textContent = state.complete ? details.note : actors[1]?.appearanceStatus.reason || '当前模型尚不完整，仅供工坊预览。';
   document.title = `${details.name} · 人物外观对照 · 流星续剑录·江湖遗梦 2027`;

@@ -62,6 +62,12 @@ function hipExit(point,direction,hip){
   const a=hipDirection.lengthSq(),b=hipPoint.dot(hipDirection),h=b*b-a*(hipPoint.lengthSq()-1);
   return h>=0&&a>1e-8?Math.max(0,(-b+Math.sqrt(h))/a):0;
 }
+// The first pair describes the thighs, the second the shins. A folded
+// shin can reach the waist, above the usual hem-only collision band.
+const TUCK_RADIUS=1.54;
+function legScale(c,i,hem){
+  return i<2 ? 1 : hem+(c.tuck||0)*(TUCK_RADIUS-hem);
+}
 // Stateless projection also supplies CPU inspection and regression tests.
 export function projectSkirtPoint(point,capsules,weight=1,{hem=1,hip=null,outward=null,layer=0}={}){
   if(weight<=0)return point;
@@ -72,8 +78,8 @@ export function projectSkirtPoint(point,capsules,weight=1,{hem=1,hip=null,outwar
     }
     let exit=hipExit(point,outward,hip);
     for(let i=0;i<capsules.length;i++){
-      const c=capsules[i],factor=i<2?1:hem;
-      if(factor>0&&(i<2||insideLeg(point,c,factor)))exit=Math.max(exit,legExit(point,outward,{start:c.start,end:c.end,radius:c.radius*factor,tipRadius:c.tipRadius*factor}));
+      const c=capsules[i],factor=legScale(c,i,hem);
+      if(factor>0&&(i<2||c.tuck>.6||insideLeg(point,c,factor)))exit=Math.max(exit,legExit(point,outward,{start:c.start,end:c.end,radius:c.radius*factor,tipRadius:c.tipRadius*factor}));
     }
     const ox=point.x,oy=point.y,oz=point.z;
     point.addScaledVector(outward,exit);
@@ -88,7 +94,7 @@ export function projectSkirtPoint(point,capsules,weight=1,{hem=1,hip=null,outwar
       const c=capsules[i],ax=c.end.x-c.start.x,ay=c.end.y-c.start.y,az=c.end.z-c.start.z;
       const t=THREE.MathUtils.clamp(((point.x-c.start.x)*ax+(point.y-c.start.y)*ay+(point.z-c.start.z)*az)/Math.max(ax*ax+ay*ay+az*az,1e-8),0,1);
       const x=c.start.x+ax*t,y=c.start.y+ay*t,z=c.start.z+az*t;
-      const dx=point.x-x,dy=point.y-y,dz=point.z-z,d=Math.hypot(dx,dy,dz),radius=THREE.MathUtils.lerp(c.radius,c.tipRadius,t)*(i<2?1:hem);
+      const dx=point.x-x,dy=point.y-y,dz=point.z-z,d=Math.hypot(dx,dy,dz),radius=THREE.MathUtils.lerp(c.radius,c.tipRadius,t)*legScale(c,i,hem);
       if(d<radius-1e-5){moved=true;const scale=(radius-d)/Math.max(d,1e-6);if(d<1e-6)point.x+=radius;else{point.x+=dx*scale;point.y+=dy*scale;point.z+=dz*scale;}}
     }
     if(!moved)break;
@@ -133,6 +139,16 @@ float legExit(vec3 p,vec3 d,vec4 from,vec4 to) {
   }
   return result;
 }
+#ifdef SKIRT_KICKS
+uniform vec3 skirtKick[2];
+#endif
+vec4 skirtScales(float hem){
+  vec4 scales=vec4(1.,1.,hem,hem);
+#ifdef SKIRT_KICKS
+  scales.zw=mix(scales.zw,vec2(${TUCK_RADIUS}),vec2(skirtKick[0].z,skirtKick[1].z));
+#endif
+  return scales;
+}
 float skirtPadding();
 vec3 clearSkirt(vec3 p,float hem);
 vec3 clearSkirtOutward(vec3 p,float hem,vec3 d) {
@@ -143,11 +159,15 @@ vec3 clearSkirtOutward(vec3 p,float hem,vec3 d) {
     float a=dot(ray,ray),b=dot(o,ray),h=b*b-a*(dot(o,o)-1.0);
     if(h>=0.0&&a>0.00000001)result=max(result,(-b+sqrt(max(0.0,h)))/a);
   }
+  vec4 scales=skirtScales(hem);
   for(int i=0;i<4;i++){
-    float f=i<2?1.0:hem;
+    float f=scales[i];
     vec3 axis=skirtTo[i].xyz-skirtFrom[i].xyz;
     float t=clamp(dot(p-skirtFrom[i].xyz,axis)/max(dot(axis,axis),0.00000001),0.0,1.0);
     bool contact=distance(p,mix(skirtFrom[i].xyz,skirtTo[i].xyz,t))<(mix(skirtFrom[i].w,skirtTo[i].w,t)+skirtPadding())*f;
+#ifdef SKIRT_KICKS
+    if(i>=2)contact=contact||skirtKick[i-2].z>.6;
+#endif
     if(f>0.0&&(i<2||contact))result=max(result,legExit(p,d,vec4(skirtFrom[i].xyz,(skirtFrom[i].w+skirtPadding())*f),vec4(skirtTo[i].xyz,(skirtTo[i].w+skirtPadding())*f)));
   }
   return clearSkirt(p+d*result,hem);
@@ -163,6 +183,7 @@ vec3 clearHip(vec3 p) {
   return (skirtHipToModel*vec4(local,1.0)).xyz;
 }
 vec3 clearSkirt(vec3 p,float hem) {
+  vec4 scales=skirtScales(hem);
   for(int pass=0;pass<${PASSES};pass++) {
     vec3 hip=clearHip(p);
     bool moved=distance(hip,p)>0.000001;p=hip;
@@ -170,7 +191,7 @@ vec3 clearSkirt(vec3 p,float hem) {
       vec3 axis=skirtTo[i].xyz-skirtFrom[i].xyz;
       float t=clamp(dot(p-skirtFrom[i].xyz,axis)/max(dot(axis,axis),0.00000001),0.0,1.0);
       vec3 delta=p-mix(skirtFrom[i].xyz,skirtTo[i].xyz,t);
-      float d=length(delta),r=(mix(skirtFrom[i].w,skirtTo[i].w,t)+skirtPadding())*(i<2?1.0:hem);
+      float d=length(delta),r=(mix(skirtFrom[i].w,skirtTo[i].w,t)+skirtPadding())*scales[i];
       if(d<r-0.00001){moved=true;p+=d<0.000001?vec3(r,0.0,0.0):delta*((r-d)/d);}
     }
     if(!moved)break;
@@ -197,6 +218,8 @@ export function createSkirtCollision({spec,mesh,bones,restPose=()=>false,strideW
   // A fast heel can cross a long panel entirely between frames. In hip
   // space, swing the trailing fabric behind the shins around the waist.
   // Match this projection in project() for CPU picking and inspection.
+  const kicks=spec.highKicks&&hip?[new THREE.Vector3(),new THREE.Vector3()]:null;
+  if(kicks)uniforms.skirtKick={value:kicks};
   const train=spec.train;
   const sweep=train?new THREE.Vector4(train.pivotY,train.pivotZ,1,0):null;
   const floor=train?new THREE.Vector3(0,0,.12):null;
@@ -216,7 +239,9 @@ export function createSkirtCollision({spec,mesh,bones,restPose=()=>false,strideW
           local.yz=skirtSweep.xy+length(arm)*vec2(axis.y,-axis.x)+fold*axis;
           transformed=mix(transformed,(skirtHipToModel*vec4(local,1.0)).xyz,rear);
         }
-        transformed.z=max(transformed.z,dot(skirtFloor,vec3(transformed.xy,1.0)));`:'';
+        float ground=dot(skirtFloor,vec3(transformed.xy,1.0));
+        float gap=transformed.z-ground;
+        if(gap<.8)transformed.z=ground+.64/(1.6-gap);`:'';
   function install(material){
     const compile=material.onBeforeCompile,cache=material.customProgramCacheKey();
     material.onBeforeCompile=(shader,renderer)=>{
@@ -234,9 +259,14 @@ export function createSkirtCollision({spec,mesh,bones,restPose=()=>false,strideW
         }
 #endif
       `:'';
-      shader.vertexShader=(train?'uniform vec4 skirtSweep;\nuniform vec3 skirtFloor;\n':'')+declarations+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
+      shader.vertexShader=(kicks?'#define SKIRT_KICKS\n':'')+(train?'uniform vec4 skirtSweep;\nuniform vec3 skirtFloor;\n':'')+declarations+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
       if(skirtEnabled>0.5 && skirtClearance>0.0){
-        vec3 direction=normalize((skirtHipToModel*vec4(skirtOutward,0.0)).xyz);
+        vec3 radial=skirtOutward;
+#ifdef SKIRT_KICKS
+        radial.xy/=max(length(radial.xy),1.e-8);
+        radial.z=max(0.,max(dot(radial.xy,skirtKick[0].xy),dot(radial.xy,skirtKick[1].xy)));
+#endif
+        vec3 direction=normalize((skirtHipToModel*vec4(radial,0.0)).xyz);
         vec3 corrected=skirtOutwardEnabled>0.5?clearSkirtOutward(transformed,skirtHemClearance,direction):clearSkirt(transformed,skirtHemClearance);
         ${normal}
         vec3 shift=(corrected-transformed)*skirtClearance;
@@ -244,7 +274,7 @@ export function createSkirtCollision({spec,mesh,bones,restPose=()=>false,strideW
         transformed+=shift;${swing}
       }`);
     };
-    material.customProgramCacheKey=()=>cache+':skirt-clearance-v6'+(train?'-train':'');material.needsUpdate=true;
+    material.customProgramCacheKey=()=>cache+':skirt-clearance-v7'+(train?'-train':'')+(kicks?'-kicks':'');material.needsUpdate=true;
   }
   for(const i of spec.materials)install(mesh.material[i]);
   const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide}),distance=new THREE.MeshDistanceMaterial({side:THREE.DoubleSide});
@@ -259,6 +289,26 @@ export function createSkirtCollision({spec,mesh,bones,restPose=()=>false,strideW
       const {start,end}=capsules[i];uniforms.skirtFrom.value[i].set(start.x,start.y,start.z,c.radius);uniforms.skirtTo.value[i].set(end.x,end.y,end.z,c.tipRadius);
     });
     if(hip){hip.matrix.copy(inverse).multiply(bones[spec.hip.bone].matrixWorld).multiply(mesh.skeleton.boneInverses[spec.hip.bone]).multiply(mesh.bindMatrix);hip.inverse.copy(hip.matrix).invert();}
+    // Tilt the projection above an extended thigh instead of pushing along
+    // its axis. For a tucked knee the shin needs room on the outside too.
+    // Two vectors per actor drive the surface, depth pass and CPU inspection.
+    if(kicks)for(let i=0;i<2;i++){
+      const thigh=capsules[i],shin=capsules[i+2];
+      a.subVectors(thigh.end,thigh.start).transformDirection(hip.inverse);
+      b.subVectors(shin.end,shin.start).transformDirection(hip.inverse);
+      const tuck=smooth(.06,.27,a.z)*smooth(.01,.41,-a.dot(b));
+      const lift=1.74*smooth(-.64,.07,a.z)*(1-smooth(.23,.55,a.z)*tuck);
+      const k=kicks[i].set(a.x,a.y,0).normalize().multiplyScalar(lift);
+      k.z=shin.tuck=tuck;
+    }
+    // At the start of a crouching sweep both legs press the same pleats.
+    // Let the tucked shin guide them before the opposite thigh lifts them.
+    if(kicks&&spec.crossRelief){
+      const [left,right]=kicks;
+      const l=1-spec.crossRelief*right.z,r=1-spec.crossRelief*left.z;
+      left.x*=l;left.y*=l;
+      right.x*=r;right.y*=r;
+    }
     if(train){
       // Approximate the ramp under the train with one support plane, instead
       // of querying the terrain for each vertex of the costume.
@@ -286,7 +336,15 @@ export function createSkirtCollision({spec,mesh,bones,restPose=()=>false,strideW
   return {sync,project(index,point){
     const weight=uniforms.skirtEnabled.value*weights[index];
     if(weight<=0)return point;
-    let direction=null;if(spec.outward){outward.fromArray(directions,index*3).transformDirection(hip?.matrix||mesh.matrix);direction=outward;}
+    let direction=null;
+    if(spec.outward){
+      outward.fromArray(directions,index*3);
+      if(kicks){
+        outward.normalize();
+        outward.z=Math.max(0,kicks[0].dot(outward),kicks[1].dot(outward));
+      }
+      direction=outward.transformDirection(hip?.matrix||mesh.matrix);
+    }
     original.copy(point);
     projectSkirtPoint(point,capsules,weight,{hem:hemWeights[index],hip,outward:direction,layer:layers[index]});
     if(spec.maxOffset!==undefined)point.copy(offset.subVectors(point,original).clampLength(0,spec.maxOffset).add(original));
@@ -302,7 +360,10 @@ export function createSkirtCollision({spec,mesh,bones,restPose=()=>false,strideW
           point.lerp(a.applyMatrix4(hip.matrix),rear);
         }
       }
-      point.z=Math.max(point.z,floor.x*point.x+floor.y*point.y+floor.z);
+      // Compress the last .8 units monotonically. A hard plane collapses
+      // all lining and embroidery layers onto the same depth in low sweeps.
+      const ground=floor.x*point.x+floor.y*point.y+floor.z,gap=point.z-ground;
+      if(gap<.8)point.z=ground+.64/(1.6-gap);
     }
     return point;},snapshot(){return capsules.map(c=>({start:c.start.clone(),end:c.end.clone(),radius:c.radius,tipRadius:c.tipRadius}));},dispose(){depth.dispose();distance.dispose();}};
 }

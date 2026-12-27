@@ -25,7 +25,7 @@ const details = Object.freeze({
   ningguang: { name: '凝光', seal: '凝', shortLabel: '纱中幽兰', title: '凝光 · 纱中幽兰', kind: 'pmx', note: '由可编辑 .blend 直接导入，保留原模型身高、躯干与四肢比例，网格与贴图未经压缩，沿用《流星》动作；头发在原模型中为刚性，没有独立弹簧链。原模型版权归 miHoYo；本包未附署名或配布说明。裙摆与流苏尚未接入物理。' },
   'lengyan-new': { name: '冷燕-NEW', seal: '冷', shortLabel: '冷燕-NEW', title: '冷燕-NEW', kind: 'scan', note: '选用冷燕小号蝴蝶领带版。面部使用原始 8K 贴图并提高五官网格密度，沿用原生 30 骨动作适配。' },
   'xinghun-new': { name: '孟星魂-NEW', seal: '孟', shortLabel: '孟星魂-NEW', title: '孟星魂-NEW', kind: 'scan', note: '身体和衣服取自 星魂.fbx，头部和绿发取自 孟星魂的脸.glb。保留原模型的眉眼、鼻唇和发型，使用独立头部贴图。融入《流星》原生 30 骨动作，头发随头部整体运动。' },
-  wukong: { name: '悟空-新', seal: '悟', shortLabel: '悟空-新', title: '悟空-新', kind: 'scan', note: '由本地 悟空.fbx 静态扫描件适配：199 万面减到 4.7 万面，4K 颜色 / 2K 法线 / 1K 粗糙度从高模烘焙；按 Q 版比例实测关节（裆 0.39 H、膝 0.245 H、颈 0.83 H）后拟合《流星》原生 30 骨，沿用原版动作与武器挂点。眼睛是独立凸起几何，但眼睑、眉毛与嘴仍是贴图；金箍、虎口袖与虎皮裙为刚性，随邻近骨骼运动，没有布料或弹簧解算。' }
+  wukong: { name: '悟空-新', seal: '悟', shortLabel: '悟空-新', title: '悟空-新', kind: 'scan', note: '悟空.fbx 适配原生 30 骨动作与武器挂点。虎皮裙的外缘随跑跳起伏，腰带和金箍保持固定。' }
 });
 
 export const FEATURED_APPEARANCES = Object.freeze(Object.keys(NATIVE_APPEARANCES).filter(id => NATIVE_APPEARANCES[id].assetPath));

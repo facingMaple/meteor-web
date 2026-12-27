@@ -232,8 +232,6 @@ async function runUpdateCheck({ manual = false } = {}) {
   try {
     const result = await updates.checkForUpdates({
       currentVersion: app.getVersion(),
-      platform: process.platform,
-      arch: process.arch,
       feed: process.env.METEOR_UPDATE_FEED || undefined,
     });
     if (result.status !== 'error') {
@@ -252,8 +250,6 @@ async function runUpdateCheck({ manual = false } = {}) {
         notes: result.notes,
         currentVersion: result.currentVersion,
         htmlUrl: result.htmlUrl,
-        downloadUrl: result.downloadUrl,
-        assetName: result.assetName || '',
         publishedAt: result.publishedAt || '',
       });
     } else if (manual) {

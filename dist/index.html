@@ -47,7 +47,7 @@
 @media(max-width:410px){.topbar .brand>span:last-child{display:none}}
 </style>
   <link rel="stylesheet" href="./moon-shell.css?v=paper-4-dialogs-home-menu2">
-  <link rel="stylesheet" href="./moon-panels.css?v=tiers-2-sub1-jinhua-cure1-ferry1-wharf1-archives1-hudkeys1-letter4-qr1-ids1">
+  <link rel="stylesheet" href="./moon-panels.css?v=tiers-2-sub1-jinhua-cure1-ferry1-wharf1-archives1-hudkeys1-letter4-qr1-ids1-portraits1">
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true"><defs>
@@ -407,9 +407,9 @@
     }
   </script>
   <script>
-    if((location.hostname==='linfengya.cn'||location.hostname==='www.linfengya.cn')&&location.pathname.startsWith('/lx'))fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:location.pathname}),keepalive:true}).catch(()=>{});
+    if(['linfengya.cn','www.linfengya.cn','43.142.241.129'].includes(location.hostname)&&/^\/lx(?:\/|$)/.test(location.pathname))fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:location.pathname}),keepalive:true}).catch(()=>{});
   </script>
-  <script src="./analytics.js?v=client-sources-v2"></script>
+  <script src="./analytics.js?v=actions-v3"></script>
   <script type="importmap">
     {"imports":{
       "./sulfur-map.js":"./sulfur-map.js?v=solstice-2",
@@ -655,6 +655,6 @@
       root.querySelector('.desktop-download-button').addEventListener('click', () => setOpen(false));
     })();
   </script>
-  <script type="module" src="./app.js?v=moon-2027-1-shots-modes-starvault2-ink-paper3-gorge2-terrain1-icecourt3-hud3-dialog1-jin1-cast2-peng1-imperial1-tiers1-palace2-jinhua-cure1-stand1-crucible2-ferry1-cast4-ruyan-feixi1-wharf1-archives1-hudkeys1-home-menu2-letter4-ids1"></script>
+  <script type="module" src="./app.js?v=moon-2027-1-shots-modes-starvault2-ink-paper3-gorge2-terrain1-icecourt3-hud3-dialog1-jin1-cast2-peng1-imperial1-tiers1-palace2-jinhua-cure1-stand1-crucible2-ferry1-cast4-ruyan-feixi1-wharf1-archives1-hudkeys1-home-menu2-letter4-ids1-portraits1"></script>
 </body>
 </html>

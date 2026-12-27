@@ -87,8 +87,6 @@ html.desktop-client #load-details > small:last-child{display:none}
 #mdl-root .mdl-notes.is-empty{color:var(--mdl-muted)}
 #mdl-root .mdl-notes.is-scrollable:not(.at-end){mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),#0004)}
 #mdl-root :is(.mdl-content,.mdl-notes){scrollbar-width:thin;scrollbar-color:#756246a3 #928b7d26}
-#mdl-root .mdl-asset{margin-top:10px;font-size:12px;color:var(--mdl-muted)}
-#mdl-root .mdl-asset[hidden]{display:none}
 #mdl-root .mdl-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 #mdl-root .mdl-btn{
   appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;
@@ -151,7 +149,7 @@ function injectStyle() {
 }
 
 // The isolated preload follows the same language as the page. Keep the
-// original release notes and installer filenames out of the page translator.
+// original release notes out of the page translator.
 function copy(zh, en) {
   return /^en(?:-|$)/i.test(document.documentElement.lang) ? en : zh;
 }
@@ -164,7 +162,7 @@ function fillOverlay(root, payload, languageChange = false) {
   root.querySelector('.mdl-primary span').textContent = copy('前往 GitHub 下载', 'Download on GitHub');
   root.querySelector('.mdl-secondary').textContent = copy('稍后再说', 'Remind me later');
   root.querySelector('.mdl-link').textContent = copy('跳过此版本', 'Skip this version');
-  root.querySelector('.mdl-foot span').textContent = copy('将在浏览器中打开 GitHub', 'Opens GitHub in your browser');
+  root.querySelector('.mdl-foot span').textContent = copy('在 GitHub 发布页选择安装包', 'Choose an installer on GitHub');
   const version = root.querySelector('.mdl-version');
   if (version) version.textContent = `v${payload.version || ''}`;
   const current = root.querySelector('.mdl-current');
@@ -187,16 +185,6 @@ function fillOverlay(root, payload, languageChange = false) {
     }
     notes.classList.toggle('is-empty', !body);
     if (!languageChange) notes.scrollTop = 0;
-  }
-  const asset = root.querySelector('.mdl-asset');
-  if (asset) {
-    if (payload.assetName) {
-      asset.textContent = `${copy('适用安装包', 'Installer for this device')} · ${payload.assetName}`;
-      asset.hidden = false;
-    } else {
-      asset.textContent = '';
-      asset.hidden = true;
-    }
   }
   syncNotesFade(root);
 }
@@ -235,7 +223,6 @@ function buildOverlay(payload) {
           <span class="mdl-seal" aria-hidden="true"></span>
         </div>
         <div class="mdl-notes" id="mdl-notes" tabindex="0" role="document"></div>
-        <div class="mdl-asset" hidden></div>
         <div class="mdl-actions">
           <button type="button" class="mdl-btn mdl-primary" data-mdl="download">
             <span></span>
@@ -270,10 +257,10 @@ function closeOverlay() {
 function handleOverlayAction(action) {
   if (!overlayPayload) return;
   if (action === 'download') {
-    const url = overlayPayload.downloadUrl || overlayPayload.htmlUrl;
+    const url = overlayPayload.htmlUrl;
     if (url) ipcRenderer.invoke('desktop:open-release', url);
     closeOverlay();
-    showToast('已在浏览器打开 GitHub 下载页', 'Opened the GitHub download in your browser');
+    showToast('已在浏览器打开 GitHub 发布页', 'Opened the GitHub release page in your browser');
   } else if (action === 'skip') {
     const version = overlayPayload.version;
     if (version) ipcRenderer.invoke('desktop:skip-version', version);

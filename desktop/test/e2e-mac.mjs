@@ -35,8 +35,8 @@ const feedFile = path.join(workDir, 'feed.json');
 const FEED_VERSION = '9.9.9';
 const FEED_MAC_ASSET = `${PRODUCT_NAME}-${FEED_VERSION}-Mac Apple芯片.zip`;
 const FEED_WIN_ASSET = `${PRODUCT_NAME}-${FEED_VERSION}-win-x64-portable.zip`;
-const EXPECTED_DOWNLOAD_RAW = `https://github.com/facingMaple/meteor-web/releases/download/desktop-v${FEED_VERSION}/${FEED_MAC_ASSET}`;
-const EXPECTED_DOWNLOAD = new URL(EXPECTED_DOWNLOAD_RAW).href;
+const MAC_DOWNLOAD_URL = `https://github.com/facingMaple/meteor-web/releases/download/desktop-v${FEED_VERSION}/${FEED_MAC_ASSET}`;
+const EXPECTED_RELEASE = `https://github.com/facingMaple/meteor-web/releases/tag/desktop-v${FEED_VERSION}`;
 
 const results = [];
 function check(name, condition, detail = '') {
@@ -158,7 +158,7 @@ async function main() {
       html_url: `https://github.com/facingMaple/meteor-web/releases/tag/desktop-v${FEED_VERSION}`,
       published_at: '2026-12-24T08:00:00Z',
       assets: [
-        { name: FEED_MAC_ASSET, browser_download_url: EXPECTED_DOWNLOAD_RAW, size: 820000000 },
+        { name: FEED_MAC_ASSET, browser_download_url: MAC_DOWNLOAD_URL, size: 820000000 },
         { name: FEED_WIN_ASSET, browser_download_url: `https://github.com/facingMaple/meteor-web/releases/download/desktop-v${FEED_VERSION}/${FEED_WIN_ASSET}`, size: 830000000 },
       ],
     },
@@ -193,14 +193,14 @@ async function main() {
     title: document.querySelector('#mdl-title')?.innerText,
     current: document.querySelector('.mdl-current')?.textContent,
     notes: document.querySelector('.mdl-notes')?.textContent || '',
-    asset: document.querySelector('.mdl-asset')?.hidden ? '' : document.querySelector('.mdl-asset')?.textContent,
+    hint: document.querySelector('.mdl-foot span')?.textContent,
     focused: document.activeElement?.getAttribute('data-mdl'),
     hasScrollHint: document.querySelector('.mdl-notes')?.classList.contains('is-scrollable') || false,
   }));
   check('自动检测到更新并弹窗', popup.title?.includes('v9.9.9'), popup.title);
   check('弹窗显示当前版本与发布日期', popup.current?.includes(`v${PRODUCT_VERSION}`) && popup.current?.includes('2026-12-24'), popup.current);
   check('更新说明来自 release notes', popup.notes.includes('新增两把可切换的演武兵器皮肤'), `${popup.notes.length} 字`);
-  check('匹配本机安装包', popup.asset?.includes(FEED_MAC_ASSET), popup.asset);
+  check('提示用户在发布页选择安装包', popup.hint?.includes('在 GitHub 发布页选择安装包'), popup.hint);
   check('弹窗标题显示游戏名和副标题', popup.title?.includes('流星蝴蝶剑 2027') && popup.title?.includes('疯疯重制版'), popup.title);
   check('下载按钮默认获得焦点', popup.focused === 'download', String(popup.focused));
   await page.screenshot({ path: path.join(shotsDir, 'e2e-02-update-popup.png') });
@@ -209,7 +209,7 @@ async function main() {
   await page.evaluate(() => document.querySelector('#mdl-root [data-mdl="download"]').click());
   await waitOverlay(false, 5000);
   await sleep(400);
-  check('点击下载后打开 GitHub 链接', externalLines().at(-1) === EXPECTED_DOWNLOAD, externalLines().at(-1) || '(未记录)');
+  check('即使有本机安装包，点击下载也只打开对应版本的 GitHub 发布页', externalLines().length === 1 && externalLines()[0] === EXPECTED_RELEASE, externalLines().at(-1) || '(未记录)');
   const toastAfterDownload = await page.evaluate(() => ({ text: document.querySelector('#mdl-toast')?.textContent, visible: document.querySelector('#mdl-toast')?.classList.contains('is-visible') }));
   check('外链提示出现', toastAfterDownload.visible && toastAfterDownload.text.includes('GitHub'), toastAfterDownload.text);
 

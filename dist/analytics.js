@@ -76,6 +76,23 @@
       await fetch('/api/analytics', {method:'POST', headers:{'Content-Type':'application/json'}, body, keepalive:true});
     }).catch(() => {});
   };
+  // Capture before the download menu closes. Ignore hover, menu toggles and scripted clicks.
+  function recordClick(e) {
+    if (!e.isTrusted || (e.type === 'auxclick' && e.button !== 1)) return;
+    const el = e.target.closest?.('[data-open="contact"], [data-desktop-download] a[href]');
+    if (!el) return;
+    if (el.matches('[data-open="contact"]')) {
+      if (e.type === 'click') send('community_click');
+      return;
+    }
+    const platform = el.dataset.platform;
+    if (platform === 'win-x64') send('download_windows');
+    else if (platform === 'mac-arm64') send('download_mac_arm');
+    else if (platform === 'mac-x64') send('download_mac_intel');
+    else if (el.matches('.desktop-download-button,.desktop-download-all')) send('releases_click');
+  }
+  document.addEventListener('click', recordClick, true);
+  document.addEventListener('auxclick', recordClick, true);
   let source = '';
   try { source = document.referrer ? new URL(document.referrer).hostname : ''; } catch {}
   const params = new URLSearchParams(location.search);

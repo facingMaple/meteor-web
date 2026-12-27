@@ -63,7 +63,7 @@ test('selectRelease picks the highest newer stable desktop release', () => {
   assert.equal(picked.version, '1.2.0');
   assert.equal(picked.tag, 'desktop-v1.2.0');
   assert.equal(picked.title, 'v1.2.0');
-  assert.equal(picked.assets.length, 4);
+  assert.equal(picked.htmlUrl, 'https://github.com/facingMaple/meteor-web/releases/tag/desktop-v1.2.0');
   assert.equal(updates.selectRelease(releases, '1.2.0'), null);
   assert.equal(updates.selectRelease(releases, '1.2.1'), null);
   assert.equal(updates.selectRelease([], '1.0.0'), null);
@@ -81,18 +81,17 @@ test('release notes are trimmed and capped', () => {
   assert.equal(updates.notesFromRelease('a\r\n\r\n\r\n\r\nb'), 'a\n\nb');
 });
 
-test('pickAsset matches the platform and architecture', () => {
-  const assets = release().assets;
-  assert.match(updates.pickAsset(assets, 'win32', 'x64').name, /win-x64-portable\.zip$/);
-  assert.match(updates.pickAsset(assets, 'darwin', 'arm64').name, /Mac Apple芯片\.dmg$/);
-  assert.match(updates.pickAsset(assets, 'darwin', 'x64').name, /Mac Intel芯片\.dmg$/);
-  assert.equal(updates.pickAsset(assets, 'darwin', 'ia32'), null);
-  assert.equal(updates.pickAsset([{ name: '流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.zip', browser_download_url: 'https://x/y.zip' }], 'darwin', 'arm64').name, '流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.zip');
-  assert.equal(updates.pickAsset([{ name: 'old-mac-arm64.zip', browser_download_url: 'https://x/y.zip' }], 'darwin', 'arm64').name, 'old-mac-arm64.zip');
-  assert.equal(updates.pickAsset([{ name: 'old-mac-x64.zip', browser_download_url: 'https://x/y.zip' }], 'darwin', 'x64').name, 'old-mac-x64.zip');
-  assert.equal(updates.pickAsset([{ name: 'unrelated.zip', browser_download_url: 'https://x/y.zip' }], 'win32', 'x64'), null);
-  assert.equal(updates.pickAsset(null, 'win32', 'x64'), null);
-  assert.match(updates.pickAsset([{ name: '流星蝴蝶剑-2027重制版-1.1.0-win-x64-setup.exe', browser_download_url: 'https://x/y.exe' }], 'win32', 'x64').name, /setup\.exe$/);
+test('updates always link to the selected GitHub release, even with matching installers', async () => {
+  const item = release();
+  for (const [platform, arch] of [['darwin', 'arm64'], ['darwin', 'x64'], ['win32', 'x64']]) {
+    const result = await updates.checkForUpdates({
+      currentVersion: '1.0.0', platform, arch,
+      fetchImpl: async () => ({ ok: true, json: async () => [item] }),
+    });
+    assert.equal(result.htmlUrl, item.html_url);
+    assert.equal(result.downloadUrl, undefined);
+    assert.equal(result.assetName, undefined);
+  }
 });
 
 test('checkForUpdates reads a file feed and reports availability', async () => {
@@ -101,70 +100,60 @@ test('checkForUpdates reads a file feed and reports availability', async () => {
   fs.writeFileSync(feed, JSON.stringify([release()]));
   const url = pathToFileURL(feed).href;
   try {
-    const result = await updates.checkForUpdates({ currentVersion: '1.0.0', platform: 'darwin', arch: 'arm64', feed: url, now: () => 12345 });
+    const result = await updates.checkForUpdates({ currentVersion: '1.0.0', feed: url, now: () => 12345 });
     assert.equal(result.status, 'available');
     assert.equal(result.version, '1.1.0');
     assert.equal(result.currentVersion, '1.0.0');
     assert.equal(result.checkedAt, 12345);
-    assert.equal(result.assetName, '流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.dmg');
-    assert.match(result.downloadUrl, /releases\/download\/desktop-v1\.1\.0\/流星蝴蝶剑-2027重制版-1\.1\.0-Mac Apple芯片\.dmg$/);
     assert.equal(result.htmlUrl, 'https://github.com/facingMaple/meteor-web/releases/tag/desktop-v1.1.0');
 
-    const current = await updates.checkForUpdates({ currentVersion: '1.1.0', platform: 'darwin', arch: 'arm64', feed: url });
+    const current = await updates.checkForUpdates({ currentVersion: '1.1.0', feed: url });
     assert.equal(current.status, 'current');
-
-    const win = await updates.checkForUpdates({ currentVersion: '1.0.0', platform: 'win32', arch: 'x64', feed: url });
-    assert.equal(win.assetName, '流星蝴蝶剑-2027重制版-1.1.0-win-x64-portable.zip');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test('checkForUpdates falls back to the release page when no asset matches', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'meteor-update-test-'));
-  const feed = path.join(dir, 'releases.json');
-  fs.writeFileSync(feed, JSON.stringify([release({ assets: [] })]));
-  try {
-    const result = await updates.checkForUpdates({ currentVersion: '1.0.0', platform: 'linux', arch: 'x64', feed: pathToFileURL(feed).href });
-    assert.equal(result.status, 'available');
-    assert.equal(result.asset, null);
-    assert.equal(result.assetName, '');
-    assert.equal(result.downloadUrl, 'https://github.com/facingMaple/meteor-web/releases/tag/desktop-v1.1.0');
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+test('release page comes from the tag even without a page URL or assets', async () => {
+  const item = release({ tag_name: 'Desktop-V1.2.0', html_url: undefined, assets: [] });
+  const result = await updates.checkForUpdates({
+    currentVersion: '1.0.0',
+    fetchImpl: async () => ({ ok: true, json: async () => [item] }),
+  });
+  assert.equal(result.status, 'available');
+  assert.equal(result.htmlUrl, 'https://github.com/facingMaple/meteor-web/releases/tag/Desktop-V1.2.0');
 });
 
 test('checkForUpdates reports errors without throwing', async () => {
   const timeout = Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' });
   const timedOut = await updates.checkForUpdates({
-    currentVersion: '1.0.0', platform: 'darwin', arch: 'arm64',
+    currentVersion: '1.0.0',
     fetchImpl: async () => { throw timeout; },
   });
   assert.equal(timedOut.status, 'error');
   assert.equal(timedOut.error, '连接更新服务超时');
 
   const httpError = await updates.checkForUpdates({
-    currentVersion: '1.0.0', platform: 'darwin', arch: 'arm64',
+    currentVersion: '1.0.0',
     fetchImpl: async () => ({ ok: false, status: 503, json: async () => [] }),
   });
   assert.equal(httpError.status, 'error');
   assert.match(httpError.error, /HTTP 503/);
 
   const missing = await updates.checkForUpdates({
-    currentVersion: '1.0.0', platform: 'darwin', arch: 'arm64',
+    currentVersion: '1.0.0',
     feed: pathToFileURL(path.join(os.tmpdir(), 'meteor-update-does-not-exist.json')).href,
   });
   assert.equal(missing.status, 'error');
 
-  const invalid = await updates.checkForUpdates({ currentVersion: 'dev', platform: 'darwin', arch: 'arm64' });
+  const invalid = await updates.checkForUpdates({ currentVersion: 'dev' });
   assert.equal(invalid.status, 'error');
 });
 
 test('checkForUpdates sends GitHub API headers and parses JSON', async () => {
   let seen = null;
   const result = await updates.checkForUpdates({
-    currentVersion: '1.0.0', platform: 'win32', arch: 'x64',
+    currentVersion: '1.0.0',
     fetchImpl: async (url, options) => {
       seen = { url, options };
       return { ok: true, status: 200, json: async () => [release()] };

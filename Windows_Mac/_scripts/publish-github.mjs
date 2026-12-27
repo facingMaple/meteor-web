@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {join, basename} from 'node:path';
+import {confirmVersion} from '../../desktop/scripts/release-version.mjs';
 
 const repo = 'facingMaple/meteor-web';
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -33,13 +34,14 @@ function token() {
 
 async function main() {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('publish-github.sh [--dry-run | --draft]\n默认校验后上传并公开。--draft 仅上传草稿。--dry-run 离线检查。不会覆盖已发布的附件。');
+    console.log('publish-github.sh [--dry-run | --draft]\n输入并确认打包版本后上传并公开。--draft 仅上传草稿。--dry-run 离线检查。不会覆盖已发布的附件。');
     return;
   }
   check(args.every(x=>['--draft','--dry-run'].includes(x)), '参数错误，请查看 --help');
   const pkg = JSON.parse(readFileSync(join(root,'desktop/app/package.json'),'utf8'));
   const {version,tag,artifacts} = JSON.parse(read('artifacts.json'));
   check(version === pkg.version && tag === 'desktop-v'+version, '版本不一致，请重新打包');
+  if (!dry) await confirmVersion(version, draft ? '上传 GitHub 草稿' : '公开发布到 GitHub');
   const notes = read('RELEASE_NOTES.md');
   check(notes.includes('v'+version), '请更新 RELEASE_NOTES.md 中的版本');
   const sums = read('SHA256SUMS.txt').split(/\r?\n/);

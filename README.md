@@ -258,6 +258,8 @@ npm run dev
 
 人物、兵器和场景的独立渲染预览保存在本地 `assets/model-previews/`，沿用原 `work/` 下的子目录结构。历史验收记录中的预览图可按原文件名在该目录查找。
 
+「战前整装」和「选择人物」中以「-新」结尾的人物使用本地生成的写真卡。安装项目依赖和 Chrome 后，在项目根目录运行 `node authoring/render-fighter-cards.mjs` 即可从现有模型生成全部卡片。也可以在命令后加人物 ID 单独重拍，例如 `liumu`。生成的 WebP 位于 `dist/assets/menu/fighter-cards/`，不纳入 Git。缺图时界面会显示人物姓名。
+
 「全部战场」默认使用「YS-胡桃」。自动生成的战场人物从「精选人物」中选取。演武和联机也可手动选择原版人物，联机会同步双方入房时的人物选择。「原版单机」按原剧情加载人物，返回大厅会恢复战场选角。人物工坊可同步预览两位精选人物的原版动作。
 
 胡桃采用用户提供的完整「胡桃喵1.0.pmx」及5张2K原贴图。保留完整脸、眼睛、猫耳和服装；由原版30骨架与动作驱动，剧情仍是原角色身份。原黑丝4K GIMI MOD缺脸且UV不同，没有拼接混贴。发尾已接入独立 Web 弹簧骨骼；衣摆、手指和面部表情仍为简化适配，未实现原MMD物理或原神着色系统。
@@ -607,5 +609,3 @@ npm run check
 素材来源见 [SOURCES.md](dist/assets/SOURCES.md)，人物格式见 [人物说明](dist/assets/original/characters/README.md)。Ghidra 工程与下载包留在本地研究目录，不作为运行依赖。
 
 原游戏素材归昱泉国际 / Interserv 等原权利人；Three.js MIT 许可位于 `dist/vendor/LICENSE-three.txt`。
-
-游戏线上使用 `/api/analytics` 记录临时会话事件和前台可见时长；事件仅记录类别、来源域名、渠道及有限运行状态。相关埋点脚本位于 `dist/analytics.js`，本地离线运行不会上报。

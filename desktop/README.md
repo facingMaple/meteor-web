@@ -68,7 +68,8 @@ desktop/
 
 ## 更新检查
 
-- `update-check.cjs`：解析 `desktop-v<X.Y.Z>` 标签（忽略 draft / prerelease 与普通 `v*` 标签），选出大于当前版本的最大版本；按平台/架构匹配资产：`-win-x64*.zip`，macOS 为 `-Mac Apple芯片[^/]*.zip/.dmg`、`-Mac Intel芯片[^/]*.zip/.dmg`（并兼容旧命名 `-mac-arm64*`、`-mac-x64*`）；没有匹配资产时退回发布页。
+- `update-check.cjs` 只检查正式发布的 `desktop-v<X.Y.Z>` 标签，选出高于当前版本的最高版本。
+- 点击「前往 GitHub 下载」后，系统浏览器会打开该版本的 GitHub 发布页。用户可在 Assets 中自行选择 Windows 或 macOS 安装包，也可以为其他设备下载。
 - 主进程：启动后 `AUTO_UPDATE_DELAY_MS`（默认 4.5s）检查一次，之后每 6 小时；成功才写 `lastUpdateCheckAt`（失败 6 小时内重试）；自动检查遵守 `skippedVersion`，手动检查不受限。
 - `preload.cjs`：弹窗在指针锁定时会等到解锁后再出现，显示期间在捕获阶段截断键盘/滚轮事件，避免误触游戏快捷键；提供「前往 GitHub 下载」「稍后再说」「跳过此版本」，支持 `Esc`、`Enter`、`空格`、`Tab`。
 - 更新弹窗的下载链接只允许 `https://github.com/...` / `*.githubusercontent.com`，其余协议或域名会被主进程拒绝。
@@ -98,7 +99,15 @@ node test/e2e-mac.mjs --no-sandbox --shots=/tmp/meteor-e2e-shots
 - 构建前设置 `ELECTRON_MIRROR`（例如 `https://npmmirror.com/mirrors/electron/`）可显著加快 Electron 预编译包下载；`@electron/packager` 会按目标平台下载对应的 Electron zip。
 - macOS 产物在构建脚本内用 `codesign --force --deep --sign -` 做 ad-hoc 签名并 `codesign --verify --deep --strict` 校验；Windows 产物用 packager 内置的 `resedit` 写入图标与版本资源（纯 JS，无需 wine）。
 - 桌面端和离线 Web 包共用 `desktop/scripts/stage-game.mjs` 和 `scripts/private-runtime-files.json`。桌面端保留上面列出的 5 个调试文件，另排除 `performance-lab.html`、`pose-lab.html`、`.map` 和 `.miora`。
-- 版本号只改 `app/package.json`；发布标签固定为 `desktop-v<version>`，客户端按此约定发现更新。
+### 交互式版本确认
+
+在仓库根目录运行以下命令。
+
+1. 运行 `sh Windows_Mac/_scripts/package-all.sh`，输入如 `1.2.5` 或 `v1.2.5`，也可直接回车沿用当前版本。输入 `y` 确认后，脚本先更新 `desktop/app/package.json` 和发布说明中当前版本的标题、下载文件名，再打包三个平台。构建失败时保留已确认的版本，方便重试。
+2. 在 `Windows_Mac/GitHub-Releases/RELEASE_NOTES.md` 补充本次更新内容。脚本保留“版本历史”里的旧条目。
+3. 运行 `sh Windows_Mac/_scripts/publish-github.sh`，回车沿用打包版本或输入同一版本，核对标签 `desktop-v<版本号>` 后输入 `y` 公开发布。加 `--draft` 仅上传草稿。如果需要另一个版本，先重新打包。
+
+输入版本号时可按 `q` 退出，确认时直接回车会取消。`--help` 和 `--dry-run` 都跳过输入，后者只预览构建命令或离线校验发布文件。
 
 ## 离线资源与体积验证
 

@@ -660,6 +660,59 @@ dialog.qr-viewer img {
 #modal .selected .featured-seal { color:#fff7de; background:#655c50; }
 #modal .character-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr)); }
 #modal .character-option span { color:inherit; }
+
+/* Close-up portraits share the same framing in the picker and opponent list. */
+.featured-characters,.training-opponent-grid { container-type:inline-size; }
+.fighter-gallery {
+  grid-column:1/-1; display:grid; grid-template-columns:repeat(8,minmax(0,1fr));
+  gap:10px;
+}
+@container (max-width:670px) {
+  .fighter-gallery { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+}
+:is(#modal,#prep-page) button.fighter-card {
+  display:block; position:relative; min-height:0; min-width:0; padding:0;
+  border:1px solid #8e806a; box-shadow:0 2px 4px #503c241a;
+}
+.fighter-photo {
+  position:relative; display:grid; place-items:center; width:100%; aspect-ratio:4/5;
+  overflow:hidden; color:var(--ink-text); text-align:center; font:14px/1.4 var(--serif);
+}
+[data-portrait="xinghun-new"] { --wash:#617c79; }
+[data-portrait="lengyan-new"] { --wash:#88768c; }
+[data-portrait="liuruyan"] { --wash:#b67b6c; }
+[data-portrait="liumu"] { --wash:#766e93; }
+[data-portrait="liuxingling"] { --wash:#6a7e98; }
+[data-portrait="liuxi-one"] { --wash:#ac6e7e; }
+[data-portrait="liuchao-new"] { --wash:#608e8b; }
+[data-portrait="doujie-new"] { --wash:#a67254; }
+#prep-page .hero-portrait[data-portrait],.fighter-photo {
+  background:radial-gradient(ellipse at 35% 45%,#fff8e5 0%,#fff5dc99 33%,transparent 75%),
+    linear-gradient(145deg,transparent 48%,#fff7e57a 100%),var(--wash,#c4b8a1);
+}
+#prep-page .hero-portrait[data-portrait]::after,.fighter-photo::after {
+  content:""; position:absolute; inset:3px; border:1px solid #fff0c570; pointer-events:none; z-index:1;
+}
+#prep-page .hero-portrait[data-portrait]>img { object-fit:cover!important; object-position:50% 15%; }
+#prep-page .hero-portrait[data-portrait]+.hero-character-copy strong { display:none; }
+#prep-page .opponent-slot>.fighter-photo { grid-row:1/span 2; width:46px; font-size:11px; }
+.fighter-photo>img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+:is(#modal,#prep-page) .fighter-card:is(:hover:not(:disabled),:focus-visible) {
+  border-color:#6a4b2d; box-shadow:0 2px 7px #39281144;
+}
+:is(#modal,#prep-page) button.fighter-card.selected {
+  border-color:#923c2b; box-shadow:0 0 0 1px #923c2b;
+}
+:is(#modal,#prep-page) .fighter-card :is(.featured-check,.opponent-check) {
+  position:absolute; right:4px; bottom:4px; z-index:2; display:none;
+  place-items:center; width:22px; height:22px; border:1px solid #ffebba;
+  color:#fff6df; background:#903628; font:700 15px/1 var(--sans);
+}
+:is(#modal,#prep-page) .fighter-card.selected :is(.featured-check,.opponent-check) { display:grid; }
+@media (prefers-reduced-motion:no-preference) {
+  .fighter-card .fighter-photo>img { transition:transform .24s ease; }
+  .fighter-card:is(:hover:not(:disabled),:focus-visible) .fighter-photo>img { transform:scale(1.045); }
+}
 #modal .original-map-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)); }
 #modal .original-map-option { background-color:#363831; }
 #modal .original-map-option:has(.map-card-image):after { background:linear-gradient(transparent,#15171280 50%,#10110ef2); }

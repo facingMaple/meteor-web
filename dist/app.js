@@ -161,12 +161,47 @@ document.addEventListener('keydown',event=>{
   const index=modes.findIndex(button=>button.classList.contains('active'));
   modes[(index+(event.key==='ArrowDown'?1:-1)+modes.length)%modes.length].focus();
 });
+// Some names use -NEW in the catalogue and are displayed as -新 in Chinese.
+const portraitAppearances = new Set(FEATURED_APPEARANCES.filter(id => /-(?:新|NEW)$/.test(appearanceDetails(id).name)));
+const fighterPortrait = id => `./assets/menu/fighter-cards/${id}.webp`;
+function fighterPhotoHTML(id) {
+  return `<span class="fighter-photo" data-portrait="${id}"><img src="${fighterPortrait(id)}" alt="" loading="lazy" draggable="false"></span>`;
+}
+function fighterChoicesHTML(choices, getAppearance, render) {
+  const photos = [], regular = [];
+  for (const choice of choices) {
+    const photo = portraitAppearances.has(getAppearance(choice));
+    (photo ? photos : regular).push(render(choice, photo));
+  }
+  const gallery = photos.length ? `<div class="fighter-gallery">${photos.join('')}</div>` : '';
+  return gallery + regular.join('');
+}
+// Locally generated portraits are optional. Keep selection usable without them.
+document.addEventListener('error', event => {
+  const image = event.target;
+  if (image.id === 'character-preview') {
+    image.hidden = true;
+    delete image.parentElement.dataset.portrait;
+  } else if (image.matches?.('.fighter-photo > img')) {
+    const frame = image.parentElement;
+    frame.textContent = appearanceDetails(frame.dataset.portrait).name;
+  }
+}, true);
 function updateLoadoutPreview(player = trainingLoadout(prefs)) {
   const portrait = $('#character-preview');
-  const source = NATIVE_CHARACTERS[player.character]?.portrait;
-  if (source && player.characterAppearance === 'original' && lobbyPage === 'prep') {
-    portrait.src = source;
-    portrait.alt = appearanceCharacterName(player.character, player.characterAppearance);
+  const id = player.characterAppearance;
+  const photo = portraitAppearances.has(id);
+  const source = photo ? fighterPortrait(id) : id === 'original' ? NATIVE_CHARACTERS[player.character]?.portrait : null;
+  const frame = portrait.parentElement;
+  delete frame.dataset.portrait;
+  frame.removeAttribute('title');
+  if (source && lobbyPage === 'prep') {
+    portrait.alt = appearanceCharacterName(player.character, id);
+    if (photo) {
+      frame.dataset.portrait = id;
+      frame.title = portrait.alt;
+    }
+    if (portrait.getAttribute('src') !== source || portrait.hidden) portrait.src = source;
     portrait.hidden = false;
   } else {
     portrait.hidden = true;
@@ -499,7 +534,14 @@ function renderTrainingOpponents() {
   const query = opponentQuery.trim().toLowerCase();
   const visible = (TRAINING_OPPONENTS[opponentTab] || []).filter(option => !query || [trainingOpponentName(option),t(trainingOpponentName(option))].some(name=>name.toLowerCase().includes(query)));
   grid.innerHTML = visible.length
-    ? visible.map(option => `<button type="button" class="opponent-card" data-opponent-key="${option.key}" data-appearance="${option.characterAppearance}" aria-pressed="false"><span class="opponent-seal" aria-hidden="true">${appearanceCharacterSeal(option.character, option.characterAppearance)}</span><span class="opponent-name">${trainingOpponentName(option)}</span><span class="opponent-check" aria-hidden="true">✓</span></button>`).join('')
+    ? fighterChoicesHTML(visible, option => option.characterAppearance, (option, photo) => {
+      const {character, characterAppearance: id, key} = option;
+      const name = trainingOpponentName(option);
+      return `<button type="button" class="opponent-card${photo ? ' fighter-card' : ''}" data-opponent-key="${key}" data-appearance="${id}" aria-pressed="false" aria-label="${name}">
+        ${photo ? fighterPhotoHTML(id) : `<span class="opponent-seal" aria-hidden="true">${appearanceCharacterSeal(character, id)}</span><span class="opponent-name">${name}</span>`}
+        <span class="opponent-check" aria-hidden="true">✓</span>
+      </button>`;
+    })
     : '<p class="opponent-empty">未找到匹配的对手</p>';
   updateTrainingOpponents();
 }
@@ -517,7 +559,7 @@ function trainingOpponentRosterHTML(keys) {
     const chosenAppearance = chosen ? (prefs.enemyWeaponAppearances[key] || 'original') : 'original';
     const choices = '<option value="">默认兵器</option>' + Object.entries(weapons).map(([id, item]) => `<option value="${id}"${chosen === id ? ' selected' : ''}>${item.name}</option>`).join('');
     return `<div class="opponent-slot" data-opponent-slot="${key}">
-      <span class="opponent-slot-seal" aria-hidden="true">${appearanceCharacterSeal(option.character, option.characterAppearance)}</span>
+      ${portraitAppearances.has(option.characterAppearance) ? fighterPhotoHTML(option.characterAppearance) : `<span class="opponent-slot-seal" aria-hidden="true">${appearanceCharacterSeal(option.character, option.characterAppearance)}</span>`}
       <div class="opponent-slot-head"><span class="opponent-slot-name">${name}</span><button type="button" class="opponent-remove" data-remove-opponent="${key}" aria-label="移除对手 ${name}">×</button></div>
       <div class="opponent-slot-loadout">
         <select class="opponent-weapon-select" data-opponent-weapon="${key}" aria-label="为 ${name} 选择兵器">${choices}</select>
@@ -546,7 +588,9 @@ function updateTrainingOpponents() {
     card.classList.toggle('selected', checked);
     card.setAttribute('aria-pressed', String(checked));
     card.disabled = !checked && (prefs.enemyCount === 0 || !available || remaining === 0);
-    card.title = prefs.enemyCount === 0 ? '敌人数为 0' : !available ? '人物资源未就绪' : card.disabled ? '对手名额已满' : '';
+    const reason = prefs.enemyCount === 0 ? '敌人数为 0' : !available ? '人物资源未就绪' : card.disabled ? '对手名额已满' : '';
+    const name = portraitAppearances.has(card.dataset.appearance) ? trainingOpponentName(opponentOptionsByKey.get(key)) : '';
+    card.title = [name, reason].filter(Boolean).join(' · ');
   }
 }
 // Appearance tiers describe visual effects only. No combat or save data depends on them.
@@ -948,8 +992,19 @@ function missionHTML() {
 }
 function charactersHTML(){
   const player = (running ? currentMode === 'training' : lobbyPage === 'prep') ? trainingLoadout(prefs) : prefs;
-  const choices=['xinghun-new','lengyan-new',...FEATURED_APPEARANCES.filter(id=>!['xinghun-new','lengyan-new'].includes(id))].map(id=>[id,appearanceDetails(id).name,'模型外观']);
-  return header('CHOOSE YOUR FIGHTER','选择人物','先选一位人物，再执剑入江湖。')+`<div class="character-section-label">精选人物 <span>FEATURED</span></div><div class="featured-characters">${choices.map(([appearance,name,subtitle])=>{const selected=player.character===0&&player.characterAppearance===appearance,available=readyAppearances.has(appearance);return `<button class="featured-character ${selected?'selected':''} featured-${appearance}" data-pick-appearance="${appearance}" aria-pressed="${selected}" ${characterSelectionBusy||!available?'disabled':''}><span class="featured-seal" aria-hidden="true">${appearanceCharacterSeal(0,appearance)}</span><span class="featured-copy"><strong>${name}</strong><small>${available?subtitle:'资源未就绪'}</small></span><span class="featured-check" aria-hidden="true">✓</span></button>`;}).join('')}</div><div class="character-section-label">更多原版人物 <span>ORIGINAL CAST</span></div><div class="character-grid">${SELECTABLE_ORIGINALS.map(c=>`<button class="character-option ${c.id===player.character&&player.characterAppearance==='original'?'selected':''}" data-pick-character="${c.id}" aria-pressed="${c.id===player.character&&player.characterAppearance==='original'}" ${characterSelectionBusy?'disabled':''}>${c.portrait?`<img src="${c.portrait}" alt="" loading="lazy">`:`<span class="featured-seal" aria-hidden="true">纱</span>`}<span>${c.name}</span></button>`).join('')}</div><p class="modal-note" id="character-pick-status" role="status">${characterSelectionBusy?'正在载入人物…':'单机任务使用所选人物出战，剧情身份仍是孟星魂。'}</p>`;
+  const choices = ['xinghun-new','lengyan-new',...FEATURED_APPEARANCES.filter(id=>!['xinghun-new','lengyan-new'].includes(id))];
+  const featured = fighterChoicesHTML(choices, id => id, (id, photo) => {
+    const name = appearanceDetails(id).name;
+    const selected = player.character === 0 && player.characterAppearance === id;
+    const available = readyAppearances.has(id);
+    return `<button class="featured-character featured-${id}${selected ? ' selected' : ''}${photo ? ' fighter-card' : ''}"
+        data-pick-appearance="${id}" aria-pressed="${selected}" ${photo ? `aria-label="${name}" title="${name}"` : ''} ${characterSelectionBusy || !available ? 'disabled' : ''}>
+      ${photo ? fighterPhotoHTML(id) : `<span class="featured-seal" aria-hidden="true">${appearanceCharacterSeal(0,id)}</span>
+        <span class="featured-copy"><strong>${name}</strong><small>${available ? '模型外观' : '资源未就绪'}</small></span>`}
+      <span class="featured-check" aria-hidden="true">✓</span>
+    </button>`;
+  });
+  return header('CHOOSE YOUR FIGHTER','选择人物','先选一位人物，再执剑入江湖。')+`<div class="character-section-label">精选人物 <span>FEATURED</span></div><div class="featured-characters">${featured}</div><div class="character-section-label">更多原版人物 <span>ORIGINAL CAST</span></div><div class="character-grid">${SELECTABLE_ORIGINALS.map(c=>`<button class="character-option ${c.id===player.character&&player.characterAppearance==='original'?'selected':''}" data-pick-character="${c.id}" aria-pressed="${c.id===player.character&&player.characterAppearance==='original'}" ${characterSelectionBusy?'disabled':''}>${c.portrait?`<img src="${c.portrait}" alt="" loading="lazy">`:`<span class="featured-seal" aria-hidden="true">纱</span>`}<span>${c.name}</span></button>`).join('')}</div><p class="modal-note" id="character-pick-status" role="status">${characterSelectionBusy?'正在载入人物…':'单机任务使用所选人物出战，剧情身份仍是孟星魂。'}</p>`;
 }
 function refreshCharacterOptions(){
   if(!modal.open||modalKind!=='characters')return;

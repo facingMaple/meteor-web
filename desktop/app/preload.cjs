@@ -12,6 +12,7 @@ let styleInjected = false;
 let overlay = null;
 let overlayPayload = null;
 let pendingUpdate = null;
+let patch = null;
 let toastEl = null;
 let toastCopy = null;
 let toastTimer = null;
@@ -40,6 +41,7 @@ html.desktop-client #load-details > small:last-child{display:none}
   padding:clamp(8px,3vmin,24px);
 }
 #mdl-root *,#mdl-root *::before,#mdl-root *::after{box-sizing:border-box;margin:0;padding:0}
+#mdl-root [hidden]{display:none!important}
 #mdl-root .mdl-backdrop{position:absolute;inset:0;background:#15141299;animation:mdl-fade .2s ease both}
 #mdl-root .mdl-card{
   position:relative;width:min(600px,100%);max-height:100%;display:flex;flex-direction:column;
@@ -82,6 +84,9 @@ html.desktop-client #load-details > small:last-child{display:none}
   border:1px solid #49433b38;border-left:2px solid var(--mdl-bronze);user-select:text;
 }
 #mdl-root .mdl-notes.is-empty{color:var(--mdl-muted)}
+#mdl-root .mdl-status{margin-top:14px;color:#59482e;font-weight:500;font-variant-numeric:tabular-nums}
+#mdl-root[data-stage="error"] .mdl-status{color:#852d20}
+#mdl-root .mdl-progress{display:block;width:100%;height:8px;margin-top:8px;accent-color:#695438}
 #mdl-root .mdl-notes.is-scrollable:not(.at-end){mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),#0004)}
 #mdl-root :is(.mdl-content,.mdl-notes){scrollbar-width:thin;scrollbar-color:#756246a3 #928b7d26}
 #mdl-root .mdl-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
@@ -96,6 +101,7 @@ html.desktop-client #load-details > small:last-child{display:none}
   box-shadow:inset 0 0 0 3px #2c2a28,inset 0 0 0 4px #e0d8c96b;
 }
 #mdl-root .mdl-primary:hover{background:#1b1a18}
+#mdl-root .mdl-primary[aria-disabled="true"]{opacity:.7;cursor:progress}
 #mdl-root .mdl-primary svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #mdl-root .mdl-secondary{flex:1 1 125px;color:var(--mdl-ink);background:#eae8e2}
 #mdl-root .mdl-secondary:hover{background:#d3cfc6;border-color:var(--mdl-bronze)}
@@ -151,14 +157,90 @@ function copy(zh, en) {
   return /^en(?:-|$)/i.test(document.documentElement.lang) ? en : zh;
 }
 
+function formatBytes(bytes) {
+  if (bytes < 1000) return `${bytes} B`;
+  const [scale, unit] = bytes < 1_000_000 ? [1000, 'KB'] : [1_000_000, 'MB'];
+  return `${Number((bytes / scale).toFixed(2))} ${unit}`;
+}
+
+function isPatch(payload) {
+  return payload.kind === 'patch' && Number.isSafeInteger(payload.bytes) &&
+    payload.bytes > 0 && payload.bytes <= 20_000_000;
+}
+
+function fullDownloadMessage(payload) {
+  if (payload.reason === 'size' || (payload.kind === 'patch' && payload.bytes > 20_000_000)) {
+    return copy('补丁超过 20 MB，请下载完整客户端。', 'This patch exceeds 20 MB. Download the full client.');
+  }
+  if (payload.reason === 'incompatible') {
+    return copy('当前客户端与本次补丁不兼容，请下载完整版。', 'This patch is incompatible with your client. Download the full version.');
+  }
+  if (payload.reason === 'missing') {
+    return copy('当前版本没有可用的补丁，请下载完整客户端。', 'No patch is available for your version. Download the full client.');
+  }
+  return copy('本次更新需要下载完整客户端。', 'This update requires the full client.');
+}
+
+function renderProgress(root) {
+  const { received, total } = patch;
+  const progress = root.querySelector('.mdl-progress');
+  progress.max = total;
+  progress.value = received;
+  progress.setAttribute('aria-label', copy('补丁下载进度', 'Patch download progress'));
+  const label = received < total
+    ? copy('正在下载', 'Downloading') + ` ${Math.floor(received / total * 100)}% · ${formatBytes(received)} / ${formatBytes(total)}`
+    : copy('下载完成，正在准备更新…', 'Download complete. Preparing the update…');
+  root.querySelector('.mdl-status').textContent = label;
+}
+
+function renderActions(root, payload) {
+  const small = isPatch(payload);
+  const stage = small && patch?.payload.version === payload.version ? patch.stage : 'available';
+  const installing = stage === 'installing';
+  const readyToRestart = stage === 'ready' || stage === 'restarting';
+  const busy = installing || stage === 'restarting';
+  root.setAttribute('data-stage', stage);
+  root.querySelector('.mdl-primary').setAttribute('aria-disabled', String(busy));
+  root.querySelector('.mdl-primary svg').toggleAttribute('hidden', readyToRestart || busy);
+  root.querySelector('.mdl-progress').hidden = !installing;
+  root.querySelector('.mdl-link').hidden = busy || readyToRestart;
+  root.querySelector('.mdl-link').textContent = copy('跳过此版本', 'Skip this version');
+  const secondary = root.querySelector('.mdl-secondary');
+  secondary.hidden = stage === 'restarting';
+  secondary.textContent = installing ? copy('后台下载', 'Run in background')
+    : readyToRestart ? copy('稍后重启', 'Restart later') : copy('稍后再说', 'Remind me later');
+  const primary = root.querySelector('.mdl-primary span');
+  const status = root.querySelector('.mdl-status');
+  const hint = root.querySelector('.mdl-foot span');
+  if (!small) {
+    primary.textContent = copy('前往下载页', 'Open download page');
+    status.textContent = fullDownloadMessage(payload);
+    hint.textContent = copy('在下载页选择对应系统的客户端', 'Choose the client for your operating system');
+  } else if (readyToRestart) {
+    primary.textContent = busy ? copy('正在重启…', 'Restarting…') : copy('立即重启', 'Restart now');
+    status.textContent = copy('补丁已就绪，重启游戏后生效。', 'Your update is ready. Restart the game to apply it.');
+    hint.textContent = copy('立即重启会结束当前对局', 'Restarting now will end the current match');
+  } else {
+    hint.textContent = copy('下载完成后可选择重启时间', 'Choose when to restart after the download');
+    if (installing) {
+      primary.textContent = copy('正在更新…', 'Updating…');
+      renderProgress(root);
+    } else if (stage === 'error') {
+      primary.textContent = copy('重试下载', 'Retry download');
+      status.textContent = copy('补丁下载或校验失败，原版本仍可使用。请稍后重试。',
+        'The patch could not be downloaded or verified. You can keep playing and try again later.');
+    } else {
+      primary.textContent = copy('下载补丁', 'Download patch');
+      status.textContent = copy('增量更新', 'Patch size') + ' · ' + formatBytes(payload.bytes);
+    }
+  }
+}
+
 function fillOverlay(root, payload, languageChange = false) {
   root.querySelector('.mdl-eyebrow').textContent = copy('桌面版更新', 'Desktop update');
   root.querySelector('.mdl-name').textContent = info.appName;
   root.querySelector('.mdl-seal').textContent = copy('新', 'New');
-  root.querySelector('.mdl-primary span').textContent = copy('前往 GitHub 下载', 'Download on GitHub');
-  root.querySelector('.mdl-secondary').textContent = copy('稍后再说', 'Remind me later');
-  root.querySelector('.mdl-link').textContent = copy('跳过此版本', 'Skip this version');
-  root.querySelector('.mdl-foot span').textContent = copy('在 GitHub 发布页选择安装包', 'Choose an installer on GitHub');
+  renderActions(root, payload);
   const version = root.querySelector('.mdl-version');
   if (version) version.textContent = `v${payload.version || ''}`;
   const current = root.querySelector('.mdl-current');
@@ -175,8 +257,8 @@ function fillOverlay(root, payload, languageChange = false) {
     const body = typeof payload.notes === 'string' ? payload.notes.trim() : '';
     if (!languageChange || !body) {
       notes.textContent = body || copy(
-        '本次更新包含体验改进与问题修复，详细说明请见 GitHub 发布页。',
-        'This update includes improvements and fixes. See the GitHub release page for details.'
+        '本次更新包含体验改进与问题修复。',
+        'This update includes improvements and fixes.'
       );
     }
     notes.classList.toggle('is-empty', !body);
@@ -201,7 +283,7 @@ function buildOverlay(payload) {
   root.setAttribute('data-meteor-desktop', 'update');
   root.innerHTML = `
     <div class="mdl-backdrop" data-mdl="later"></div>
-    <section class="mdl-card" role="dialog" aria-modal="true" aria-labelledby="mdl-title" aria-describedby="mdl-notes">
+    <section class="mdl-card" role="dialog" aria-modal="true" aria-labelledby="mdl-title" aria-describedby="mdl-status mdl-notes">
       <span class="mdl-corner mdl-corner-tl" aria-hidden="true"></span>
       <span class="mdl-corner mdl-corner-tr" aria-hidden="true"></span>
       <span class="mdl-corner mdl-corner-bl" aria-hidden="true"></span>
@@ -219,6 +301,8 @@ function buildOverlay(payload) {
           <span class="mdl-seal" aria-hidden="true"></span>
         </div>
         <div class="mdl-notes" id="mdl-notes" tabindex="0" role="document"></div>
+        <p class="mdl-status" id="mdl-status" role="status"></p>
+        <progress class="mdl-progress" hidden></progress>
         <div class="mdl-actions">
           <button type="button" class="mdl-btn mdl-primary" data-mdl="download">
             <span></span>
@@ -250,14 +334,62 @@ function closeOverlay() {
   }
 }
 
-function handleOverlayAction(action) {
+// Keep the download state when Esc closes the dialog. F8 can reopen the
+// same download, but only a click on the ready screen requests a restart.
+async function installPatch(payload) {
+  const job = patch = { payload, stage: 'installing', received: 0, total: payload.bytes };
+  renderActions(overlay, payload);
+  let result;
+  try {
+    result = await ipcRenderer.invoke('desktop:install-patch', payload.version);
+  } catch {}
+  if (patch !== job) return;
+  job.stage = result?.status === 'ready' ? 'ready' : 'error';
+  if (overlay && overlayPayload.version === payload.version) {
+    renderActions(overlay, overlayPayload);
+  } else if (job.stage === 'ready') {
+    showToast('补丁已就绪，重启游戏后生效。按 F8 查看', 'Patch ready. Restart to apply it. Press F8 for details.');
+  } else {
+    showToast('补丁下载或校验失败，原版本仍可使用。按 F8 重试',
+      'The update failed. You can keep playing and press F8 to retry.');
+  }
+}
+
+async function restartUpdated() {
+  const job = patch;
+  job.stage = 'restarting';
+  renderActions(overlay, overlayPayload);
+  try {
+    const result = await ipcRenderer.invoke('desktop:restart-updated');
+    if (result !== false && result?.status !== 'error') return;
+  } catch {}
+  if (patch !== job) return;
+  job.stage = 'ready';
+  if (overlay) renderActions(overlay, overlayPayload);
+  showToast('无法自动重启，请手动重启游戏', 'Could not restart automatically. Please restart the game manually.');
+}
+
+async function handleOverlayAction(action) {
   if (!overlayPayload) return;
+  const stage = overlay.getAttribute('data-stage');
+  if (stage === 'restarting' || (stage === 'installing' && action !== 'later')) return;
   if (action === 'download') {
-    const url = overlayPayload.htmlUrl;
-    if (url) ipcRenderer.invoke('desktop:open-release', url);
+    if (stage === 'ready') return restartUpdated();
+    if (isPatch(overlayPayload)) return installPatch(overlayPayload);
+    const payload = overlayPayload;
+    let opened = false;
+    try {
+      opened = payload.htmlUrl && await ipcRenderer.invoke('desktop:open-release', payload.htmlUrl);
+    } catch {}
+    if (overlayPayload !== payload) return;
+    if (!opened) {
+      showToast('无法打开客户端下载页，请稍后重试', 'Could not open the download page. Please try again later.');
+      return;
+    }
     closeOverlay();
-    showToast('已在浏览器打开 GitHub 发布页', 'Opened the GitHub release page in your browser');
+    showToast('已在浏览器打开客户端下载页', 'Opened the download page in your browser');
   } else if (action === 'skip') {
+    if (stage === 'ready') return;
     const version = overlayPayload.version;
     if (version) ipcRenderer.invoke('desktop:skip-version', version);
     closeOverlay();
@@ -338,8 +470,28 @@ function showToast(zh, en, duration = 2800) {
 // ---- Receive update events from the main process -------------------------
 
 ipcRenderer.on('desktop:update-available', (_event, payload) => {
+  if (!payload) return;
+  if (isPatch(payload) && (payload.stage === 'installing' || payload.stage === 'ready')) {
+    // A manual check can arrive while installation is in progress. Preserve
+    // the local progress and promise when it reports the same operation.
+    if (patch?.payload.version !== payload.version || patch.stage === 'error') {
+      patch = { payload, stage: payload.stage, received: 0, total: payload.bytes };
+    } else if (payload.stage === 'ready' && patch.stage === 'installing') {
+      patch.stage = 'ready';
+    }
+  }
+  if (patch && patch.stage !== 'error') payload = patch.payload;
   pendingUpdate = payload;
   ready(flushPendingUpdate);
+});
+
+ipcRenderer.on('desktop:patch-progress', (_event, progress) => {
+  if (patch?.stage !== 'installing' || progress?.version !== patch.payload.version) return;
+  const { received, total } = progress;
+  if (!Number.isFinite(received) || !Number.isFinite(total) || total <= 0) return;
+  patch.total = total;
+  patch.received = Math.min(total, Math.max(0, received));
+  if (overlay && overlayPayload.version === progress.version) renderProgress(overlay);
 });
 
 ipcRenderer.on('desktop:update-status', (_event, payload) => {
@@ -371,12 +523,16 @@ window.addEventListener('keydown', (event) => {
   if (key === 'Escape') {
     event.preventDefault();
     event.stopImmediatePropagation();
-    closeOverlay();
+    handleOverlayAction('later');
     return;
   }
   if (key === 'Tab') {
-    // Let focus move inside the dialog, but never reach the game's shortcuts.
+    event.preventDefault();
     event.stopImmediatePropagation();
+    const targets = [...overlay.querySelectorAll('.mdl-notes, button:not([hidden])')];
+    const active = targets.indexOf(document.activeElement);
+    const next = active < 0 ? 0 : (active + (event.shiftKey ? -1 : 1) + targets.length) % targets.length;
+    targets[next]?.focus();
     return;
   }
   const active = document.activeElement;
@@ -451,6 +607,7 @@ ready(() => {
 
 contextBridge.exposeInMainWorld('meteorDesktop', {
   isDesktop: true,
+  reportReady: () => ipcRenderer.send('desktop:game-ready'),
   setGameDebugger: enabled => ipcRenderer.invoke('desktop:set-game-debugger', enabled),
   info,
   checkForUpdates: () => ipcRenderer.invoke('desktop:check-updates'),

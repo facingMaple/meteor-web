@@ -7,6 +7,8 @@
     "dev": "node server.mjs",
     "start": "node server.mjs",
     "check": "node scripts/check.mjs",
+    "patch:preview": "node desktop/scripts/release-patch.mjs --dry-run",
+    "patch:publish": "node desktop/scripts/release-patch.mjs --publish",
     "package": "python3 scripts/package-game.py",
     "test": "node --test tests/*.test.mjs",
     "optimize:textures": "python3 scripts/convert_textures_webp.py --apply",

@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packager } from '@electron/packager';
 import { pruneReplacedZips } from './scripts/release-files.mjs';
+import { writeBaseline, LAN_SHARED_FILES } from './scripts/build-update.mjs';
 import { stageGame, verifyGame } from './scripts/stage-game.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -245,10 +246,37 @@ async function main() {
   await fsp.mkdir(path.join(LAN_DIR, 'dist'), {recursive:true});
   await fsp.writeFile(path.join(LAN_DIR, 'package.json'), '{"type":"module"}');
   await fsp.copyFile(path.join(ROOT, 'network-server.mjs'),path.join(LAN_DIR,'network-server.mjs'));
-  for (const name of ['network-rules.js','network-rooms.js','native-weapon-menu.js','weapon-selections.js','suchou-style-catalog.js','character-appearances.js','character-catalog.js','native-weapon-appearances.js']) {
+  for (const name of LAN_SHARED_FILES) {
     await fsp.copyFile(path.join(STAGE_DIR,name),path.join(LAN_DIR,'dist',name));
   }
+  // Bind the three packages to the exact same staged game and shell. Only
+  // the identifier is shipped. The release tool keeps hashes, never old binaries.
+  const baseline = path.join(BUILD_DIR, 'baseline.json');
+  const { baseId } = await writeBaseline(STAGE_DIR, VERSION, baseline);
+  await fsp.writeFile(path.join(LAN_DIR, 'update-base.json'), JSON.stringify({ version: VERSION, baseId }));
   const rebuilt = await buildTargets();
+  if (rebuilt.size && !args.has('local')) {
+    const bases = path.join(ROOT, 'artifacts', 'desktop-baselines');
+    await fsp.mkdir(bases, { recursive: true });
+    // A same-version rebuild can differ from installers already in players'
+    // hands. Never lose the earlier inventory, even on a partial rebuild.
+    let dest = path.join(bases, VERSION + '.json');
+    try {
+      await fsp.copyFile(baseline, dest, fs.constants.COPYFILE_EXCL);
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      const original = await fsp.readFile(dest);
+      if (!original.equals(await fsp.readFile(baseline))) {
+        dest = path.join(bases, VERSION + '-' + baseId + '.json');
+        await fsp.rename(baseline, dest);
+        log('同一版本存在不同资源，请为已分发的每个基准分别指定 --base。');
+      }
+    }
+    await fsp.rm(baseline, { force: true });
+    log('增量更新基准清单：' + dest);
+  } else {
+    await fsp.rm(baseline, { force: true });
+  }
 
   if (makeZips) {
     const releaseNames = new Set(ALL_TARGETS.map(target => zipNameFor(...target.split('-'))));
@@ -267,7 +295,7 @@ async function main() {
     for (const item of manifest) log(`  ${item.name}  ${formatBytes(item.bytes)}  sha256 ${item.sha256.slice(0, 12)}…`);
     // A partial build must leave the other platforms' last releases untouched.
     const replacements = manifest.filter(item => rebuilt.has(item.name) && item.bytes > 0);
-    const removed = await pruneReplacedZips(RELEASES_DIR, APP_NAME, VERSION, replacements);
+    const removed = args.has('preserve-releases') ? [] : await pruneReplacedZips(RELEASES_DIR, APP_NAME, VERSION, replacements);
     for (const name of removed) log(`已清理旧版桌面包 ${name}`);
   }
 

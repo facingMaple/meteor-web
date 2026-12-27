@@ -76,7 +76,7 @@ function startMockUpstream() {
   return { server, seen };
 }
 
-async function setup(t, { remotePath = '/lx' } = {}) {
+async function setup(t, { remotePath = '/lx', gameOverlay } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'meteor-web-root-'));
   fs.writeFileSync(path.join(root, 'index.html'), '<!doctype html><title>游戏首页</title>');
   fs.mkdirSync(path.join(root, 'assets'));
@@ -90,7 +90,7 @@ async function setup(t, { remotePath = '/lx' } = {}) {
   const upstreamPort = await listen(upstream.server);
   const remoteServer = `http://127.0.0.1:${upstreamPort}${remotePath}`;
   const local = await startLocalServer({
-    root,
+    root, gameOverlay,
     preferredPort: 0,
     getRemoteServer: () => remoteServer,
     logger: { log: () => {} },
@@ -103,6 +103,99 @@ async function setup(t, { remotePath = '/lx' } = {}) {
   });
   return { root, upstream, upstreamPort, remoteServer, port: local.port, local };
 }
+
+function writeAsset(root, name, bytes) {
+  const file = path.join(root, name);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, bytes);
+  return file;
+}
+
+function overlay(t, entries, deleted = []) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'meteor-game-overlay-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  for (const [name, bytes] of Object.entries(entries)) writeAsset(root, name, bytes);
+  return { root, files: new Set(Object.keys(entries)), deleted: new Set(deleted), version: '1.3.1' };
+}
+
+test('game overlay selects only listed files, respects deletions and leaves API routing intact', async t => {
+  const patch = overlay(t, {
+    'index.html': 'updated', 'new/index.html': 'new page', 'nested/index.html': 'nested update',
+    'assets/道具.json': '{}', 'api/rooms/list': 'not an API',
+  }, ['assets/range.bin']);
+  writeAsset(patch.root, 'assets/data.json', 'unlisted replacement');
+  writeAsset(patch.root, 'local-only.txt', 'unlisted addition');
+  patch.files.add('missing.js');
+  const { root, port } = await setup(t, { gameOverlay: patch });
+  writeAsset(root, 'missing.js', 'stale');
+  const get = target => request(port, { path: target });
+  assert.equal((await get('/')).body.toString(), 'updated');
+  assert.equal((await get('/new')).body.toString(), 'new page');
+  assert.equal((await get('/nested')).body.toString(), 'nested update');
+  assert.equal((await get(encodeURI('/assets/道具.json?v=2'))).body.toString(), '{}');
+  assert.equal((await get('/assets/data.json')).body.toString(), '{"ok":true}');
+  for (const name of ['assets/range.bin', 'missing.js', 'local-only.txt']) {
+    assert.equal((await get('/' + name)).status, 404, name);
+  }
+  assert.equal((await get('/..%5cindex.html')).status, 400);
+  const rooms = await request(port, { path: '/api/rooms/list', method: 'POST' });
+  assert.deepEqual(JSON.parse(rooms.body).rooms, []);
+});
+
+test('switching game versions revalidates same-size files, preserving HEAD, range and conditional requests', async t => {
+  let etag;
+  for (const version of ['1.3.1', '1.3.2']) {
+    const patch = overlay(t, { 'assets/range.bin': version });
+    patch.version = version;
+    fs.utimesSync(path.join(patch.root, 'assets/range.bin'), 100, 100);
+    const { port } = await setup(t, { gameOverlay: patch });
+    const read = (headers, method = 'GET') => request(port, { path: '/assets/range.bin', method, headers });
+    const data = await read(etag ? { 'If-None-Match': etag } : {});
+    assert.equal(data.status, 200);
+    assert.equal(data.body.toString(), version);
+    assert.equal(data.headers['cache-control'], 'no-cache');
+    assert.notEqual(data.headers.etag, etag);
+    etag = data.headers.etag;
+    assert.equal((await read({ 'If-None-Match': etag })).status, 304);
+    assert.equal((await read({}, 'HEAD')).headers['content-length'], '5');
+    const partial = await read({ Range: 'bytes=2-4' });
+    assert.equal(partial.status, 206);
+    assert.equal(partial.headers['content-range'], 'bytes 2-4/5');
+    assert.equal(partial.body.toString(), version.slice(2));
+    assert.equal((await read({ Range: 'bytes=5-' })).status, 416);
+  }
+});
+
+test('packed models resolve their data and manifest independently across game layers', async t => {
+  const base = 'assets/enhanced/', packed = gzipSync('{"new":1}');
+  const patch = overlay(t, {
+    [base + 'first/mesh.json.gz']: packed,
+    [base + 'second/manifest.json']: '{}',
+    [base + 'third/mesh.json.gz']: packed,
+  }, [base + 'first/fit.json.gz', base + 'third/manifest.json']);
+  const { root, port } = await setup(t, { gameOverlay: patch });
+  writeAsset(root, base + 'first/manifest.json', '{}');
+  writeAsset(root, base + 'first/mesh.json', '{"stale":1}');
+  writeAsset(root, base + 'first/fit.json.gz', gzipSync('{}'));
+  writeAsset(root, base + 'second/mesh.json.gz', packed);
+  writeAsset(root, base + 'third/manifest.json', '{}');
+  const get = (name, headers = {}) => request(port, { path: '/' + base + name, headers });
+  for (const name of ['first/mesh.json', 'second/mesh.json']) {
+    const zipped = await get(name, { 'Accept-Encoding': 'gzip', Range: 'bytes=0-3' });
+    assert.equal(zipped.status, 200);
+    assert.equal(zipped.headers['cache-control'], 'no-cache');
+    assert.equal(zipped.headers['content-encoding'], 'gzip');
+    assert.equal(zipped.headers['accept-ranges'], 'none');
+    assert.deepEqual(zipped.body, packed);
+    const cached = await get(name, { 'Accept-Encoding': 'gzip', 'If-None-Match': zipped.headers.etag });
+    assert.equal(cached.status, 304);
+    const decoded = await get(name, { 'If-None-Match': zipped.headers.etag });
+    assert.equal(decoded.body.toString(), '{"new":1}');
+  }
+  assert.equal((await get('first/fit.json')).status, 404);
+  assert.equal((await get('first/fit.json.gz')).status, 404);
+  assert.equal((await get('third/mesh.json')).status, 404);
+});
 
 test('serves static game files with correct types, HEAD, ETag and range', async (t) => {
   const { port } = await setup(t);

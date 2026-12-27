@@ -2,6 +2,8 @@
 desktop/build/
 desktop/node_modules/
 artifacts/compact/desktop/
+artifacts/desktop-updates/
+*.patch.part
 Windows-x64/
 macOS-arm64/
 macOS-x64/

@@ -132,25 +132,26 @@ function modelEncoding(header = '') {
 
 // The release keeps a single lossless copy. Only the JSON URL negotiates
 // encoding. Direct .gz requests (including the animation pack) stay binary.
-async function servePackedModel(req, res, target) {
-  const source = target + '.gz';
+async function servePackedModel(req, res, name, lookup, versionTag) {
   // Ignore stale compression sidecars left behind after removing a bundle.
-  const [info, manifest] = await Promise.all([
-    fsp.stat(source).catch(() => null),
-    fsp.stat(path.join(path.dirname(target), 'manifest.json')).catch(() => null),
+  // The model and its manifest can come from different layers.
+  const [source, manifest] = await Promise.all([
+    lookup(name + '.gz'),
+    lookup(path.posix.join(path.posix.dirname(name), 'manifest.json')),
   ]);
-  if (!info?.isFile() || !manifest?.isFile()) return sendText(res, 404, '文件不存在');
+  if (!source?.info.isFile() || !manifest?.info.isFile()) return sendText(res, 404, '文件不存在');
+  const { info, target } = source;
   const encoding = modelEncoding(req.headers['accept-encoding']);
   if (!encoding) return sendText(res, 406, '不支持的资源编码', { Vary: 'Accept-Encoding' });
-  const etag = `W/"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}-${encoding}"`;
-  const headers = { Vary: 'Accept-Encoding', ETag: etag, 'Cache-Control': 'public, max-age=3600' };
+  const etag = `W/"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}-${encoding}${versionTag}"`;
+  const headers = { Vary: 'Accept-Encoding', ETag: etag, 'Cache-Control': versionTag ? 'no-cache' : 'public, max-age=3600' };
   if (req.headers['if-none-match'] === etag) {
     res.writeHead(304, headers);
     return res.end();
   }
   // A partial gzip member cannot be decoded as a complete model.
   headers['Accept-Ranges'] = 'none';
-  headers['Content-Type'] = mimeTypeFor(target);
+  headers['Content-Type'] = mimeTypeFor(name);
   headers['X-Content-Type-Options'] = 'nosniff';
   if (encoding === 'gzip') {
     headers['Content-Encoding'] = 'gzip';
@@ -158,13 +159,35 @@ async function servePackedModel(req, res, target) {
   }
   res.writeHead(200, headers);
   if (req.method === 'HEAD') return res.end();
-  const stream = fs.createReadStream(source);
+  const stream = fs.createReadStream(target);
   return encoding === 'gzip' ? pipeline(stream, res) : pipeline(stream, createGunzip(), res);
 }
 
-function createStaticHandler({ root }) {
+function createStaticHandler({ root, gameOverlay }) {
   const rootResolved = path.resolve(root);
-  const rootPrefix = rootResolved.endsWith(path.sep) ? rootResolved : rootResolved + path.sep;
+  // Keep a single resource version for the server's lifetime. Revalidate even
+  // bundled assets, since the next launch may replace or remove them.
+  const versionTag = gameOverlay ? '-v' + encodeURIComponent(gameOverlay.version) : '';
+  const overlayRoot = gameOverlay?.files.size ? fs.realpathSync(gameOverlay.root) : null;
+
+  async function lookup(name) {
+    if (gameOverlay?.deleted.has(name)) return null;
+    const patched = gameOverlay?.files.has(name);
+    const base = patched ? overlayRoot : rootResolved;
+    const prefix = base.endsWith(path.sep) ? base : base + path.sep;
+    let target = path.resolve(base, './' + name);
+    if (!target.startsWith(prefix)) return null;
+    try {
+      // A missing or invalid listed replacement must never expose stale bytes.
+      if (patched) {
+        target = await fsp.realpath(target);
+        if (!target.startsWith(prefix)) return null;
+      }
+      return { target, info: await fsp.stat(target) };
+    } catch {
+      return null;
+    }
+  }
 
   return async function handleStatic(req, res, url) {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -183,42 +206,29 @@ function createStaticHandler({ root }) {
       return;
     }
     if (pathname.endsWith('/')) pathname += 'index.html';
-    let relative = path.posix.normalize(`/${pathname}`);
+    const relative = path.posix.normalize(`/${pathname}`);
     if (relative.startsWith('/..')) {
       sendText(res, 403, '禁止访问');
       return;
     }
-    let target = path.resolve(rootResolved, `.${relative}`);
-    if (target !== rootResolved && !target.startsWith(rootPrefix)) {
-      sendText(res, 403, '禁止访问');
-      return;
+    const name = relative.slice(1);
+    const model = PACKED_MODEL.test(relative) && !gameOverlay?.files.has(name);
+    // A newly packed model takes priority over an older plain JSON copy.
+    if (model && gameOverlay?.files.has(name + '.gz')) {
+      return servePackedModel(req, res, name, lookup, versionTag);
     }
-    let info;
-    try {
-      info = await fsp.stat(target);
-      if (info.isDirectory()) {
-        target = path.join(target, 'index.html');
-        if (!target.startsWith(rootPrefix)) {
-          sendText(res, 403, '禁止访问');
-          return;
-        }
-        info = await fsp.stat(target);
-      }
-    } catch (error) {
-      if (error.code === 'ENOENT' && PACKED_MODEL.test(relative)) {
-        return servePackedModel(req, res, target);
-      }
-      sendText(res, 404, '文件不存在');
-      return;
+    let resource = await lookup(name);
+    if (!resource && model && !gameOverlay?.deleted.has(name)) {
+      return servePackedModel(req, res, name, lookup, versionTag);
     }
-    if (!info.isFile()) {
-      sendText(res, 404, '文件不存在');
-      return;
-    }
+    const index = name + '/index.html';
+    if (resource?.info.isDirectory() || (!resource && gameOverlay?.files.has(index))) resource = await lookup(index);
+    if (!resource?.info.isFile()) return sendText(res, 404, '文件不存在');
+    const { target, info } = resource;
 
     const isHtml = target.toLowerCase().endsWith('.html');
-    const etag = `W/"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`;
-    const cacheControl = isHtml ? 'no-cache' : 'public, max-age=3600';
+    const etag = `W/"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}${versionTag}"`;
+    const cacheControl = isHtml || versionTag ? 'no-cache' : 'public, max-age=3600';
     const baseHeaders = {
       'Content-Type': mimeTypeFor(target),
       'Cache-Control': cacheControl,
@@ -567,8 +577,8 @@ function createApiProxy({ getRemoteServer, lan }) {
   };
 }
 
-function createLocalServer({ root, getRemoteServer, lan }) {
-  const handleStatic = createStaticHandler({ root });
+function createLocalServer({ root, gameOverlay, getRemoteServer, lan }) {
+  const handleStatic = createStaticHandler({ root, gameOverlay });
   const handleApi = createApiProxy({ getRemoteServer, lan });
   const server = http.createServer((req, res) => {
     let url;
@@ -608,8 +618,8 @@ function listenOnce(server, port, host) {
   });
 }
 
-async function startLocalServer({ root, getRemoteServer, lan, preferredPort = 0, host = '127.0.0.1', logger = console } = {}) {
-  const server = createLocalServer({ root, getRemoteServer, lan });
+async function startLocalServer({ root, gameOverlay, getRemoteServer, lan, preferredPort = 0, host = '127.0.0.1', logger = console } = {}) {
+  const server = createLocalServer({ root, gameOverlay, getRemoteServer, lan });
   const attempts = preferredPort > 0 ? [preferredPort, preferredPort + 1, preferredPort + 2, 0] : [0];
   let port = null;
   let lastError = null;

@@ -1,10 +1,12 @@
 // End-to-end verification for the packaged macOS client.
-//   node desktop/test/e2e-mac.mjs [--app=<path to .app>] [--shots=<dir>] [--no-sandbox]
+//   node desktop/test/e2e-mac.mjs [--app=<path to .app>] [--shots=<dir>] [--no-sandbox] [--updates-only]
 // Launches the real bundle with an isolated profile, drives it through CDP and
-// checks: offline load, update popup + GitHub link, skip/later, fullscreen,
+// checks: offline load, signed updates + full download page, skip/later, fullscreen,
 // lobby multiplayer error surface, offline sparring, settings/localStorage
 // persistence across relaunches.
 import { spawn } from 'node:child_process';
+import { createHash, sign } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import http from 'node:http';
@@ -32,10 +34,8 @@ const profileDir = path.join(workDir, 'profile');
 const externalLog = path.join(workDir, 'external.log');
 const feedFile = path.join(workDir, 'feed.json');
 const FEED_VERSION = '9.9.9';
-const FEED_MAC_ASSET = `${PRODUCT_NAME}-${FEED_VERSION}-Mac Apple芯片.zip`;
-const FEED_WIN_ASSET = `${PRODUCT_NAME}-${FEED_VERSION}-win-x64-portable.zip`;
-const MAC_DOWNLOAD_URL = `https://github.com/facingMaple/meteor-web/releases/download/desktop-v${FEED_VERSION}/${FEED_MAC_ASSET}`;
-const EXPECTED_RELEASE = `https://github.com/facingMaple/meteor-web/releases/tag/desktop-v${FEED_VERSION}`;
+const EXPECTED_RELEASE = 'https://linfengya.cn/lx/updates/desktop/download.html';
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
 const results = [];
 function check(name, condition, detail = '') {
@@ -147,23 +147,17 @@ const waitFullscreen = (value, timeout = 8000) => waitFor(async () => (await isF
 async function main() {
   await fsp.mkdir(profileDir, { recursive: true });
   await fsp.mkdir(shotsDir, { recursive: true });
-  const feed = [
-    {
-      tag_name: `v0.8.0`, name: 'web release', draft: false, prerelease: false, body: 'web only', html_url: 'https://github.com/facingMaple/meteor-web/releases/tag/v0.8.0', assets: [],
-    },
-    {
-      tag_name: `desktop-v${FEED_VERSION}`, name: `${PRODUCT_NAME} 桌面版 v${FEED_VERSION}`, draft: false, prerelease: false,
-      body: '本次更新\n\n- 新增两把可切换的演武兵器皮肤，并在战前整装中记住上次选择\n- 修复部分 Windows 设备全屏切换后画面偏移的问题\n- 优化联机房间推送在弱网下的重连速度\n- 调整大厅背景轮换的过渡节奏，减少偶发起伏\n\n完整更新说明与校验值请见 GitHub 发布页。',
-      html_url: `https://github.com/facingMaple/meteor-web/releases/tag/desktop-v${FEED_VERSION}`,
-      published_at: '2026-12-24T08:00:00Z',
-      assets: [
-        { name: FEED_MAC_ASSET, browser_download_url: MAC_DOWNLOAD_URL, size: 820000000 },
-        { name: FEED_WIN_ASSET, browser_download_url: `https://github.com/facingMaple/meteor-web/releases/download/desktop-v${FEED_VERSION}/${FEED_WIN_ASSET}`, size: 830000000 },
-      ],
-    },
-  ];
-  fs.writeFileSync(feedFile, JSON.stringify(feed));
-  fs.writeFileSync(path.join(workDir, 'empty-feed.json'), JSON.stringify(feed.map((item) => ({ ...item, tag_name: `desktop-v${PRODUCT_VERSION}` }))));
+  const { baseId, version: baseVersion } = JSON.parse(fs.readFileSync(path.join(appPath, 'Contents/Resources/lan/update-base.json')));
+  const key = fs.readFileSync(path.join(ROOT, '.deploy', 'desktop-update-private.pem'));
+  const signed = release => JSON.stringify({ release, signature: sign(null, Buffer.from(JSON.stringify(release)), key).toString('base64') });
+  const release = {
+    schema: 1, version: FEED_VERSION, title: PRODUCT_NAME + ' 桌面版 v' + FEED_VERSION,
+    notes: '本地测试\n\n- 新增两把可切换的演武兵器皮肤\n- 修复部分设备全屏切换后画面偏移的问题',
+    fullUrl: EXPECTED_RELEASE, publishedAt: '2026-12-24T08:00:00Z',
+    patches: [{ baseId, baseVersion, bytes: 20_000_001, sha256: 'a'.repeat(64), path: FEED_VERSION + '/' + 'a'.repeat(64) + '.patch' }],
+  };
+  fs.writeFileSync(feedFile, signed(release));
+  fs.writeFileSync(path.join(workDir, 'empty-feed.json'), signed({ ...release, version: baseVersion, patches: [] }));
   console.log(`App: ${appPath}`);
   console.log(`Work dir: ${workDir}`);
 
@@ -193,24 +187,25 @@ async function main() {
     current: document.querySelector('.mdl-current')?.textContent,
     notes: document.querySelector('.mdl-notes')?.textContent || '',
     hint: document.querySelector('.mdl-foot span')?.textContent,
+    status: document.querySelector('.mdl-status')?.textContent,
     focused: document.activeElement?.getAttribute('data-mdl'),
     hasScrollHint: document.querySelector('.mdl-notes')?.classList.contains('is-scrollable') || false,
   }));
   check('自动检测到更新并弹窗', popup.title?.includes('v9.9.9'), popup.title);
   check('弹窗显示当前版本与发布日期', popup.current?.includes(`v${PRODUCT_VERSION}`) && popup.current?.includes('2026-12-24'), popup.current);
   check('更新说明来自 release notes', popup.notes.includes('新增两把可切换的演武兵器皮肤'), `${popup.notes.length} 字`);
-  check('提示用户在发布页选择安装包', popup.hint?.includes('在 GitHub 发布页选择安装包'), popup.hint);
+  check('超过 20 MB 引导下载完整客户端', popup.status?.includes('补丁超过 20 MB') && popup.hint?.includes('在下载页选择对应系统的客户端'), popup.status);
   check('弹窗标题显示游戏名和副标题', popup.title?.includes(PRODUCT_NAME), popup.title);
   check('下载按钮默认获得焦点', popup.focused === 'download', String(popup.focused));
   await page.screenshot({ path: path.join(shotsDir, 'e2e-02-update-popup.png') });
 
-  // Download -> opens GitHub in external browser
+  // Download -> opens our full download page in external browser
   await page.evaluate(() => document.querySelector('#mdl-root [data-mdl="download"]').click());
   await waitOverlay(false, 5000);
   await sleep(400);
-  check('即使有本机安装包，点击下载也只打开对应版本的 GitHub 发布页', externalLines().length === 1 && externalLines()[0] === EXPECTED_RELEASE, externalLines().at(-1) || '(未记录)');
+  check('点击下载只打开自有服务器下载页', externalLines().length === 1 && externalLines()[0] === EXPECTED_RELEASE, externalLines().at(-1) || '(未记录)');
   const toastAfterDownload = await page.evaluate(() => ({ text: document.querySelector('#mdl-toast')?.textContent, visible: document.querySelector('#mdl-toast')?.classList.contains('is-visible') }));
-  check('外链提示出现', toastAfterDownload.visible && toastAfterDownload.text.includes('GitHub'), toastAfterDownload.text);
+  check('外链提示出现', toastAfterDownload.visible && toastAfterDownload.text.includes('客户端下载页'), toastAfterDownload.text);
 
   // Manual check -> Escape closes, game keys are isolated
   const manual = await page.evaluate(() => window.meteorDesktop.checkForUpdates());
@@ -237,6 +232,53 @@ async function main() {
   await page.evaluate(() => document.querySelector('#mdl-root .mdl-secondary').click());
   await waitOverlay(false, 3000);
   check('手动检查仍可看到已跳过的版本，稍后再说可关闭', true);
+
+  if (opts.has('updates-only')) {
+    const version = '9.9.10';
+    const content = Buffer.from('signed content for isolated E2E');
+    const probe = 'desktop-update-probe.txt';
+    const header = { schema: 1, baseId, baseVersion, version,
+      files: [{ path: probe, bytes: content.length, sha256: digest(content) }], deleted: [] };
+    const packed = gzipSync(Buffer.concat([Buffer.from(JSON.stringify(header) + '\n'), content]));
+    const filename = digest(packed) + '.patch';
+    fs.mkdirSync(path.join(workDir, version));
+    fs.writeFileSync(path.join(workDir, version, filename), packed);
+    fs.writeFileSync(feedFile, signed({ ...release, version, title: '本地更新测试',
+      patches: [{ baseVersion, baseId, bytes: packed.length, sha256: digest(packed), path: version + '/' + filename }] }));
+    await page.evaluate(() => window.meteorDesktop.checkForUpdates());
+    await waitOverlay(true);
+    await page.locator('#mdl-root [data-mdl="download"]').click();
+    await page.waitForSelector('#mdl-root[data-stage="ready"]', { timeout: 10000 });
+    check('小补丁已就绪，本次游戏继续使用原版本', externalLines().length === 1 &&
+      await page.evaluate(() => window.meteorDesktop.info.version) === baseVersion);
+    await page.locator('#mdl-root .mdl-secondary').click();
+    await waitOverlay(false);
+    await quit();
+
+    const cache = path.join(profileDir, 'desktop-updates', baseId);
+    await launch();
+    await waitFor(() => JSON.parse(fs.readFileSync(path.join(cache, 'state.json'))).active?.release.version === version,
+      { label: 'lobby confirming patch' });
+    const applied = await page.evaluate(async name => ({
+      version: window.meteorDesktop.info.version,
+      label: document.querySelector('[data-game-version]')?.textContent,
+      text: await (await fetch('./' + name)).text(),
+    }), probe);
+    check('重启后大厅显示补丁版本并读到新增资源', applied.version === version && applied.label === 'v' + version &&
+      applied.text === content.toString(), JSON.stringify(applied));
+    await quit();
+
+    // Damage only our temporary profile. Real game files stay untouched.
+    fs.writeFileSync(path.join(cache, filename), 'damaged');
+    await launch({ feed: false });
+    const fallback = await page.evaluate(async name => ({
+      version: window.meteorDesktop.info.version, status: (await fetch('./' + name)).status,
+    }), probe);
+    check('损坏的补丁自动回退至完整包', fallback.version === baseVersion && fallback.status === 404, JSON.stringify(fallback));
+    await quit();
+    if (results.some(item => !item.ok)) process.exitCode = 1;
+    return;
+  }
 
   // Network panel (upstream may be a static-only deployment; the proxy must answer with JSON)
   await page.evaluate(() => document.querySelector('[data-open="network"]').click());
@@ -384,5 +426,6 @@ try {
 } finally {
   if (child && child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
   await sleep(200);
+  await fsp.rm(workDir, { recursive: true, force: true });
   process.exit(process.exitCode || 0);
 }

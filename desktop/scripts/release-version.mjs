@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const versionPattern = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 const packageFile = fileURLToPath(new URL('../app/package.json', import.meta.url));
+const gamePage = fileURLToPath(new URL('../../dist/index.html', import.meta.url));
 const notesFile = fileURLToPath(new URL('../../Windows_Mac/GitHub-Releases/RELEASE_NOTES.md', import.meta.url));
 
 export async function confirmVersion(current, action, packaging = false) {
@@ -50,6 +51,11 @@ async function preparePackage() {
   const original = readFileSync(packageFile, 'utf8');
   const pkg = JSON.parse(original);
   const version = await confirmVersion(pkg.version, '打包', true);
+  // The public download links keep their published version until release.
+  const html = readFileSync(gamePage, 'utf8');
+  const marker = /<meta name="game-version" content="[^"]+">/;
+  if (!marker.test(html)) throw new Error('dist/index.html 缺少游戏版本标识。');
+  writeIfChanged(gamePage, html, html.replace(marker, `<meta name="game-version" content="${version}">`));
   if (existsSync(notesFile)) {
     const notes = readFileSync(notesFile, 'utf8');
     // Update current release headings and installer names, never the changelog.

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f3ea">
+  <title>桌面完整版下载 · 流星续剑录·江湖遗梦 2027</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #213c38;
+      --muted: #545d55;
+      --line: #bbb7a8;
+      --red: #903b2c;
+      --song: "Songti SC", STSong, "Noto Serif CJK SC", SimSun, serif;
+    }
+    * { box-sizing: border-box }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink);
+      background: radial-gradient(ellipse at 35% 25%, #fffdf7, transparent 66%), #f6f3ea;
+      font: 16px/1.7 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    h1, h2, p { margin: 0 }
+    .wrap { width: min(850px, 90%); margin: auto }
+    header { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(#d9dfd865, transparent) }
+    .landscape {
+      position: absolute; z-index: -1; height: 100%; width: 100%; inset: 0;
+      mask-image: linear-gradient(#000 77%, transparent);
+    }
+    header .wrap { padding: 54px 0 66px }
+    .edition { display: flex; gap: 13px; align-items: center; font: bold 17px var(--song); letter-spacing: .15em }
+    .seal {
+      display: grid; place-items: center; width: 32px; height: 32px;
+      background: var(--red); border: 1px solid var(--red); box-shadow: inset 0 0 0 2px #f6f3ea;
+      color: white; font: 21px KaiTi, var(--song); letter-spacing: 0; transform: rotate(-4deg);
+    }
+    h1 {
+      margin: 12px 0 6px; font: 500 clamp(24px, 5vw, 50px)/1.28 "Kaiti SC", STKaiti, KaiTi, var(--song);
+      letter-spacing: .04em; text-shadow: 0 1px 8px #faf8ed;
+    }
+    h1 span { font: 400 .57em var(--song); letter-spacing: .03em }
+    header p { font-size: 15px; color: #3f514b }
+    main { padding-top: 6px; padding-bottom: 28px }
+    h2 { font: bold 23px/1.5 var(--song); letter-spacing: .04em }
+    section > p { color: var(--muted); margin-top: 5px; font-size: 15px }
+    .groups { margin: 18px 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+    .group {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 17px 20px; border: 1px solid var(--line); background: #fffef85e;
+      box-shadow: inset 0 0 0 4px #fffef84d; border-top: 2px solid #66776b;
+    }
+    .group p { font: bold 16px/1.5 var(--song) }
+    .number {
+      display: block; margin-top: 3px; font: 500 clamp(20px, 3vw, 26px)/1.3 Georgia, serif;
+      letter-spacing: .04em; font-variant-numeric: lining-nums tabular-nums; user-select: all;
+    }
+    button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      color: #f9f5e7; background: var(--ink); border: 1px solid #132c2a;
+      box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 4px #e9ddbb64;
+      min-height: 44px; padding: 8px 15px; font: 600 15px var(--song); white-space: nowrap; cursor: pointer;
+    }
+    button[hidden] { display: none }
+    button:hover { background: #30534e }
+    button:active { transform: translateY(1px) }
+    button.done { background: var(--red); box-shadow: none; border-color: var(--red) }
+    button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6 }
+    :focus-visible { outline: 3px solid var(--red); outline-offset: 4px }
+    .alternatives { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 12px }
+    .alternatives p { font-size: 14px; color: var(--muted) }
+    a { display: inline-block; padding: 7px 0; font-size: 15px; font-weight: 600; color: var(--red); text-underline-offset: 5px }
+    a:hover { color: #65251b }
+    section + section { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 20px }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 15px; text-align: left }
+    th, td { padding: 9px 12px; border-bottom: 1px solid #c6c3b677; font-weight: normal }
+    thead { background: #50645d0c; color: var(--muted); font-size: 14px }
+    tbody th { font-weight: 600 }
+    code { font: .92em/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere }
+    .launch { margin-top: 10px; color: var(--ink) }
+    #feedback {
+      position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      width: max-content; max-width: 90vw; padding: 10px 20px; text-align: center; font-size: 15px;
+      background: var(--ink); color: #fffef5; box-shadow: 0 4px 15px #25332e25;
+    }
+    #feedback:empty { display: none }
+    @media (min-width: 781px) and (max-height: 900px) {
+      header .wrap { padding: 40px 0 48px }
+      th, td { padding-block: 7px }
+    }
+    @media (min-width: 781px) and (max-height: 800px) {
+      header .wrap { padding: 28px 0 36px }
+      .groups { margin: 12px 0 5px }
+      .group { padding-block: 12px }
+      section + section { margin-top: 12px; padding-top: 12px }
+      table { margin: 6px 0 10px }
+    }
+    @media (max-width: 780px) {
+      .groups { grid-template-columns: 1fr; gap: 10px }
+      .group { padding: 12px 16px }
+      header .wrap { padding: 32px 0 56px }
+      header p { max-width: 63% }
+      .landscape { width: 900px; height: auto; left: calc(86% - 685px); top: auto; opacity: .85 }
+      .birds { display: none }
+      h1 { letter-spacing: 0; font-size: clamp(22px, 6.3vw, 38px) }
+      h2 { font-size: 21px }
+      section + section { margin-top: 16px; padding-top: 19px }
+      th, td { font-size: 14px; padding: 9px 4px }
+      .start { display: none }
+    }
+    @media (max-width: 370px) {
+      .group { padding: 10px }
+      button { padding: 8px 10px }
+      button svg { display: none }
+      .number { letter-spacing: 0 }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <svg class="landscape" viewBox="0 0 1360 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+          <stop stop-color="#708983"/><stop offset="1" stop-color="#dfe3d9" stop-opacity=".15"/>
+        </linearGradient>
+        <linearGradient id="rock" x1="0" y1="0" x2=".15" y2="1">
+          <stop stop-color="#274743"/><stop offset="1" stop-color="#8da099"/>
+        </linearGradient>
+        <filter id="ink" x="-5%" width="110%">
+          <feTurbulence type="fractalNoise" baseFrequency=".035 .1" numOctaves="3" result="grain"/>
+          <feDisplacementMap in="SourceGraphic" in2="grain" scale="14" xChannelSelector="R" yChannelSelector="B"/>
+        </filter>
+      </defs>
+      <circle cx="1038" cy="94" r="63" fill="#c2684c" opacity=".55"/>
+      <g filter="url(#ink)" fill="url(#mist)">
+        <path opacity=".42" d="M-15 82 54 129 95 105 120 133 143 125 215 168 295 181 425 224 586 241H-15Z"/>
+        <path opacity=".48" d="M534 218 753 175 795 144 813 148 898 101 945 137 988 121 1075 145 1193 64 1229 89 1290 36 1370 71V260H534Z"/>
+        <path d="M649 244 767 211 857 181 932 159 947 165 1014 146 1089 151 1115 122 1140 126 1181 103 1237 111 1284 78 1310 85 1370 54V264H649Z"/>
+        <path fill="url(#rock)" d="M883 270 972 221 1003 193 975 185 1022 171 1088 176 1128 203 1176 162 1195 176 1288 135 1370 117V270Z"/>
+        <path fill="url(#rock)" opacity=".5" d="M-15 120 73 171 112 154 187 211 279 245 400 262H-15Z"/>
+      </g>
+      <g fill="#213b38">
+        <path class="birds" d="M880 71q9 -2 14 3 4 -9 16 -9 -10 3 -15 13 -8 -6 -15 -7m-28 22q6 -2 10 1 1 -5 9 -6 -7 4 -8 9 -5 -4 -11 -4"/>
+        <path d="M1017 120 1032 111 1047 120 1037 119Q1037 125 1034 125L1040 128 1045 144 1041 146 1039 140 1038 148 1048 164 1042 163 1044 173 1038 173 1031 159 1025 172 1017 173 1023 161 1013 164 1025 144 1026 136 1020 144 1016 142 1023 128 1029 125 1027 119Z"/>
+        <path d="M1031 127Q1018 122 1008 127T980 123Q992 134 1007 130T1028 132Z"/>
+        <path d="M1022 140 977 161 981 158 1028 135Z"/>
+      </g>
+    </svg>
+    <div class="wrap">
+      <div class="edition"><span class="seal" aria-hidden="true">剑</span>桌面完整版下载</div>
+      <h1>流星续剑录·江湖遗梦 <span>2027</span></h1>
+      <p>支持 Windows 和 macOS，单机任务与自由演武均可离线游玩。</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section>
+      <h2>加入玩家群，获取完整客户端</h2>
+      <p>复制群号，在 QQ 或抖音中搜索并加入，向群内询问最新版下载方式。</p>
+      <div class="groups">
+        <div class="group">
+          <p>QQ 群号<span class="number">1139417548</span></p>
+          <button type="button" aria-label="复制 QQ 群号" hidden>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="1.5"/><path d="M4 14H3V2H13V4"/></svg>
+            <span>复制群号</span>
+          </button>
+        </div>
+        <div class="group">
+          <p>抖音群号<span class="number">639386069126</span></p>
+          <button type="button" aria-label="复制抖音群号" hidden>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="1.5"/><path d="M4 14H3V2H13V4"/></svg>
+            <span>复制群号</span>
+          </button>
+        </div>
+      </div>
+      <div class="alternatives">
+        <p>也可在游戏大厅打开「江湖传言」，扫码入群。</p>
+        <a href="https://github.com/facingMaple/meteor-web/releases">备用下载 · GitHub Releases <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <section>
+      <h2>选择压缩包并启动</h2>
+      <table>
+        <thead><tr><th scope="col">电脑系统</th><th scope="col">压缩包文件名后缀</th><th scope="col" class="start">启动文件</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Windows x64</th><td><code>win-x64-portable.zip</code></td><td class="start">.exe</td></tr>
+          <tr><th scope="row">macOS Apple 芯片</th><td><code>Mac Apple芯片.zip</code></td><td class="start">.app</td></tr>
+          <tr><th scope="row">macOS Intel 芯片</th><td><code>Mac Intel芯片.zip</code></td><td class="start">.app</td></tr>
+        </tbody>
+      </table>
+      <p>Mac 用户可在苹果菜单的「关于本机」中查看芯片或处理器类型。</p>
+      <p class="launch">请先退出旧版游戏，完整解压 ZIP，再双击「流星续剑录·江湖遗梦 2027」启动。Windows 打开 .exe，macOS 打开 .app。</p>
+    </section>
+  </main>
+  <div id="feedback" role="status" aria-live="polite"></div>
+  <script>
+    const feedback = document.getElementById('feedback');
+    let hideMessage;
+    for (const button of document.querySelectorAll('.group button')) {
+      const number = button.parentElement.querySelector('.number');
+      const label = button.querySelector('span');
+      let restore;
+      button.hidden = false;
+      button.addEventListener('click', async () => {
+        let copied = false;
+        try {
+          await navigator.clipboard.writeText(number.textContent);
+          copied = true;
+        } catch {
+          const selection = window.getSelection();
+          selection.selectAllChildren(number);
+          try { copied = document.execCommand('copy'); } catch {}
+          if (copied) selection.removeAllRanges();
+        }
+        clearTimeout(restore);
+        clearTimeout(hideMessage);
+        button.classList.toggle('done', copied);
+        label.textContent = copied ? '已复制' : '手动复制';
+        feedback.textContent = copied ? '已复制群号 ' + number.textContent : '请长按或选中群号，手动复制';
+        restore = setTimeout(() => {
+          button.classList.remove('done');
+          label.textContent = '复制群号';
+        }, 2400);
+        hideMessage = setTimeout(() => { feedback.textContent = ''; }, 2400);
+      });
+    }
+  </script>
+</body>
+</html>

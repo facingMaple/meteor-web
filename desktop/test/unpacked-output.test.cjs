@@ -16,7 +16,7 @@ test('only Apple Silicon deploys an unpacked client while all three ZIPs remain 
     fs.mkdirSync(dirname(dest), { recursive: true });
     fs.writeFileSync(dest, data);
   }
-  for (const file of ['build.mjs', 'scripts/release-files.mjs', 'app/update-check.cjs', 'scripts/zip_dir.py']) {
+  for (const file of ['build.mjs', 'scripts/release-files.mjs', 'app/update-check.cjs', 'app/update-format.cjs', 'scripts/build-update.mjs', 'scripts/zip_dir.py']) {
     put(file, fs.readFileSync(join(__dirname, '..', file)));
   }
   put('app/package.json', '{"productName":"测试 游戏","version":"1.0.0"}');
@@ -60,6 +60,9 @@ test('only Apple Silicon deploys an unpacked client while all three ZIPs remain 
   const build = (...args) => execFileSync(process.execPath, ['-r', './tools.cjs', 'build.mjs', ...args],
     { cwd, stdio: 'pipe', env: { ...process.env, ELECTRON_ZIP_DIR: '' } });
   build();
+  const bases = join(root, 'artifacts/desktop-baselines');
+  const originalBase = fs.readFileSync(join(bases, '1.0.0.json'));
+  assert.match(JSON.parse(originalBase).baseId, /^[a-f0-9]{64}$/);
   assert.deepEqual(fs.readdirSync(out).sort(), ['GitHub-Releases', 'macOS · Apple 芯片']);
   assert.equal(fs.readFileSync(join(out, 'macOS · Apple 芯片/测试 游戏.app/Contents/MacOS/测试 游戏'), 'utf8'), 'arm64');
   execFileSync('python3', ['-c', `
@@ -80,6 +83,15 @@ with ZipFile('测试 游戏-1.0.0-win-x64-portable.zip') as z:
     assert.equal(fs.readFileSync(join(out, dir, 'keep.txt'), 'utf8'), 'existing');
   }
   assert.equal(fs.existsSync(join(cwd, 'build/raw')), false);
+  assert.deepEqual(fs.readdirSync(bases), ['1.0.0.json']);
+  // A rebuilt shell gets a distinct base even when its display version is unchanged.
+  put('app/main.cjs', '/* rebuilt */');
+  build('--targets=win32-x64');
+  assert.deepEqual(fs.readFileSync(join(bases, '1.0.0.json')), originalBase);
+  const extra = fs.readdirSync(bases).find(name => name.startsWith('1.0.0-'));
+  const rebuilt = JSON.parse(fs.readFileSync(join(bases, extra)));
+  assert.equal(extra, '1.0.0-' + rebuilt.baseId + '.json');
+  assert.notEqual(rebuilt.baseId, JSON.parse(originalBase).baseId);
 
   const local = join(root, 'artifacts/compact/desktop');
   build('--local', '--no-zip');

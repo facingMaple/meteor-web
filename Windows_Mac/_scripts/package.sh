@@ -21,6 +21,7 @@ usage() {
   --no-zip        只生成 Apple 芯片版应用，跳过 Intel 和 Windows
   --skip-stage    复用 desktop/build/game（只改了客户端壳时更快；不存在会自动重打资源）
   --keep-stage    保留暂存资源，Intel 和 Windows 临时应用仍会清理
+  --preserve-releases  保留发布目录中较低版本的 ZIP
   --dry-run       只打印将执行的命令，不实际构建
   -h, --help      显示本说明
 

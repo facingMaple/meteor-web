@@ -2,13 +2,13 @@
 
 民间续作，个人非商业学习项目。可在浏览器中试玩，也提供 Windows、macOS 离线版和 Android 在线版。
 
-[在线试玩](https://linfengya.cn/lx/) · [备用试玩地址](http://43.142.241.129/lx/) · [哔哩哔哩演示](https://space.bilibili.com/23761693) · [桌面版下载](https://github.com/facingMaple/meteor-web/releases) · [安卓版下载](android/apk/release/流星续剑录·江湖遗梦%202027.apk)
+[在线试玩](https://linfengya.cn/lx/) · [备用试玩地址](http://43.142.241.129/lx/) · [哔哩哔哩演示](https://space.bilibili.com/23761693) · [桌面版下载](https://linfengya.cn/lx/updates/desktop/download.html) · [安卓版下载](android/apk/release/流星续剑录·江湖遗梦%202027.apk)
 
 ![《流星续剑录·江湖遗梦》2027 游戏首页](docs/readme-media/home-2027.webp)
 
 ## 桌面离线版
 
-从 [GitHub Releases](https://github.com/facingMaple/meteor-web/releases) 下载对应系统的 ZIP，完整解压后双击应用。无需安装 Node.js，离线也能玩单机任务与自由演武。默认全屏，按 F11 切换窗口。
+通过[下载页上的玩家群](https://linfengya.cn/lx/updates/desktop/download.html)获取对应系统的 ZIP，也可以使用 [GitHub 备用链接](https://github.com/facingMaple/meteor-web/releases)。完整解压后双击应用。无需安装 Node.js，离线也能玩单机任务与自由演武。默认全屏，按 F11 切换窗口。
 
 | 平台 | 下载包后缀 | 启动文件 |
 | --- | --- | --- |
@@ -16,7 +16,7 @@
 | macOS Apple 芯片 | `Mac Apple芯片.zip` | `流星续剑录·江湖遗梦 2027.app` |
 | macOS Intel 芯片 | `Mac Intel芯片.zip` | `流星续剑录·江湖遗梦 2027.app` |
 
-新包以 `流星续剑录·江湖遗梦 2027-<版本号>-` 开头。下载平台可能会简化文件名，历史版本保留发布时的名称。客户端启动时自动检查更新，也可以按 F8 手动检查。详见[桌面版使用说明](Windows_Mac/GitHub-Releases/RELEASE_NOTES.md)。
+从 v1.3.0 起，桌面版启动后会从 linfengya.cn 检查更新，也可以按 F8 手动检查。兼容补丁压缩后不超过 20 MB 时可直接下载，重启游戏后生效。补丁超过 20 MB 或需要升级客户端程序时，按提示下载完整包。旧版玩家首次需要换用一次支持增量更新的完整包。详见[桌面版使用说明](Windows_Mac/GitHub-Releases/RELEASE_NOTES.md)和[补丁发布流程](desktop/README.md)。
 
 ## 网页与 Android
 

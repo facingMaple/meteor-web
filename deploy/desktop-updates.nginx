@@ -1,0 +1,30 @@
+# Included in the HTTPS server for linfengya.cn. Keep outside the rotating Web release.
+location = /lx/updates/desktop/latest.json {
+    alias /var/www/meteor-web/desktop-updates/latest.json;
+    default_type application/json;
+    add_header Cache-Control "no-store" always;
+    add_header X-Content-Type-Options nosniff always;
+    gzip off;
+    gzip_static off;
+    etag off;
+    if_modified_since off;
+}
+location = /lx/updates/desktop/download.html {
+    alias /var/www/meteor-web/desktop-updates/download.html;
+    default_type text/html;
+    charset utf-8;
+    add_header Cache-Control "no-cache" always;
+    add_header X-Content-Type-Options nosniff always;
+}
+location ^~ /lx/updates/desktop/ {
+    alias /var/www/meteor-web/desktop-updates/;
+    if ($uri !~ "^/lx/updates/desktop/[0-9]+\.[0-9]+\.[0-9]+/[a-f0-9]{64}\.patch$") { return 404; }
+    autoindex off;
+    default_type application/octet-stream;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    gzip off;
+    gzip_static off;
+    max_ranges 1;
+    limit_rate 128k;
+}

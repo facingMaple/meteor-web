@@ -6,6 +6,8 @@ const path = require('node:path');
 const { LanRooms } = require('./lan.cjs');
 const { startLocalServer } = require('./local-server.cjs');
 const updates = require('./update-check.cjs');
+const { createPatchStore } = require('./patch-store.cjs');
+const { isFullUrl } = require('./update-format.cjs');
 
 const { productName: APP_NAME } = require('./package.json');
 const APP_ID = 'cn.linfengya.meteor-sword';
@@ -60,6 +62,11 @@ const lan = new LanRooms(app.isPackaged
   : path.resolve(__dirname,'../../network-server.mjs'));
 let pageReady = false;
 let pendingPageMessages = [];
+const baseVersion = app.getVersion();
+let runningVersion = baseVersion;
+let baseId, patchStore, gameOverlay, confirmTrial, trialTimer;
+let offer = null;
+let installStage = '';
 let checkingUpdates = false;
 let autoUpdateTimer = null;
 let updateIntervalTimer = null;
@@ -232,8 +239,63 @@ function toggleFullscreen(force) {
 
 // ---- Update checks -------------------------------------------------------
 
+async function prepareUpdates() {
+  if (app.isPackaged && !process.env.METEOR_GAME_ROOT) {
+    try {
+      const meta = JSON.parse(await fs.promises.readFile(path.join(process.resourcesPath, 'lan', 'update-base.json'), 'utf8'));
+      if (meta.version !== baseVersion) throw new Error('完整包版本与资源清单不符');
+      const store = createPatchStore({
+        userData: app.getPath('userData'), baseId: meta.baseId, baseVersion, feed: process.env.METEOR_UPDATE_FEED || undefined
+      });
+      const opened = await store.open();
+      baseId = meta.baseId;
+      patchStore = store;
+      gameOverlay = opened.overlay;
+      confirmTrial = opened.confirm;
+      runningVersion = gameOverlay?.version || baseVersion;
+    } catch (error) {
+      console.warn('补丁未启用，使用内置资源：', error.message);
+    }
+  }
+  const cacheId = (baseId || 'development') + '/' + runningVersion;
+  if (settings.resourceCacheId !== cacheId) {
+    try {
+      await session.defaultSession.clearCache();
+      settings.resourceCacheId = cacheId;
+      settings.lastUpdateCheckAt = 0;
+      saveSettings();
+    } catch (error) { console.warn('无法刷新资源缓存：', error.message); }
+  }
+}
+
+function restartClient() {
+  flushSettings();
+  app.relaunch();
+  app.quit();
+}
+
+function rollbackTrial() {
+  if (!confirmTrial) return false;
+  clearTimeout(trialTimer);
+  confirmTrial = null;
+  dialog.showErrorBox(APP_NAME, '新版未能进入大厅，将重启并恢复上一个可用版本。');
+  restartClient();
+  return true;
+}
+
+function showOffer() {
+  // The renderer receives display information only. Download paths and
+  // signatures stay in the main process.
+  const { envelope, ...display } = offer;
+  sendToPage('desktop:update-available', { ...display, stage: installStage || 'available' });
+}
+
 async function runUpdateCheck({ manual = false } = {}) {
-  if (checkingUpdates) {
+  if (installStage) {
+    if (manual) showOffer();
+    return offer;
+  }
+  if (checkingUpdates || confirmTrial) {
     if (manual) sendToPage('desktop:update-status', { status: 'checking' });
     return { status: 'checking' };
   }
@@ -241,32 +303,20 @@ async function runUpdateCheck({ manual = false } = {}) {
   if (manual) sendToPage('desktop:update-status', { status: 'checking' });
   try {
     const result = await updates.checkForUpdates({
-      currentVersion: app.getVersion(),
+      currentVersion: runningVersion, baseVersion, baseId,
       feed: process.env.METEOR_UPDATE_FEED || undefined,
     });
+    if (installStage) return offer;
     if (result.status !== 'error') {
-      // Errors are not cached so the next launch (or the periodic retry) tries again.
       settings.lastUpdateCheckAt = result.checkedAt;
       saveSettings();
     }
     if (result.status === 'available') {
-      if (!manual && settings.skippedVersion && settings.skippedVersion === result.version) {
-        return result;
-      }
-      sendToPage('desktop:update-available', {
-        version: result.version,
-        tag: result.tag,
-        title: result.title,
-        notes: result.notes,
-        currentVersion: result.currentVersion,
-        htmlUrl: result.htmlUrl,
-        publishedAt: result.publishedAt || '',
-      });
+      offer = result;
+      if (manual || settings.skippedVersion !== result.version) showOffer();
     } else if (manual) {
       sendToPage('desktop:update-status', {
-        status: result.status,
-        error: result.error || '',
-        currentVersion: result.currentVersion || '',
+        status: result.status, error: result.error || '', currentVersion: runningVersion
       });
     }
     return result;
@@ -506,7 +556,7 @@ function createWindow(port) {
     flushPageMessages();
   });
   webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
-    if (!isMainFrame || errorCode === -3) return;
+    if (!isMainFrame || errorCode === -3 || rollbackTrial()) return;
     if (win.isDestroyed()) return;
     if (!win.isVisible()) win.show();
     dialog.showMessageBox(win, {
@@ -526,7 +576,7 @@ function createWindow(port) {
   });
   webContents.on('render-process-gone', (_event, details) => {
     lan.close();
-    if (win.isDestroyed() || details.reason === 'clean-exit') return;
+    if (win.isDestroyed() || details.reason === 'clean-exit' || rollbackTrial()) return;
     dialog.showMessageBox(win, {
       type: 'error',
       title: APP_NAME,
@@ -554,7 +604,7 @@ function registerIpc() {
   ipcMain.on('desktop:info-sync', (event) => {
     event.returnValue = {
       appName: APP_NAME,
-      version: app.getVersion(),
+      version: runningVersion,
       platform: process.platform,
       arch: process.arch,
       isPackaged: app.isPackaged,
@@ -582,22 +632,44 @@ function registerIpc() {
     if (!result) return { status: 'error', error: '检查更新失败' };
     return { status: result.status, version: result.version || '', error: result.error || '' };
   });
-  ipcMain.handle('desktop:open-release', (_event, rawUrl) => {
-    let url;
+  function fromGame(event) {
+    return localServer && mainWindow && event.sender === mainWindow.webContents &&
+      event.senderFrame === event.sender.mainFrame && event.senderFrame.url.startsWith(localServer.url);
+  }
+  ipcMain.on('desktop:game-ready', async event => {
+    if (!fromGame(event) || !confirmTrial) return;
+    clearTimeout(trialTimer);
+    const confirm = confirmTrial;
     try {
-      url = new URL(String(rawUrl));
-    } catch {
-      return false;
+      await confirm();
+      confirmTrial = null;
+    } catch (error) {
+      console.warn('更新状态保存失败：', error.message);
+      rollbackTrial();
     }
-    // The update dialog only ever opens GitHub links.
-    const trustedHost = url.protocol === 'https:' && (
-      url.hostname === 'github.com' ||
-      url.hostname === 'www.github.com' ||
-      url.hostname.endsWith('.githubusercontent.com') ||
-      url.hostname === 'githubusercontent.com'
-    );
-    if (!trustedHost) return false;
-    return openExternal(url.href);
+  });
+  ipcMain.handle('desktop:open-release', (event, url) => {
+    if (!fromGame(event) || !isFullUrl(url) || url !== (offer?.htmlUrl || updates.RELEASES_PAGE)) return false;
+    return openExternal(url);
+  });
+  ipcMain.handle('desktop:install-patch', async (event, version) => {
+    if (!fromGame(event) || !patchStore || installStage || offer?.kind !== 'patch' ||
+        offer.version !== version) return { status: 'error' };
+    installStage = 'installing';
+    try {
+      await patchStore.install(offer.envelope, progress => sendToPage('desktop:patch-progress', progress));
+      installStage = 'ready';
+      return { status: 'ready' };
+    } catch (error) {
+      installStage = '';
+      console.warn('补丁安装失败：', error.message);
+      return { status: 'error' };
+    }
+  });
+  ipcMain.handle('desktop:restart-updated', event => {
+    if (!fromGame(event) || installStage !== 'ready') return false;
+    setImmediate(restartClient);
+    return true;
   });
   ipcMain.handle('desktop:skip-version', (_event, version) => {
     const normalized = updates.normalizeVersion(version);
@@ -617,14 +689,15 @@ function registerIpc() {
 
 async function start() {
   loadSettings();
+  await prepareUpdates();
   nativeTheme.themeSource = 'dark';
   if (process.platform === 'darwin' && !app.isPackaged) {
     app.dock.setIcon(path.join(__dirname, 'assets', 'icon.png'));
   }
   app.setAboutPanelOptions({
     applicationName: APP_NAME,
-    applicationVersion: app.getVersion(),
-    version: app.getVersion(),
+    applicationVersion: runningVersion,
+    version: runningVersion,
     copyright: `${APP_NAME} 桌面离线版`,
     credits: REPO_URL,
   });
@@ -644,6 +717,7 @@ async function start() {
   try {
     localServer = await startLocalServer({
       root: gameRoot,
+      gameOverlay: gameOverlay || { files: new Set(), deleted: new Set(), version: runningVersion },
       lan,
       preferredPort,
       getRemoteServer: () => process.env.METEOR_REMOTE_SERVER || settings.remoteServer || DEFAULT_REMOTE_SERVER,
@@ -653,12 +727,17 @@ async function start() {
     app.quit();
     return;
   }
-  console.log(`[meteor-desktop] 版本 ${app.getVersion()} · 平台 ${process.platform}/${process.arch} · 资源目录 ${gameRoot}`);
+  console.log(`[meteor-desktop] 版本 ${runningVersion} · 平台 ${process.platform}/${process.arch} · 资源目录 ${gameRoot}`);
+  if (confirmTrial) trialTimer = setTimeout(rollbackTrial, 60000);
   createWindow(localServer.port);
   scheduleAutoUpdateChecks();
 }
 
 function shutdown() {
+  clearTimeout(trialTimer);
+  if (gameOverlay?.root) {
+    try { fs.rmSync(gameOverlay.root, { recursive: true, force: true }); } catch {}
+  }
   clearTimeout(autoUpdateTimer);
   clearInterval(updateIntervalTimer);
   if (powerBlockerId) {

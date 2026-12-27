@@ -100,7 +100,7 @@ export function quayFloor(model,decks,art,tick,low){
 
 function boats(tick){
   const group=new T.Group(),hull=new Batch(),gold=new Batch(),lights=[];
-  group.name='十二封平安信';
+  group.name='十二盏药方灯';
   for(let i=0;i<12;i++){
     const x=(i%6-2.5)*2.72+Math.sin(i*7)*.62,y=.045,z=-Math.floor(i/6)*2.37-.62*Math.sin(i*2);
     const p=frame(x,y,z,1.24+Math.cos(i*4)*.51);
@@ -116,6 +116,11 @@ function boats(tick){
         hull.quad(edge,fold,p(s*.34,.442,k*.49),p(.44*s,.41,0),0xffebc2);
       }
     }
+    // A folded prescription, wax-sealed and tied behind the wick.
+    hull.box(p,0,.32,-.42,.46,.042,.312,0xffefcf);
+    hull.box(p,0,.362,-.42,.034,.006,.312,0x903624);
+    hull.box(p,0,.362,-.42,.46,.006,.024,0x903624);
+    hull.pole(p(0,.368,-.42),p(0,.395,-.42),.068,.066,0xb6230c,8);
     gold.pole(p(0,.14,0),p(0,.62,0),.21,.18,0xffd474,8);
     gold.pole(p(0,.62,0),p(0,.85,0),.12,.01,0xfffae8,6);
     lights.push([x,y+.64,z,1.56]);

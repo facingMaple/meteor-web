@@ -11,8 +11,8 @@ const ignored = 'script,style,noscript,textarea,svg,[translate=no],[contentedita
 
 function loadEnglish(){
   return loading ||= Promise.all([
-    import('./locale-ui-en.js?v=paper-3-tiers1-jinhua-cure1-ferry1-wharf1-archives1-hudkeys1-letter4-ids1'), import('./locale-game-en.js?v=ink-4-hands-doujie-solstice2-dialogs-palace2-jinhua-cure1-crucible2-cast4-ferry1-wharf1-f0ccd7bbca46-archives1'),
-    import('./locale-shell-en.js?v=ink-2')
+    import('./locale-ui-en.js?v=paper-3-tiers1-jinhua-cure1-ferry1-wharf1-archives1-hudkeys1-letter4-ids1-xujian1-author1-groups1-spring-tale1-map-groups1'), import('./locale-game-en.js?v=roster-98406f02d194'),
+    import('./locale-shell-en.js?v=ink-2-xujian1')
   ]).then(([ui,game,shell])=>{
     const entries = new Map(Object.entries({...game.strings,...ui.strings,...shell.strings}));
     // Longest first. Do not split names or dialogue into arbitrary single characters.

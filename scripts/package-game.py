@@ -31,7 +31,8 @@ def main():
 
 def package_game(staged, output):
     package = json.loads((ROOT / 'package.json').read_text())
-    name = f"meteor-web-v{package['version']}"
+    title = json.loads((ROOT / 'desktop/app/package.json').read_text())['productName']
+    name = f"{title}-Web-v{package['version']}"
     target = output / f'{name}.zip'
     runtime_files = {
         'dist/' + path.relative_to(staged).as_posix(): path
@@ -54,7 +55,7 @@ def package_game(staged, output):
         'scripts': {'start': 'node server.mjs', 'dev': 'node server.mjs'},
     }
     run_instructions = [
-        '流星蝴蝶剑 Web 本地运行包',
+        f'{title} Web 本地运行包',
         '',
         '请先完整解压，再运行。需要 Node.js 20 或更新版本。',
     ]

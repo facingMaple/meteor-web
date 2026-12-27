@@ -1,9 +1,7 @@
 // Shared shell, workshop and project notice.
 export const strings={
- '流星蝴蝶剑 2027 · 疯疯重制版':'Meteor Butterfly Sword 2027 · Fengfeng Remastered',
- '流星蝴蝶剑 2027':'Meteor Butterfly Sword 2027',
- '流星蝴蝶剑首页':'Meteor Butterfly Sword home',
- '疯疯重制版':'Fengfeng Remastered',
+ '流星续剑录·江湖遗梦 2027':'流星续剑录·江湖遗梦 2027',
+ '流星续剑录·江湖遗梦 2027首页':'流星续剑录·江湖遗梦 2027 home',
  '界面语言':'Language','游戏模式':'Game modes','江湖传言':'Community','免责声明':'Disclaimer',
  '武学指南':'Combat Guide','更多':'More','江湖图鉴':'Landscapes','人物工坊 ↗':'Workshop ↗','项目源码 ↗':'Source Code ↗','码云镜像 ↗':'Gitee Mirror ↗',
  '流星典藏 · 资源鸣谢':'Archive & Credits','江湖留言':'Guestbook','桌面版下载':'Desktop Download','管理员回复':'Moderator reply',
@@ -24,7 +22,7 @@ export const strings={
  '查看精选人物在原版动作中的外观。':'Preview featured models in the original animations.',
  '模型不完整，暂不可启用':'Model incomplete','当前模型尚不完整，仅供工坊预览。':'This model is incomplete and available only for preview.',
  '人物工坊暂未准备好':'Workshop unavailable','。已恢复此前外观，可稍后重试。':'. Previous appearance restored. Please try again later.',
- '免责声明 · 流星蝴蝶剑 2027':'Disclaimer · Meteor Butterfly Sword 2027',
+ '免责声明 · 流星续剑录·江湖遗梦 2027':'Disclaimer · 流星续剑录·江湖遗梦 2027',
  '← 返回游戏首页':'← Back to home','返回游戏首页':'Back to home','项目说明':'Project information',
  '本网站是个人维护的非商业学习项目，非官方项目，不代表或隶属于《流星蝴蝶剑.net》权利方。':'This unofficial, noncommercial learning project is maintained independently. It does not represent and is not affiliated with the rights holders of Meteor Butterfly Sword.net.',
  '项目性质':'About this project',
@@ -36,9 +34,12 @@ export const strings={
  '项目主页':'GitHub','、':' or ','码云主页':'Gitee','或邮箱':'or by email at',
  '联系维护者并说明具体内容与权属，维护者将核查处理。':'and identify the content and the rights they hold. The maintainer will review the report and take appropriate action.',
  '个人非商业学习项目 · 非官方':'Independent noncommercial learning project · Unofficial',
- '同伴':'Ally','剧情':'Story','对手':'Rival','人物外观对照':'Appearance comparison','流星蝴蝶剑':'Meteor Butterfly Sword'
+ '同伴':'Ally','剧情':'Story','对手':'Rival','人物外观对照':'Appearance comparison'
 };
 export function dynamic(text,t){
+  // Keep the game name intact when a workshop title includes a localized fighter.
+  const suffix=' · 流星续剑录·江湖遗梦 2027';
+  if(text.endsWith(suffix))return t(text.slice(0,-suffix.length))+suffix;
   let m;
   if((m=/^同步：(.+) · (\d+%)$/.exec(text)))return t(m[1])+' · '+m[2];
   if((m=/^([\d,]+) 三角面$/.exec(text)))return m[1]+' triangles';

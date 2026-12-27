@@ -11,7 +11,9 @@ import {nativeSameTeam} from './native-teams.js';
 import {nativeStrideSpeed} from './native-movement-profile.js';
 import { traversalTap, NATIVE_AIR_PHYSICS, NATIVE_ACTION_MOTION, nativeActionMomentum, NATIVE_JUMP_HOLD_SECONDS, nativeAirPose, stepNativeAirMotion, NATIVE_ROLL_POSES, nativeDashPose, NATIVE_CROUCH_POSES, NATIVE_GROUND_MOVE_POSES, NATIVE_JUMP_POSES, nativeTraversalDirection } from './native-traversal.js';
 import { FixedStepClock } from './fixed-step.js';
-import { ActorRenderMotion } from './actor-render-motion.js?v=combat1';
+import { JumpMotion } from './jump-motion.js';
+import { RunMotion } from './run-motion.js';
+import { ActorRenderMotion } from './actor-render-motion.js?v=run-cf4f2f3d84ea';
 import { meleeWindows, meleeContact, previousMeleePoints } from './melee-contacts.js?v=combat1';
 import { visibleTread } from './terrain-treads.js?v=terrain-5816d5770da7';
 import { NATIVE_WALL_POSES, NATIVE_WALL_PHYSICS, NATIVE_AIR_WALL_PHYSICS, nativeWallVerticalVelocity, nativeWallJumpVelocity, nativeAirWallJumpVelocity, WALL_TRAVERSAL_ADAPTER as WALL } from './native-wall-traversal.js';
@@ -30,7 +32,7 @@ import { prepareTrainingTactics } from './training-tactics.js';
 import { NativeNpcCombat, nativeNpcMove, nativeNpcInRange, nativeNpcFacing } from './native-npc-combat.js';
 import { loadGmb, loadGmc } from './gmc-loader.js';
 import { DEFAULT_CHARACTER_APPEARANCE, loadNativeCharacter, NATIVE_APPEARANCES } from './native-character.js';
-import { resolveCharacterModel } from './character-catalog.js';
+import { usesEnhancedLocomotion, resolveCharacterModel } from './character-catalog.js';
 import { appearanceCharacterName } from './character-appearances.js';
 import { DEFAULT_TRAINING_DIFFICULTY, DEFAULT_TRAINING_MAP, TRAINING_OPPONENTS, trainingEnemyCount, trainingOpponentSelection, trainingOpponentWeapons, trainingOpponentWeaponAppearances } from './training-settings.js';
 import { loadNativeCombat, NativeCombatController, NATIVE_WEAPONS, NATIVE_LOCOMOTION, createNativeDamageResolver, createNativeSceneDamageResolver, nativeReactionParameters, nativeHitAngle, nativeHitSelection, nativeGuardPose, nativeAttackFrames } from './native-combat.js';
@@ -570,6 +572,8 @@ export class MeteorGame {
   _placeFighter(f, spawn, { reviving = false } = {}) {
     this._stopSounds(f);
     this.actorRenderMotion?.forget(f);
+    this.runMotion?.forget(f);
+    this.jumpMotion?.forget(f);
     f.weapon2Id=f.scriptConfig?Number(f.scriptConfig.weapon2Id??f.weapon2Id)||0:0;
     this.rageVfx?.clearActor(f, { keepReborn: reviving });
     this.effectContacts?.clearActor(f);
@@ -804,8 +808,12 @@ export class MeteorGame {
       return hit.point.y + FLOOR_CLEARANCE;
     };
   }
-  _footSupport(position, rise, drop) {
+  _footSupport(position, rise, drop, descendingActor) {
     const center = this._ground(position.x, position.z, position.y + rise);
+    // Reuse this ray for landing anticipation even when support is still
+    // outside the collision tolerance. A miss means open space below.
+    if (descendingActor) this.jumpMotion?.observe(descendingActor, this.elapsed, descendingActor.vy,
+      center ? Math.max(0,position.y-center.point.y-FLOOR_CLEARANCE) : Infinity);
     if (center && center.point.y >= position.y - drop) return center;
     // A small footprint bridges triangle seams without filling holes or
     // inventing a flat floor over a lower level.
@@ -1050,6 +1058,10 @@ export class MeteorGame {
     const ground = f.grounded && this._footSupport(p, this._stepHeight(p), .8);
     if (f.grounded && ground && !authoredVertical) p.y = ground.point.y + FLOOR_CLEARANCE;
     else {
+      if (f.grounded && !ground && !authoredVertical && !actionMotion && !f.jumpSequence && !f.wallRun) {
+        this.jumpMotion ??= new JumpMotion();
+        this.jumpMotion.fall(f,this.elapsed,this.hostPhysics.gravity);
+      }
       f.grounded = false;
       const beforeY=p.y;
       if(f.wallRun){f.nativeJump=null;f.vy=nativeWallVerticalVelocity(f.vy,dt,this.hostPhysics.gravity);p.y+=f.vy*dt;}
@@ -1073,13 +1085,14 @@ export class MeteorGame {
         }
       }
       const crossing=this._sweepLanding(from,p,!!walls);
+      if (f.vy>0 || crossing) this.jumpMotion?.observe(f,this.elapsed,f.vy);
       if(crossing && f.vy>0){
         // Retain takeoff velocity, but stop at the face instead of tunnelling
         // into it while a jump or an attack carries the feet uphill.
         p.x=crossing.point.x; p.z=crossing.point.z;
         p.y=Math.max(p.y,crossing.point.y+FLOOR_CLEARANCE);
       } else if (f.vy <= 0) {
-        const landing = crossing || this._footSupport(p, Math.max(.04, beforeY - p.y + .04), .04);
+        const landing = crossing || this._footSupport(p, Math.max(.04, beforeY - p.y + .04), .04, f);
         if (landing && p.y <= landing.point.y + .04) {
           if (crossing) { p.x = crossing.point.x; p.z = crossing.point.z; }
           p.y = landing.point.y + FLOOR_CLEARANCE;
@@ -1796,6 +1809,8 @@ export class MeteorGame {
     // 004cf5a0 enters state0 with physical vertical speed; ordinary jump
     // animation must not add its d_base elevation on top of that flight.
     actor.nativeJump=null;
+    this.jumpMotion ??= new JumpMotion();
+    this.jumpMotion.begin(actor,this.elapsed,this.hostPhysics.gravity);
     actor.combat.play(sequence.start, { force: true }); actor.heldPose = 'jump'; return true;
   }
   _finishJumpCharge(actor,control){
@@ -1934,7 +1949,12 @@ export class MeteorGame {
     if(name==='jump'){
       if(!active){this._finishJumpCharge(actor,control);return;}
       if(!this.running||this.paused||actor.dead||actor.disposed||actor.scriptInputBlocked||actor.combat.busy||actor.guard)return;
-      if(!control.jumpCharge){if(actor===this.hero)this._unlockAudio();control.jumpCharge={actor,time:inputTime,elapsed:0};}
+      if(!control.jumpCharge){
+        if(actor===this.hero)this._unlockAudio();
+        control.jumpCharge={actor,time:inputTime,elapsed:0};
+        this.jumpMotion ??= new JumpMotion();
+        this.jumpMotion.prepare(actor,this.elapsed,control);
+      }
       return;
     }
     if (name === 'guard') {
@@ -2108,7 +2128,7 @@ export class MeteorGame {
       }
     });
     if (accepted) {
-      if (f.grounded && f.combat.timeline !== previousTimeline) this.actorRenderMotion?.transition(f, .10);
+      if (f.grounded && f.combat.timeline !== previousTimeline) this.actorRenderMotion?.transition(f, .10, this.runMotion?.last(f,previousTimeline));
       // 004cff30 flushes pending parameter18 when an ACT request is accepted
       // into native state2. Early Web buffering alone must not grant the item.
       if(outgoingSelfCast)this._commitNativeSelfItem(f,outgoingSelfCast);
@@ -2283,8 +2303,14 @@ export class MeteorGame {
         if(f.heldPose!==pose){
           const leavingAttack = f.heldPose === 'attack';
           const movingFromStance = current === f.combat.stance && direction.lengthSq() > 0;
+          const fromRun = this.runMotion?.last(f,f.combat.timeline);
           f.combat.play(pose,{loop:true,force:true});
-          if (!f.musketAim && !f.guard && (leavingAttack || movingFromStance)) this.actorRenderMotion?.transition(f, .14);
+          if (!f.musketAim && !f.guard && (leavingAttack || movingFromStance || fromRun)) {
+            const enteringRun = pose === NATIVE_LOCOMOTION.run &&
+              usesEnhancedLocomotion(f.character.nativeCharacterId, f.character.appearance);
+            const duration = enteringRun ? .195 : fromRun && pose === f.combat.stance ? .165 : .14;
+            this.actorRenderMotion?.transition(f, duration, fromRun);
+          }
           if(f.musketAim&&pose===212){f.combat.timeline.frame=f.combat.timeline.pose.end;f.combat.timeline.finished=true;}
           f.heldPose=pose;
         }
@@ -2941,13 +2967,22 @@ export class MeteorGame {
     this._updateLoot();
     this.updateAccum += dt; if (this.updateAccum > .08) { this.updateAccum = 0; this._hud(); }
   }
-  _updatePresentation(dt,airPreview) {
+  _updatePresentation(dt,airPreview,clothReset=false) {
       this.stealthFeedback?.update([this.hero,...this.enemies],this.hero);
       this.items?.updateVisuals(this.elapsed);
       this.weather?.update(dt, this.hero?.root.position);
+      if (this.running) {
+        this.runMotion ??= new RunMotion();
+        const time = this.elapsed + (this.simulationClock?.accumulator ?? 0);
+        for (const actor of [this.hero,...this.enemies]) {
+          if (actor!==airPreview) this.runMotion.apply(actor,false,dt);
+          this.jumpMotion?.apply(actor,time);
+        }
+      }
       // Run cosmetic springs once, after final body motion and separation.
       for (const actor of [this.hero,...this.enemies]) if(actor?.root.visible&&!actor.disposed)actor.character.updateSecondaryMotion?.(dt,{
         groundY:actor.grounded?actor.root.position.y:undefined,freezeEyes:actor.dead,
+        clothCamera:actor===this.hero?null:this.camera,clothLow:this.quality==='low'||mobileGraphics,clothReset,
         shoeGround:actor===airPreview?undefined:this._shoeGround(actor)
       });
       const feedbackStep=this.paused?0:dt;
@@ -3074,9 +3109,11 @@ export class MeteorGame {
         const clock = this.simulationClock;
         motion.apply([this.hero, ...(this.enemies || [])], clamp(clock.accumulator / clock.step, 0, 1));
       }
-      if (this.hero && !this.paused) this._updatePresentation(dt);
+      if (this.hero && !this.paused) this._updatePresentation(dt,undefined,seconds>.12);
       else if (this.running && this.hero) {
         for (const actor of [this.hero,...this.enemies]) if(actor.root.visible&&!actor.disposed) {
+          this.runMotion?.apply(actor,true);
+          this.jumpMotion?.apply(actor,this.elapsed,true);
           const ground=this._shoeGround(actor);
           if(ground)actor.character.updateSecondaryMotion(0,{shoeGround:ground,groundY:actor.root.position.y,freezeEyes:true});
         }
@@ -3096,6 +3133,8 @@ export class MeteorGame {
         if (offset) this.camera.position.sub(offset);
       }
     } finally {
+      this.jumpMotion?.restore();
+      this.runMotion?.restore();
       motion?.restore();
     }
     const ended = performance.now();

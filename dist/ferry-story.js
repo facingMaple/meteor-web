@@ -1,27 +1,32 @@
 import * as T from './vendor/three.module.js';
 import { NativeMissionHost } from './native-mission-host.js';
-import { sideMission } from './side-stories.js';
+import { SIDE_TITLE, sideMission } from './side-stories.js';
 
 // In world metres. Only the two encounters have opponents. Interactions
 // require a living companion, grounded feet and the marked destination.
+// These voices come from the temple, the wagon and the palace gates.
+const monk = '明照禅师', grower = '鲁七';
 const scene = [
   {
     entrance: 39,
     guards: [
-      ['守钟人', 8, 7, 510, -3, 14], ['伪装香客', 2, 8, 450, 5, 0],
+      ['封钟刀客', 8, 7, 510, -3, 14], ['伪装香客', 2, 8, 450, 5, 0],
       ['渡口暗哨', 10, 5, 580, 5, -25], ['船头杜九', 4, 17, 930, -3, -38]
     ],
     steps: [
-      { text: '击败钟楼前的守卫', encounter: 0, lines: [
-        [1, '这十二个人，昨天才领了修渠的工钱。'], [0, '给活人报丧。谁这么急着让他们消失？']] },
-      { text: '走到钟下，鸣钟引船', at: [0, -10], lines: [
-        [1, '钟槌上刻着两道短痕。渡口的船在等信号。']] },
-      { text: '沿栈道前往渡口，击败杜九和暗哨', encounter: 1, lines: [
-        [0, '雾里有船过来了。冷燕，跟紧我。']] },
-      { text: '走到渡船旁，搜查夹板', at: [0, -46], lines: [
-        [1, '船舱是空的。可你听，脚底下有东西在响。']] },
-      { text: '查明去向', lines: [
-        [1, '十二个手印，一张货单。赤沙龙关，沈衡收。'], [0, '带上账本。我们赶在报丧帖之前到。']] }
+      { text: '击退封锁钟楼的刀客', encounter: 0, lines: [
+        [monk, '那晚贫僧走过铁索桥，听见两声，停了脚。'],
+        [1, '你都站不稳了，还拿剑鞘敲桥。'],
+        [0, '我怕他只救了我。']] },
+      { text: '去钟下敲两声，召回渡船', at: [0, -10], lines: [
+        [1, '我在亭子里回了两声。你听见没有？'], [0, '听见了。所以我才敢闭眼。']] },
+      { text: '追到渡口，截住船头杜九和暗哨', encounter: 1, lines: [
+        [monk, '渡船回来了。替你们凑药的十二位施主，就是从这里被押走的。']] },
+      { text: '到船边，搜查甲板下的暗格', at: [0, -46], lines: [
+        [1, '那只药篓我认得。鲁七来探病时，给咱们捎过一篓子梨。']] },
+      { text: '船上有帖', lines: [
+        [0, '十二个人，都押去了赤沙龙关。下面还夹着一张生死帖。'],
+        [1, '「持明照首级，换尸毒解药一瓶。」他们要杀救我们的人！']] }
     ]
   },
   {
@@ -31,39 +36,45 @@ const scene = [
       ['闸口护卫', 10, 13, 840, -5, -19], ['关将沈衡', 4, 26, 1500, 2, -29]
     ],
     steps: [
-      { text: '击败驼市的两名押运人', encounter: 0, lines: [
-        [0, '水车往城外走，空桶却往城里运。'], [1, '那辆囚车里有人在敲。两短一长，是河工的求救声！']] },
-      { text: '靠近东侧囚车，解救河工', at: [10, 8], lines: [
-        [1, '我来开锁。孟星魂，帮我挡着点。']] },
-      { text: '前往北关，击败沈衡和护卫', encounter: 1, lines: [
-        [1, '是沈衡逼他们封了水渠，才好高价卖水。'], [0, '难怪他要十二个死人。你们先走，闸门交给我们。']] },
-      { text: '靠近西北水闸，放水入城', at: [-10, -32], lines: [
-        [1, '绞盘卡住了。你拉左边，我拉右边。']] },
-      { text: '清流入城', lines: [
-        [0, '这回，总算能把那张报丧帖烧了。'], [1, '等等。上头的名字，得还给人家。']] }
+      { text: '拦住驼市的押车人', encounter: 0, lines: [
+        [grower, '我闺女等不到明天了！让我去找那个和尚！'],
+        [1, '鲁七，是我，冷燕！把刀放下，咱们有药方。']] },
+      { text: '到东侧囚车，救出药农', at: [10, 8], lines: [
+        [0, '鲁七，你送上山的药，救了我们两个人。你再仔细看看。']] },
+      { text: '赶到北关，击败沈衡与护卫', encounter: 1, lines: [
+        [grower, '你们都活着？沈衡说，寺里那药吃死了人……'],
+        [1, '他把你们的船扣在哪儿了？'], [grower, '药全运走了！他关了水闸，不许咱们回去。']] },
+      { text: '到西北角开闸，放药农回乡', at: [-10, -32], lines: [
+        [0, '冷燕，扳住那头。等水漫上来，他们就能开船了。']] },
+      { text: '一纸药方', lines: [
+        [1, '把这张方子带给阿篱。寺里怎么救的我，你就怎么救她。'],
+        [grower, '可还有那么多人……'], [0, '印生死帖的地方，也能印药方。']] }
     ]
   },
   {
     entrance: 43,
     guards: [
       ['巡埠刀客', 2, 8, 660, -4, 21], ['守闸铁卫', 8, 7, 690, 6, 14],
-      ['纵火客', 10, 13, 760, 2, -22], ['坊主陆沉舟', 4, 17, 1420, -4, -34]
+      ['纵火客', 10, 13, 760, 2, -22], ['印坊主陆沉舟', 4, 17, 1420, -4, -34]
     ],
     steps: [
-      { text: '击败南埠守闸人', encounter: 0, lines: [
-        [1, '鲁七说，阿篱画的小船，篷下总藏着一颗星。'], [0, '看河对岸。那家纸坊门口挂的就是船灯。']] },
-      { text: '靠近西侧水车，扳动绞盘', at: [-11, 11], lines: [
-        [0, '桥闸的铁索缠在水车上。冷燕，搭把手。']] },
-      { text: '穿过桥闸，到达北岸', at: [0, -9], lines: [
-        [1, '闸开了！纸坊那边有火把，快！']] },
-      { text: '击败坊主陆沉舟和纵火客', encounter: 1, lines: [
-        [0, '沈衡刚死，印帖的人就急着灭口了。']] },
-      { text: '前往东侧纸坊，取出印版', at: [14, -31], lines: [
-        [1, '印床下还有一层。这里有十二张盖过手印的纸。']] },
-      { text: '到北埠放出十二盏船灯', at: [0, -49], lines: [
-        [0, '是河工们写给家里的信。一个字也没送出去。'], [1, '借阿篱的船，送它们回家。']] },
-      { text: '灯火归家', finalView: {depth:10, pitch:.59, distance:15}, lines: [
-        [0, '十一、十二。都齐了。'], [1, '孟星魂，你看下游。有人在岸上提灯接他们。']] }
+      { text: '击退封锁南埠的守卫', encounter: 0, lines: [
+        [1, '十二个渡口，一处一篓生死帖。明照师父能躲到哪儿去？'],
+        [0, '不用躲。今晚把十二篓都换了。']] },
+      { text: '到西侧水车扳动绞盘', at: [-11, 11], lines: [
+        [1, '说好了，过了桥你磨墨，我来印。']] },
+      { text: '穿过桥闸，赶到北岸', at: [0, -9], lines: [
+        [0, '那我可得先把印坊保住。瞧，屋后有火把。']] },
+      { text: '拦下陆沉舟和纵火客', encounter: 1, lines: [
+        [1, '他们要烧印坊！护住东边那间屋子。']] },
+      { text: '到东侧印坊，换下生死帖印版', at: [14, -31], lines: [
+        [0, '印版还烫手。墨也没干，正好借来一用。']] },
+      { text: '到北埠，把药方装上十二盏船灯', at: [0, -49], lines: [
+        [1, '写上我俩的名字。让他们知道，中了尸毒也能活。'],
+        [0, '把我的写在你旁边。']] },
+      { text: '一灯一方', finalView: {depth:10, pitch:.59, distance:15}, lines: [
+        [1, '头一盏回灯来了。那截发带……是阿篱的！'],
+        [0, '其余十一盏都在问，抓药得去哪儿？'], [1, '去悬泉书谷查运单。那十二船药，总得有个去处。']] }
     ]
   },
   {
@@ -74,19 +85,22 @@ const scene = [
     ],
     steps: [
       { text: '击退南崖守桥人', encounter: 0, lines: [
-        [1, '鲁七断了半截拇指。谁替他按的这个手印？'], [0, '把信收好。有人在对岸烧东西。']] },
+        [0, '药出龙关要留两联。一联跟船，一联送进北阁。'],
+        [1, '这一联要是烧了，十二船药就真没了。']] },
       { text: '到东侧卷索机放下双扇桥', at: [10, 15], lines: [
-        [0, '桥索没断。右手那只铜轮还转得动。']] },
+        [1, '还记得上回过铁索桥，你叫我别跟着你。'], [0, '这回我等你。']] },
       { text: '沿索桥前往北崖', at: [0, -14], lines: [
-        [1, '是纸灰！他们在烧库里的底册。']] },
+        [1, '好。等我数到三。'], [0, '你都跑出去了！']] },
       { text: '截住焚书人和典簿蒋修', encounter: 1, lines: [
-        [0, '我拦住他们。冷燕，看看水往哪儿走。']] },
-      { text: '到西崖转动分水轮，引水灭火', at: [-16, -27], lines: [
-        [1, '瀑布旁有条旧水槽，直通藏书楼。']] },
-      { text: '到北阁开匣，核对账印', at: [0, -51], lines: [
-        [0, '火灭了。把匣子抬出来，别让墨洇开。']] },
-      { text: '底册现形', finalView: {depth:5, pitch:.27, distance:7.4}, lines: [
-        [1, '这十二个手印，连掌纹上的缺口都一模一样。'], [0, '掌库使裴度川的官印。走，赶在他上朝之前。']] }
+        [1, '当心火！北阁檐下有条引水槽。']] },
+      { text: '转动西崖分水轮，引泉灭火', at: [-16, -27], lines: [
+        [0, '水槽接着西崖那架轮子。去把水引来！']] },
+      { text: '去北阁开药匣，取回运单', at: [0, -51], lines: [
+        [1, '火灭了。匣子上刻的黄蝶，和师父药袋上的一模一样。']] },
+      { text: '去向分明', finalView: {depth:5, pitch:.27, distance:7.4}, lines: [
+        [0, '十二张运单，全改送皇城内库。裴度川盖的印。'],
+        [1, '他要等药价涨上去。难怪容不下一个白送药方的和尚。'],
+        [monk, '两位，明早贫僧去宫门讨药。可愿陪我走一程？']] }
     ]
   },
   {
@@ -96,27 +110,30 @@ const scene = [
       ['掌库亲卫', 4, 17, 950, -4, -25], ['掌库使裴度川', 10, 26, 1650, 4, -44]
     ],
     steps: [
-      { text: '突破午门封锁', encounter: 0, lines: [
-        [1, '裴度川说没有活口，谁也不许敲鼓。'], [0, '那就让他听听门外有多少人。']] },
-      { text: '到东鼓台击鼓', at: [16, 16], lines: [
-        [1, '东边一声，让门外的人听见。']] },
-      { text: '到西鼓台应鼓', at: [-16, 16], lines: [
-        [0, '鲁七应了。西边再敲一声，叫殿里也听见。']] },
-      { text: '穿过金水桥，到北岸接应', at: [0, -13], lines: [
-        [1, '看，桥那头的人怀里揣着渡船的账！']] },
-      { text: '击败裴度川与亲卫，夺回暗账', encounter: 1, lines: [
-        [0, '裴度川，这本账你还欠十二个人。']] },
-      { text: '在丹陛前呈上双账与鲁七的信', at: [0, -59], lines: [
-        [1, '拿上暗账。两边的数，咱们当面算。']] },
-      { text: '十二声应名', finalView: {depth:5, pitch:.055, distance:7.6}, lines: [
-        [1, '他们要我把信也留下。我说，这封信得还给阿篱。'], [0, '你听，他们开始点名了。']] }
+      { text: '护住宫门外的求药人，突破封锁', encounter: 0, lines: [
+        [monk, '药农已经到齐。两面登闻鼓一响，我们便能递状子。'],
+        [1, '师父，当初你听见的那两声，这回让整座皇城听听。']] },
+      { text: '到东鼓台击第一声鼓', at: [16, 16], lines: [
+        [0, '东边我先来，西边那声留给你。']] },
+      { text: '去西鼓台，与冷燕击鼓相应', at: [-16, 16], lines: [
+        [1, '听清了，孟星魂。这声是我回你的。']] },
+      { text: '过金水桥，赶到北岸', at: [0, -13], lines: [
+        [0, '裴度川往殿前去了。那亲卫手里拿的是内库药簿！']] },
+      { text: '击败裴度川和亲卫，夺下药簿', encounter: 1, lines: [
+        [1, '你去截住药簿。这个拿人命做买卖的，交给我。']] },
+      { text: '在丹陛前呈上运单和内库药簿', at: [0, -59], lines: [
+        [0, '从子字号到亥字号，船号都在。请他们当众念出来。']] },
+      { text: '开库放药', finalView: {depth:5, pitch:.055, distance:7.6}, lines: [
+        [grower, '开库了！师父，十二条船一条都没少！'],
+        [monk, '山里的桃花快开了。两位这回，往哪儿去？'],
+        [0, '冷燕，你想去哪儿？'], [1, '陪我回那座桥吧。咱们还没一道走完呢。']] }
     ]
   }
 ];
 
 function makeBeacon() {
   const group = new T.Group();
-  group.name = '无名渡 · 任务引路灯';
+  group.name = SIDE_TITLE + ' · 任务引路灯';
   const metal = new T.MeshBasicMaterial({ color: 0xffdf88, toneMapped: false, side: T.DoubleSide });
   const ring = new T.Mesh(new T.RingGeometry(1.48, 1.53, 64), metal);
   ring.rotation.x = -Math.PI / 2;
@@ -182,7 +199,7 @@ export class FerryStory extends NativeMissionHost {
     this.map = game.currentMap;
     this.mission = sideMission(this.mapId);
     this.chapter = scene[this.mission.stage - 1];
-    this.provenance = { story: '无名渡 · 自创外传', combatDecisions: this.provenance.combatDecisions };
+    this.provenance = { story: SIDE_TITLE + ' · 自创外传', combatDecisions: this.provenance.combatDecisions };
     this.points = new Map();
     this.step = 0;
     this.rule = 'journey';
@@ -315,7 +332,9 @@ export class FerryStory extends NativeMissionHost {
     this.beacon.update(this.clock);
     const { at, encounter } = this.chapter.steps[this.step];
     if (this.lines.length && this.clock >= this.nextLine && !this.reviveTarget()) {
-      this.dialogue(...this.lines.shift());
+      const [speaker, text] = this.lines.shift();
+      if (typeof speaker === 'string') this.recordDialogue(null, speaker, text, this.provenance.story);
+      else this.dialogue(speaker, text);
       this.nextLine = this.clock + this.dialogues.at(-1).duration + .15;
     }
     if (encounter != null && !this.remaining().length) this.enter(this.step + 1);

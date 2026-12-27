@@ -159,7 +159,7 @@ function windingWheel(ctx,b,name,x,z,yaw){
 function archive(ctx,b){
   const {model,assets,low,tick,route}=ctx;
   const lid=new T.Group(),trim=craft();
-  lid.name='北阁 · 账匣';lid.position.set(0,1.26,-55.86);
+  lid.name='北阁 · 药匣';lid.position.set(0,1.26,-55.86);
   for(const s of both){
     b.wood.box(V,1.6*s,0,-55,.37,.8,1.37,0xe4c591);
     b.metal.box(V,1.6*s,.11,-55,.415,.14,1.42,gold);
@@ -168,6 +168,15 @@ function archive(ctx,b){
   b.wood.box(V,0,.79,-55,4.2,.42,2,0xc07639);
   trim.jade.box(V,0,0,.91,4.16,.29,1.8,teal);
   trim.metal.box(V,0,.048,1.78,.39,.15,.19,gold);
+  // Gilt wings on the inside of the lid appear as the chest opens.
+  for(const s of both){
+    const wing=(x,z)=>V(x*s,-.013,z);
+    trim.metal.quad(wing(.04,.87),wing(.31,1.34),wing(.83,1.52),wing(.64,1.02),gold);
+    trim.metal.quad(wing(.04,.86),wing(.57,.83),wing(.48,.43),wing(.24,.31),gold);
+    trim.metal.pole(wing(0,.98),wing(.171,1.31),.022,.012,gold,5);
+    trim.metal.box(V,0,-.012,.1+(s+1)*.793,2.74,.012,.029,gold);
+  }
+  trim.metal.pole(V(0,-.014,.5),V(0,-.014,1.08),.03,.068,gold,8);
   for(let j=0;j<3;j++){
     b.jade.box(V,(j-1)*1.11,1.21,-55,.99,.04,1.39,0xfef3c7);
     for(let i=0;i<7;i++)b.jade.box(V,(j-1)*1.11+(i-3)*.11,1.251,-55,.031,.004,.98,i%3?0x362c2c:0xb53213);

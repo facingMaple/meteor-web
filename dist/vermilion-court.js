@@ -194,26 +194,33 @@ function drumSkin(c){
   circle(22,gold);
 }
 
-function docket(c,treasury){
+// The same boat number and signature appear in each column of both scrolls.
+const boatMarks='子丑寅卯辰巳午未申酉戌亥';
+const suppliers=['鲁七','吴三','赵成','沈阿福','周平','罗青','夏九','何安','曹德','韩百舟','纪云生','陈二'];
+function docket(c,title,treasury){
   const ink=treasury?'#81291d':'#1d4048';
   c.strokeStyle=ink;c.lineWidth=15;c.strokeRect(19,12,986,1000);
   c.lineWidth=3;c.strokeRect(35,26,954,972);
   c.textAlign='center';c.textBaseline='middle';c.fillStyle=ink;
   c.font='bold 110px "STKaiti","Kaiti SC","KaiTi",serif';
-  [...(treasury?'抚恤底册':'渡船暗账')].forEach((a,i)=>c.fillText(a,278+156*i,116));
-  c.fillRect(59,193,906,5);c.fillRect(59,205,906,2);
-  const names=['鲁七','吴三','赵成','沈阿福','周平','罗青','夏九','何安','曹德','韩百舟','纪云生','陈二'];
-  for(const [i,name] of names.entries()){
+  [...title].forEach((a,i)=>c.fillText(a,278+156*i,106));
+  c.fillRect(59,177,906,5);c.fillRect(59,189,906,2);
+  c.font='bold 53px "Songti SC",serif';
+  c.fillText(treasury?'解药十二船尽扣内库':'龙关起运解药十二船',512,240);
+  for(const [i,name] of suppliers.entries()){
     const x=930-i*76;
-    c.strokeStyle='#8a663a95';c.lineWidth=2;c.strokeRect(x-38,225,76,712);
+    c.strokeStyle='#8a663a95';c.lineWidth=2;c.strokeRect(x-38,288,76,666);
+    c.fillStyle=ink;c.fillRect(x-38,288,76,65);
+    c.font='bold 33px "Songti SC",serif';c.fillStyle='#fce4b1';
+    c.fillText(boatMarks[i]+'号',x,322);
     c.font='bold 47px "STKaiti","Kaiti SC","KaiTi",serif';c.fillStyle='#311e17';
-    [...name].forEach((ch,j)=>c.fillText(ch,x,271+j*58));
-    c.font='38px "Songti SC",serif';
-    [...(treasury?'溺亡银十两领讫':'河工一名渡龙关')].forEach((ch,j)=>c.fillText(ch,x,484+j*48));
-    c.save();c.translate(x,866);c.rotate(.1*sin(i*4));
-    c.fillStyle=ink;c.fillRect(-28,-34,56,68);
-    c.lineWidth=2;c.strokeStyle='#fce4b1';c.strokeRect(-24,-30,48,60);
-    c.fillStyle='#fce4b1';c.font='bold 32px serif';c.fillText(treasury?'讫':'渡',0,0);c.restore();
+    [...name].forEach((ch,j)=>c.fillText(ch,x,406+j*56));
+    c.font='42px "Songti SC",serif';
+    [...(treasury?'全数封存':'解药一船')].forEach((ch,j)=>c.fillText(ch,x,602+j*52));
+    c.save();c.translate(x,868);c.rotate(.1*sin(i*4));
+    c.fillStyle=ink;c.fillRect(-31,-39,62,78);
+    c.lineWidth=2;c.strokeStyle='#fce4b1';c.strokeRect(-27,-35,54,70);
+    c.fillStyle='#fce4b1';c.font='bold 42px serif';c.fillText(treasury?'封':'运',0,0);c.restore();
   }
 }
 
@@ -262,8 +269,7 @@ function drum({model,assets,low,route},b,side,skin){
   };
 }
 
-// Two tall open scrolls unroll side by side at the last marker. Twelve
-// seals on the docket face twelve names in the passenger book.
+// The shipping manifest and the palace register unroll together at the last marker.
 function memorial({model,assets,low,route},b){
   const scrolls=[];
   for(const k of both){
@@ -274,9 +280,9 @@ function memorial({model,assets,low,route},b){
     for(const side of both)b.jade.box(p,1.66*side,1.22,-.76,.134,4.36,.134,ox);
     b.metal.pole(p(-1.96,5.53,-.75),p(1.96,5.53,-.75),.128,.128,brass,8);
     const g=new T.Group(),page=craft();
-    g.name=k===1?'抚恤底册':'渡船暗账';g.position.copy(p(0,5.47,-.74));
+    g.name=k===1?'内库药簿':'龙关运单';g.position.copy(p(0,5.47,-.74));
     const paper=new T.Mesh(new T.PlaneGeometry(3.15,3.84),new T.MeshStandardMaterial({
-      map:silk(low,c=>docket(c,k>0)),side:T.DoubleSide,roughness:.93
+      map:silk(low,c=>docket(c,g.name,k>0)),side:T.DoubleSide,roughness:.93
     }));
     paper.position.y=-1.92;g.add(paper);
     for(const side of both)page.metal.box(V,side*1.593,-3.84,0,.044,3.84,.035,brass);

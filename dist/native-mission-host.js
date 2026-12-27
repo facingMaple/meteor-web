@@ -362,9 +362,13 @@ export class NativeMissionHost {
     actor.scriptQueue ||= []; actor.scriptQueue.push({ action: String(action).trim(), args }); return 1;
   }
   dialogue(id, text) {
-    const actor = this.actor(id), content = String(text), duration = Math.max(2.4, Math.min(8, content.length * .13));
-    const event = { type: 'dialogue', scriptId: Number(id), speaker: actor?.name || (Number(id) === 0 ? '孟星魂' : '原角色'), text: content, duration,
-      source: this.npcScripts.get(Number(id)) || this.levelVm.contextFile };
+    const speaker = this.actor(id)?.name || (Number(id) === 0 ? '孟星魂' : '原角色');
+    return this.recordDialogue(Number(id), speaker, text, this.npcScripts.get(Number(id)) || this.levelVm.contextFile);
+  }
+  // Off-stage voices share the HUD queue without joining combat or the targeting roster.
+  recordDialogue(scriptId, speaker, text, source) {
+    const content = String(text), duration = Math.max(2.4, Math.min(8, content.length * .13));
+    const event = { type: 'dialogue', scriptId, speaker, text: content, duration, source };
     this.dialogues.push(event); if (this.dialogues.length > 1000) this.dialogues.shift(); this.emit(event); return 1;
   }
   processPerformances(dt) {

@@ -566,8 +566,31 @@ html:lang(zh-CN) :is(#modal,#moon-gallery,dialog.qr-viewer) .ink-head .modal-tit
 #modal .keybinding-clear:disabled { opacity:.58; }
 #modal .guestbook-actions { align-items:center; gap:10px; }
 #modal .like-status { font-size:13px; color:var(--copper); }
-#modal .map-search { margin-top:0; }
-#modal .original-map-grid { margin-top:16px; }
+#modal[data-kind=maps] { height:min(880px,calc(100svh - 24px)); }
+#modal[data-kind=maps] #modal-content { display:flex; flex-direction:column; flex:1; }
+#modal .map-toolbar {
+  display:grid; grid-template-columns:minmax(290px, 2fr) 3fr; gap:14px; flex:none;
+}
+#modal .map-toolbar button span {
+  margin-left:4px; font:500 13px/1 var(--sans); font-variant-numeric:tabular-nums; letter-spacing:0;
+}
+#modal .map-search { margin-top:0; min-width:0; }
+#modal .original-map-grid {
+  margin:12px -4px 0; padding:4px; overflow:auto; overscroll-behavior:contain;
+  scrollbar-width:thin; align-content:start;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));
+}
+#modal #map-empty { text-align:center; margin:28px 0; color:var(--muted); }
+@media (min-width:1000px) and (min-height:700px) {
+  #modal .original-map-grid { flex:1; grid-auto-rows:minmax(104px,calc((100% - 36px) / 4)); }
+  #modal .original-map-option { min-height:0; }
+}
+@media (max-width:620px) {
+  #modal .map-toolbar { grid-template-columns:1fr; gap:8px; }
+}
+@media (max-height:520px) {
+  #modal[data-kind=maps] .modal-desc { display:none; }
+}
 #modal .original-map-option .map-card-placeholder {
   color:#fff5de29; text-shadow:none; font-size:35px; letter-spacing:0;
   align-items:start; padding-top:12px;
@@ -577,7 +600,7 @@ html:lang(zh-CN) #modal .original-map-option .map-card-placeholder { font-size:0
 html:lang(zh-CN) #modal .original-map-option .map-card-placeholder:after {
   content:""; width:54px; height:54px; border-radius:50%; border:1px solid #ebe0c62b; box-shadow:0 0 0 4px #eee5d312;
 }
-#modal .original-map-option strong { margin:4px 0; }
+#modal .original-map-option strong { margin:4px 0; text-wrap:balance; }
 #modal .original-map-option:disabled>span:not(.map-card-placeholder) { display:block; font-size:12px; }
 #modal .original-map-option:is(:hover,:focus-visible):not(:disabled) { outline:2px solid var(--copper); outline-offset:1px; }
 #modal .original-map-option.selected::before {
@@ -603,11 +626,11 @@ html:lang(zh-CN) #modal .original-map-option .map-card-placeholder:after {
 dialog.qr-viewer {
   width:min(520px,calc(100vw - 24px)); --tracking:.04em;
 }
-dialog.qr-viewer img {
-  width:auto; height:auto; min-height:0; object-fit:contain; align-self:center;
-  max-width:calc(100% - var(--sheet-pad) * 2); margin:15px 0 var(--sheet-pad);
-  max-height:calc(100svh - 150px); background:white;
-}
+dialog.qr-viewer .ink-head #qr-title:lang(zh-CN) { font-family:Georgia,var(--moon-brush); }
+dialog.qr-viewer figure { margin:14px var(--sheet-pad) var(--sheet-pad); text-align:center; }
+dialog.qr-viewer .qr-code { width:min(100%,max(168px,100svh - 210px)); margin:auto; }
+dialog.qr-viewer figcaption { margin-top:10px; color:var(--moon-gold); font-size:15px; }
+dialog.qr-viewer strong { display:block; color:var(--moon-paper); font:400 clamp(17px,5vw,24px)/1.6 var(--moon-brush); }
 #modal .qr-zoom:focus-visible { outline-color:var(--copper); }
 @media(max-width:560px),(max-height:480px) {
   :is(#modal,#moon-gallery,dialog.qr-viewer)[open] { --sheet-pad:18px; --rim:7px; }
@@ -664,16 +687,33 @@ dialog.qr-viewer img {
 /* Close-up portraits share the same framing in the picker and opponent list. */
 .featured-characters,.training-opponent-grid { container-type:inline-size; }
 .fighter-gallery {
-  grid-column:1/-1; display:grid; grid-template-columns:repeat(8,minmax(0,1fr));
-  gap:10px;
+  --cards-per-row:7; --card-gap:8px;
+  grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:center; gap:var(--card-gap);
 }
-@container (max-width:670px) {
-  .fighter-gallery { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+@container (max-width:640px) {
+  .fighter-gallery { --cards-per-row:5; --card-gap:7px; }
+}
+@container (max-width:425px) {
+  .fighter-gallery { --cards-per-row:3; }
+}
+@container (228px < width <= 425px) {
+  /* Keep the last four portraits in two centered pairs instead of a lone last card. */
+  .fighter-gallery:has(> :nth-child(3n+4):last-child) > :nth-last-child(-n+4) { margin-inline:3px; }
+}
+@container (max-width:228px) {
+  .fighter-gallery { --cards-per-row:2; }
 }
 :is(#modal,#prep-page) button.fighter-card {
-  display:block; position:relative; min-height:0; min-width:0; padding:0;
+  flex:0 0 calc((100% + var(--card-gap)) / var(--cards-per-row) - var(--card-gap));
+  display:flex; flex-direction:column; gap:0; position:relative; min-height:0; min-width:0; padding:0;
   border:1px solid #8e806a; box-shadow:0 2px 4px #503c241a;
 }
+.fighter-card .fighter-name {
+  display:grid; place-items:center; flex:1; width:100%; padding:5px 2px;
+  color:inherit; font:600 clamp(12px,1.4cqw,16px)/1.4 var(--moon-type);
+  text-align:center; letter-spacing:0; text-wrap:balance;
+}
+.fighter-card .fighter-name:lang(en) { font:500 clamp(12px,1.4cqw,14px)/1.3 var(--sans); }
 .fighter-photo {
   position:relative; display:grid; place-items:center; width:100%; aspect-ratio:4/5;
   overflow:hidden; color:var(--ink-text); text-align:center; font:14px/1.4 var(--serif);
@@ -685,7 +725,12 @@ dialog.qr-viewer img {
 [data-portrait="liuxingling"] { --wash:#6a7e98; }
 [data-portrait="liuxi-one"] { --wash:#ac6e7e; }
 [data-portrait="liuchao-new"] { --wash:#608e8b; }
+[data-portrait="liuxuanche"] { --wash:#516890; }
+[data-portrait="liuhengzhi"] { --wash:#647c72; }
+[data-portrait="cizhaoyiseng"] { --wash:#99704d; }
 [data-portrait="doujie-new"] { --wash:#a67254; }
+[data-portrait="doubao"] { --wash:#668b86; }
+[data-portrait="wukong"] { --wash:#657795; }
 #prep-page .hero-portrait[data-portrait],.fighter-photo {
   background:radial-gradient(ellipse at 35% 45%,#fff8e5 0%,#fff5dc99 33%,transparent 75%),
     linear-gradient(145deg,transparent 48%,#fff7e57a 100%),var(--wash,#c4b8a1);
@@ -694,7 +739,6 @@ dialog.qr-viewer img {
   content:""; position:absolute; inset:3px; border:1px solid #fff0c570; pointer-events:none; z-index:1;
 }
 #prep-page .hero-portrait[data-portrait]>img { object-fit:cover!important; object-position:50% 15%; }
-#prep-page .hero-portrait[data-portrait]+.hero-character-copy strong { display:none; }
 #prep-page .opponent-slot>.fighter-photo { grid-row:1/span 2; width:46px; font-size:11px; }
 .fighter-photo>img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 :is(#modal,#prep-page) .fighter-card:is(:hover:not(:disabled),:focus-visible) {
@@ -704,7 +748,7 @@ dialog.qr-viewer img {
   border-color:#923c2b; box-shadow:0 0 0 1px #923c2b;
 }
 :is(#modal,#prep-page) .fighter-card :is(.featured-check,.opponent-check) {
-  position:absolute; right:4px; bottom:4px; z-index:2; display:none;
+  position:absolute; right:4px; top:4px; z-index:2; display:none;
   place-items:center; width:22px; height:22px; border:1px solid #ffebba;
   color:#fff6df; background:#903628; font:700 15px/1 var(--sans);
 }
@@ -713,7 +757,6 @@ dialog.qr-viewer img {
   .fighter-card .fighter-photo>img { transition:transform .24s ease; }
   .fighter-card:is(:hover:not(:disabled),:focus-visible) .fighter-photo>img { transform:scale(1.045); }
 }
-#modal .original-map-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)); }
 #modal .original-map-option { background-color:#363831; }
 #modal .original-map-option:has(.map-card-image):after { background:linear-gradient(transparent,#15171280 50%,#10110ef2); }
 #modal .original-map-option :is(strong,small,span:not(.map-card-placeholder)) { color:#fbf3dd; text-shadow:0 1px 3px #171813; }
@@ -723,23 +766,62 @@ dialog.qr-viewer img {
 /* The letter uses its own local Ma Shan Zheng subset, loaded only when opened. */
 @font-face {
   font-family:"Ink Letter";
-  src:url("./assets/menu/ink-letter.woff2") format("woff2");
-  font-weight:400; font-display:swap; unicode-range:U+4E00-9FFF;
+  src:url("./assets/menu/ink-letter.woff2?v=author1") format("woff2");
+  font-weight:400; font-display:swap; unicode-range:U+201C-201D,U+3002,U+4E00-9FFF,U+FF0C;
 }
-#modal[data-kind=contact] { --qr-size:clamp(192px,25vw,280px); width:calc(680px + var(--qr-size)); }
+#modal:is([data-kind=contact],[data-kind=guestbook]) {
+  --qr-size:clamp(192px,25vw,280px); width:calc(680px + var(--qr-size));
+}
+#modal .guestbook-layout {
+  display:grid; grid-template-columns:minmax(0,1fr) var(--qr-size); grid-template-rows:auto 1fr;
+  gap:0 26px; align-items:start;
+}
+#modal .guestbook-layout .guestbook-form { margin:0; }
+#modal .guestbook-layout .guestbook-list { min-width:0; }
+#modal .guestbook-layout .contact-channel { grid-column:2; grid-row:1/3; }
+@media (min-width:721px) and (min-height:650px) {
+  #modal .guestbook-layout .contact-channel { position:sticky; top:0; }
+}
 #modal .contact-panel { color:#35322e; align-items:center; grid-template-columns:minmax(0,1fr) var(--qr-size); }
-#modal .contact-channel { display:grid; justify-items:center; gap:16px; }
-#modal .contact-channel figure { width:100%; text-align:center; }
-/* Show the 560px square around the code in the 840px-wide card. Zoom opens the full card. */
-#modal .qr-zoom {
+#modal .contact-channel { display:grid; min-width:0; gap:12px; }
+#modal .group-tabs {
+  display:grid; grid-template-columns:1fr 1fr; padding:3px; gap:3px;
+  background:#96734412; border:1px solid #89633d59;
+}
+#modal .group-tabs button {
+  width:100%; min-height:38px; padding:5px 2px; color:#57432b;
+  font:17px/1.35 var(--moon-type); letter-spacing:.05em;
+}
+#modal .group-tabs button:lang(en) { font:500 14px/1.3 var(--sans); letter-spacing:0; }
+#modal .group-tabs button:where(:hover:not(:disabled)) { background:#fff7e6; }
+#modal .group-tabs button:is([aria-selected=true],[aria-pressed=true]) {
+  background:var(--brush); color:#fff7e3; box-shadow:inset 0 -2px #b48c50;
+}
+#modal .group-tabs button:focus-visible { outline:2px solid var(--copper); outline-offset:1px; }
+#modal .group-panel:not([hidden]) { display:grid; gap:12px; }
+#modal .contact-channel figure { width:100%; margin:0; text-align:center; min-width:0; }
+/* Both views frame the QR and its quiet zone in the original share cards. */
+#modal .qr-zoom, dialog.qr-viewer .qr-code {
   position:relative; aspect-ratio:1; overflow:hidden; background:white;
   border:1px solid #94734688; box-shadow:0 2px 6px #67471b20;
 }
-#modal .qr-zoom img {
-  position:absolute; width:150%; max-width:none; height:auto; left:-25%; top:-14.2857%; border:0;
+#modal .qr-zoom[data-group=qq], dialog.qr-viewer .qr-code[data-group=qq] {
+  /* 1000px square at (142, 834) in the 1284 × 2283 QQ image. */
+  --qr-width:128.4%; --qr-left:-14.2%; --qr-top:-83.4%;
 }
-#modal .contact-panel figcaption { display:flex; justify-content:center; }
+#modal .qr-zoom img, dialog.qr-viewer .qr-code img {
+  position:absolute; width:var(--qr-width,150%); max-width:none; max-height:none; height:auto;
+  left:var(--qr-left,-25%); top:var(--qr-top,-14.2857%); border:0;
+}
+#modal .contact-channel figcaption {
+  display:flex; justify-content:center; align-items:center; gap:6px;
+  margin-top:8px; font-size:14px; line-height:1.6; color:var(--muted);
+}
 #modal .contact-ids { container-type:inline-size; display:grid; gap:8px; width:100%; }
+@media (min-width:721px) {
+  /* Keep the tabs and QR stationary when only the group number is present. */
+  #modal .contact-ids { grid-template-rows:repeat(2,1fr); }
+}
 #modal .contact-id {
   width:100%; display:grid; grid-template-columns:4em 1fr 18px; gap:8px; align-items:center;
   padding:10px; min-height:46px; border:1px solid #89633d59; background:#fffbf361;
@@ -785,6 +867,7 @@ dialog.qr-viewer img {
   display:grid; gap:.6em; line-height:inherit; word-spacing:.2em; letter-spacing:.025em;
 }
 #modal .contact-copy:lang(zh-CN) span { display:inline-block; }
+#modal .letter-author:lang(zh-CN) { text-wrap:balance; }
 #modal .letter-desktop:lang(zh-CN) {
   font-family:"Ink Letter","Times New Roman",serif;
   word-spacing:normal; letter-spacing:normal;
@@ -794,7 +877,7 @@ dialog.qr-viewer img {
 }
 #modal .letter-opening:lang(zh-CN) { text-align:center; line-height:1.42; }
 #modal .letter-opening:lang(zh-CN) span:first-child {
-  display:block; font-size:1.36em; letter-spacing:.08em; color:#27180b;
+  display:block; font-family:var(--moon-brush); font-size:1.32em; letter-spacing:.055em; color:#27180b;
 }
 #modal .letter-opening:lang(zh-CN) span:last-child { font-size:.85em; letter-spacing:.12em; color:#86331e; }
 #modal .letter-opening:lang(zh-CN) span:last-child::before,
@@ -817,7 +900,9 @@ dialog.qr-viewer img {
   #modal .letter-opening:lang(zh-CN) span:first-child { font-size:1.2em; letter-spacing:.035em; word-spacing:normal; }
   #modal .contact-seal:lang(zh-CN) { right:1.25em; bottom:1.12em; }
   #modal .contact-panel { grid-template-columns:minmax(0,1fr); gap:16px; }
-  #modal .contact-channel { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:center; }
+  #modal .guestbook-layout { display:block; }
+  #modal .guestbook-layout .contact-channel { margin-top:18px; }
+  #modal .group-panel:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; }
   #modal .contact-channel figure { width:clamp(144px,42vw,210px); }
   #modal .contact-channel figcaption { gap:3px; font-size:12px; }
   #modal .contact-ids { flex:1 1 140px; min-width:min(100%,140px); max-width:280px; }
@@ -838,11 +923,11 @@ dialog.qr-viewer img {
 
 /* Combat controls keep their original touch areas and layering. */
 #load-screen { background:radial-gradient(ellipse at 50% 24%,#e9e6df,#e2dfd7 65%,#cac6be); overflow:auto; }
-#load-screen .load-emblem,#game-hud .player-seal {
+#game-hud .player-seal {
   display:grid; place-items:center; font-family:var(--title); background:var(--brush);
   border-color:#b8a57d; box-shadow:inset 0 0 0 3px #363931,inset 0 0 0 4px #efe0bb5c; color:#fbf7eb;
 }
-#load-screen .load-emblem { width:88px; height:88px; padding:0; flex:none; transform:rotate(-4deg); }
+#load-screen .load-emblem { width:88px; height:88px; padding:0; flex:none; border:0; border-radius:21%; box-shadow:0 0 0 1px #75654855,0 5px 12px #30231332; }
 #load-screen :is(span,#load-step,#load-status) { color:#504538; }
 #load-screen #load-progress { background:#c5bfb4; accent-color:var(--copper); }
 #load-screen #load-progress::-webkit-progress-value { background:var(--brush); }
@@ -1157,7 +1242,7 @@ html[lang=en] #modal .weapon-option strong { font-size:16px; }
 }
 @media(max-height:510px) {
   #load-screen { gap:8px; padding:12px; justify-content:safe center; }
-  #load-screen .load-emblem { width:50px; height:50px; font-size:29px; }
+  #load-screen .load-emblem { width:50px; height:50px; }
 }
 
 html:lang(zh-CN) #page-content .modal-title,
@@ -1180,6 +1265,29 @@ html:lang(zh-CN) #prep-page #prep-title {
   color:#8f321f; border-bottom-color:currentColor;
 }
 :is(#page-content,#modal) .campaigns + .mission-layout { margin-top:0; }
+:is(#page-content,#modal) .ferry-layout h3 small {
+  display:inline-block; font:normal .7em/1.5 var(--title); letter-spacing:var(--tracking); color:#834829;
+  -webkit-text-stroke:0;
+}
+.bridge-prologue { color:#7f341e; font-family:var(--title); }
+.bridge-prologue:not([open]) { float:right; margin:1px 0 6px 12px; }
+.bridge-prologue summary {
+  width:fit-content; cursor:pointer; font-size:16px; line-height:2; letter-spacing:var(--tracking);
+  border-bottom:1px solid #a7815970;
+}
+.bridge-prologue summary:hover { color:#b44825; }
+.bridge-prologue[open] {
+  margin-bottom:18px; padding:12px clamp(16px,2vw,30px) 16px;
+  background:linear-gradient(120deg,#fffbefb3,#f6e7c95e 75%,#dec39340);
+  border-block:1px solid #a7815970;
+}
+:is(#page-content,#modal) .bridge-prologue p {
+  margin:.68em 0 0; font:16px/1.85 var(--title); color:#392f24;
+}
+:is(#page-content,#modal) .bridge-prologue p:last-child { color:#863d26; }
+@media (max-width:660px) {
+  .bridge-prologue:not([open]) { float:none; margin:0 0 8px; }
+}
 :is(#page-content,#modal) .ferry-layout .mission-list .mission-card {
   overflow:hidden; padding:0 0 14px; gap:5px; align-items:stretch;
 }
@@ -1198,6 +1306,10 @@ html:lang(zh-CN) #prep-page #prep-title {
   :is(#page-content,#modal) .ferry-layout .mission-card small {align-self:end;}
   :is(#page-content,#modal) .ferry-layout .mission-card strong {align-self:start; font-size:clamp(16px,1.6vw,23px);}
   :is(#page-content,#modal) .ferry-layout .mission-card :is(strong,small) { padding:0 9px; }
+  #modal .ferry-layout .mission-card strong { font-size:17px; letter-spacing:.04em; }
+  #modal .ferry-layout .mission-card :is(strong,small) { padding-inline:6px; }
+  html:lang(en) #modal .ferry-layout .mission-list .mission-card { grid-template-columns:1fr; }
+  html:lang(en) #modal .ferry-layout .mission-card img { display:none; }
 }
 @media (max-width:800px), (max-height:520px) {
   :is(#page-content,#modal) .campaigns { margin:0 0 9px; }
@@ -1217,7 +1329,11 @@ html:lang(zh-CN) #prep-page #prep-title {
   :is(#page-content,#modal) .ferry-layout .mission-card small { font-size:11px; }
 }
 @media (min-width:801px) and (max-height:900px) {
-  #page-content .campaigns { margin:-46px 120px 16px 220px; border:0; }
+  html:lang(zh-CN) #page-content .campaigns { margin:-46px 120px 16px 220px; border:0; }
+  @media (min-width:1060px) {
+    html:lang(en) #page-content .campaigns { margin:-46px 120px 16px 330px; border:0; }
+    html:lang(en) #page-content .ferry-layout .mission-card strong { font-size:clamp(16px,1.3vw,20px); }
+  }
   #page-content .campaigns + .mission-layout .mission-detail { padding:20px 26px; }
   #page-content .campaigns + .mission-layout :is(.modal-note,.mission-objective) { margin:10px 0; padding:7px 12px; }
   #page-content .campaigns + .mission-layout dl { margin:12px 0; row-gap:7px; }

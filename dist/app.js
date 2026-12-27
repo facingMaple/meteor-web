@@ -1,5 +1,5 @@
 import { SPRING_MAP, VERMILION_MAP } from './ferry-maps.js';
-import { t, initLocale, uiText } from './locale.js?v=tiers-1-palace2-jinhua-cure1-crucible2-ferry1-cast4-wharf1-archives1-hudkeys1-letter4-ids1';
+import { t, initLocale, uiText } from './locale.js?v=roster-24d27702bab2-map-groups1';
 import { mobileGraphics, mobileTextureQuality, setMobileTextureQuality } from './mobile-resources.js';
 import { mountTouchControls } from './touch-controls.js?v=touch-wheel-v2';
 import {selectedWeapon,nativeWeaponFamily,isSuchouStyle} from './weapon-selections.js';
@@ -27,9 +27,9 @@ function refreshKeyGuide(){
 }
 refreshKeyGuide();
 import { DEFAULT_CHARACTER_APPEARANCE, NATIVE_CHARACTERS, SELECTABLE_ORIGINALS, NATIVE_APPEARANCES, resolveCharacterAppearance } from './character-catalog.js';
-import { FEATURED_APPEARANCES, appearanceDetails, appearanceCharacterName, appearanceCharacterSeal, battleCharacterSelection, savedBattleCharacterSelection } from './character-appearances.js';
+import { FEATURED_APPEARANCES, appearanceDetails, appearanceCharacterName, appearanceCharacterSeal, battleCharacterSelection, savedBattleCharacterSelection, hasFighterCard } from './character-appearances.js';
 import { NATIVE_MISSIONS, getNativeMission } from './native-missions.js';
-import { SIDE_TITLE, SIDE_MISSIONS, sideMission } from './side-stories.js';
+import { SIDE_TITLE, SIDE_PROLOGUE, SIDE_MISSIONS, sideMission } from './side-stories.js';
 const missionById = id => sideMission(id) || getNativeMission(id);
 const allMissions = [...NATIVE_MISSIONS, ...SIDE_MISSIONS];
 import { NATIVE_WEAPON_MENU, QIANKUN_MODE_NAMES } from './native-weapon-menu.js';
@@ -161,11 +161,14 @@ document.addEventListener('keydown',event=>{
   const index=modes.findIndex(button=>button.classList.contains('active'));
   modes[(index+(event.key==='ArrowDown'?1:-1)+modes.length)%modes.length].focus();
 });
-// Some names use -NEW in the catalogue and are displayed as -新 in Chinese.
-const portraitAppearances = new Set(FEATURED_APPEARANCES.filter(id => /-(?:新|NEW)$/.test(appearanceDetails(id).name)));
-const fighterPortrait = id => `./assets/menu/fighter-cards/${id}.webp`;
-function fighterPhotoHTML(id) {
-  return `<span class="fighter-photo" data-portrait="${id}"><img src="${fighterPortrait(id)}" alt="" loading="lazy" draggable="false"></span>`;
+const portraitAppearances = new Set(FEATURED_APPEARANCES.filter(hasFighterCard));
+const fighterPortrait = id => {
+  const revision = NATIVE_APPEARANCES[id]?.assetRevision;
+  return `./assets/menu/fighter-cards/${id}.webp${revision ? `?v=${revision}` : ''}`;
+};
+function fighterPhotoHTML(id, name) {
+  const caption = name ? `<span class="fighter-name">${name}</span>` : '';
+  return `<span class="fighter-photo" data-portrait="${id}"><img src="${fighterPortrait(id)}" alt="" loading="lazy" draggable="false"></span>${caption}`;
 }
 function fighterChoicesHTML(choices, getAppearance, render) {
   const photos = [], regular = [];
@@ -184,7 +187,7 @@ document.addEventListener('error', event => {
     delete image.parentElement.dataset.portrait;
   } else if (image.matches?.('.fighter-photo > img')) {
     const frame = image.parentElement;
-    frame.textContent = appearanceDetails(frame.dataset.portrait).name;
+    frame.textContent = appearanceCharacterSeal(0, frame.dataset.portrait);
   }
 }, true);
 function updateLoadoutPreview(player = trainingLoadout(prefs)) {
@@ -401,7 +404,7 @@ function loadMapList() {
     renderTrainingMusic();
     updateSelection();
     if (!running && lobbyPage === 'prep') syncMusic();
-    if (modal.open && modalKind === 'maps') renderDialog('maps', mapsHTML());
+    if (modal.open && modalKind === 'maps') renderMapOptions();
   }).catch(error => { mapListPromise = null; throw error; });
   return mapListPromise;
 }
@@ -538,7 +541,7 @@ function renderTrainingOpponents() {
       const {character, characterAppearance: id, key} = option;
       const name = trainingOpponentName(option);
       return `<button type="button" class="opponent-card${photo ? ' fighter-card' : ''}" data-opponent-key="${key}" data-appearance="${id}" aria-pressed="false" aria-label="${name}">
-        ${photo ? fighterPhotoHTML(id) : `<span class="opponent-seal" aria-hidden="true">${appearanceCharacterSeal(character, id)}</span><span class="opponent-name">${name}</span>`}
+        ${photo ? fighterPhotoHTML(id, name) : `<span class="opponent-seal" aria-hidden="true">${appearanceCharacterSeal(character, id)}</span><span class="opponent-name">${name}</span>`}
         <span class="opponent-check" aria-hidden="true">✓</span>
       </button>`;
     })
@@ -723,8 +726,7 @@ function contactIdButton(label, number){
   </button>`;
 }
 
-function mountContactCopy(){
-  const ids=$('.contact-ids');
+function mountContactCopy(ids){
   let resetTimer, request=0;
   ids.addEventListener('click',async event=>{
     const button=event.target.closest('.contact-id');
@@ -763,28 +765,88 @@ function mountContactCopy(){
   });
 }
 
+const contactGroups = {
+  qq: { label:'QQ群', number:'1139417548', image:'./assets/qq-group.jpg', scan:'QQ扫码进群' },
+  douyin: { label:'抖音群', number:'639386069126', image:'./assets/douyin-group.jpg', scan:'抖音扫码进群', account:'489163' }
+};
+
+function groupTabsHTML(){
+  return `<aside class="contact-channel">
+    <div class="group-tabs" role="tablist" aria-label="选择群聊">
+      ${Object.entries(contactGroups).map(([key, group]) => `<button type="button" role="tab" id="group-tab-${key}"
+        aria-controls="group-panel-${key}" data-group="${key}" aria-selected="${key === 'qq'}" tabindex="${key === 'qq' ? 0 : -1}">${group.label}</button>`).join('')}
+    </div>
+    ${Object.keys(contactGroups).map(key => `<div class="group-panel" role="tabpanel" id="group-panel-${key}" aria-labelledby="group-tab-${key}" hidden></div>`).join('')}
+  </aside>`;
+}
+
+function groupPanelHTML(key){
+  const {label, number, image, scan, account} = contactGroups[key];
+  return `<figure>
+    <button class="qr-zoom" data-group="${key}" type="button" aria-label="放大${label}二维码">
+      <img src="${image}" alt="流星续剑录·江湖遗梦 2027 ${label}二维码">
+    </button>
+    <figcaption>${key === 'douyin' ? '<svg class="douyin-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.83 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>' : ''}${scan}</figcaption>
+  </figure>
+  <div class="contact-ids">
+    ${contactIdButton(label+'号',number)}
+    ${account ? contactIdButton('抖音号',account) : ''}
+  </div>`;
+}
+
+function mountGroupTabs(){
+  const tabs = [...modal.querySelectorAll('.group-tabs [role=tab]')];
+  function select(active){
+    for (const tab of tabs) {
+      const selected = tab === active;
+      tab.setAttribute('aria-selected',String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      const panel = document.getElementById(tab.getAttribute('aria-controls'));
+      panel.hidden = !selected;
+      // Only create the image when its tab is first shown in this dialog.
+      if (selected && !panel.hasChildNodes()) {
+        panel.innerHTML = groupPanelHTML(tab.dataset.group);
+        mountContactCopy(panel.querySelector('.contact-ids'));
+      }
+    }
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', event => {
+      const last = tabs.length - 1;
+      const next = {ArrowLeft:(index+last)%tabs.length, ArrowRight:(index+1)%tabs.length, Home:0, End:last}[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      select(tabs[next]);
+      tabs[next].focus();
+    });
+  });
+  select(tabs[0]);
+}
+
 function contactHTML(){
   return `<h2 class="modal-title">江湖传言</h2>
     <section class="contact-panel">
       <div class="contact-letter">
         <div class="contact-copy">
-          <p class="letter-opening"><span>流星蝴蝶剑 2027 重制版</span> <span>聊寄怀旧 纯出热爱</span></p>
-          <p><span>此乃小团体 疯疯 、 华少</span> <span>为爱发电项目</span><br><span>网页点开即玩</span> <span class="letter-desktop">兼供 Windows 与 macOS 桌面版</span></p>
+          <p class="letter-opening"><span translate="no">流星续剑录·江湖遗梦 2027</span> <span>聊寄怀旧 纯出热爱</span></p>
+          <p><span class="letter-author">本项目乃网友“疯疯”闲暇之余所学所开发，纯属兴趣爱好。</span><br><span>网页点开即玩</span> <span class="letter-desktop">兼供 Windows 与 macOS 桌面版</span></p>
           <p><span>今尚为半成品 完善开发未竟</span><br><span>入群可先观进度</span> <span>知其可玩 再定去留</span></p>
           <p><span>群内惟谈体验 反馈 怀旧</span> <span>无广告 不推销</span><br><span>欢迎老玩家重温 新朋友建言</span></p>
         </div>
         <span class="contact-seal" aria-hidden="true" translate="no">江湖<br>传言</span>
       </div>
-      <aside class="contact-channel">
-        <figure><button class="qr-zoom" type="button" aria-label="放大抖音群二维码"><img src="./assets/douyin-group.jpg" alt="流星蝴蝶剑抖音群二维码"></button><figcaption><svg class="douyin-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.83 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>抖音扫码进群</figcaption></figure>
-        <div class="contact-ids">
-          ${contactIdButton('抖音群号','639386069126')}
-          ${contactIdButton('抖音号','489163')}
-        </div>
-      </aside>
+      ${groupTabsHTML()}
     </section>`;
 }
-function guestbookHTML(){return header('MESSAGES FROM THE JIANGHU','江湖留言','留下你的只言片语，来去皆可匿名。')+`<form id="guestbook-form" class="guestbook-form"><label for="guestbook-message">写给江湖</label><textarea id="guestbook-message" name="message" maxlength="300" rows="3" required placeholder="最多 300 字，文明交流"></textarea><div class="guestbook-form-footer"><small>留言经管理员审核后公开显示为「匿名侠客」。</small><button class="primary-button" type="submit">落笔留言 →</button></div><p id="guestbook-status" class="guestbook-status" role="status" aria-live="polite"></p></form><section class="guestbook-list" aria-label="近期江湖留言"><h3>近来留言 <span id="guestbook-count"></span></h3><div id="guestbook-messages" aria-live="polite"><p class="modal-note">正在听取江湖消息…</p></div></section>`;}
+function guestbookHTML(){
+  return header('MESSAGES FROM THE JIANGHU','江湖留言','留下你的只言片语，来去皆可匿名。')+`
+    <div class="guestbook-layout">
+      <form id="guestbook-form" class="guestbook-form"><label for="guestbook-message">写给江湖</label><textarea id="guestbook-message" name="message" maxlength="300" rows="3" required placeholder="最多 300 字，文明交流"></textarea><div class="guestbook-form-footer"><small>留言经管理员审核后公开显示为「匿名侠客」。</small><button class="primary-button" type="submit">落笔留言 →</button></div><p id="guestbook-status" class="guestbook-status" role="status" aria-live="polite"></p></form>
+      ${groupTabsHTML()}
+      <section class="guestbook-list" aria-label="近期江湖留言"><h3>近来留言 <span id="guestbook-count"></span></h3><div id="guestbook-messages" aria-live="polite"><p class="modal-note">正在听取江湖消息…</p></div></section>
+    </div>`;
+}
 function guestbookEscape(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 function guestbookTime(value) {
   if (!value) return '';
@@ -969,7 +1031,11 @@ function missionHTML() {
     <div class="mission-layout${side ? ' ferry-layout' : ''}">
       <div class="mission-list" aria-label="关卡列表">${cards}</div>
       <section class="mission-detail">
-        <h3>${chosen.name}</h3>
+        ${side ? `<details class="bridge-prologue">
+          <summary>序章 · 铁索桥</summary>
+          <div>${SIDE_PROLOGUE.map(line => `<p>${line}</p>`).join('')}</div>
+        </details>` : ''}
+        <h3>${chosen.name}${side ? `<small> · ${chosen.subtitle}</small>` : ''}</h3>
         <p>${chosen.description}</p>
         <p class="mission-objective">${chosen.objective}</p>
         <dl>
@@ -999,7 +1065,7 @@ function charactersHTML(){
     const available = readyAppearances.has(id);
     return `<button class="featured-character featured-${id}${selected ? ' selected' : ''}${photo ? ' fighter-card' : ''}"
         data-pick-appearance="${id}" aria-pressed="${selected}" ${photo ? `aria-label="${name}" title="${name}"` : ''} ${characterSelectionBusy || !available ? 'disabled' : ''}>
-      ${photo ? fighterPhotoHTML(id) : `<span class="featured-seal" aria-hidden="true">${appearanceCharacterSeal(0,id)}</span>
+      ${photo ? fighterPhotoHTML(id, name) : `<span class="featured-seal" aria-hidden="true">${appearanceCharacterSeal(0,id)}</span>
         <span class="featured-copy"><strong>${name}</strong><small>${available ? '模型外观' : '资源未就绪'}</small></span>`}
       <span class="featured-check" aria-hidden="true">✓</span>
     </button>`;
@@ -1031,12 +1097,24 @@ async function selectCharacter(id,appearance){
   }
 }
 function mapsHTML() {
+  return header('CHOOSE YOUR BATTLEGROUND', '选择战场', '选一处江湖，再执剑入场。')
+    + `<div class="map-toolbar">
+      <div class="group-tabs" role="group" aria-label="地图分类">
+        <button type="button" data-map-filter="new">新地图 <span></span></button>
+        <button type="button" data-map-filter="classic">经典地图 <span></span></button>
+      </div>
+      <input id="map-search" type="search" class="setting-select map-search" aria-label="搜索战场" placeholder="搜索战场名称或编号">
+    </div>
+    <div class="original-map-grid"></div>
+    <p id="map-empty" role="status" hidden>未找到匹配的战场</p>`;
+}
+function renderMapOptions() {
   const originalMaps = originalManifest?.maps || [];
   const christmas = originalMaps.find(map => map.id === 'sn21' && map.available !== false);
-  const options = [...FEATURED_MAPS, ...(christmas ? [christmas] : []),
+  const classic = [...(christmas ? [christmas] : []),
     ...originalMaps.filter(map => !FEATURED_MAP_IDS.includes(map.id) && map !== christmas)];
   const selected = canonicalMap(prefs.map);
-  const cards = options.map(map => {
+  function card(map, group) {
     const image = sceneryImage(map.id);
     const number = map.id === SULFUR_MAP.id ? '炎硫' : map.id === MINGSHA_MAP.id ? '龙关' : map.id === SNOW_CITY_MAP.id ? '雪城' : map.id === QIYUN_MAP.id ? '水坞' : map.id === ZHAOXUAN_MAP.id ? '悬寺' : map.id === SPRING_MAP.id ? '书谷' : map.id === VERMILION_MAP.id ? '玉阙' : map.id.toUpperCase();
     const art = image ? `<img class="map-card-image" src="${image}" alt="" loading="lazy">`
@@ -1046,10 +1124,42 @@ function mapsHTML() {
       : map.variantOf ? variantDetail(map)
       : map.community ? '社区地图 · 天空取自金华城'
       : map.name ? '原版场景' : '名称待核实');
-    return `<button class="original-map-option ${map.id === selected ? 'selected' : ''}" data-map="${map.id}" ${map.available === false ? 'disabled' : ''}>${art}<small>${number}</small><strong>${map.name || '未命名地图'}</strong><span>${detail}</span></button>`;
-  });
-  return header('CHOOSE YOUR BATTLEGROUND', '选择战场', '选一处江湖，再执剑入场。')
-    + `<input id="map-search" class="setting-select map-search" aria-label="搜索战场" placeholder="搜索战场名称或编号"><div class="original-map-grid">${cards.join('')}</div>`;
+    return `<button class="original-map-option ${map.id === selected ? 'selected' : ''}" data-map="${map.id}"
+      data-map-group="${group}" aria-pressed="${map.id === selected}" ${map.available === false ? 'disabled' : ''}>
+      ${art}<small>${number}</small><strong>${map.name || '未命名地图'}</strong><span>${detail}</span>
+    </button>`;
+  }
+  $('.original-map-grid').innerHTML = FEATURED_MAPS.map(map => card(map, 'new')).join('')
+    + classic.map(map => card(map, 'classic')).join('');
+  filterMapOptions();
+}
+function filterMapOptions(requestedGroup) {
+  const grid = $('.original-map-grid');
+  const query = $('#map-search').value.trim().toLowerCase();
+  const matches = { new: new Set(), classic: new Set() };
+  let active = $('[data-map-filter][aria-pressed=true]')?.dataset.mapFilter
+    || grid.querySelector('.selected')?.dataset.mapGroup || 'new';
+  for (const button of grid.children) {
+    const { map: id, mapGroup } = button.dataset;
+    const aliases = id === MINGSHA_MAP.id ? '大漠寻宝 大沙寻宝' : '';
+    if (query && ![id, button.textContent, maps[id]?.name, t(maps[id]?.name), aliases].join(' ').toLowerCase().includes(query)) continue;
+    matches[mapGroup].add(button);
+    // 精确编号优先，例如搜索 sn06 时先显示四方阵，仍可切回新地图查看 sn06bg。
+    if (id === query) active = mapGroup;
+  }
+  if (requestedGroup) active = requestedGroup;
+  if (!matches[active].size) active = Object.keys(matches).find(key => matches[key].size) || active;
+  for (const filter of $$('[data-map-filter]')) {
+    const key = filter.dataset.mapFilter;
+    filter.querySelector('span').textContent = matches[key].size;
+    filter.setAttribute('aria-pressed', String(active === key));
+    filter.disabled = !matches[key].size;
+  }
+  for (const button of grid.children) button.hidden = !matches[active].has(button);
+  grid.hidden = !matches[active].size;
+  $('#map-empty').hidden = !grid.hidden;
+  grid.scrollTop = 0;
+  if (!query) grid.querySelector('.selected:not([hidden])')?.scrollIntoView({block:'nearest'});
 }
 function selectMap(id) {
   if (running || loadingMatch || !Object.hasOwn(maps, id) || maps[id].available === false) return;
@@ -1250,18 +1360,21 @@ function openModal(kind){
   if (kind === 'training-audio') {
     modal.setAttribute('aria-describedby', 'training-audio-description');
   }
-  if(kind==='contact')mountContactCopy();
   if(kind==='guestbook'){mountGuestbookInteractions();loadGuestbook();$('#guestbook-form').addEventListener('submit',submitGuestbook);}
   if(kind==='network')networkLobby.mount($('#network-lobby'));
   if(kind==='keys')disposeKeySettings=mountKeySettings($('#key-settings'),{bindings:keyBindings,storage:keyStorage,onSave:next=>{keyBindings=next;game?.setKeyBindings(next);refreshKeyGuide();}});
   if(!modal.open)modal.showModal();
+  if(kind==='contact'||kind==='guestbook')mountGroupTabs();
   if (kind === 'training-weapons') {
     const selected = $('[data-training-weapon][autofocus]') || $('[data-training-weapon]');
     selected?.focus({ preventScroll: true });
     selected?.scrollIntoView({ block: 'nearest' });
   }
   if (kind === 'characters') checkAppearanceOptions();
-  if (kind === 'maps' && !originalManifest) loadMapList().catch(error => console.warn(error));
+  if (kind === 'maps') {
+    renderMapOptions();
+    if (!originalManifest) loadMapList().catch(error => console.warn(error));
+  }
   if (kind === 'weapons' && !nativeCombat) loadWeaponDetails();
 }
 function closeModal(){
@@ -1594,8 +1707,11 @@ function handleEnd(r){
   const title=mission?mission.name+' · '+(r.win?'任务完成':'任务失败'):(r.win?'一剑定江湖':'胜负，留待来日');
   const message=mission?(r.win?(mission.successText||'守卫已击败。可以返回任务列表，选择下一场挑战。'):(mission.failureText||'孟星魂倒下了。重整兵器，再试一次。')):(r.win?'剑锋所指，皆为坦途。':'整装，再出发。');
   const next = r.win && mission?.next && sideMission(mission.next);
-  const onward = next ? `<button class="primary-button" data-do="story" data-mission="${next.id}">下一关 · ${next.name}${icon('arrow')}</button>` : '';
-  renderDialog('result', `<span class="result-seal">${r.win?'此战 · 胜':'再战 · 江湖'}</span>${header(mission?.campaign?'THE NAMELESS FERRY':mission?'THE ORIGINAL STORY':'THE DUEL IS OVER',title,message)}<div class="results-grid"><div><strong>${Number(r.kills)||0}</strong><span>击败对手</span></div><div><strong>${Number(r.deaths)||0}</strong><span>倒下次数</span></div><div><strong>${Math.round(Number(r.damage)||0)}</strong><span>造成伤害</span></div></div><div class="modal-actions">${onward}<button class="${next ? 'secondary-button' : 'primary-button'}" data-do="restart"><span>再战一场</span>${icon('arrow')}</button>${mission?'<button class="secondary-button" data-open="mission">任务列表</button>':''}<button class="secondary-button" data-do="lobby">返回江湖</button></div>`);if(!modal.open)modal.showModal();
+  const toPrologue = r.win && mission?.id === 'sn10';
+  const onward = toPrologue
+    ? `<button class="primary-button" data-continue-side>续入外传 · ${SIDE_TITLE}${icon('arrow')}</button>`
+    : next ? `<button class="primary-button" data-do="story" data-mission="${next.id}">下一关 · ${next.name}${icon('arrow')}</button>` : '';
+  renderDialog('result', `<span class="result-seal">${r.win?'此战 · 胜':'再战 · 江湖'}</span>${header(mission?.campaign?SIDE_TITLE:mission?'THE ORIGINAL STORY':'THE DUEL IS OVER',title,message)}<div class="results-grid"><div><strong>${Number(r.kills)||0}</strong><span>击败对手</span></div><div><strong>${Number(r.deaths)||0}</strong><span>倒下次数</span></div><div><strong>${Math.round(Number(r.damage)||0)}</strong><span>造成伤害</span></div></div><div class="modal-actions">${onward}<button class="${onward ? 'secondary-button' : 'primary-button'}" data-do="restart"><span>再战一场</span>${icon('arrow')}</button>${mission?'<button class="secondary-button" data-open="mission">任务列表</button>':''}<button class="secondary-button" data-do="lobby">返回江湖</button></div>`);if(!modal.open)modal.showModal();
 }
 function toggleSound(){prefs.muted=!prefs.muted;game?.setMuted(prefs.muted);syncMusic();save();updateSelection();if(modalKind==='settings'||!running&&lobbyPage==='settings')openModal('settings');}
 document.addEventListener('click',e=>{
@@ -1607,6 +1723,14 @@ document.addEventListener('click',e=>{
   const route=e.target.closest('[data-route]');if(route){e.preventDefault();if(route.dataset.route==='prep')playConfirmation();showLobbyPage(route.dataset.route);if(route.hasAttribute('data-loadout'))$('.hero-character').focus({preventScroll:true});return;}
   if(e.target.closest('[data-reset-mouse]')){setMouseSensitivity(MOUSE_SENSITIVITY.defaultValue);return;}
   const settingsChoice=e.target.closest('[data-settings-tab]');if(settingsChoice){settingsTab=settingsChoice.dataset.settingsTab;openModal('settings');return;}
+  if (e.target.closest('[data-continue-side]')) {
+    currentMissionId = SIDE_MISSIONS[0].id;
+    openModal('mission');
+    const prologue = $('#modal .bridge-prologue');
+    prologue.open = true;
+    prologue.querySelector('summary').focus();
+    return;
+  }
   const campaign = e.target.closest('[data-campaign]');
   if (campaign) {
     const list = campaign.dataset.campaign === 'ferry' ? SIDE_MISSIONS : NATIVE_MISSIONS;
@@ -1626,6 +1750,8 @@ document.addEventListener('click',e=>{
     return;
   }
   const guideChoice=e.target.closest('[data-guide-weapon]');if(guideChoice&&(modalKind==='guide'||!running&&lobbyPage==='guide')&&weapons[guideChoice.dataset.guideWeapon]){guideWeapon=guideChoice.dataset.guideWeapon;$$('[data-guide-weapon]').forEach(button=>{const selected=button.dataset.guideWeapon===guideWeapon;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));});$('#guide-move-panel').innerHTML=renderNativeMoveGuide(guideWeapon);return;}
+  const filter = e.target.closest('[data-map-filter]');
+  if (filter) { filterMapOptions(filter.dataset.mapFilter); return; }
   const map=e.target.closest('[data-map]');if(map&&!running){selectMap(map.dataset.map);return;}
   const weaponAppearance=e.target.closest('[data-weapon-appearance]');if(weaponAppearance){chooseWeaponAppearance(prefs.weapon,weaponAppearance.dataset.weaponAppearance);return;}
   const trainingSecondary=e.target.closest('[data-training-secondary]');if(trainingSecondary){selectTrainingWeapon(Number(trainingSecondary.dataset.trainingSecondary));return;}
@@ -1706,7 +1832,10 @@ $('#training-opponent-search').addEventListener('input', event => {
 $('#start-low-bandwidth').addEventListener('click', () => startMatch('training', undefined, undefined, undefined, true));$('#close-modal').addEventListener('click',closeModal);$('#pause-button').addEventListener('click',()=>openModal('pause'));
 modal.addEventListener('cancel',e=>{e.preventDefault();closeModal();});modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal();}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||modal.open||gallery.open||loadingMatch)return;if(running){e.preventDefault();openModal('pause');}else if(lobbyPage!=='home'){e.preventDefault();showLobbyPage('home');}});
-document.addEventListener('input',e=>{if(e.target.id==='mouse-sensitivity'){setMouseSensitivity(e.target.valueAsNumber);return;}if(e.target.id==='map-search'){const query=e.target.value.trim().toLowerCase();$$('.original-map-option').forEach(button=>button.hidden=!(button.textContent+' '+button.dataset.map+(button.dataset.map===MINGSHA_MAP.id?' 大漠寻宝 大沙寻宝':'')).toLowerCase().includes(query));}});
+document.addEventListener('input',e=>{
+  if(e.target.id==='mouse-sensitivity'){setMouseSensitivity(e.target.valueAsNumber);return;}
+  if(e.target.id==='map-search')filterMapOptions();
+});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused&&!loadingMatch)openModal('pause');syncMusic();});
 window.addEventListener('blur',()=>{if(running&&!paused&&!loadingMatch)openModal('pause');});
 document.addEventListener('change',e=>{if(e.target.id==='show-fps'){prefs.showFps=e.target.checked;game?.frameOverlay?.setVisible(prefs.showFps);save();return;}if(e.target.id==='infinite-rage'){prefs.infiniteRage=e.target.checked;game?.setInfiniteRage(currentMode==='training'&&prefs.infiniteRage);save();updateSelection();return;}if(e.target.id==='quality'){setPictureQuality(e.target.value);return;}if(e.target.id==='show-mobile-quality'){prefs.showMobileQuality=e.target.checked;save();return;}if(e.target.id==='character-appearance'){selectCharacter(0,e.target.value);return;}if(e.target.id==='mission-weapon-select'){const value=e.target.value;prefs.missionWeapon=Object.hasOwn(weapons,value)?value:'';save();refreshMissionLoadout();return;}if(e.target.id==='mission-appearance-select'){const weapon=e.target.dataset.weapon;if(Object.hasOwn(weapons,weapon))chooseWeaponAppearance(weapon,e.target.value);return;}if(e.target.id==='difficulty'){prefs.difficulty=e.target.value;save();updateSelection();}});
@@ -1724,7 +1853,7 @@ networkLobby=new NetworkLobby({getGame:()=>game,getSelection:()=>({...battleChar
 window.addEventListener('meteor:locale',()=>{
   if(opponentQuery)renderTrainingOpponents();
   for(const actor of game?.enemies||[])game._paintNameplate(actor);
-  if($('#map-search')?.value)$('#map-search').dispatchEvent(new Event('input',{bubbles:true}));
+  if($('#map-search')?.value)filterMapOptions();
 });
 initLocale();
 window.gameAnalytics?.send('game_loaded', {duration_ms:window.gameAnalytics.elapsed(),webgl:window.gameAnalytics.webgl});
@@ -1757,9 +1886,13 @@ document.addEventListener('click', event => {
   const viewer = document.createElement('dialog');
   viewer.className = 'qr-viewer';
   viewer.setAttribute('aria-labelledby', 'qr-title');
-  viewer.innerHTML = '<header class="ink-head"><h2 class="modal-title" id="qr-title">抖音扫码进群</h2>'
-    + '<button class="icon-button" type="button" aria-label="关闭大图" autofocus>'+icon('close')+'</button></header>'
-    + '<img src="./assets/douyin-group.jpg" alt="流星蝴蝶剑抖音群二维码大图">';
+  const key = trigger.dataset.group;
+  const {label, number, image, scan} = contactGroups[key];
+  viewer.innerHTML = `<header class="ink-head"><h2 class="modal-title" id="qr-title">${scan}</h2>
+    <button class="icon-button" type="button" aria-label="关闭大图" autofocus>${icon('close')}</button></header>
+    <figure><div class="qr-code" data-group="${key}"><img src="${image}" alt="${label}二维码大图"></div>
+      <figcaption><strong translate="no">流星续剑录·江湖遗梦 2027</strong><span>${label}号</span> ${number}</figcaption>
+    </figure>`;
   const close = viewer.querySelector('.icon-button');
   close.before(modal.querySelector('.locale-switch').cloneNode(true));
   close.onclick = () => viewer.close();

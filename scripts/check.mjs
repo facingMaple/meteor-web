@@ -11,6 +11,30 @@ for (const file of files) {
 }
 console.log(`Syntax checked ${files.length} runtime modules.`);
 
+// The year is a separate edition mark on the cover and in written references.
+const source = name => readFile(new URL(name, root), 'utf8');
+const { productName } = JSON.parse(await source('desktop/app/package.json'));
+const [, mainTitle, subtitle, year] = productName.match(/^(.+)·(.+) (\d{4})$/);
+const html = await source('dist/index.html');
+assert.equal(html.match(/<title\b[^>]*>([^<]+)<\/title>/)?.[1], productName);
+assert.equal(html.match(/class="moon-wordmark">([^<]+)/)?.[1], productName);
+assert.ok(html.includes(`<span>${subtitle}</span> <b>${year}</b>`), 'Check the cover subtitle and edition');
+const strings = await source('android/app/src/main/res/values/strings.xml');
+assert.equal(strings.match(/<string name="app_name">([^<]+)/)?.[1], productName);
+const webApp = JSON.parse(await source('dist/app-manifest.json'));
+assert.equal(webApp.name, productName);
+for (const { src, sizes } of webApp.icons.concat(
+  { src: './assets/icons/icon-32.png', sizes: '32x32' },
+  { src: './assets/icons/icon-180.png', sizes: '180x180' }
+)) {
+  const png = await readFile(new URL(src, new URL('dist/', root)));
+  assert.equal(png.toString('ascii', 1, 4), 'PNG', src);
+  assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, sizes, src);
+}
+for (const file of ['README.md', 'desktop/README.md', 'android/README.md', 'Windows_Mac/GitHub-Releases/RELEASE_NOTES.md']) {
+  assert.ok((await source(file)).startsWith(`# 《${mainTitle}·${subtitle}》${year}`), file);
+}
+
 // Catch a legacy re-import before a release silently filters out the old files.
 const { NATIVE_APPEARANCES, NATIVE_CHARACTERS, resolveCharacterModel } = await import('../dist/character-catalog.js');
 const dist = new URL('dist/', root);

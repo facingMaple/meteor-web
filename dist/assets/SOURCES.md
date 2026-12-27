@@ -90,7 +90,7 @@ Web 视觉播放器读取原关键帧位置、旋转、缩放、透明度，使�
 
 曲库保留此前导入的 13 个不同文件，来自原包 `Level/sn04_.pst` 和 `Level/sn15_.pst` 引用的音频。「悬泉书谷」与「赤沙龙关」的演武默认曲目分别为 music36 和 music32。
 
-### 外传《无名渡》
+### 外传《蝶过春山》
 
 第一关「听潮悬寺」由 `dist/tide-temple.js` 构建，第二关「赤沙龙关」由 `dist/red-gate.js` 构建。两处战场都使用新建的程序化场景和碰撞，沿用 `zhaoxuan`、`suchou-sn04` 两个存档标识。原照玄禅寺的几何、专属贴图与旧预览，以及原大漠寻宝的地图包和鸣沙古城的场景素材已移除。
 
@@ -102,7 +102,7 @@ Web 视觉播放器读取原关键帧位置、旋转、缩放、透明度，使�
 
 `dist/ferry-maps.js` 登记第四、五关的战场名称与封面，`dist/ferry-courts.js` 提供共用场景逻辑。两关使用项目内已有的共享贴图，包括 `enhanced/maps/gorge/` 的岩层、`zhaoxuan/` 的瓦木和 `karst/dragons.webp` 的双龙纹样。
 
-`dist/side-stories.js` 与 `dist/ferry-story.js` 收录本项目自创的关卡剧情与对白。孟星魂和冷燕循着龙关报丧帖背面的小船追到水坞，夺回印版，让十二名河工的平安信随船灯回家。
+`dist/side-stories.js` 与 `dist/ferry-story.js` 收录本项目自创的关卡剧情与对白。序章从原版结局黄蝶飞离铁索桥后续写，明照禅师救下孟星魂和冷燕。药农失踪、生死帖、药方灯和内库扣药案为自创后续，未更改正传剧情。
 
 `dist/assets/enhanced/maps/zhaoxuan/` 保留其他战场共用的 13 张纹理。其中砖石、屋瓦、木构和植被等 12 张来自用户提供的《宿仇4》原包，莲纹石刻 `lotus.webp` 由项目使用内置 imagegen 创作。来源和哈希见同目录 `texture-sources.json`。
 

@@ -1,9 +1,9 @@
 /* Ma Shan Zheng, locally subset. See assets/menu/MaShanZheng-OFL.txt. */
 @font-face {
   font-family: "Ma Shan Zheng";
-  src: url("./assets/menu/ink-menu.woff2?v=paper2") format("woff2");
+  src: url("./assets/menu/ink-menu.woff2?v=paper2-xujian1") format("woff2");
   font-style:normal; font-weight:400; font-display:swap;
-  unicode-range:U+4E0B,U+4E2D,U+4EFB,U+4F20,U+514D,U+5165,U+5236,U+524D,U+5251,U+52A1,U+5355,U+5357,U+56FE,U+58F0,U+591A,U+5B66,U+5BF9,U+6218,U+6307,U+6574,U+660E,U+661F,U+66F4,U+672A,U+673A,U+684C,U+6B66,U+6C5F,U+6D41,U+6E56,U+6F14,U+7248,U+7531,U+7559,U+75AF,U+8054,U+81EA,U+82F1,U+8774,U+8776,U+88C5,U+8A00,U+8D23,U+8F7D,U+8FDC,U+91CD,U+9274,U+9762,U+9798;
+  unicode-range:U+4E0B,U+4E2D,U+4EFB,U+4F20,U+514D,U+5165,U+524D,U+5251,U+52A1,U+5355,U+5357,U+56FE,U+58F0,U+591A,U+5B66,U+5BF9,U+5F55,U+6218,U+6307,U+6574,U+660E,U+661F,U+66F4,U+672A,U+673A,U+684C,U+68A6,U+6B66,U+6C5F,U+6D41,U+6E56,U+6F14,U+7531,U+7559,U+7EED,U+8054,U+81EA,U+82F1,U+88C5,U+8A00,U+8D23,U+8F7D,U+8FDC,U+9057,U+9274,U+9762,U+9798;
 }
 @font-face {
   font-family: "Ma Shan Zheng";
@@ -11,12 +11,17 @@
   font-style:normal; font-weight:400; font-display:swap;
   unicode-range:U+4E00,U+4E0E,U+4E14,U+4E49,U+4E73,U+4EBA,U+4F1A,U+5175,U+5178,U+5185,U+51B3,U+5229,U+523B,U+52A0,U+534E,U+542F,U+5668,U+573A,U+574A,U+57CE,U+5821,U+5916,U+5929,U+5931,U+5B8C,U+5B9A,U+5B9E,U+5BB9,U+5C40,U+5C9B,U+5DE5,U+5F00,U+5F0F,U+5F85,U+6027,U+620F,U+6210,U+626B,U+6296,U+62DB,U+62E9,U+6309,U+6362,U+6548,U+65B0,U+65E5,U+6743,U+6750,U+6765,U+6B47,U+6B7B,U+6D1E,U+6E38,U+708E,U+70BC,U+70BD,U+7247,U+7269,U+72F1,U+753B,U+7687,U+76EE,U+7801,U+786B,U+7CFB,U+7D20,U+7EBF,U+7F6E,U+7FA4,U+80DC,U+85CF,U+89C2,U+89C8,U+8BBE,U+8C31,U+8D1F,U+8D25,U+8D28,U+8FDB,U+9009,U+91D1,U+949F,U+94C1,U+952E,U+9635,U+96EA,U+97F3,U+9879,U+9884,U+98DE,U+9A8C,U+9E4F;
 }
-/* Layout and type for the moonlit lobby. The painting is the only home artwork. */
-.moon-edition{position:absolute;top:min(24%,13.45cqw);left:5.45%;width:28.1%;display:flex;align-items:center;justify-content:center;gap:1.35cqw;color:#59482f;text-shadow:none;font-size:1.62cqw;font-weight:600;letter-spacing:.42em;text-indent:.42em;line-height:1.35}
-.moon-edition i{flex:1;height:1px;background:linear-gradient(90deg,transparent,#918369 88%,#765c3d);position:relative}
-.moon-edition i:last-child{transform:rotate(180deg)}
-.moon-edition i:after,.moon-edition i:before{content:"";position:absolute;right:0;top:50%;width:.45cqw;height:.45cqw;border:1px solid #7f6947;transform:translate(50%,-50%) rotate(45deg);background:var(--xuan)}
-.moon-edition i:before{right:.59cqw;background:#8a744f;border:0;width:.29cqw;height:.29cqw}
+/* The subtitle, sword and hand-lettered year scale as a single inscription. */
+.moon-edition{
+  position:absolute;z-index:1;left:5.75%;top:min(27%,15.2cqw);transform:translateY(-50%);
+  width:29.5%;aspect-ratio:520/74;container-type:inline-size;pointer-events:none;
+}
+.moon-edition svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:none}
+.moon-edition span{
+  position:absolute;left:19.5%;top:13.7%;white-space:nowrap;color:#27211b;
+  font:400 9.25cqw/1 var(--moon-brush);letter-spacing:.195em;
+  transform:skewX(-10deg) rotate(-1.2deg);-webkit-text-stroke:.018em;
+}
 .locale-switch button[aria-pressed=true],.moon-seal{background:#413b2f;color:#ffe5ab;border:1px solid #c7ab77;box-shadow:inset 0 0 0 2px #29251e,inset 0 0 0 3px #b9a27670;border-radius:10% 6% 12% 8%}
 .moon-modes{position:absolute;left:4.7%;width:29.45%;top:30.5%;display:grid;--row-height:8.9svh;--mode-size:min(2.33cqw,4.1svh);grid-template-columns:minmax(0,1fr);grid-auto-rows:var(--row-height)}
 .moon-modes > .moon-mode{gap:1.75cqw;justify-content:flex-start;padding:0 0 0 5.26cqw;font-size:var(--mode-size);font-weight:700;letter-spacing:.31em;color:#24231f;text-shadow:none}
@@ -40,7 +45,6 @@
 #swash{position:absolute;pointer-events:none;width:100%;height:calc(var(--row-height)*.94);left:0;top:calc(var(--row-height)*.03);overflow:visible;z-index:-1;transform:translateY(calc(var(--row,1)*var(--row-height)))}
 .moon-verse{display:flex;align-items:center;gap:.84cqw;font:1.28cqw "Kaiti SC",STKaiti,KaiTi,"Songti SC",serif;letter-spacing:.17em;color:#423c30}
 .moon-seal{display:grid;place-items:center;font-size:.82cqw;width:1.45cqw;height:2.48cqw;letter-spacing:0;line-height:1.08;writing-mode:vertical-rl;text-shadow:none;transform:rotate(4deg)}
-html[lang=en] .moon-edition{font-size:1.32cqw;letter-spacing:.13em}
 html[lang=en] .moon-modes > .moon-mode{font-size:2cqw;letter-spacing:.04em;font-weight:500;gap:1.4cqw;padding-left:4.9cqw}
 :root {
   --moon-brush:"Ma Shan Zheng","Xingkai SC",STXingkai,LocalCalligraphy,KaiTi,var(--moon-type);
@@ -58,7 +62,7 @@ body:not(.playing){background:var(--xuan)}
 /* Reuse just the silhouettes from the cached painting behind secondary pages. */
 #lobby:not([data-page=home])::before{
   content:"";display:block;position:fixed;inset:0 0 auto auto;width:min(85%,94svh);height:100svh;
-  background:url("./assets/menu/moon.avif?v=paper1") no-repeat right top/auto 100%;
+  background:url("./assets/menu/moon.avif?v=paper1-xujian1") no-repeat right top/auto 100%;
   mask-image:linear-gradient(90deg,transparent,#000 48%);filter:var(--moon-tone);opacity:.23;z-index:-1;pointer-events:none;
 }
 #lobby[data-page=home]{margin:auto;width:min(100%,200svh);height:100svh;min-height:0;background:var(--xuan);isolation:isolate}
@@ -66,14 +70,13 @@ body:not(.playing){background:var(--xuan)}
 #lobby[data-page=home] .topbar,#lobby[data-page=home] .lobby-main{display:contents}
 #lobby[data-page=home] #home-page{display:block;position:absolute;inset:0;min-height:0;margin:0;padding:0;isolation:isolate}
 #home-title{display:contents}
-#home-title .moon-wordmark{position:absolute;z-index:-1;top:min(6.2%,4cqw);left:4%;font:700 4.7cqw/1.4 var(--moon-type);color:#22211e}
-html[lang=en] #home-title .moon-wordmark{font-size:3.22cqw}
-.moon-art,#home-page:after{display:block;position:absolute;top:0;left:0;width:100%;z-index:0;pointer-events:none;height:min(100%,56.25cqw);object-fit:fill}
+#home-title .moon-wordmark,.moon-edition b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.moon-art,.moon-wind,.moon-flight,#home-page:after{display:block;position:absolute;top:0;left:0;width:100%;z-index:0;pointer-events:none;height:min(100%,56.25cqw);object-fit:fill}
 .moon-art{filter:var(--moon-tone)}
+.moon-flight{stroke:none}
 #home-page:after{content:"";pointer-events:none;background:linear-gradient(0deg,var(--xuan),transparent 13%)}
-.moon-modes,.moon-edition,.moon-notices,.moon-links,.moon-tools{font-family:var(--moon-type)}
+.moon-modes,.moon-notices,.moon-links,.moon-tools{font-family:var(--moon-type)}
 .moon-modes{isolation:isolate;z-index:1}
-.moon-edition{z-index:1}
 .moon-modes #swash{stroke:none;stroke-width:0;fill:none}
 .moon-modes #swash path[stroke]{fill:none}
 .moon-modes > :is(button,a){position:relative;isolation:isolate;transition:none;display:flex;align-items:center;white-space:nowrap;border:0;background:none;box-shadow:none}
@@ -175,7 +178,7 @@ html:lang(zh-CN) .moon-shortcuts{font:400 clamp(18px,1.37cqw,26px) var(--moon-br
 #lobby .topbar{z-index:10;background:#e2dfd7dc;color:var(--moon-paper);gap:16px}
 #lobby .brand{color:var(--moon-paper)}
 #lobby .brand small{display:block;font:13px var(--moon-type);color:var(--moon-gold);letter-spacing:.25em}
-#lobby .brand-emblem{background:#36352e}
+#lobby .brand-emblem,.moon-workshop .brand-emblem{width:34px;height:34px;flex:none;border:0;border-radius:21%;box-shadow:0 0 0 1px #75654855,0 2px 4px #30231326}
 #lobby .side-nav{background:#c6c3b9aa;border-bottom-color:var(--moon-line);font-family:var(--moon-type)}
 #lobby .side-nav button[aria-current=page]{color:#251f16;background:linear-gradient(0deg,#82653b35,transparent)}
 #lobby .side-nav button[aria-current=page]:after{background:#755630}
@@ -234,10 +237,12 @@ html[lang=en] .moon-notices>:where(a,button){padding-inline:.7em}
 html[lang=en] .moon-notices svg{width:1em}
 html[lang=en] .moon-links{gap:.88em}
 html[lang=en] .moon-verse{font:italic clamp(12px,1.14cqw,22px) var(--moon-type)}
-@media (max-width:1050px){
+@media (max-width:1160px){
   #lobby .topbar{gap:7px;padding-inline:16px}
   #lobby .brand{gap:6px}
   #lobby .brand>span:last-child{font-size:16px;letter-spacing:1px}
+}
+@media (max-width:1050px){
   .moon-notices{font-size:14px;gap:8px}
   .moon-tools{gap:0}
   .moon-tools .locale-switch{padding-left:5px;gap:0}
@@ -246,7 +251,7 @@ html[lang=en] .moon-verse{font:italic clamp(12px,1.14cqw,22px) var(--moon-type)}
   .moon-footer{font-size:14px}
 }
 @media(max-width:780px){
-  #lobby:not([data-page=home]) .brand-emblem{width:30px;height:32px;font-size:20px}
+  #lobby:not([data-page=home]) .brand-emblem{width:30px;height:30px}
   #lobby:not([data-page=home]) .brand small{display:none}
   #lobby .side-nav{padding:0 4px;gap:0;overflow:auto}
   #lobby .side-nav button{flex:1 0 auto;min-width:50px;letter-spacing:0}
@@ -260,7 +265,6 @@ html[lang=en] .moon-verse{font:italic clamp(12px,1.14cqw,22px) var(--moon-type)}
 @media(min-aspect-ratio:6/5) and (max-height:530px){
   [data-page=home] .moon-footer{bottom:0;left:2%;right:2%}
   [data-page=home] .moon-tools{top:1.2%;right:1.8%}
-  [data-page=home] .moon-edition{font-size:1.7cqw}
   .moon-verse{display:none}
 }
 /* Reserve space for the painting above the six menu items in portrait. */
@@ -272,10 +276,9 @@ html[lang=en] .moon-verse{font:italic clamp(12px,1.14cqw,22px) var(--moon-type)}
   [data-page=home] .moon-tools .icon-button{width:42px;height:40px}
   [data-page=home] .locale-switch{font-size:18px}
   #lobby[data-page=home] #home-page{--cover-height:min(55cqw,48svh);order:1;position:relative;inset:auto;flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding-top:var(--cover-height)}
-  .moon-art,#home-page:after{height:min(56.25cqw,50svh)}
+  .moon-art,.moon-wind,.moon-flight,#home-page:after{height:min(56.25cqw,50svh)}
   #home-page:after{background:linear-gradient(0deg,var(--xuan) 0%,transparent 17%,transparent 93%,var(--xuan))}
-  .moon-edition,html[lang=en] .moon-edition{width:41%;left:3.3%;font-size:clamp(13px,3cqw,23px);top:min(14cqw,12svh)}
-  html[lang=en] .moon-edition{font-size:clamp(11px,2.5cqw,21px);letter-spacing:.04em}
+  .moon-edition{width:40.5%;left:1.9%;top:min(17.15cqw,15.7svh)}
   .moon-modes{position:relative;inset:auto;width:min(79cqw,360px);--mode-size:calc(var(--row-height)*.404);--row-height:clamp(44px,min(8.6svh,(100svh - var(--cover-height) - 150px)/6),76px)}
   .moon-modes > .moon-mode,html[lang=en] .moon-modes > .moon-mode{font-size:var(--mode-size);padding:0;gap:.64em;justify-content:center}
   html[lang=en] .moon-modes > .moon-mode{font-size:calc(var(--row-height)*.345)}
@@ -314,7 +317,6 @@ body.disclaimer-document,body.moon-workshop{background:var(--moon-wash);min-heig
 /* Native controls, popups and documents inherit the same ink and paper contrast. */
 #lobby .side-nav button{color:#403b31;font-weight:600}
 #lobby .side-nav button:hover{background:#7966481c;color:#321f0b}
-#lobby .brand-emblem,.moon-workshop .brand>span{color:#f4ead7;background:#302f28;border-color:#786445}
 .moon-notices a:hover{color:#271d0e}
 .locale-switch button[aria-pressed=true]:hover{color:#fff1cf}
 #moon-gallery .moon-landscape strong,#moon-gallery .scenery-dot[aria-pressed=true]{color:#fff4dd}
@@ -373,7 +375,6 @@ body.disclaimer-document,body.moon-workshop{background:var(--moon-wash);min-heig
   letter-spacing:.18em; transform:skewX(-9deg) rotate(-2deg);
   -webkit-text-stroke:.018em; text-shadow:inherit;
 }
-:lang(zh-CN) .moon-edition span { font:400 1.2em/1.1 var(--moon-brush); letter-spacing:.23em; transform:skewX(-6deg); }
 :lang(zh-CN) .moon-notices>:where(a,button){font:400 1.12em/1.2 var(--moon-brush);letter-spacing:.06em;padding:.42em .72em}
 :lang(zh-CN) :is(.moon-verse,#gallery-title,.disclaimer-content h1,.disclaimer-section h2,.topbar .brand,.topbar .brand small,.side-nav button){
   font-family:var(--moon-brush);font-weight:400;
@@ -408,7 +409,7 @@ body.disclaimer-document,body.moon-workshop{background:var(--moon-wash);min-heig
   html:lang(zh-CN) .moon-shortcuts{font-size:17px}
   html:lang(en) .moon-shortcuts{font-size:14px}
 }
-@container (max-width:1280px){
+@container (max-width:1350px){
   #lobby:not([data-page=home]) .moon-shortcuts :is(.moon-guestbook,.desktop-download-button)>span{display:none}
 }
 @container (min-width:1121px) and (max-width:1279px){

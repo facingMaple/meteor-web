@@ -13,7 +13,7 @@ const decks=[
   {name:'问潮栈桥',a:23,b:50,r:8,wood:true},
   {name:'晨钟前庭',a:-6,b:23,r:19},
   {name:'钟楼下',a:-14,b:-6,r:7.55,arch:true},
-  {name:'无名渡',a:-51,b:-14,r:17,wood:true}
+  {name:'听潮渡',a:-51,b:-14,r:17,wood:true}
 ];
 const starts=[[0,39],[12,14],[-12,14],[-12,-1],[12,-1],[0,-23],[-11,-29],[11,-29],[-8,-42],[8,-42]];
 
@@ -162,7 +162,7 @@ export async function loadTideTemple({collisionMaterial}={}){
     const {colliders,streetSolids}=landings(model,w,assets,low,collisionMaterial||new T.MeshBasicMaterial({side:T.DoubleSide}));
     bellHouse(w,low);adorn(w,low);
     const bell=greatBell(assets,low),boat=new T.Group(),hull=workshops();
-    boat.name='无名渡 · 接引船';
+    boat.name='听潮渡 · 接引船';
     vessel(hull,frame(0,0,0,.12),1.04,2);
     finishCraft(boat,hull,assets,time);
     finishCraft(model,w,assets,time);

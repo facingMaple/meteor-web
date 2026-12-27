@@ -155,7 +155,7 @@ function paperWorkshop(model,assets,lights){
   }
   for(let i=-9;i<=9;i++)for(let j=0;j<7;j++)if((j+i)%4)
     lid.box(V,i*.171,.161,.27+.19*j,.078,.035,.127,0xf3cb81);
-  const block=lid.mesh('报丧帖 · 印版',new T.MeshStandardMaterial({vertexColors:true,roughness:.41}));
+  const block=lid.mesh('生死帖 · 印版',new T.MeshStandardMaterial({vertexColors:true,roughness:.41}));
   block.position.copy(p(0,1.36,-.3));block.rotation.order='YXZ';block.rotation.y=-Math.PI/2;
   model.add(block);
   for(const [b,name,map] of [[wood,'印床',assets.wood],[metal,'纸坊 · 梁檐',null],[paper,'晾纸架',assets.paper],[lamps,'纸坊 · 灯',null]]){

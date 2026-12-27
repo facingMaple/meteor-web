@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#e6e4df">
-  <meta name="description" content="刀剑相逢，江湖再启。流星蝴蝶剑 2027 · 疯疯重制版，个人非商业学习项目。">
-  <title>流星蝴蝶剑 2027 · 疯疯重制版</title>
-  <link rel="icon" href="./assets/emblem.svg" type="image/svg+xml">
+  <meta name="description" content="刀剑相逢，江湖再启。《流星续剑录·江湖遗梦》2027，民间续作，个人非商业学习项目。">
+  <title translate="no">流星续剑录·江湖遗梦 2027</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/icon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/icon-180.png">
+  <link rel="manifest" href="./app-manifest.json">
   <link rel="stylesheet" href="./style.css?v=opponents-loadout-v3-bagua-sub1">
   <link rel="stylesheet" href="./keybindings.css?v=20261210-recovery-mouse-v1">
   <link rel="stylesheet" href="./cold-ink.css?v=20261129-lock-hint-wharf1">
@@ -46,8 +48,8 @@
 .guestbook-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 @media(max-width:410px){.topbar .brand>span:last-child{display:none}}
 </style>
-  <link rel="stylesheet" href="./moon-shell.css?v=paper-4-dialogs-home-menu2">
-  <link rel="stylesheet" href="./moon-panels.css?v=tiers-2-sub1-jinhua-cure1-ferry1-wharf1-archives1-hudkeys1-letter4-qr1-ids1-portraits1">
+  <link rel="stylesheet" href="./moon-shell.css?v=paper-4-dialogs-home-menu2-xujian1-icon1-wind1-edition2-glint1">
+  <link rel="stylesheet" href="./moon-panels.css?v=tiers-2-sub1-jinhua-cure1-ferry1-wharf1-archives1-hudkeys1-letter4-qr1-ids1-portraits1-xujian1-icon1-author1-groups1-xc36d1e0b127fd-cardnames1-db052f90a3c44d-wk216da898e9c40-spring-tale2-hz5e1767297ea1-map-groups1">
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true"><defs>
@@ -133,7 +135,7 @@
   <canvas id="world" aria-label="三维武侠竞技场"></canvas>
   <div class="atmosphere" aria-hidden="true"></div>
   <div id="load-screen" class="hidden">
-    <div class="load-emblem" aria-hidden="true">流</div>
+    <img class="load-emblem" src="./assets/icons/icon-192.png" width="88" height="88" alt="">
     <span id="load-title">正在准备战场</span>
     <div id="load-details" class="load-details">
       <progress id="load-progress" max="8" value="0" aria-label="战场加载进度"></progress>
@@ -146,7 +148,7 @@
 
   <div id="lobby" class="screen" data-page="home">
     <header class="topbar">
-      <a class="brand" href="#" data-route="home" aria-label="流星蝴蝶剑首页"><span class="brand-emblem" aria-hidden="true">星</span><span>流星蝴蝶剑 2027<small>疯疯重制版</small></span></a>
+      <a class="brand" href="#" data-route="home" aria-label="流星续剑录·江湖遗梦 2027首页"><img class="brand-emblem" src="./assets/icons/icon-192.png" width="34" height="34" alt=""><span translate="no">流星续剑录·江湖遗梦 2027</span></a>
       <div class="moon-notices">
         <button class="group-entry" data-open="contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM2 6l10 8L22 6M2 18l7-7m13 7-7-7"/></svg>江湖传言</button>
         <a href="./disclaimer.html" class="disclaimer-footer-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h13v15M6 3v15H2q0 4 4 4h13q4 0 3-4H6m13 4q-3 0-3-4M6 3Q2 3 2 7h4m3 1h7m-7 4h6"/></svg>免责声明</a>
@@ -167,8 +169,92 @@
     <nav class="side-nav" aria-label="主导航"><button aria-label="江湖" data-route="home" aria-current="page">江湖</button><button aria-label="联机" data-open="network">联机</button><button aria-label="单机" data-open="mission">单机</button><button aria-label="演武" data-route="prep">演武</button><button aria-label="武学" data-open="guide">武学</button><button aria-label="典藏" data-open="resources" class="side-secondary">典藏</button></nav>
     <main class="lobby-main">
       <section id="home-page" class="lobby-page" aria-labelledby="home-title">
-        <h1 id="home-title"><span class="moon-wordmark">流星蝴蝶剑 2027</span><img class="moon-art" src="./assets/menu/moon.avif?v=paper1" fetchpriority="high" alt="" width="1536" height="864"></h1>
-        <div class="moon-edition"><i></i><span data-en="Fengfeng Remastered">疯疯重制版</span><i></i></div>
+        <h1 id="home-title" translate="no"><span class="moon-wordmark">流星续剑录·江湖遗梦 2027</span><img class="moon-art" src="./assets/menu/moon.avif?v=paper1-xujian1" fetchpriority="high" alt="" width="1536" height="864"></h1>
+        <canvas class="moon-wind" width="0" height="0" aria-hidden="true"></canvas>
+        <svg class="moon-flight" aria-hidden="true" width="0" height="0" viewBox="0 0 1536 864" preserveAspectRatio="none" opacity="0">
+          <defs>
+            <linearGradient id="wing-ink" x1="0" y1=".8" x2=".92" y2="0">
+              <stop stop-color="#273438"/><stop offset=".55" stop-color="#395659"/><stop offset="1" stop-color="#232528"/>
+            </linearGradient>
+            <linearGradient id="wing-silk" x1=".12" y1=".8" x2=".88" y2=".15">
+              <stop stop-color="#fff1c8"/><stop offset=".5" stop-color="#99d9d0"/><stop offset="1" stop-color="#579295"/>
+            </linearGradient>
+            <radialGradient id="wing-fade">
+              <stop offset=".53" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+            </radialGradient>
+            <mask id="wing-absorb" maskUnits="userSpaceOnUse" x="-100" y="-100" width="200" height="200">
+              <circle id="wing-veil" r="170" fill="url(#wing-fade)"/>
+            </mask>
+            <g id="swallowtail-wing">
+              <path fill="url(#wing-ink)" stroke="#f3db9d" stroke-width=".65" d="M0 1Q14 -6 22 3Q26 8 20 12Q20 17 15 17Q12 22 19 28Q10 26 8 17Q3 17 0 6Z M0 3C3 -10 17 -22 35 -24C30 -20 33 -12 28 -10Q29 -5 24 -4Q23 3 14 3Z"/>
+              <path fill="url(#wing-silk)" d="M2 0Q10 -15 28 -20Q20 -13 2 0M4 0Q19 -11 26 -16Q24 -7 4 0M6 1Q18 -3 23 -7Q21 1 6 1M3 3Q12 2 19 4Q17 10 3 3M3 4Q12 9 15 9Q12 17 3 4M2 5L10 14Q5 16 2 5"/>
+              <path fill="#fff2cc" d="M31 -21L28 -15L28 -18Z M26 -11L25 -8L24 -9Z M21 -3L19 0L18 -1Z M19 5Q23 7 18 9Z M12 17L15 23L12 21Z"/>
+              <circle cx="16.5" cy="12" r="2.1" fill="#c9683a" stroke="#ffdf9c" stroke-width=".8"/>
+            </g>
+          </defs>
+          <g id="sword-butterfly" mask="url(#wing-absorb)">
+            <use href="#swallowtail-wing" id="wing-left"/>
+            <use href="#swallowtail-wing" id="wing-right"/>
+            <path d="M0 -4Q-4 -15 -9 -13M0 -4Q4 -15 9 -13" fill="none" stroke="#332e29" stroke-width="1"/>
+            <path d="M0 -7C-4 -7 -2 4 0 13C2 4 4 -7 0 -7Z" fill="#29231a" stroke="#f3d599" stroke-width=".8"/>
+          </g>
+        </svg>
+        <div class="moon-edition" translate="no" aria-hidden="true">
+          <span>江湖遗梦</span> <b>2027</b>
+          <svg viewBox="0 0 520 74" width="0" height="0">
+            <defs>
+              <linearGradient id="edition-bronze">
+                <stop stop-color="#573a1b"/><stop offset=".45" stop-color="#a88444"/>
+                <stop offset=".8" stop-color="#91692c"/><stop offset="1" stop-color="#4b3619"/>
+              </linearGradient>
+              <linearGradient id="edition-red" x2=".16" y2="1">
+                <stop stop-color="#b13e25"/><stop offset="1" stop-color="#832819"/>
+              </linearGradient>
+              <radialGradient id="edition-light">
+                <stop stop-color="white"/><stop offset="1" stop-color="#f7fcff" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="edition-halo">
+                <stop stop-color="#c4e9ff" stop-opacity=".85"/><stop offset="1" stop-color="#c4e9ff" stop-opacity="0"/>
+              </radialGradient>
+              <clipPath id="edition-edge"><use href="#edition-blade"/></clipPath>
+              <filter id="edition-brush" x="-6%" y="-12%" width="112%" height="124%">
+                <feTurbulence type="fractalNoise" baseFrequency=".28 .72" numOctaves="3" result="grain"/>
+                <feDisplacementMap in="SourceGraphic" in2="grain" scale="2.2"/>
+              </filter>
+              <path id="edition-two" d="M4 11C6 5 15 -1 22 1Q28 3 26 9C23 16 8 25 2 32Q10 29 21 30L18 31Q24 31 26 33L22 33L23 34Q9 33 0 37L-3 33L1 29Q22 10 20 6C18 4 11 8 8 14L6 15Z M1 39L1 38L13 36Z M-1 30L14 16L10 21Z"/>
+            </defs>
+            <g fill="url(#edition-bronze)">
+              <path id="edition-blade" d="M76 61L339 60L519 57L484 62L189 66L86 66Z M94 68L190 66L123 68Z"/>
+              <path d="M78 61L98 60L338 60L517 57L390 61L82 64Z" fill="#584428"/>
+              <path d="M91 63L508 58L332 62Z" fill="#fff4d1"/>
+              <path d="M80 59L77 66L40 65L34 67L25 63L34 58L41 60Z"/>
+              <path d="M45 60L49 65M51 60L55 65M57 61L61 65M63 60L67 65M69 61L73 65M29 63L34 61L38 63L34 65Z" fill="none" stroke="#f6e6c6" stroke-width="1"/>
+              <path d="M27 63Q11 50 0 58Q8 55 16 61Q22 65 28 65M27 64Q18 62 12 63Q3 66 -5 62Q1 69 14 66Z"/>
+              <g transform="translate(79 62) rotate(-28) scale(.75)">
+                <path d="M0 2C-12 -11 -13 -22 -32 -24Q-25 -19 -23 -8Q-18 1 -6 2Q-22 2 -18 15Q-16 20 -23 24Q-4 22 -1 5ZM1 0C7 -14 17 -23 30 -22C25 -19 27 -9 20 -3Q14 2 6 2Q21 3 17 12Q12 20 21 24Q4 22 2 6Z"/>
+                <path fill="none" stroke="#684819" stroke-width="1.1" d="M0 6Q-4 -16 -12 -15Q-14 -14 -12 -13M1 6Q3 -16 11 -14Q12 -13 10 -13M0 -2L0 11"/>
+                <path fill="none" stroke="#f4dec0" stroke-width="1.25" d="M-4 1Q-19 -14 -23 -15Q-19 -3 -8 -1M4 1Q17 -14 24 -16Q20 -4 9 -2M-6 5Q-14 6 -15 16Q-9 15 -5 7M7 5Q14 6 14 16Q8 14 6 7"/>
+              </g>
+              <circle cx="79" cy="62" r="4.1" fill="#a2341e" stroke="#f5d389" stroke-width="1"/>
+            </g>
+            <g id="edition-glint" opacity="0" fill="url(#edition-light)">
+              <g clip-path="url(#edition-edge)">
+                <ellipse id="edition-sweep" cy="62" rx="176" ry="16"/>
+              </g>
+              <g id="edition-flash">
+                <ellipse rx="30" ry="18" fill="url(#edition-halo)"/>
+                <ellipse rx="51" ry="2.6"/><ellipse rx="2" ry="14"/>
+                <circle r="5"/>
+              </g>
+            </g>
+            <g transform="translate(348 15) skewX(-7) rotate(-2 60 19) scale(1.03)" fill="url(#edition-red)" filter="url(#edition-brush)">
+              <use href="#edition-two"/>
+              <path fill-rule="evenodd" d="M48 1Q53 -1 56 5C60 15 52 32 40 36C30 40 27 32 29 23C31 15 38 4 48 1ZM49 5C43 6 32 25 35 32C40 36 54 14 50 6Z M31 18Q33 9 46 1Q37 4 31 18Z"/>
+              <use href="#edition-two" x="59" y="1" transform="rotate(-4 73 16)"/>
+              <path d="M86 4C98 2 105 -1 117 0L120 4C109 14 100 26 96 38L95 34L94 40L91 34L94 27Q99 18 111 5L97 8L95 7L89 10Z M86 12L87 10L102 8Z M98 36L104 24L98 33Z"/>
+            </g>
+          </svg>
+        </div>
         <nav class="moon-modes" aria-label="主导航">
   <svg id="swash" viewBox="0 0 500 96" preserveAspectRatio="none" aria-hidden="true">
     <defs>
@@ -449,7 +535,9 @@
       "./gorge-props.js":"./gorge-props.js?v=gorge2-terrain1",
       "./gorge-gates.js":"./gorge-gates.js?v=gorge2-terrain1-cliffs-1",
       "./gorge-pass.js":"./gorge-pass.js?v=gorge2-terrain1",
-      "./engine.js":"./engine.js?v=terrain-365c7b8f9784",
+      "./run-motion.js":"./run-motion.js?v=run-214c0878b707",
+      "./jump-motion.js":"./jump-motion.js?v=jump-0ab70da2dcad",
+      "./engine.js":"./engine.js?v=run-0a453dfb2506",
       "./snow-city-map.js":"./snow-city-map.js?v=icecourt-3",
       "./snow-city-props.js":"./snow-city-props.js?v=icecourt-3-jin1-peng1-imperial1-peng2",
       "./snow-city-material.js":"./snow-city-material.js?v=icecourt-3",
@@ -488,7 +576,7 @@
       "./snow-city.js":"./snow-city.js?v=icecourt-3",
       "./snow-city-weather.js":"./snow-city-weather.js?v=icecourt-3",
       "./liuli-spear-vfx.js":"./liuli-spear-vfx.js?v=liuli-trio-v1",
-      "./spear-pillar-smash.js":"./spear-pillar-smash.js?v=20261214-pillar-kick",
+      "./spear-pillar-smash.js":"./spear-pillar-smash.js?v=pillar-vault-v2",
       "./native-move-catalog.js":"./native-move-catalog.js?v=short-v1",
       "./native-move-guide.js":"./native-move-guide.js?v=snow-clock-r4-chain907-suchou-act2",
       "./mouse-settings.js":"./mouse-settings.js?v=20261210-recovery-mouse-v1",
@@ -497,7 +585,7 @@
       "./native-camera.js":"./native-camera.js?v=20261203-camera-guard-v1",
       "./native-audio.js":"./native-audio.js?v=20261201-native-audio-loops-suchou-act2-jinhua-cure1",
       "./native-missions.js":"./native-missions.js?v=opponents-loadout-v3-caldera-jinhua-cure1",
-      "./native-mission-host.js":"./native-mission-host.js?v=scene-machines-1-pursuit1-imperial1-jinhua-cure1-stand1",
+      "./native-mission-host.js":"./native-mission-host.js?v=scene-machines-1-pursuit1-imperial1-jinhua-cure1-stand1-spring-tale1",
       "./native-mission-treasure.js":"./native-mission-treasure.js?v=20261129-complete-campaign",
       "./native-scene-models.js":"./native-scene-models.js?v=20261216-asset-retry-jin1-imperial1-peng2-stand1",
       "./original-manifest.js":"./original-manifest.js?v=mingsha-1-caldera-starvault2-gorge2-terrain1-icecourt3-jin1-peng1-imperial1-cast3-stand1-crucible2-ferry1-archives1",
@@ -506,13 +594,13 @@
       "./network-rooms.js":"./network-rooms.js?v=cast2",
       "./network-rules.js":"./network-rules.js?v=duel-6",
       "./network-lobby.js":"./network-lobby.js?v=moon-2027-1-cast2",
-      "./network-game.js":"./network-game.js?v=terrain-827f732c84cc",
+      "./network-game.js":"./network-game.js?v=jump-59fc17d8c7f4",
       "./network-push-stream.js":"./network-push-stream.js?v=duel-6",
       "./network-client.js":"./network-client.js?v=duel-6",
       "./network-frame-buffer.js":"./network-frame-buffer.js?v=20261125-network-prediction",
-      "./character-appearances.js":"./character-appearances.js?v=hands-4694f01fa79e-cast4-dc83b39cf8c0",
-      "./character-catalog.js":"./character-catalog.js?v=ling-6983e58cc2da-d83293cda962",
-      "./native-character.js":"./native-character.js?v=terrain-ec2a9376f531",
+      "./character-appearances.js":"./character-appearances.js?v=roster-5b205618c0ca",
+      "./character-catalog.js":"./character-catalog.js?v=roster-9d61c0eec530",
+      "./native-character.js":"./native-character.js?v=cloth-59482b5e4eb8",
       "./native-items.js":"./native-items.js?v=20261120-crystals",
       "./native-npc-combat.js":"./native-npc-combat.js?v=suchou-act2",
       "./native-impact-feedback.js":"./native-impact-feedback.js?v=suchou-act2",
@@ -544,10 +632,10 @@
       "./weapon-skill-accents.js":"./weapon-skill-accents.js?v=20261206-spear-tiparc",
       "./tide-temple-bay.js":"./tide-temple-bay.js?v=ferry1",
       "./red-gate-market.js":"./red-gate-market.js?v=ferry1",
-      "./side-stories.js":"./side-stories.js?v=ferry1-wharf1-archives1",
-      "./ferry-story.js":"./ferry-story.js?v=ferry1-wharf1-archives1",
+      "./side-stories.js":"./side-stories.js?v=ferry1-wharf1-archives1-spring-tale1",
+      "./ferry-story.js":"./ferry-story.js?v=ferry1-wharf1-archives1-spring-tale1",
       "./zhaoxuan-map.js":"./zhaoxuan-map.js?v=ferry1",
-      "./tide-temple.js":"./tide-temple.js?v=ferry1",
+      "./tide-temple.js":"./tide-temple.js?v=ferry1-spring-tale1",
       "./tide-temple-craft.js":"./tide-temple-craft.js?v=ferry1",
       "./red-gate.js":"./red-gate.js?v=ferry1",
       "./red-gate-craft.js":"./red-gate-craft.js?v=ferry1",
@@ -556,14 +644,14 @@
       "./menu-scenery.js":"./menu-scenery.js?v=mingsha-1-caldera-starvault2-gorge2-terrain1-icecourt3-jin1-peng1-imperial1-palace2-stand1-crucible2-ferry1-wharf1-archives1",
       "./ferry-maps.js":"./ferry-maps.js?v=archives1",
       "./ferry-courts.js":"./ferry-courts.js?v=archives1",
-      "./spring-valley.js":"./spring-valley.js?v=archives1",
+      "./spring-valley.js":"./spring-valley.js?v=archives1-spring-tale1",
       "./spring-library.js":"./spring-library.js?v=archives1",
       "./spring-cliffs.js":"./spring-cliffs.js?v=archives1",
-      "./vermilion-court.js":"./vermilion-court.js?v=archives1",
+      "./vermilion-court.js":"./vermilion-court.js?v=archives1-spring-tale1",
       "./vermilion-halls.js":"./vermilion-halls.js?v=archives1",
       "./qiyun-map.js":"./qiyun-map.js?v=wharf1",
-      "./lantern-wharf.js":"./lantern-wharf.js?v=wharf1",
-      "./lantern-water.js":"./lantern-water.js?v=wharf1",
+      "./lantern-wharf.js":"./lantern-wharf.js?v=wharf1-spring-tale1",
+      "./lantern-water.js":"./lantern-water.js?v=wharf1-spring-tale1",
       "./lantern-houses.js":"./lantern-houses.js?v=wharf1",
       "./lantern-mill.js":"./lantern-mill.js?v=wharf1",
       "./rage-burst.js":"./rage-burst.js?v=20261120-native-burst",
@@ -655,6 +743,7 @@
       root.querySelector('.desktop-download-button').addEventListener('click', () => setOpen(false));
     })();
   </script>
-  <script type="module" src="./app.js?v=moon-2027-1-shots-modes-starvault2-ink-paper3-gorge2-terrain1-icecourt3-hud3-dialog1-jin1-cast2-peng1-imperial1-tiers1-palace2-jinhua-cure1-stand1-crucible2-ferry1-cast4-ruyan-feixi1-wharf1-archives1-hudkeys1-home-menu2-letter4-ids1-portraits1"></script>
+  <script type="module" src="./app.js?v=roster-3683371635ef-map-groups1"></script>
+  <script type="module" async src="./moon-wind.js?v=8"></script>
 </body>
 </html>

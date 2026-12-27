@@ -597,5 +597,3 @@ npm run check
 素材来源见 [SOURCES.md](dist/assets/SOURCES.md)，人物格式见 [人物说明](dist/assets/original/characters/README.md)。Ghidra 工程与下载包留在本地研究目录，不作为运行依赖。
 
 原游戏素材归昱泉国际 / Interserv 等原权利人；Three.js MIT 许可位于 `dist/vendor/LICENSE-three.txt`。
-
-游戏线上使用 `/api/analytics` 记录临时会话事件和前台可见时长；事件仅记录类别、来源域名、渠道及有限运行状态。相关埋点脚本位于 `dist/analytics.js`，本地离线运行不会上报。

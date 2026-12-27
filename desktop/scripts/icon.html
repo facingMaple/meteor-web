@@ -4,16 +4,19 @@
 <meta charset="utf-8">
 <style>
   html, body { margin: 0; width: 1024px; height: 1024px; background: transparent; overflow: hidden; }
+  /* Draw the artwork edge to edge inside each platform's silhouette. */
   .tile {
-    position: absolute; inset: 88px; border-radius: 196px; overflow: hidden;
-    background: #fdf0dd;
+    position: absolute; inset: 100px; border-radius: 186px; overflow: hidden;
+    box-shadow: 0 14px 22px #1c100832, 0 2px 6px #1c10081a;
   }
-  .tile img { position: absolute; left: 5%; top: 5%; width: 90%; height: 90%; display: block; object-fit: cover; }
+  .tile img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  /* The ICO also serves 16 px lists, so keep the whole square available. */
+  #windows:target { inset: 0; border-radius: 18%; box-shadow: none; }
 </style>
 </head>
 <body>
-  <div class="tile">
-    <img src="../app/assets/icon-source.png" alt="">
+  <div class="tile" id="windows">
+    <img src="../app/assets/icon-source.png" alt="" decoding="sync">
   </div>
 </body>
 </html>

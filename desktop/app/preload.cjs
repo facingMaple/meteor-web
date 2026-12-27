@@ -63,12 +63,10 @@ html.desktop-client #load-details > small:last-child{display:none}
 #mdl-root .mdl-head>div{min-width:0}
 #mdl-root .mdl-eyebrow{font:600 14px/1.5 var(--mdl-type);letter-spacing:.13em;color:#594e3f;margin-bottom:7px}
 #mdl-root .mdl-title{
-  font:400 clamp(26px,5.7vw,36px)/1.28 var(--moon-brush,"Kaiti SC",KaiTi,var(--mdl-type));
+  font:400 clamp(22px,5.7vw,32px)/1.28 var(--moon-brush,"Kaiti SC",KaiTi,var(--mdl-type));
   color:var(--mdl-ink);letter-spacing:.045em;text-shadow:none;
 }
-#mdl-root .mdl-release{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;margin-top:4px}
-#mdl-root .mdl-edition,#mdl-root .mdl-version{font:600 16px/1.4 var(--mdl-type);letter-spacing:.05em}
-#mdl-root .mdl-version{color:#59482e;letter-spacing:0;font-variant-numeric:tabular-nums}
+#mdl-root .mdl-version{display:block;margin-top:4px;font:600 16px/1.4 var(--mdl-type);color:#59482e;letter-spacing:0;font-variant-numeric:tabular-nums}
 #mdl-root .mdl-current{margin-top:8px;font-size:13px;color:var(--mdl-muted)}
 #mdl-root .mdl-seal{
   flex:none;display:grid;place-items:center;width:44px;height:44px;margin-top:3px;
@@ -76,8 +74,7 @@ html.desktop-client #load-details > small:last-child{display:none}
   box-shadow:inset 0 0 0 2px #282622,inset 0 0 0 3px #dfd2af91;
   color:#f7ecd3;font:24px/1 var(--moon-brush,KaiTi,var(--mdl-type));transform:rotate(3deg);
 }
-#mdl-root:lang(en) :is(.mdl-title,.mdl-edition,.mdl-eyebrow,.mdl-btn){letter-spacing:0}
-#mdl-root:lang(en) .mdl-title{font:clamp(23px,5vw,31px)/1.25 var(--mdl-type)}
+#mdl-root:lang(en) :is(.mdl-eyebrow,.mdl-btn){letter-spacing:0}
 #mdl-root:lang(en) .mdl-seal{font:600 15px/1 var(--mdl-type)}
 #mdl-root .mdl-notes{
   margin-top:20px;padding:13px 16px;max-height:clamp(96px,30vh,218px);overflow:auto;
@@ -156,8 +153,7 @@ function copy(zh, en) {
 
 function fillOverlay(root, payload, languageChange = false) {
   root.querySelector('.mdl-eyebrow').textContent = copy('桌面版更新', 'Desktop update');
-  root.querySelector('.mdl-name').textContent = copy('流星蝴蝶剑 2027', 'Meteor Butterfly Sword 2027');
-  root.querySelector('.mdl-edition').textContent = copy('疯疯重制版', 'Fengfeng Remastered');
+  root.querySelector('.mdl-name').textContent = info.appName;
   root.querySelector('.mdl-seal').textContent = copy('新', 'New');
   root.querySelector('.mdl-primary span').textContent = copy('前往 GitHub 下载', 'Download on GitHub');
   root.querySelector('.mdl-secondary').textContent = copy('稍后再说', 'Remind me later');
@@ -215,8 +211,8 @@ function buildOverlay(payload) {
           <div>
             <p class="mdl-eyebrow"></p>
             <h2 class="mdl-title" id="mdl-title">
-              <span class="mdl-name"></span>
-              <span class="mdl-release"><span class="mdl-edition"></span> <em class="mdl-version"></em></span>
+              <span class="mdl-name" lang="zh-CN"></span>
+              <em class="mdl-version"></em>
             </h2>
             <p class="mdl-current"></p>
           </div>

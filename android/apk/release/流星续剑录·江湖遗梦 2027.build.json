@@ -1,11 +1,11 @@
 {
   "package": "cn.linfengya.meteorweb",
-  "app_name": "流星蝴蝶剑-2027重制版",
+  "app_name": "流星续剑录·江湖遗梦 2027",
   "version": "0.2.0",
   "url": "https://linfengya.cn/lx/",
   "minSdk": 26,
   "targetSdk": 35,
-  "bytes": 423396,
-  "sha256": "16629b25b68f8d24c782b33bfdfb4e097ce3e761a3afa35d5d90f7a5c0148dd4",
+  "bytes": 636932,
+  "sha256": "b0d0720e313b887943d83650189c95e75aa75d15162dd73b1a9e2fa52547c2fe",
   "signed": true
 }

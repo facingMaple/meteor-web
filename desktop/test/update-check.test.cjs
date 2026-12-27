@@ -7,22 +7,22 @@ const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const updates = require('../app/update-check.cjs');
+const { productName } = require('../app/package.json');
 
 function release(overrides) {
   return {
     tag_name: 'desktop-v1.1.0',
-    name: '流星蝴蝶剑 桌面版 v1.1.0',
+    name: `${productName} 桌面版 v1.1.0`,
     body: '修复若干问题\n\n- 优化加载',
     draft: false,
     prerelease: false,
     html_url: 'https://github.com/facingMaple/meteor-web/releases/tag/desktop-v1.1.0',
     published_at: '2026-12-20T10:00:00Z',
-    assets: [
-      { name: '流星蝴蝶剑-2027重制版-1.1.0-win-x64-portable.zip', browser_download_url: 'https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/流星蝴蝶剑-2027重制版-1.1.0-win-x64-portable.zip', size: 800 },
-      { name: '流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.dmg', browser_download_url: 'https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.dmg', size: 810 },
-      { name: '流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.zip', browser_download_url: 'https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/流星蝴蝶剑-2027重制版-1.1.0-Mac Apple芯片.zip', size: 820 },
-      { name: '流星蝴蝶剑-2027重制版-1.1.0-Mac Intel芯片.dmg', browser_download_url: 'https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/流星蝴蝶剑-2027重制版-1.1.0-Mac Intel芯片.dmg', size: 830 },
-    ],
+    assets: ['win-x64-portable.zip', 'Mac Apple芯片.dmg', 'Mac Apple芯片.zip', 'Mac Intel芯片.dmg'].map(suffix => {
+      const label = `${productName}-1.1.0-${suffix}`;
+      const name = label.replaceAll(' ', '.');
+      return { name, label, browser_download_url: `https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.1.0/${name}`, size: 800 };
+    }),
     ...overrides,
   };
 }
@@ -88,6 +88,7 @@ test('updates always link to the selected GitHub release, even with matching ins
       currentVersion: '1.0.0', platform, arch,
       fetchImpl: async () => ({ ok: true, json: async () => [item] }),
     });
+    assert.equal(result.title, `${productName} 桌面版 v1.1.0`);
     assert.equal(result.htmlUrl, item.html_url);
     assert.equal(result.downloadUrl, undefined);
     assert.equal(result.assetName, undefined);

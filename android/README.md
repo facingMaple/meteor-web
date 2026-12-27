@@ -1,4 +1,4 @@
-# 流星蝴蝶剑 · Android 在线版
+# 《流星续剑录·江湖遗梦》2027 · Android 在线版
 
 应用地址固定为 https://linfengya.cn/lx/ 。安装后横屏全屏打开游戏，需要联网；地图、人物、音效由服务器加载。网页内容更新不需要重新发 APK。
 
@@ -27,24 +27,36 @@ python3 android/build.py
 python3 android/build.py --sdk /你的/Android/sdk
 ```
 
-默认生成以下文件，位于 `android/apk/release/`。每次构建会先删除并重建该目录，旧安装包及其校验文件不会残留：
+默认在 `android/apk/release/` 下生成以下文件。安装包文件名与手机桌面上的应用名都取自 `app/src/main/res/values/strings.xml` 中的 `app_name`。
 
-- `流星蝴蝶剑-2027重制版.apk`：安装包。
-- `流星蝴蝶剑-2027重制版.apk.sha256`：安装包校验值。
-- `流星蝴蝶剑-2027重制版.build.json`：包名、版本、地址和体积记录。
+- `流星续剑录·江湖遗梦 2027.apk` 是安装包。
+- `流星续剑录·江湖遗梦 2027.apk.sha256` 记录安装包校验值。
+- `流星续剑录·江湖遗梦 2027.apk.idsig` 是增量安装使用的签名文件。
+- `流星续剑录·江湖遗梦 2027.build.json` 记录应用名、包名、版本、地址和体积。
 
-可用 `--output 目录` 改存到其他位置；此时只清理该目录里旧的同名产物。
+可用 `--output 目录` 改存到其他位置。构建时只替换同名产物，保留旧版下载文件。
 
 构建使用 `aapt2 → javac → D8 → zipalign → apksigner`，并校验签名、包元数据和打包后的网页配置脚本。
 
 **请单独备份 `android/.local/signing/`。** 首次构建会在此生成本地签名密钥与随机口令；以后更新需沿用同一密钥。此目录、SDK 和中间产物均已忽略，不要提交 Git，也不要分发签名文件。修改版本时同步递增 Manifest 中的 `versionCode` 与 `versionName`。
 
-## 安装
+## 更新应用图标
 
-将 APK 发送到安卓手机，打开文件并允许该文件来源安装应用，然后启动“流星蝴蝶剑-2027重制版.apk”。或者使用自己的已连接设备：
+Android 和桌面端共用 `desktop/app/assets/icon-source.png`。图标沿用首页的月下双人剪影，下方题写「流星续剑录」和「江湖遗梦 2027」。替换时使用铺满画布、未裁圆角的正方形 PNG，确保两人的面部和两行题字都在中央直径 66 dp 的安全区内。然后在仓库根目录运行以下命令。
 
 ```sh
-adb install -r android/apk/release/流星蝴蝶剑-2027重制版.apk
+python3 android/make-icons.py
+python3 android/build.py
+```
+
+首条命令调用 JDK 21 的 `LauncherIcons.java`，生成从 mdpi 到 xxxhdpi 五种密度的常规图标、自适应图层和单色蒙版。圆形和圆角形状交给系统裁切。Android 13 及以上的兼容桌面可以使用单色蒙版显示主题图标。
+
+## 安装
+
+将 APK 发送到安卓手机，打开文件并按提示安装，然后启动《流星续剑录·江湖遗梦》2027。也可以连接自己的设备，用以下命令安装。
+
+```sh
+adb install -r "android/apk/release/流星续剑录·江湖遗梦 2027.apk"
 ```
 
 ## Android 自动验收
@@ -53,7 +65,7 @@ adb install -r android/apk/release/流星蝴蝶剑-2027重制版.apk
 
 ```sh
 python3 android/build-smoke-test.py
-adb install -r android/apk/release/流星蝴蝶剑-2027重制版.apk
+adb install -r "android/apk/release/流星续剑录·江湖遗梦 2027.apk"
 adb install -r android/.local/smoke-build/smoke.apk
 adb shell am instrument -w cn.linfengya.meteorweb.smoke/.SmokeInstrumentation
 ```

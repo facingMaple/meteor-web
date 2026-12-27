@@ -49,19 +49,15 @@ def main():
         shutil.rmtree(BUILD)
     for directory in ['gen', 'classes', 'dex']:
         (BUILD / directory).mkdir(parents=True, exist_ok=True)
-    if output_dir == DEFAULT_OUTPUT:
-        # Release directory is fully managed by this script: rebuild it from scratch.
-        if output_dir.exists():
-            shutil.rmtree(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest = ET.parse(MAIN / 'AndroidManifest.xml').getroot()
     version = manifest.get(ANDROID + 'versionName')
     package = manifest.get('package')
     app_name = ET.parse(MAIN / 'res' / 'values' / 'strings.xml').find("string[@name='app_name']").text
     output = output_dir / (app_name + '.apk')
-    # Remove stale artifacts from earlier builds, including the apksigner .idsig file.
+    # Preserve older download links when the application name changes.
     for suffix in ['.apk', '.apk.idsig', '.apk.sha256', '.build.json']:
-        Path(str(output) + suffix).unlink(missing_ok=True)
+        output.with_suffix(suffix).unlink(missing_ok=True)
     run([tools / 'aapt2', 'compile', '--dir', MAIN / 'res', '-o', BUILD / 'resources.zip'])
     run([tools / 'aapt2', 'link', '-o', BUILD / 'resources.apk', '-I', android_jar,
          '--manifest', MAIN / 'AndroidManifest.xml', '--java', BUILD / 'gen',

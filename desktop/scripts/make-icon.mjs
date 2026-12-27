@@ -1,72 +1,104 @@
-// Renders scripts/icon.html to app/assets/icon.png (1024) and derives the
-// macOS .icns and Windows .ico used by @electron/packager.
+// Derive the desktop and web icons from the same full-bleed art.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const assets = path.resolve(here, '..', 'app', 'assets');
-const html = path.join(here, 'icon.html');
-const png = path.join(assets, 'icon.png');
-
-const chromeCandidates = [
+const webIcons = path.resolve(here, '..', '..', 'dist', 'assets', 'icons');
+const source = path.join(assets, 'icon-source.png');
+const html = pathToFileURL(path.join(here, 'icon.html')).href;
+const chrome = [
   process.env.CHROME_PATH,
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/Applications/Chromium.app/Contents/MacOS/Chromium',
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-].filter(Boolean);
-const chrome = chromeCandidates.find((candidate) => fs.existsSync(candidate));
+].find(candidate => candidate && fs.existsSync(candidate));
 if (!chrome) throw new Error('找不到 Chrome/Chromium，可用 CHROME_PATH 指定');
 
-fs.mkdirSync(assets, { recursive: true });
-execFileSync(chrome, [
-  '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
-  '--default-background-color=00000000', '--force-device-scale-factor=1',
-  '--window-size=1024,1024', `--screenshot=${png}`, pathToFileURL(html).href,
-], { stdio: 'pipe' });
-const size = fs.statSync(png).size;
-if (size < 20000) throw new Error(`图标渲染失败（${size} 字节）`);
-console.log(`icon.png ${size} bytes`);
-
-// macOS .icns via iconutil
-const iconset = path.join(os.tmpdir(), `meteor-icon-${process.pid}.iconset`);
-fs.rmSync(iconset, { recursive: true, force: true });
-fs.mkdirSync(iconset, { recursive: true });
-for (const [name, px] of [['icon_16x16.png', 16], ['icon_16x16@2x.png', 32], ['icon_32x32.png', 32], ['icon_32x32@2x.png', 64], ['icon_128x128.png', 128], ['icon_128x128@2x.png', 256], ['icon_256x256.png', 256], ['icon_256x256@2x.png', 512], ['icon_512x512.png', 512], ['icon_512x512@2x.png', 1024]]) {
-  execFileSync('sips', ['-z', String(px), String(px), png, '--out', path.join(iconset, name)], { stdio: 'pipe' });
+function verifyPng(file, px) {
+  const data = fs.readFileSync(file);
+  if (data.length < 24 || data.toString('hex', 0, 8) !== '89504e470d0a1a0a' ||
+      data.readUInt32BE(16) !== data.readUInt32BE(20) || (px && data.readUInt32BE(16) !== px)) {
+    throw new Error('图标不是预期尺寸的方形 PNG ' + path.basename(file));
+  }
+  return data;
 }
-execFileSync('iconutil', ['-c', 'icns', iconset, '-o', path.join(assets, 'icon.icns')], { stdio: 'pipe' });
-fs.rmSync(iconset, { recursive: true, force: true });
-console.log(`icon.icns ${fs.statSync(path.join(assets, 'icon.icns')).size} bytes`);
 
-// Windows .ico: multi-size container of PNG images (16..256 px), which
-// Explorer picks from for lists, taskbar and large thumbnails.
-const icoSizes = [16, 24, 32, 48, 64, 128, 256];
-const icoImages = icoSizes.map((px) => {
-  const tmp = path.join(os.tmpdir(), `meteor-icon-${px}-${process.pid}.png`);
-  execFileSync('sips', ['-z', String(px), String(px), png, '--out', tmp], { stdio: 'pipe' });
-  const data = fs.readFileSync(tmp);
-  fs.rmSync(tmp, { force: true });
-  return { px, data };
-});
-const header = Buffer.alloc(6 + icoImages.length * 16);
-header.writeUInt16LE(0, 0); // reserved
-header.writeUInt16LE(1, 2); // type: icon
-header.writeUInt16LE(icoImages.length, 4);
-let offset = header.length;
-icoImages.forEach(({ px, data }, index) => {
-  const entry = 6 + index * 16;
-  header.writeUInt8(px >= 256 ? 0 : px, entry);
-  header.writeUInt8(px >= 256 ? 0 : px, entry + 1);
-  header.writeUInt8(0, entry + 2); // palette
-  header.writeUInt8(0, entry + 3); // reserved
-  header.writeUInt16LE(1, entry + 4); // planes
-  header.writeUInt16LE(32, entry + 6); // bpp
-  header.writeUInt32LE(data.length, entry + 8);
-  header.writeUInt32LE(offset, entry + 12);
-  offset += data.length;
-});
-fs.writeFileSync(path.join(assets, 'icon.ico'), Buffer.concat([header, ...icoImages.map((image) => image.data)]));
-console.log(`icon.ico ${fs.statSync(path.join(assets, 'icon.ico')).size} bytes (${icoSizes.join('/')}px)`);
+verifyPng(source);
+const work = fs.mkdtempSync(path.join(here, '.icon-work-'));
+function render(file, target = '') {
+  execFileSync(chrome, [
+    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
+    '--disable-background-networking', '--disable-component-update',
+    '--user-data-dir=' + path.join(work, 'chrome'),
+    '--default-background-color=00000000', '--force-device-scale-factor=1',
+    '--window-size=1024,1024', '--screenshot=' + file, html + target,
+  ], { stdio: 'pipe', timeout: 30000 });
+  if (verifyPng(file, 1024).length < 20000) throw new Error('图标渲染失败 ' + path.basename(file));
+}
+
+function resize(input, px, output) {
+  execFileSync('sips', ['-z', String(px), String(px), input, '--out', output], { stdio: 'pipe' });
+  return verifyPng(output, px);
+}
+
+function makeMacIcon(png) {
+  const iconset = path.join(work, 'app.iconset');
+  fs.mkdirSync(iconset);
+  for (const size of [16, 32, 128, 256, 512]) {
+    for (const scale of [1, 2]) {
+      const name = 'icon_' + size + 'x' + size + (scale === 2 ? '@2x' : '') + '.png';
+      resize(png, size * scale, path.join(iconset, name));
+    }
+  }
+  execFileSync('iconutil', ['-c', 'icns', iconset, '-o', path.join(work, 'icon.icns')], { stdio: 'pipe' });
+}
+
+// ICO with independently scaled PNG frames for Explorer and the taskbar.
+function makeWindowsIcon(png) {
+  const sizes = [16, 24, 32, 48, 64, 128, 256];
+  const header = Buffer.alloc(6 + sizes.length * 16);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(sizes.length, 4);
+  let offset = header.length;
+  const frames = sizes.map((px, index) => {
+    const file = path.join(work, px + '.png');
+    const data = resize(png, px, file);
+    const entry = 6 + index * 16;
+    header[entry] = header[entry + 1] = px === 256 ? 0 : px;
+    header.writeUInt16LE(1, entry + 4);
+    header.writeUInt16LE(32, entry + 6);
+    header.writeUInt32LE(data.length, entry + 8);
+    header.writeUInt32LE(offset, entry + 12);
+    offset += data.length;
+    return data;
+  });
+  fs.writeFileSync(path.join(work, 'icon.ico'), Buffer.concat([header, ...frames]));
+}
+
+try {
+  const mac = path.join(work, 'icon.png');
+  const windows = path.join(work, 'windows.png');
+  render(mac);
+  render(windows, '#windows');
+  makeMacIcon(mac);
+  makeWindowsIcon(windows);
+  // Let browsers and home screens apply their own masks to the original square.
+  const webFiles = [32, 180, 192, 512].map(px => {
+    const name = 'icon-' + px + '.png';
+    resize(source, px, path.join(work, name));
+    return name;
+  });
+  fs.mkdirSync(webIcons, { recursive: true });
+  for (const [folder, files] of [[assets, ['icon.png', 'icon.icns', 'icon.ico']], [webIcons, webFiles]]) {
+    for (const name of files) {
+      const output = path.join(folder, name);
+      fs.copyFileSync(path.join(work, name), output);
+      console.log(name, fs.statSync(output).size, 'bytes');
+    }
+  }
+} finally {
+  fs.rmSync(work, { recursive: true, force: true });
+}

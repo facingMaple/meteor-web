@@ -1,0 +1,15 @@
+# rsync --exclude-from (from either the workspace or meteor-web)
+desktop/build/
+desktop/node_modules/
+artifacts/compact/desktop/
+Windows-x64/
+macOS-arm64/
+macOS-x64/
+macOS · *芯片/
+*.app/
+GitHub-Releases/*.zip
+*-Mac Apple芯片.zip
+*-Mac Intel芯片.zip
+*-mac-arm64.zip
+*-mac-x64.zip
+*-win-x64-portable.zip

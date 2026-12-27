@@ -20,8 +20,7 @@ const opts = new Map(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');
   return [key, rest.length ? rest.join('=') : 'true'];
 }));
-const PRODUCT_NAME = '流星蝴蝶剑-2027重制版';
-const PRODUCT_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'app', 'package.json'), 'utf8')).version;
+const { productName: PRODUCT_NAME, version: PRODUCT_VERSION } = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'app', 'package.json'), 'utf8'));
 const appPath = path.resolve(opts.get('app') || path.join(ROOT, 'Windows_Mac', 'macOS · Apple 芯片', `${PRODUCT_NAME}.app`));
 const shotsDir = path.resolve(opts.get('shots') || path.join(os.tmpdir(), 'meteor-e2e-shots'));
 const useNoSandbox = opts.has('no-sandbox');
@@ -153,7 +152,7 @@ async function main() {
       tag_name: `v0.8.0`, name: 'web release', draft: false, prerelease: false, body: 'web only', html_url: 'https://github.com/facingMaple/meteor-web/releases/tag/v0.8.0', assets: [],
     },
     {
-      tag_name: `desktop-v${FEED_VERSION}`, name: `流星蝴蝶剑 桌面版 v${FEED_VERSION}`, draft: false, prerelease: false,
+      tag_name: `desktop-v${FEED_VERSION}`, name: `${PRODUCT_NAME} 桌面版 v${FEED_VERSION}`, draft: false, prerelease: false,
       body: '本次更新\n\n- 新增两把可切换的演武兵器皮肤，并在战前整装中记住上次选择\n- 修复部分 Windows 设备全屏切换后画面偏移的问题\n- 优化联机房间推送在弱网下的重连速度\n- 调整大厅背景轮换的过渡节奏，减少偶发起伏\n\n完整更新说明与校验值请见 GitHub 发布页。',
       html_url: `https://github.com/facingMaple/meteor-web/releases/tag/desktop-v${FEED_VERSION}`,
       published_at: '2026-12-24T08:00:00Z',
@@ -201,7 +200,7 @@ async function main() {
   check('弹窗显示当前版本与发布日期', popup.current?.includes(`v${PRODUCT_VERSION}`) && popup.current?.includes('2026-12-24'), popup.current);
   check('更新说明来自 release notes', popup.notes.includes('新增两把可切换的演武兵器皮肤'), `${popup.notes.length} 字`);
   check('提示用户在发布页选择安装包', popup.hint?.includes('在 GitHub 发布页选择安装包'), popup.hint);
-  check('弹窗标题显示游戏名和副标题', popup.title?.includes('流星蝴蝶剑 2027') && popup.title?.includes('疯疯重制版'), popup.title);
+  check('弹窗标题显示游戏名和副标题', popup.title?.includes(PRODUCT_NAME), popup.title);
   check('下载按钮默认获得焦点', popup.focused === 'download', String(popup.focused));
   await page.screenshot({ path: path.join(shotsDir, 'e2e-02-update-popup.png') });
 

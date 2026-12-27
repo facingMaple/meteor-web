@@ -7,7 +7,7 @@ const { LanRooms } = require('./lan.cjs');
 const { startLocalServer } = require('./local-server.cjs');
 const updates = require('./update-check.cjs');
 
-const APP_NAME = '流星蝴蝶剑-2027重制版';
+const { productName: APP_NAME } = require('./package.json');
 const APP_ID = 'cn.linfengya.meteor-sword';
 const REPO_URL = 'https://github.com/facingMaple/meteor-web';
 const DEFAULT_REMOTE_SERVER = 'https://www.linfengya.cn/lx';
@@ -19,8 +19,18 @@ const AUTO_UPDATE_DELAY_MS = Number(process.env.METEOR_UPDATE_AUTO_DELAY_MS) > 0
 const ENABLE_DEVTOOLS = process.env.METEOR_DEVTOOLS === '1' || !app.isPackaged;
 const ALLOW_MULTIPLE = process.argv.includes('--allow-multiple') || process.env.METEOR_ALLOW_MULTIPLE === '1';
 
-if (process.env.METEOR_USER_DATA) app.setPath('userData', path.resolve(process.env.METEOR_USER_DATA));
 app.setName(APP_NAME);
+// Keep existing profiles in place so a name change preserves both settings
+// and Chromium localStorage. Explicit test profiles always take precedence.
+const legacyProfile = path.join(app.getPath('appData'), '流星蝴蝶剑-2027重制版');
+const hasProfile = dir => ['settings.json', 'Local Storage'].some(name => fs.existsSync(path.join(dir, name)));
+const profile = process.env.METEOR_USER_DATA
+  ? path.resolve(process.env.METEOR_USER_DATA)
+  : !hasProfile(app.getPath('userData')) && hasProfile(legacyProfile) ? legacyProfile : null;
+if (profile) {
+  app.setPath('userData', profile);
+  app.setPath('sessionData', profile);
+}
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
 
 // Games should keep simulating and playing audio even when focus moves away;
@@ -406,6 +416,7 @@ function createWindow(port) {
       devTools: ENABLE_DEVTOOLS,
     },
   };
+  if (process.platform === 'win32') options.icon = path.join(__dirname, 'assets', 'icon.ico');
   if (windowedBounds) {
     options.x = windowedBounds.x;
     options.y = windowedBounds.y;
@@ -607,11 +618,14 @@ function registerIpc() {
 async function start() {
   loadSettings();
   nativeTheme.themeSource = 'dark';
+  if (process.platform === 'darwin' && !app.isPackaged) {
+    app.dock.setIcon(path.join(__dirname, 'assets', 'icon.png'));
+  }
   app.setAboutPanelOptions({
     applicationName: APP_NAME,
     applicationVersion: app.getVersion(),
     version: app.getVersion(),
-    copyright: '流星蝴蝶剑-2027重制版 桌面离线版',
+    copyright: `${APP_NAME} 桌面离线版`,
     credits: REPO_URL,
   });
   configurePermissions();

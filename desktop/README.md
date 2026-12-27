@@ -1,4 +1,4 @@
-# 流星蝴蝶剑-2027重制版 · 桌面客户端（Electron）
+# 《流星续剑录·江湖遗梦》2027 · 桌面客户端（Electron）
 
 `desktop/` 是 `Windows_Mac/` 中两个平台离线客户端的源码与构建工具，不改动游戏本身的 `dist/` 代码。
 
@@ -7,17 +7,17 @@
 ```
 desktop/
   app/                     ← 打进客户端的运行时源码（无第三方依赖）
-    package.json            应用名（productName=流星蝴蝶剑-2027重制版）、版本（发版时改这里的 version）
+    package.json            应用名（productName=流星续剑录·江湖遗梦 2027）、版本（发版时改这里的 version）
     main.cjs                主进程：窗口、全屏、设置、菜单、更新检查、IPC
     preload.cjs             预加载：window.meteorDesktop 桥 + 更新弹窗/提示 UI + 按键隔离
     local-server.cjs        内置 HTTP 服务：静态资源 + /api/* 反向代理
     lan.cjs                 局域网房间发现和房主服务
     update-check.cjs        GitHub Releases 更新检查（纯逻辑，可单测）
     assets/icon.(png|icns|ico) 打包用图标（由 make-icon.mjs 生成）
-    assets/icon-source.png     图标原始插画（更换图标只需覆盖它再运行 make-icon.sh）
+    assets/icon-source.png     方形图标原稿，画面铺满至四边
   usage/windows.txt         随 Windows 安装包分发的「使用说明.txt」
   scripts/
-    icon.html               图标排版：引用 icon-source.png，缩放留边并裁成 macOS 圆角
+    icon.html               图标排版（macOS 透明留边和圆角，Windows 满幅圆角）
     make-icon.mjs           Chrome 无头渲染 PNG → sips/iconutil 生成 icns/ico
     zip_dir.py              UTF-8 文件名的 zip（Windows 资源管理器兼容）
   test/
@@ -30,6 +30,8 @@ desktop/
 ```
 
 ## 启动流程
+
+窗口、系统菜单、更新弹窗、可执行文件与压缩包统一使用 `app/package.json` 的 `productName`。新安装使用以该名称命名的数据目录。已有玩家继续使用原数据目录，保留窗口、游戏设置和本地存储。
 
 1. 主进程在 `127.0.0.1:47173` 启动内置 HTTP 服务（端口被占则 47174/47175，最终退回随机端口；可用 `METEOR_PORT` 指定）。
 2. `BrowserWindow` 加载 `http://127.0.0.1:<port>/`，使用 `preload.cjs` + `contextIsolation` + `sandbox`，不向页面暴露 Node。
@@ -93,6 +95,18 @@ node test/e2e-mac.mjs --no-sandbox --shots=/tmp/meteor-e2e-shots
 可用的调试环境变量：`METEOR_USER_DATA`（独立数据目录）、`METEOR_PORT`、`METEOR_GAME_ROOT`、`METEOR_REMOTE_SERVER`、`METEOR_ALLOW_MULTIPLE`、`METEOR_UPDATE_FEED`（`file://` 或 URL，替换 GitHub API 数据源）、`METEOR_UPDATE_FORCE=1`（忽略 6 小时缓存）、`METEOR_UPDATE_AUTO_DELAY_MS`、`METEOR_EXTERNAL_LOG`（把要打开的外链写入文件而不真正打开，用于测试）、`METEOR_DEVTOOLS=1`、`METEOR_DESKTOP_DEBUG=1`。
 
 ## 构建与发布
+
+备份和归档时请排除已打包的桌面应用、发行 ZIP、`desktop/build/` 和桌面构建依赖。用 rsync 备份仓库时可加 `--exclude-from=.backup-exclude`。保留 `desktop/app/` 源码、构建脚本和发布说明。
+
+默认生成三个平台的发布 ZIP，只有 Apple 芯片版在 `Windows_Mac/macOS · Apple 芯片/` 保留可运行的应用。Intel 版验签后直接压缩，Windows 版压缩前会加入 `usage/windows.txt` 作为「使用说明.txt」。每个平台压缩后即清理临时应用。旧的 Intel 和 Windows 解压目录不会更新，请以发布 ZIP 为准。
+
+`--no-zip` 只构建所选目标中的 Apple 芯片版，跳过 Intel 和 Windows，已有 ZIP 保持不变。`--keep-stage` 可保留暂存资源和 Apple 芯片版中间文件。
+
+在 macOS 上构建时，脚本会将构建目录、Apple 芯片版应用目录和新生成的 ZIP 标记为 Time Machine 排除项。新 ZIP 和校验清单写入成功后，只清理同一输出目录中本次重建的同产品、同平台、同架构的较低版本 ZIP。
+
+更换图标时，将无留边的方形 PNG 放入 `desktop/app/assets/icon-source.png`，在 macOS 的 `desktop/` 目录运行 `npm run icon`。脚本使用本机 Chrome、Chromium 或 Edge 渲染两种布局，再用 `sips` 和 `iconutil` 生成 `icon.png`、`icon.icns` 和 `icon.ico`。可用 `CHROME_PATH` 指定浏览器。重新打包后，macOS 应用和 Windows 程序会使用各自的图标。
+
+该命令同时将未经圆角裁剪的原稿缩放为 32、180、192 和 512 像素的方形 PNG，校验尺寸后写入 `dist/assets/icons/`，供浏览器和移动设备主屏幕使用。
 
 见上级目录 `Windows_Mac/README.md` 的「重新构建」「发布到 GitHub Releases」。要点：
 

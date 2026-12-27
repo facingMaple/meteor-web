@@ -1,15 +1,15 @@
 // Builds the offline desktop clients (macOS arm64/x64 + Windows x64) into
 // <repo>/Windows_Mac. Usage:
 //   ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ node build.mjs
-//   node build.mjs --targets=darwin-arm64,win32-x64 --no-zip --keep-stage
+//   node build.mjs --targets=darwin-arm64 --no-zip
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packager } from '@electron/packager';
+import { pruneReplacedZips } from './scripts/release-files.mjs';
 import { stageGame, verifyGame } from './scripts/stage-game.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -25,21 +25,21 @@ const RAW_DIR = path.join(BUILD_DIR, 'raw');
 const ASSETS_DIR = path.join(APP_DIR, 'assets');
 const RELEASES_DIR = path.join(OUT_ROOT, 'GitHub-Releases');
 
-const APP_NAME = '流星蝴蝶剑-2027重制版';
 const APP_ID = 'cn.linfengya.meteor-sword';
 
 const args = new Map(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');
   return [key, rest.length ? rest.join('=') : 'true'];
 }));
-const ALL_TARGETS = ['darwin-arm64', 'darwin-x64', 'win32-x64'];
-const targets = (args.get('targets') || ALL_TARGETS.join(',')).split(',').map((item) => item.trim()).filter(Boolean);
+const LOCAL_APP = 'darwin-arm64';
+const ALL_TARGETS = [LOCAL_APP, 'darwin-x64', 'win32-x64'];
+const requested = (args.get('targets') || ALL_TARGETS.join(',')).split(',').map(item => item.trim()).filter(Boolean);
 const makeZips = !args.has('no-zip');
+const targets = requested.filter(target => makeZips || target === LOCAL_APP);
 const keepStage = args.has('keep-stage');
 const skipStage = args.has('skip-stage');
 
-const appPkg = JSON.parse(await fsp.readFile(path.join(APP_DIR, 'package.json'), 'utf8'));
-const VERSION = appPkg.version;
+const { productName: APP_NAME, version: VERSION } = JSON.parse(await fsp.readFile(path.join(APP_DIR, 'package.json'), 'utf8'));
 
 function log(message) {
   console.log(`[build] ${message}`);
@@ -55,9 +55,14 @@ function run(command, commandArgs, options = {}) {
   return execFileSync(command, commandArgs, { stdio: options.stdio || 'pipe', cwd: options.cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
 
-function deployPathFor(platform, arch) {
-  if (platform === 'darwin') return path.join(OUT_ROOT, arch === 'arm64' ? 'macOS · Apple 芯片' : 'macOS · Intel 芯片');
-  return path.join(OUT_ROOT, 'Windows-x64');
+// Mark the generated items themselves. The release directory also contains handwritten notes.
+function excludeFromTimeMachine(item) {
+  if (process.platform !== 'darwin') return;
+  try {
+    run('/usr/bin/tmutil', ['addexclusion', item]);
+  } catch (error) {
+    console.warn(`[build] Time Machine 未能排除 ${item}：${error.message}`);
+  }
 }
 
 function zipNameFor(platform, arch) {
@@ -68,11 +73,9 @@ function zipNameFor(platform, arch) {
   return `${APP_NAME}-${VERSION}-win-${arch}-portable.zip`;
 }
 
-async function buildTarget(target) {
+async function buildTarget(target, rawOut) {
   const [platform, arch] = target.split('-');
-  const started = Date.now();
   log(`打包 ${platform}/${arch} …`);
-  const rawOut = path.join(RAW_DIR, `${platform}-${arch}`);
   await fsp.rm(rawOut, { recursive: true, force: true });
   await fsp.mkdir(rawOut, { recursive: true });
 
@@ -135,10 +138,6 @@ async function buildTarget(target) {
   const [rawApp] = await packager(options);
   log(`  raw: ${path.relative(ROOT, rawApp)}`);
 
-  const deployDir = deployPathFor(platform, arch);
-  await fsp.rm(deployDir, { recursive: true, force: true });
-  await fsp.mkdir(deployDir, { recursive: true });
-
   if (platform === 'darwin') {
     const appBundle = path.join(rawApp, `${APP_NAME}.app`);
     if (!fs.existsSync(path.join(appBundle, 'Contents', 'MacOS', APP_NAME))) {
@@ -152,47 +151,66 @@ async function buildTarget(target) {
     log('  临时签名（ad-hoc）…');
     run('codesign', ['--force', '--deep', '--sign', '-', '--timestamp=none', appBundle]);
     run('codesign', ['--verify', '--deep', '--strict', appBundle]);
+    if (target !== LOCAL_APP) return appBundle;
+
+    const deployDir = path.join(OUT_ROOT, 'macOS · Apple 芯片');
+    await fsp.rm(deployDir, { recursive: true, force: true });
+    await fsp.mkdir(deployDir, { recursive: true });
+    excludeFromTimeMachine(deployDir);
     const destination = path.join(deployDir, `${APP_NAME}.app`);
     run('ditto', [appBundle, destination]);
     // The copied bundle must stay valid.
     run('codesign', ['--verify', '--deep', '--strict', destination]);
-  } else {
-    // On Windows the packager output folder itself is the application folder.
-    const sourceDir = rawApp;
-    const executable = path.join(sourceDir, `${APP_NAME}.exe`);
-    const gameIndex = path.join(sourceDir, 'resources', 'game', 'index.html');
-    if (!fs.existsSync(executable)) throw new Error(`未找到打包后的程序：${executable}`);
-    if (!fs.existsSync(gameIndex)) throw new Error(`程序缺少离线资源：${gameIndex}`);
-    const destination = path.join(deployDir, APP_NAME);
-    await fsp.mkdir(destination, { recursive: true });
-    run('cp', ['-R', `${sourceDir}/.`, destination]);
-    await fsp.copyFile(path.join(HERE, 'usage', 'windows.txt'), path.join(destination, '使用说明.txt'));
+    log(`本机应用：${destination}`);
+    return destination;
   }
-  log(`  完成 ${target} → ${path.relative(ROOT, deployDir)}（${((Date.now() - started) / 1000).toFixed(1)}s）`);
-  return { platform, arch, deployDir };
+
+  const executable = path.join(rawApp, `${APP_NAME}.exe`);
+  const gameIndex = path.join(rawApp, 'resources', 'game', 'index.html');
+  if (!fs.existsSync(executable)) throw new Error(`未找到打包后的程序：${executable}`);
+  if (!fs.existsSync(gameIndex)) throw new Error(`程序缺少离线资源：${gameIndex}`);
+  await fsp.copyFile(path.join(HERE, 'usage', 'windows.txt'), path.join(rawApp, '使用说明.txt'));
+  return rawApp;
 }
 
-async function zipDarwin(built) {
-  const fsName = `${APP_NAME}.app`;
-  const zipPath = path.join(RELEASES_DIR, zipNameFor('darwin', built.arch));
-  const full = path.join(built.deployDir, fsName);
-  log(`压缩 ${path.basename(zipPath)} …`);
-  await fsp.rm(zipPath, { force: true });
-  // 用 Python zip 写入 UTF-8 文件名标记、保留可执行位与符号链接；
-  // ditto 生成的 zip 不写 UTF-8 标记，中文文件名在非 Finder 工具里会乱码。
+function zipTarget(target, source, pending) {
+  const [platform, arch] = target.split('-');
+  const folder = platform === 'darwin' ? `${APP_NAME}.app` : APP_NAME;
+  const name = zipNameFor(platform, arch);
+  const staged = path.join(pending, name);
+  log(`压缩 ${name} …`);
+  // Keep the in-progress ZIP under the excluded build tree until compression succeeds.
   const script = path.join(HERE, 'scripts', 'zip_dir.py');
-  run('python3', [script, full, zipPath, fsName], { stdio: 'inherit' });
-  return zipPath;
+  run('python3', [script, source, staged, folder], { stdio: 'inherit' });
+  return name;
 }
 
-async function zipWindows(built) {
-  const zipPath = path.join(RELEASES_DIR, zipNameFor('win32', built.arch));
-  const full = path.join(built.deployDir, APP_NAME);
-  log(`压缩 ${path.basename(zipPath)} …`);
-  await fsp.rm(zipPath, { force: true });
-  const script = path.join(HERE, 'scripts', 'zip_dir.py');
-  run('python3', [script, full, zipPath, APP_NAME], { stdio: 'inherit' });
-  return zipPath;
+async function buildTargets() {
+  const rebuilt = new Set();
+  const pending = makeZips ? await fsp.mkdtemp(path.join(RAW_DIR, 'zips-')) : null;
+  try {
+    for (const target of targets) {
+      const rawOut = path.join(RAW_DIR, target);
+      try {
+        const source = await buildTarget(target, rawOut);
+        if (makeZips) rebuilt.add(zipTarget(target, source, pending));
+      } finally {
+        // Release each temporary client before starting the next platform.
+        if (!keepStage || target !== LOCAL_APP) await fsp.rm(rawOut, { recursive: true, force: true });
+      }
+    }
+    if (makeZips) await fsp.mkdir(RELEASES_DIR, { recursive: true });
+    for (const name of rebuilt) {
+      const destination = path.join(RELEASES_DIR, name);
+      await fsp.rename(path.join(pending, name), destination);
+      excludeFromTimeMachine(destination);
+      log(`发布包：${destination}`);
+    }
+    return rebuilt;
+  } finally {
+    // If a later target fails, don't leave earlier ZIPs in the build tree.
+    if (pending) await fsp.rm(pending, { recursive: true, force: true });
+  }
 }
 
 async function sha256(file) {
@@ -203,9 +221,17 @@ async function sha256(file) {
 }
 
 async function main() {
+  for (const target of requested) {
+    if (!ALL_TARGETS.includes(target)) throw new Error(`未知打包目标：${target}`);
+  }
+  if (!args.has('stage-only') && requested.length !== targets.length) {
+    log('--no-zip 只保留 Apple 芯片版应用，跳过仅生成 ZIP 的 Intel 和 Windows 目标。');
+    if (!targets.length) return;
+  }
   log(`版本 ${VERSION} · 目标 ${targets.join(', ')} · Electron ${JSON.parse(await fsp.readFile(path.join(HERE, 'node_modules', 'electron', 'package.json'), 'utf8')).version}`);
   await fsp.mkdir(OUT_ROOT, { recursive: true });
   await fsp.mkdir(RAW_DIR, { recursive: true });
+  excludeFromTimeMachine(BUILD_DIR);
 
   const reuse = skipStage && fs.existsSync(path.join(STAGE_DIR, 'index.html'));
   if (!reuse) await fsp.rm(STAGE_DIR, {recursive:true, force:true});
@@ -222,16 +248,11 @@ async function main() {
   for (const name of ['network-rules.js','network-rooms.js','native-weapon-menu.js','weapon-selections.js','suchou-style-catalog.js','character-appearances.js','character-catalog.js','native-weapon-appearances.js']) {
     await fsp.copyFile(path.join(STAGE_DIR,name),path.join(LAN_DIR,'dist',name));
   }
-  const built = [];
-  for (const target of targets) built.push(await buildTarget(target));
+  const rebuilt = await buildTargets();
 
   if (makeZips) {
-    await fsp.mkdir(RELEASES_DIR, { recursive: true });
-    for (const item of built) {
-      if (item.platform === 'darwin') await zipDarwin(item);
-      else await zipWindows(item);
-    }
-    const zipFiles = (await fsp.readdir(RELEASES_DIR)).filter((name) => name.endsWith('.zip')).sort();
+    const releaseNames = new Set(ALL_TARGETS.map(target => zipNameFor(...target.split('-'))));
+    const zipFiles = (await fsp.readdir(RELEASES_DIR)).filter(name => releaseNames.has(name)).sort();
     const lines = [];
     const manifest = [];
     for (const name of zipFiles) {
@@ -244,6 +265,10 @@ async function main() {
     await fsp.writeFile(path.join(RELEASES_DIR, 'SHA256SUMS.txt'), `${lines.join('\n')}\n`);
     await fsp.writeFile(path.join(RELEASES_DIR, 'artifacts.json'), `${JSON.stringify({ version: VERSION, tag: `desktop-v${VERSION}`, artifacts: manifest }, null, 2)}\n`);
     for (const item of manifest) log(`  ${item.name}  ${formatBytes(item.bytes)}  sha256 ${item.sha256.slice(0, 12)}…`);
+    // A partial build must leave the other platforms' last releases untouched.
+    const replacements = manifest.filter(item => rebuilt.has(item.name) && item.bytes > 0);
+    const removed = await pruneReplacedZips(RELEASES_DIR, APP_NAME, VERSION, replacements);
+    for (const name of removed) log(`已清理旧版桌面包 ${name}`);
   }
 
   if (!keepStage) {

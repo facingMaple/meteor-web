@@ -103,6 +103,15 @@ export class NetworkClient{
     if(this.busy||this.frameScheduled)return;
     this.frameScheduled=true;queueMicrotask(()=>{this.frameScheduled=false;this.sync();});
   }
+  guestInputBatch(){
+    const last=this.queue.at(-1);
+    if(!last||last.action==='look'&&this.now()-last.time>=NETWORK_SYNC_MS/1000&&this.queue.length<MAX_IN_FLIGHT){
+      this.queue.push({action:'look',active:false,sequence:++this.sequence,angle:this.getAngle(),pitch:this.getPitch(),time:this.now(),held:[...this.held]});
+    }
+    // Each newer upload includes the outstanding action prefix. The relay
+    // can process either arrival order while every input edge stays reliable.
+    return this.queue.slice(0,64);
+  }
   async syncPipelined(){
     const upload=this.upload;
     if(upload.inFlight>=MAX_IN_FLIGHT||this.now()<(upload.retryAt??0))return;
@@ -112,13 +121,7 @@ export class NetworkClient{
       this.frameDirty=false;data.inputAck=Object.fromEntries(this.processed);
       const frame=this.getFrame();if(frame)data.frame=frame;
     }else{
-      const last=this.queue.at(-1);
-      if(!last||last.action==='look'&&this.now()-last.time>=NETWORK_SYNC_MS/1000&&this.queue.length<MAX_IN_FLIGHT){
-        this.queue.push({action:'look',active:false,sequence:++this.sequence,angle:this.getAngle(),pitch:this.getPitch(),time:this.now(),held:[...this.held]});
-      }
-      // Each newer upload includes the outstanding action prefix. The relay
-      // can process either arrival order while every input edge stays reliable.
-      data.input=this.queue.slice(0,64);
+      data.input=this.guestInputBatch();
       if(this.streamActive)data.afterFrame=this.lastReceivedFrameSequence;
     }
     const serial=++upload.serial;

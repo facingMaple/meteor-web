@@ -1,7 +1,12 @@
-// MQTT 3.1.1 over binary WebSocket. A clean session, one exact subscription
-// and non-retained QoS 0 messages, only during WebRTC pairing.
+// MQTT 3.1.1 over binary WebSocket, clean session, QoS 0. Only live
+// traffic is accepted. Old retained APK frames and room ads may be stale.
 const encoder=new TextEncoder(), decoder=new TextDecoder();
-const MAX_PACKET=65536;
+const MAX_PACKET=262144;
+function matches(filter,topic){
+  if(!filter.endsWith('/+'))return filter===topic;
+  const root=filter.slice(0,-1);
+  return topic.startsWith(root)&&!topic.slice(root.length).includes('/');
+}
 function concat(...parts){
   const result=new Uint8Array(parts.reduce((size,part)=>size+part.length,0));
   let offset=0;
@@ -22,6 +27,7 @@ function packet(type,...parts){
 export class MqttTopic{
   constructor(url,topic,onMessage,onDisconnect){
     Object.assign(this,{url,topic,onMessage,onDisconnect});
+    this.filters=Array.isArray(topic)?topic:[topic];
     this.buffer=new Uint8Array();
   }
   open(){
@@ -56,10 +62,10 @@ export class MqttTopic{
             case 0x20:
               if(size!==2||body[0]!==0||body[1]!==0||this.subscribing)return fail();
               this.subscribing=true;
-              socket.send(packet(0x82,[0,1],field(this.topic),[0]));
+              socket.send(packet(0x82,[0,1],...this.filters.flatMap(filter=>[field(filter),[0]])));
               break;
             case 0x90:
-              if(!this.subscribing||this.ready||size!==3||body[0]!==0||body[1]!==1||body[2]!==0)return fail();
+              if(!this.subscribing||this.ready||size!==2+this.filters.length||body[0]!==0||body[1]!==1||body.subarray(2).some(q=>q!==0))return fail();
               this.ready=true;
               clearTimeout(this.timeout);
               this.heartbeat=setInterval(()=>{
@@ -71,8 +77,9 @@ export class MqttTopic{
             case 0xd0:this.waiting=false;break;
             case 0x30:{
               const start=2+body[0]*256+body[1];
-              if(this.ready&&start<size&&decoder.decode(body.subarray(2,start))===this.topic)
-                this.onMessage(body.slice(start));
+              if(!this.ready||size<2||start>size)break;
+              const name=decoder.decode(body.subarray(2,start));
+              if(this.filters.some(filter=>matches(filter,name)))this.onMessage(body.slice(start),name);
               break;
             }
             // Ignore retained publishes and unrelated control packets.
@@ -81,9 +88,11 @@ export class MqttTopic{
       };
     });
   }
-  publish(payload){
+  publish(payload,topic=this.topic){
     if(!this.ready||this.socket.readyState!==1)throw Error('外部节点已断开');
-    this.socket.send(packet(0x30,field(this.topic),payload));
+    if(this.socket.bufferedAmount>MAX_PACKET)return false;
+    this.socket.send(packet(0x30,field(topic),payload));
+    return true;
   }
   close(error){
     if(this.closed)return;

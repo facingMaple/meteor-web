@@ -1,5 +1,5 @@
 import { SPRING_MAP, VERMILION_MAP } from './ferry-maps.js';
-import { t, initLocale, uiText } from './locale.js?v=cloth-8613cfa4d729-missions1-story-rage1-lite1-jinhua-end1-fps1-external1';
+import { t, initLocale, uiText } from './locale.js?v=cloth-8613cfa4d729-missions1-story-rage1-lite1-jinhua-end1-fps1-external1-app-room1';
 import { BATTLE_FPS_OPTIONS, DEFAULT_BATTLE_FPS, battleFrameLimit } from './frame-pacing.js';
 import { mobileGraphics, mobileTextureQuality, setMobileTextureQuality, desktopLiteGraphics, setDesktopLiteGraphics, pictureQuality } from './mobile-resources.js';
 import { mountTouchControls } from './touch-controls.js?v=touch-wheel-v2';
@@ -1380,6 +1380,7 @@ async function openModelViewer() {
 const pageKinds=new Set(['network','mission','guide','resources','settings']);
 function showLobbyPage(page){
   if(running)return;
+  if(page!=='network'&&networkLobby?.scan)networkLobby.resetList();
   disposeKeySettings?.();disposeKeySettings=null;
   if(modal.open)modal.close();modalKind='';lobbyPage=page;$('#lobby').dataset.page=page;
   $('#home-page').hidden=page!=='home';$('#prep-page').hidden=page!=='prep';$('#page-content').hidden=['home','prep'].includes(page);
@@ -1444,6 +1445,7 @@ function openModal(kind){
       summary.append(line);
     }
     $('#modal .pause-actions').before(summary);
+    networkLobby?.client?.voice?.mount(summary);
     const storyRage = $('#story-infinite-rage');
     if (storyRage) {
       syncRageSwitch(storyRage, game.infiniteRage);
@@ -2035,7 +2037,7 @@ if (mobileGraphics) {
   }
   if (prefs.showMobileQuality || interruptedMode) openModal('mobile-quality');
 }
-window.addEventListener('pagehide', () => { scenery.stop(); menuSnapshots?.clear(); });
+window.addEventListener('pagehide', () => { if(networkLobby?.client?.voice)networkLobby.leave(false); scenery.stop(); menuSnapshots?.clear(); });
 document.addEventListener('visibilitychange', syncScenery);
 window.addEventListener('pageshow', event => { if (event.persisted && !running) syncScenery(); });
 

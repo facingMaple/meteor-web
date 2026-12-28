@@ -201,11 +201,12 @@ export class NetworkGame{
   updateBoard(){
     if(!this.board)return;
     const rows=[`${NETWORK_MODES[this.rules.mode]} · 击杀 / 阵亡`];
-    if(Number.isFinite(this.client.relayRtt)){
+    if(this.client.voice||Number.isFinite(this.client.relayRtt)){
       const direct=!!this.client.channel;
-      const network=[this.client.failures?'上传重试':direct?'WebRTC 直连':this.client.streamActive?'实时推送':'轮询'];
-      if(direct&&this.client.host)network.push('房主');
-      else network.push((direct?'直连往返':'中继往返')+` ${Math.round(this.client.relayRtt*1000)} ms`);
+      const mqtt=!!this.client.voice;
+      const network=[this.client.failures?'上传重试':mqtt?'MQTT':direct?'WebRTC 直连':this.client.streamActive?'实时推送':'轮询'];
+      if((direct||mqtt)&&this.client.host)network.push('房主');
+      else if(Number.isFinite(this.client.relayRtt))network.push((direct?'直连往返':'中继往返')+` ${Math.round(this.client.relayRtt*1000)} ms`);
       if(this.frameBuffer)network.push(`显示缓冲 ${Math.round(this.frameBuffer.targetDelay*1000)} ms`);
       rows.push(network.join(' · '));
     }

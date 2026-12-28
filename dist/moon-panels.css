@@ -469,6 +469,21 @@ html:lang(en) :is(#page-content,#modal) .mission-card strong { font-size:clamp(1
 #network-lobby .network-tabs { margin-bottom:14px; }
 #network-lobby .room-heading { gap:12px; margin-bottom:9px; }
 #network-lobby .room-heading h3 { margin:0; }
+#network-lobby .external-methods { margin:0 0 12px; }
+#network-lobby .external-nodes { padding:12px 0 0; border-top:1px solid var(--trim); }
+#network-lobby .external-nodes button { min-height:36px; padding:6px 12px; }
+:is(#page-content,#modal) .lx-voice {
+  display:grid; gap:9px; padding:12px 16px; margin:12px 0;
+  font:14px/1.55 var(--sans); color:var(--ink-text);
+  border:1px solid var(--trim); background:rgba(255,252,243,.34);
+}
+.lx-voice-controls,.lx-voice-chat { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.lx-voice-controls span { flex:1 1 100px; color:var(--muted); }
+.lx-voice-controls [hidden],.lx-voice-log:empty { display:none!important; }
+.lx-voice-log { overflow:auto; max-height:70px; overflow-wrap:anywhere; user-select:text; }
+:is(#page-content,#modal) .lx-voice-chat input { flex:1 1 140px; width:0; min-width:0; }
+:is(#page-content,#modal) .lx-voice :is(input,button) { min-height:36px; padding:6px 12px; font:inherit; }
+
 #network-lobby .room-status { color:#3a3732; line-height:1.75; }
 #network-lobby .lan-invitation { color:var(--copper); }
 #network-lobby :is(.duel-seats strong,.duel-choice,.duel-pick) { color:var(--ink-text); }

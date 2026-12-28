@@ -472,7 +472,32 @@ export const strings = {
   '自有线路': 'Game server',
   '外部线路': 'External',
   '局域网': 'LAN',
-  '外部节点': 'Pairing service',
+  '外部节点': 'External server',
+  '公共房间（兼容 App）': 'Public rooms (App compatible)',
+  '加密直连': 'Encrypted direct link',
+  '自动选择': 'Automatic',
+  '与 App 使用同一节点，输入六位房间号或刷新列表加入。房主需保持游戏运行。': 'Choose the same server as the app. Enter a six-character room code or refresh the list to join. The host must keep the game open.',
+  '公共节点上的昵称、对战和聊天内容可被他人读取。开启语音可能公开 IP 地址。请勿发送隐私信息。': 'Public servers expose names, game data and chat. Voice may reveal your IP address. Do not share private information.',
+  '外部房间信息无效': 'Invalid external room data',
+  '已离开外部房间': 'You are no longer in the external room.',
+  '房主没有响应，请确认节点和房间号。': 'The host did not respond. Check the server and room code.',
+  '房间语音': 'Voice chat',
+  '语音已关闭': 'Voice off',
+  '等待麦克风授权': 'Waiting for microphone access',
+  '麦克风不可用，请检查权限': 'Check your microphone permissions',
+  '当前环境不支持语音': 'Voice is unavailable here',
+  '等待对方开启语音': 'Waiting for the other player',
+  '语音连接中…': 'Connecting voice…',
+  '通话中': 'Connected',
+  '麦克风已静音': 'Microphone muted',
+  '开启语音': 'Start voice',
+  '关闭语音': 'End voice',
+  '静音': 'Mute',
+  '取消静音': 'Unmute',
+  '播放语音': 'Play voice',
+  '房间文字（回车发送）': 'Message (Enter to send)',
+  '发送': 'Send',
+  '消息发送失败，请重试': 'Could not send. Try again.',
   'EMQX 公共（国内较稳）': 'EMQX (China)',
   'HiveMQ 公共（欧洲）': 'HiveMQ (Europe)',
   'Mosquitto 公共': 'Mosquitto (public)',
@@ -990,7 +1015,7 @@ function multiplayer(text, t) {
   if (/^(盟主|死斗) · 击杀 \/ 阵亡\n/u.test(text)) {
     return text.split('\n').map((row, i) => {
       if (!i) return t(row.split(' · ')[0]) + ' · Kills / Deaths';
-      if (/^(上传重试|实时推送|轮询|WebRTC 直连) · (中继往返|直连往返|房主)/u.test(row))
+      if (/^(上传重试|实时推送|轮询|WebRTC 直连|MQTT) · (中继往返|直连往返|房主)/u.test(row))
         return row.replace(/上传重试|实时推送|轮询|WebRTC 直连|中继往返|直连往返|房主|显示缓冲/gu, label => t(label));
       return row.replace(/^(红队|蓝队) /u, (_, team) => t(team) + ' ').replace(/ · 阵亡$/u, ' · Down');
     }).join('\n');

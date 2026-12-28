@@ -22,15 +22,18 @@ const readJSON = async file => JSON.parse(await readFile(file, 'utf8'));
 const foldedName = rel => rel.normalize('NFC').toLowerCase();
 
 // These three shipped inventories use the same Electron, update format, public
-// key, room server and shared LAN modules. Their own update UI stays installed.
+// key and room protocol. Their own update UI and LAN server stay installed.
 // Voice is optional: lx-room.js requires the native supportsRoomMicrophone flag.
 // The 1.3.9 guestbook proxy changes only native routing. The game still calls
 // the same /api/messages endpoints on all clients.
+// In 1.4.2 network-rooms.js only splits the existing loadout rejection into
+// two messages. Older LAN hosts still reject both cases with HTTP 409.
 // Pin BOTH ends: changing any native file, Electron or LAN dependency makes
 // the new shell ID different and requires another compatibility review.
 const compatibleGameShells = new Set([
   'd3151e5ef2cb59fcfa33db821ad1b9055477d15a138fae51bb9510ad5ea57434', // 1.3.8
   '184de7a3b80f148ba45d20aff2d95450ccf7f076229ce2673fa1298433a22b21', // 1.3.9
+  'f8d799a9926ca0006db1747e481fa00f03a09a59307a8b15c5a2fe8e0a7dbc81', // 1.4.2
 ]);
 const preVoiceBases = new Set([
   'eaf2681a4fbbf0a9e4eec344848472345f10c94bb3275204e7e9ab19230501e5', // 1.3.0

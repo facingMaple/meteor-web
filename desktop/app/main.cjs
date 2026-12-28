@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, powerSaveBlocker, screen, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, powerSaveBlocker, screen, session, shell, systemPreferences } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { LanRooms } = require('./lan.cjs');
@@ -8,6 +8,7 @@ const { startLocalServer } = require('./local-server.cjs');
 const updates = require('./update-check.cjs');
 const { createPatchStore } = require('./patch-store.cjs');
 const { isFullUrl } = require('./update-format.cjs');
+const { createMicrophonePermission } = require('./microphone.cjs');
 
 const { productName: APP_NAME } = require('./package.json');
 const APP_ID = 'cn.linfengya.meteor-sword';
@@ -401,11 +402,23 @@ function buildAppMenu() {
 
 // ---- Browser window ------------------------------------------------------
 
+const microphone = createMicrophonePermission({
+  getWindow: () => mainWindow,
+  getGameURL: () => localServer?.url,
+  dialog, systemPreferences,
+});
+
 function configurePermissions() {
   const allowed = new Set(['clipboard-read', 'clipboard-sanitized-write', 'pointerLock', 'fullscreen']);
-  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+  ipcMain.on('desktop:room-mic-click', (event, english) => microphone.arm(event, english));
+  session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
+    if (permission === 'media') {
+      microphone.request(contents, details).then(callback, () => callback(false));
+      return;
+    }
     callback(allowed.has(permission));
   });
+  // No persistent media grant. Each microphone capture requires its own request.
   session.defaultSession.setPermissionCheckHandler((_webContents, permission) => allowed.has(permission));
 }
 
@@ -516,6 +529,7 @@ function createWindow(port) {
     flushSettings();
   });
   win.on('closed', () => {
+    microphone.reset();
     lan.close();
     if (mainWindow === win) mainWindow = null;
     pageReady = false;
@@ -545,6 +559,7 @@ function createWindow(port) {
     event.preventDefault();
   });
   webContents.on('did-start-loading', () => {
+    microphone.reset();
     lan.close();
     pageReady = false;
   });

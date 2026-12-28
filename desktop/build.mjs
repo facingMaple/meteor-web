@@ -119,6 +119,7 @@ async function buildTarget(target, rawOut) {
         LSApplicationCategoryType: 'public.app-category.games',
         NSHighResolutionCapable: true,
         NSLocalNetworkUsageDescription: '在局域网中发现、创建和加入游戏房间，与同网玩家对战。',
+        NSMicrophoneUsageDescription: '开启房间语音后，使用麦克风与同房间的玩家通话。',
         LSMinimumSystemVersion: '11.0',
         NSHumanReadableCopyright: `Copyright © ${new Date().getFullYear()} facingMaple`,
       },

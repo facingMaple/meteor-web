@@ -1,8 +1,10 @@
 package cn.linfengya.meteorweb;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -21,6 +23,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
@@ -43,6 +46,7 @@ import java.nio.charset.StandardCharsets;
 
 public final class MainActivity extends Activity {
     private static final int INK = Color.rgb(24, 25, 24);
+    private static final int REQUEST_VOICE = 1;
     private FrameLayout root;
     private WebView webView;
     private ProgressBar progress;
@@ -50,6 +54,8 @@ public final class MainActivity extends Activity {
     private TextView errorText;
     private String bootstrap;
     private boolean mainFrameFailed;
+    private boolean resumed, microphoneDialog;
+    private PermissionRequest pendingMicrophone;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private OnBackInvokedCallback backCallback;
@@ -89,6 +95,39 @@ public final class MainActivity extends Activity {
             && ("linfengya.cn".equalsIgnoreCase(host) || "www.linfengya.cn".equalsIgnoreCase(host))
             && (uri.getPort() == -1 || uri.getPort() == 443)
             && path != null && (path.equals("/lx") || path.startsWith("/lx/"));
+    }
+
+    private boolean isGameMicrophone(PermissionRequest request) {
+        if (!resumed || mainFrameFailed || webView == null || isFinishing() || isDestroyed()) return false;
+        String current = webView.getUrl();
+        if (!isGameUrl(current)) return false;
+        Uri page = Uri.parse(current), origin = request.getOrigin();
+        String[] resources = request.getResources();
+        return resources.length == 1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0])
+            && origin != null && "https".equalsIgnoreCase(origin.getScheme())
+            && page.getHost().equalsIgnoreCase(origin.getHost())
+            && page.getUserInfo() == null && origin.getUserInfo() == null
+            && (origin.getPort() == -1 || origin.getPort() == 443);
+    }
+
+    private void finishMicrophone(boolean allow) {
+        PermissionRequest request = pendingMicrophone;
+        pendingMicrophone = null;
+        if (request == null) return;
+        if (allow && isGameMicrophone(request)
+                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+        } else request.deny();
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != REQUEST_VOICE || !microphoneDialog) return;
+        microphoneDialog = false;
+        boolean granted = permissions.length == 1 && Manifest.permission.RECORD_AUDIO.equals(permissions[0])
+            && results.length == 1 && results[0] == PackageManager.PERMISSION_GRANTED;
+        // The system dialog can pause the activity until after it returns the result.
+        if (!granted || resumed) finishMicrophone(granted);
     }
 
     private void createWebView() {
@@ -133,6 +172,7 @@ public final class MainActivity extends Activity {
                 return true;
             }
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                finishMicrophone(false);
                 mainFrameFailed = false;
                 if (progress != null) { progress.setProgress(0); progress.setVisibility(View.VISIBLE); }
                 if (errorPanel != null) errorPanel.setVisibility(View.GONE);
@@ -154,6 +194,7 @@ public final class MainActivity extends Activity {
                 if (isGameUrl(error.getUrl())) showError("安全连接未能建立，请检查手机时间和网络后重试。");
             }
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (webView == view) pendingMicrophone = null;
                 root.removeView(view);
                 view.destroy();
                 if (webView == view) webView = null;
@@ -161,7 +202,24 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
+        final WebView owner = webView;
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                if (owner != webView || microphoneDialog || pendingMicrophone != null || !isGameMicrophone(request)) {
+                    request.deny();
+                    return;
+                }
+                pendingMicrophone = request;
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    finishMicrophone(true);
+                } else {
+                    microphoneDialog = true;
+                    requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQUEST_VOICE);
+                }
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingMicrophone == request) pendingMicrophone = null;
+            }
             @Override public void onProgressChanged(WebView view, int value) { if (progress != null) progress.setProgress(value); }
             @Override public void onShowCustomView(View view, CustomViewCallback callback) {
                 if (customView != null) { callback.onCustomViewHidden(); return; }
@@ -210,6 +268,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showError(String message) {
+        finishMicrophone(false);
         mainFrameFailed = true;
         progress.setVisibility(View.GONE);
         errorText.setText(message);
@@ -302,16 +361,28 @@ public final class MainActivity extends Activity {
 
     @SuppressWarnings("deprecation") @Override public void onBackPressed() { handleBack(); }
     @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused); if (focused) immersive(); }
-    @Override protected void onResume() { super.onResume(); if (webView != null) { webView.resumeTimers(); webView.onResume(); } immersive(); }
+    @Override protected void onResume() {
+        super.onResume();
+        resumed = true;
+        if (webView != null) { webView.resumeTimers(); webView.onResume(); }
+        if (!microphoneDialog) finishMicrophone(true);
+        immersive();
+    }
     @Override protected void onPause() {
+        resumed = false;
         if (webView != null) {
             if (isGameUrl(webView.getUrl())) webView.evaluateJavascript("window.dispatchEvent(new Event('blur'));", null);
             webView.onPause(); webView.pauseTimers();
         }
         super.onPause();
     }
+    @Override protected void onStop() {
+        finishMicrophone(false);
+        super.onStop();
+    }
     @Override protected void onSaveInstanceState(Bundle state) { if (webView != null) webView.saveState(state); super.onSaveInstanceState(state); }
     @Override protected void onDestroy() {
+        finishMicrophone(false);
         if (Build.VERSION.SDK_INT >= 33 && backCallback != null) getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
         if (webView != null) { root.removeView(webView); webView.destroy(); webView = null; }
         super.onDestroy();

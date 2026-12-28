@@ -593,6 +593,14 @@ window.addEventListener('wheel', (event) => {
 document.addEventListener('pointerlockchange', flushPendingUpdate, true);
 document.addEventListener('close', flushPendingUpdate, true);
 
+// The isolated world observes the user's click before the game requests
+// getUserMedia. Do not expose an IPC method for arming capture to page JS.
+window.addEventListener('click', event => {
+  if (event.isTrusted && event.target?.closest?.('button[data-room-mic="start"]')) {
+    ipcRenderer.send('desktop:room-mic-click', /^en(?:-|$)/i.test(document.documentElement.lang));
+  }
+}, true);
+
 // ---- Native fullscreen for the game's own HUD button ---------------------
 
 window.addEventListener('click', (event) => {

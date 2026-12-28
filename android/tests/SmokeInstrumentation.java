@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.InputDevice;
@@ -11,6 +12,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.webkit.PermissionRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.Button;
@@ -30,6 +32,16 @@ public final class SmokeInstrumentation extends Instrumentation {
     private void check(boolean condition, String name) {
         if (!condition) throw new AssertionError(name);
         checks.put(name);
+    }
+    private void expectMediaDenied(String origin, String... resources) {
+        boolean[] denied = { false };
+        webView.getWebChromeClient().onPermissionRequest(new PermissionRequest() {
+            @Override public Uri getOrigin() { return Uri.parse(origin); }
+            @Override public String[] getResources() { return resources; }
+            @Override public void grant(String[] allowed) { throw new AssertionError("Unexpected media grant for " + origin); }
+            @Override public void deny() { denied[0] = true; }
+        });
+        check(denied[0], "Denied " + java.util.Arrays.toString(resources) + " from " + origin);
     }
     private WebView findWebView(View view) {
         if (view instanceof WebView) return (WebView)view;
@@ -99,6 +111,13 @@ public final class SmokeInstrumentation extends Instrumentation {
             });
             waitForPage();
             runOnMainSync(() -> {
+                String audio = PermissionRequest.RESOURCE_AUDIO_CAPTURE, video = PermissionRequest.RESOURCE_VIDEO_CAPTURE;
+                expectMediaDenied("http://linfengya.cn", audio);
+                expectMediaDenied("https://linfengya.cn:8443", audio);
+                expectMediaDenied("https://linfengya.cn.example.org", audio);
+                expectMediaDenied("https://www.linfengya.cn", audio);
+                expectMediaDenied("https://linfengya.cn", video);
+                expectMediaDenied("https://linfengya.cn", audio, video);
                 String gameTitle = "流星续剑录·江湖遗梦 2027";
                 check(gameTitle.contentEquals(activity.getApplicationInfo().loadLabel(activity.getPackageManager()))
                     && gameTitle.contentEquals(activity.getTitle()), "launcher and activity keep the game title after page load");

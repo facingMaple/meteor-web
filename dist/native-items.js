@@ -8,7 +8,7 @@ export const NATIVE_ITEM_PICKUP_PROFILE = Object.freeze({
     effect: 'Meteor.res type2/id1 Item01 肉包: stat2 mode0 value300, valueOffset53204; 004d4d30 clamps current HP to 0..effective maxHP.',
     interaction: 'Browser adapter: grounded automatic proximity pickup plus optional manual assist, horizontal radius1.8 world units, vertical tolerance2; exact EXE range/state gates remain unverified.',
     fullHp: 'Browser adapter: keep positive immediate HP/rage items when that resource is full; original full-HP consumption remains unverified.',
-    scope: 'World RES records1/2/3/4/5/7/8/16/17/18/27/28/29/30/31, refinement crystals9/23/24/25/26 and available original weapons. Crystal parameter17 selects the held weapon family variant. Parameter13 supplies the respawn delay for crystals and story jug buns.'
+    scope: 'World RES records1/2/3/4/5/7/8/16/17/18/27/28/29/30/31/32/33/39, refinement crystals9/23/24/25/26 and available original weapons. Crystal parameter17 selects the held weapon family variant. Parameter13 supplies the respawn delay for crystals and story jug buns.'
   })
 });
 
@@ -23,6 +23,7 @@ const records = value => value instanceof Map ? value.values() : value || [];
 // 004b1e16 and client0048af49 pass float32(.2) to this dedicated update.
 // Web frames bridge to those steps; complete EF presentation is pending.
 export const NATIVE_ITEM_UPDATE_SECONDS = .2;
+export const PICKUP_CUE_SECONDS = .8;
 const nativeItemStep = Math.fround(NATIVE_ITEM_UPDATE_SECONDS);
 const itemClocks = new WeakMap();
 export const NATIVE_SCRIPT_ITEM_PROVENANCE = Object.freeze({
@@ -35,7 +36,7 @@ export const NATIVE_SCRIPT_ITEM_PROVENANCE = Object.freeze({
   maxHp: '004d5e30 stat1 adds the active modifier; removal restores maxHP without an invented immediate current-HP adjustment. 004d4d30 clamps the next HP adjustment.',
   invisibility: 'Stat10: item7 for60s, item36 for120s;004c0020 serializes it,004fc980 rejects discovery,0048aeb0 invokes005591b0 with model default alpha0.1. Cached enemy retention remains independent.',
   pending: 'None of ids4/7/14/15/19/20 is an immediate rage effect. Poison removal is not inferred from item names.',
-  visuals: 'Original item EF presentation is pending; HUD status identifies the applied gameplay effect.'
+  visuals: 'Pickup cues and persistent status effects use Web visuals. Wearables attach to the displayed character rig.'
 });
 
 const scriptItemSpecs = new Map([
@@ -58,6 +59,9 @@ const scriptItemSpecs = new Map([
   [29, { statKey:4,value:100,lifetime:99999,rate:10,effectType:-1,period:0,kind:'modifier' }],
   [30, { statKey:3,value:125,lifetime:99999,rate:10,effectType:-1,period:0,kind:'modifier' }],
   [31, { statKey:5,mode:1,value:150,lifetime:99999,rate:10,effectType:-1,period:0,kind:'modifier' }],
+  [32, { statKey:2,value:50,lifetime:99999,rate:10,effectType:99999,period:0,kind:'periodic',retained:1 }],
+  [33, { statKey:6,value:1,lifetime:99999,rate:10,effectType:99999,period:0,kind:'periodic',retained:1 }],
+  [39, { statKey:6,value:1,lifetime:99999,rate:10,effectType:99999,period:1,kind:'periodic',retained:1 }],
   [4, { statKey: 3, value: 25, lifetime: 600, rate: 10, effectType: -1, period: 0, kind: 'modifier' }],
   [11, { statKey: 2, value: -10, lifetime: 150, rate: 10, effectType: 1, period: 3, kind: 'periodic' }],
   [12, { statKey: 2, value: -10, lifetime: 600, rate: 10, effectType: 1, period: 2, kind: 'periodic' }],
@@ -71,6 +75,7 @@ const scriptItemSpecs = new Map([
   [22, { statKey: 6, value: -20, lifetime: 0, rate: 0, effectType: 0, period: 0, kind: 'immediate' }],
   [34, { statKey: 3, value: 40, lifetime: 900, rate: 10, effectType: -1, period: 0, kind: 'modifier' }],
   [37, { statKey: 6, value: -5, lifetime: 0, rate: 0, effectType: 0, period: 0, kind: 'immediate' }],
+  [38, { statKey: 6, value: -40, lifetime: 0, rate: 0, effectType: 0, period: 0, kind: 'immediate' }],
   [35, { statKey: 2, value: -99999, lifetime: 0, rate: 0, effectType: 0, period: 0, kind: 'immediate' }],
   [40, { statKey: 4, value: 20, lifetime: 1200, rate: 10, effectType: -1, period: 0, kind: 'modifier' }]
 ]);
@@ -83,9 +88,15 @@ export function nativeScriptItemEffect(record) {
   if (parameter(1) !== spec.lifetime || parameter(2) !== spec.lifetime || parameter(8) !== spec.rate ||
       effect.words?.[0] !== 2 || effect.words[1] !== 0 || effect.statKey !== spec.statKey || effect.words[2] !== spec.statKey ||
       effect.words[3] !== spec.period || effect.words[4] !== spec.effectType || effect.mode !== (spec.mode ?? 0) || effect.words[5] !== (spec.mode ?? 0) ||
-      effect.value !== spec.value || effect.words[6] !== spec.value || effect.words[7] !== Number(spec.kind === 'modifier')) return null;
+      effect.value !== spec.value || effect.words[6] !== spec.value || effect.words[7] !== (spec.retained ?? Number(spec.kind === 'modifier'))) return null;
   return { id: record.id, name: record.name, record, kind: spec.kind, statKey: spec.statKey,
-    duration: spec.rate ? spec.lifetime / spec.rate : 0, lifetime: spec.lifetime, rate: spec.rate, period: spec.period || null, value: effect.value };
+    duration: spec.rate ? spec.lifetime / spec.rate : 0, lifetime: spec.lifetime, rate: spec.rate,
+    period: spec.kind === 'periodic' ? spec.period : null, value: effect.value };
+}
+
+export function nativeItemStatusSnapshot(item) {
+  return { id: item.id, name: item.name, statKey: item.statKey, remaining: item.remaining, value: item.value,
+    period: item.period || (item.kind === 'periodic' ? NATIVE_ITEM_UPDATE_SECONDS : 0) };
 }
 
 export function nativeRageMaximum(actor) {
@@ -175,12 +186,16 @@ export function updateNativeScriptItems(actor, dt, onTick = () => {}, { time } =
         continue;
       }
       item.remainingTicks -= Math.trunc(lifetimeDelta); item.remaining = item.remainingTicks / item.rate;
-      if (item.period) {
+      if (item.kind === 'periodic') {
         if (item.counter < item.period * 10) item.counter = Math.trunc(item.counter + 10 * nativeItemStep);
         else {
           item.counter = 0;
-          const before = actor.hp; actor.hp = Math.max(0, Math.min(actor.maxHp, before + item.value));
-          onTick({ itemId: item.id, name: item.name, hpBefore: before, hpAfter: actor.hp, amount: before - actor.hp });
+          const hpBefore = actor.hp;
+          const rageBefore = actor.rage || 0;
+          if (item.statKey === 6) actor.rage = Math.max(0, Math.min(nativeRageMaximum(actor), rageBefore + item.value));
+          else actor.hp = Math.max(0, Math.min(actor.maxHp, hpBefore + item.value));
+          onTick({ itemId: item.id, name: item.name, hpBefore, hpAfter: actor.hp, amount: hpBefore - actor.hp,
+            rageGained: (actor.rage || 0) - rageBefore });
         }
         item.accumulator = item.counter / 10;
       }
@@ -202,7 +217,7 @@ export function nativeMeatbunEffect(record) {
   return { itemId: record.id, name: record.name, model: normalizedModel(record.model), heal: effect.value, recordOffset: record.offset, valueOffset: effect.valueOffset };
 }
 
-const worldItemIds=new Set([2,3,4,5,7,8,16,17,18,27,28,29,30,31]);
+const worldItemIds=new Set([2,3,4,5,7,8,16,17,18,27,28,29,30,31,32,33,39]);
 const jugBunIds = new Set([1, 16, 17, 18]);
 function itemRespawnSeconds(record) {
   const delay = record.parameters?.find(parameter => parameter.words[0] === 13)?.words[1];
@@ -223,13 +238,22 @@ export function nativeWorldItemEffect(record){
   if (refinement) return refinement;
   const bun=nativeMeatbunEffect(record);
   if(bun)return {...bun,record,kind:'immediate',statKey:2,value:bun.heal,duration:0,description:`气血 +${bun.heal}`};
-  if(!worldItemIds.has(record?.id)||!/^item\d+$/i.test(normalizedModel(record.model)))return null;
+  const model = normalizedModel(record?.model);
+  if(!worldItemIds.has(record?.id)||!(record.id===39 ? model==='hot' : /^item\d+$/.test(model)))return null;
   const effect=nativeScriptItemEffect(record);if(!effect)return null;
   const heal=effect.kind==='immediate'&&effect.statKey===2&&effect.value>0?effect.value:0;
   const stat={1:'气血上限',2:'气血',3:'攻击',4:'防御',5:'移速',6:'怒气',10:'隐身'}[effect.statKey];
   const value=effect.statKey===10?'生效':effect.statKey===5?`${effect.value}%`:`${effect.value>0?'+':''}${effect.value}`;
-  const description=effect.period?`每${effect.period}秒${stat} ${value} · ${effect.duration}秒`:`${stat} ${value}${effect.duration?` · ${effect.duration}秒`:''}`;
+  const description=effect.kind==='periodic'?`每${effect.period || NATIVE_ITEM_UPDATE_SECONDS}秒${stat} ${value} · ${effect.duration}秒`:`${stat} ${value}${effect.duration?` · ${effect.duration}秒`:''}`;
   return {...effect,itemId:record.id,model:normalizedModel(record.model),heal,recordOffset:record.offset,valueOffset:record.effects[0].valueOffset,description};
+}
+
+export function nativePickupCue(result) {
+  const detail = result.healed > 0 ? `气血 +${result.healed}` :
+    result.rageGained > 0 ? `怒气 +${result.rageGained}` : result.description;
+  const effect = result.healed > 0 ? 'heal' : result.rageGained > 0 ? 'rage' :
+    result.kind === 'refinement' ? 'refine' : result.kind === 'weapon' ? 'weapon' : null;
+  return { effect, text: `${result.name} · ${detail}${result.refreshed ? '（已刷新）' : ''}` };
 }
 
 export class NativeItemSystem {

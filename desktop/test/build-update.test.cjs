@@ -155,6 +155,21 @@ test('按实际传输字节执行 20 MB 限制，超限仅发布提示信息', a
   assert.deepEqual(JSON.parse(await readFile(join(out, 'latest.json'))), large);
 });
 
+test('旧桌面兼容仅适用于核对过的三份完整包和支持可选麦克风的目标程序', async () => {
+  const { canPatchGame } = await import('../scripts/build-update.mjs');
+  const target = { shellId: 'd3151e5ef2cb59fcfa33db821ad1b9055477d15a138fae51bb9510ad5ea57434' };
+  for (const baseId of [
+    'eaf2681a4fbbf0a9e4eec344848472345f10c94bb3275204e7e9ab19230501e5',
+    '83edf504afa489479d8e9f814142a781549247bcf57301289819f1e060e96a0b',
+    '67c3a1417534b076422839362e0daa424b8c11f70244e3ebbffb066a94db4c68',
+  ]) {
+    const base = { baseId, shellId: hash('old shell') };
+    assert.equal(canPatchGame(base, target), true);
+    assert.equal(canPatchGame(base, { shellId: hash('new LAN') }), false);
+    assert.equal(canPatchGame({ ...base, baseId: hash('new build') }, target), false);
+  }
+});
+
 test('完整包通知和局域网服务依赖改变时不生成无法兼容的覆盖包', async t => {
   const { out, build, put } = await fixture(t);
   await put('network-rules.js', 'new protocol');

@@ -21,6 +21,23 @@ const contentDigest = ({ shellId, files }) => digest(JSON.stringify({ shellId, f
 const readJSON = async file => JSON.parse(await readFile(file, 'utf8'));
 const foldedName = rel => rel.normalize('NFC').toLowerCase();
 
+// These three shipped inventories use the same Electron, update format, public
+// key, room server and shared LAN modules. Their own update UI stays installed.
+// Voice is optional: lx-room.js requires the native supportsRoomMicrophone flag.
+// Pin BOTH ends: changing any native file, Electron or LAN dependency makes
+// the new shell ID different and requires another compatibility review.
+const voiceShell = 'd3151e5ef2cb59fcfa33db821ad1b9055477d15a138fae51bb9510ad5ea57434';
+const preVoiceBases = new Set([
+  'eaf2681a4fbbf0a9e4eec344848472345f10c94bb3275204e7e9ab19230501e5', // 1.3.0
+  '83edf504afa489479d8e9f814142a781549247bcf57301289819f1e060e96a0b', // 1.3.2
+  '67c3a1417534b076422839362e0daa424b8c11f70244e3ebbffb066a94db4c68', // 1.3.4
+]);
+
+export function canPatchGame(base, target) {
+  return base.shellId === target.shellId ||
+    (target.shellId === voiceShell && preVoiceBases.has(base.baseId));
+}
+
 // These modules also ship outside the game tree in resources/lan/dist.
 export const LAN_SHARED_FILES = Object.freeze([
   'network-rules.js', 'network-rooms.js', 'native-weapon-menu.js', 'weapon-selections.js',
@@ -178,7 +195,7 @@ export async function buildUpdate({
   }
   const patches = [], seen = new Set();
   for (const base of bases) {
-    if (seen.has(base.baseId) || base.shellId !== target.shellId) continue;
+    if (seen.has(base.baseId) || !canPatchGame(base, target)) continue;
     seen.add(base.baseId);
     const patch = await pack(stageDir, base, target, out);
     if (patch) patches.push(patch);

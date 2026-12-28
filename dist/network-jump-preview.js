@@ -51,7 +51,12 @@ export class NetworkJumpPreview {
       if(Math.abs(p.y-flight.origin)>6){this.cancel();return;}
       if(!a.grounded||acknowledged||flight.age>=.35){
         this.flight=null;
-        this.correction={delta:(this.displayY??p.y)-p.y,remaining:.09};
+        const delta=(this.displayY??p.y)-p.y;
+        // On acceptance the buffered ascent starts behind the preview.
+        // Absorb that lead as the authoritative height rises, without
+        // pulling the camera down and then up again on the same jump.
+        const rising=!a.grounded&&!flight.blocked&&delta>0&&p.y>=flight.origin;
+        this.correction={delta,base:p.y,rising,stalled:0,remaining:rising ? .24 : .09};
       }else{
         flight.age+=dt;
         const next=Math.max(flight.origin,flight.origin+flight.velocity*flight.age-.5*NATIVE_AIR_PHYSICS.gravity*flight.age**2);
@@ -63,9 +68,20 @@ export class NetworkJumpPreview {
     }
     let y=this.flight?.y??p.y;
     if(this.correction){
-      this.correction.remaining=Math.max(0,this.correction.remaining-dt);
-      y+=this.correction.delta*this.correction.remaining/.09;
-      if(!this.correction.remaining)this.correction=null;
+      const c=this.correction, rise=p.y-c.base;
+      c.stalled=rise>0 ? 0 : c.stalled+dt;
+      if(c.rising && !a.grounded && rise>=0 && c.remaining>0 && c.stalled<=.05) {
+        c.delta=Math.max(0,c.delta-.85*rise);
+        c.base=p.y;
+        c.remaining-=dt;
+        y+=c.delta;
+        if(c.delta===0)this.correction=null;
+      } else {
+        if(c.rising){c.rising=false;c.remaining=.09;}
+        c.remaining=Math.max(0,c.remaining-dt);
+        y+=c.delta*c.remaining/.09;
+        if(!c.remaining)this.correction=null;
+      }
     }
     this.displayY=y;
     if(y!==p.y){this.baseY=p.y;p.y=y;}

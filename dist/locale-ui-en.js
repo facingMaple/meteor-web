@@ -1061,7 +1061,7 @@ function multiplayer(text, t) {
   if (/^(盟主|死斗) · 击杀 \/ 阵亡\n/u.test(text)) {
     return text.split('\n').map((row, i) => {
       if (!i) return t(row.split(' · ')[0]) + ' · Kills / Deaths';
-      if (/^(上传重试|实时推送|轮询|WebRTC 直连|MQTT) · (中继往返|直连往返|房主)/u.test(row))
+      if (/^(上传重试|实时推送|轮询|WebRTC 直连|WebSocket|MQTT) · (中继往返|直连往返|房主)/u.test(row))
         return row.replace(/上传重试|实时推送|轮询|WebRTC 直连|中继往返|直连往返|房主|显示缓冲/gu, label => t(label));
       return row.replace(/^(红队|蓝队) /u, (_, team) => t(team) + ' ').replace(/ · 阵亡$/u, ' · Down');
     }).join('\n');

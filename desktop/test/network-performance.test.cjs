@@ -184,6 +184,30 @@ test('Diagnostics count new frames, include a network stall, and disappear with 
   assert.doesNotMatch(session.board.textContent, /收帧/);
 });
 
+test('按键回包等待房主模拟确认，等帧只统计没有新状态的绘制', async t => {
+  const {client,game,session,frame}=await duel(t);
+  let now=0;
+  client.now=()=>now;
+  client.send=()=>7;
+  game.frameOverlay={visible:true};
+  session.board={ownerDocument:{documentElement:{lang:'zh'}},remove(){}};
+  session.updateBoard();
+  game.action('forward',true);
+  now=.015;
+  session.receive(frame(1,{inputAck:6}));
+  game._updatePresentation(.1);
+  game._updatePresentation(1/60);
+  assert.equal(session.rx.ackMs,undefined);
+  now=.041;
+  session.receive(frame(2,{inputAck:7}));
+  now=1;
+  session.updateBoard();
+  assert.match(session.board.textContent,/按键回包 41 ms · 等帧 1 次/);
+  game.frameOverlay.visible=false;
+  session.updateBoard();
+  assert.doesNotMatch(session.board.textContent,/按键回包/);
+});
+
 test('Sparse foreground GPU timeouts can trigger recovery even at one frame per second', async () => {
   const { FrameMeter, GpuQueueProbe, RenderScaleController } = await import('../../dist/frame-meter.js');
   const meter = new FrameMeter(), scale = new RenderScaleController(1);
@@ -202,4 +226,87 @@ test('Sparse foreground GPU timeouts can trigger recovery even at one frame per 
   probe.reset();
   assert.equal(probe.takePressure(), false);
   assert.equal(meter.sample(6600), null);
+});
+
+test('高频帧突发到达时保留正在插值的招式尾帧和命中事件', async t => {
+  const { game, session, frame } = await duel(t);
+  const feedback = game._playCombatFeedback = t.mock.fn();
+  const buffer = session.frameBuffer;
+  session.receive(frame(1));
+  session.receive({ ...frame(2), impacts: [{ id: 1, time: 2/60 }] });
+  buffer.update(buffer.delay + 1/120);
+  const sample = buffer.sample;
+  assert.equal(sample.to.sequence, 2);
+  assert.ok(sample.weight > .4 && sample.weight < .6);
+  for (let i = 3; i <= 14; i++) session.receive(frame(i, { serial: 2, frame: 1 }));
+  assert.deepEqual(buffer.sample, sample);
+  buffer.update(1/60);
+  assert.equal(game.hero.networkSerial, 1);
+  assert.equal(feedback.mock.callCount(), 1);
+  buffer.update(1/60);
+  assert.equal(game.hero.networkSerial, 2);
+  assert.equal(feedback.mock.callCount(), 1);
+});
+
+test('同一招的最后一段混合平滑收尾，切换招式不继承旧权重', async t => {
+  const { game, session, frame } = await duel(t);
+  const blend = { from: { source: 0, frame: 0 }, to: { source: 0, frame: 1 }, duration: .1, weight: .6 };
+  const from = frame(1, { blend }), to = frame(2);
+  session.receive(from);
+  const peer = game.enemies[0];
+  const weights = [];
+  peer.character.setPoseBlend = (_, pose, weight) => weights.push([pose.frame, weight]);
+  const draw = (target, preview) => session.presentation.present(peer, from.players[1], target, .5, false, preview);
+  draw(to.players[1], false);
+  assert.deepEqual(weights, [[1.5, .8]]);
+  assert.equal(draw(to.players[1], true).blend.weight, .8);
+  assert.equal(draw({ ...to.players[1], serial: 2 }, true).blend.weight, .6);
+});
+
+test('手动锁定和解除不被旧快照覆盖，收到确认或超时仍服从房主', async t => {
+  const { game, client, session, frame } = await duel(t);
+  let seq = 0;
+  client.send = () => ++seq;
+  const peer = game.enemies[0];
+  game._toggleCombatLock = () => { game.locked = game.locked ? null : peer; };
+  const show = (i, inputAck, lockTargetId) => session.apply(frame(i, { inputAck, lockTargetId }));
+  game.action('lock');
+  show(1, 0, null);
+  assert.equal(game.locked, peer);
+  game.action('lock');
+  show(2, 1, 'b');
+  assert.equal(game.locked, null);
+  show(3, 2, 'b');
+  assert.equal(game.locked, peer);
+  game.action('lock');
+  show(34, 2, 'b');
+  assert.equal(game.locked, peer);
+});
+
+test('联机剑击预热复用隐藏网格且不生成打击事件', async () => {
+  const { SwordImpacts } = await import('../../dist/sword-impact.js');
+  const { Scene } = await import('../../dist/vendor/three.module.js');
+  const scene = new Scene(), impacts = new SwordImpacts(scene);
+  const meshes = impacts.prepare();
+  assert.equal(meshes.length, 3);
+  impacts.prepare().forEach((mesh, i) => assert.equal(mesh, meshes[i]));
+  assert.equal(scene.children.length, 3);
+  assert.ok(meshes.every(m => !m.visible));
+  assert.equal(impacts.active.length, 0);
+  impacts.dispose();
+  assert.equal(scene.children.length, 0);
+});
+
+test('房主刚切到追砍下一刀时，快照使用新招式的时间轴与序号', async t => {
+  const { game, session } = await duel(t, true);
+  const actor = game.hero;
+  // The outgoing pose is still on the skeleton until the next skinning pass.
+  Object.assign(actor.character, { source: 0, frame: 9982 });
+  Object.assign(actor.combat, {
+    busy: true, serial: 14,
+    timeline: { pose: { id: 266, source: 1 }, frame: 9951 }
+  });
+  const self = session.snapshot().players.find(p => p.id === actor.networkId);
+  assert.deepEqual([self.serial, self.pose, self.source, self.frame], [14, 266, 1, 9951]);
+  assert.equal(actor.character.frame, 9982);
 });

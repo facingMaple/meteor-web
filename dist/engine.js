@@ -1364,6 +1364,19 @@ export class MeteorGame {
       }
     }
     if (request !== this.sessionRequest || this.disposed) return;
+    // The first visible strike otherwise waits synchronously for the large
+    // light shader on both peers, stalling the host clock and every input.
+    if (mode === 'network' && this.renderer?.compileAsync) {
+      this._loadStatus('正在准备联机招式特效…', 6);
+      const effects = [this.rageVfx?.lightFx?.mesh, this.bloodFeedback?.mesh].filter(Boolean);
+      await Promise.all(effects.map(mesh => this.renderer.compileAsync(mesh, this.camera, this.scene)));
+      if (request !== this.sessionRequest || this.disposed) return;
+      // Three r170 still defers link checks and uniform discovery to first use.
+      // Resolve that work here without drawing, posing, or spawning an effect.
+      for (const mesh of effects) {
+        this.renderer.properties?.get(mesh.material)?.currentProgram?.getUniforms?.();
+      }
+    }
     this._loadStatus('正在初始化战场镜头…', 6);
     this._resetWorldClock(); this.running = true; this.cameraManualUntil = 0; this.cameraAngle = this.currentMap.openingYaw?.(this.hero.root.position) ?? (this.currentMap.id === 'sn01' ? Math.PI / 2 : 0); this.cameraPitch = this.currentMap.cameraPitch ?? .4; this.cameraDistance = this.currentMap.cameraDistance ?? 8;
     this.cameraTarget.copy(this.hero.root.position).add(v3(0, 1.5, 0)); this._tickCamera(1); this._unlockAudio();

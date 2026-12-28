@@ -180,6 +180,10 @@ export class NetworkGame{
         if(name==='lock'&&down){game._toggleCombatLock?.(game.hero,game.localControl||game);game.cameraManualUntil=0;}
         const viewTime=name==='attack'&&down?session.attackViewTime():undefined;
         const sequence=client.send(name,down,viewTime),time=client.now?.();
+        // Measure the complete trip to the host simulation and back,
+        // not just the relay's acknowledgement of our upload.
+        if(session.rx&&down&&Number.isSafeInteger(sequence)&&!session.rx.pending)
+          session.rx.pending={sequence,time};
         if(sequence!==undefined)session.localMovement?.input(name,down,sequence,time,
           name==='attack'?(client.relayRtt??.2)+session.frameBuffer.targetDelay+.05:undefined);
         if(session.localMovement?.attack)game.jumpMotion?.forget(game.hero);
@@ -195,7 +199,9 @@ export class NetworkGame{
     game._updatePresentation=function(dt,airPreview,clothReset,elapsed=dt){
       if(session.active&&!client.host){
         session.restoreLocalPresentation();
+        const before=session.frameBuffer.clock;
         session.frameBuffer.update(elapsed);
+        if(session.rx&&elapsed>0&&before!==null&&before===session.frameBuffer.clock&&!session.result)session.rx.stalls++;
         const pendingPose=session.presentActors(dt);
         session.projectilePresentation.update(dt);
         // Use the same elapsed interval as the input history on slow draws.
@@ -214,7 +220,7 @@ export class NetworkGame{
       session.boardTime=(session.boardTime||0)+elapsed;
       if(session.boardTime>.15){session.boardTime=0;session.updateBoard();session.updateNameplates();}
     };
-    game._stepWorld=function(dt){session.restoreLocalPresentation();if(session.result)return;if(client.host&&session.active)game.networkMeleeHistory.capture(game.matchElapsed,session.actors.values());if(session.shortFlights)session.shortFlights.stepStart=game.matchElapsed;try{session.original._stepWorld?.call(game,dt);}finally{if(session.shortFlights)session.shortFlights.stepStart=null;}if(client.host&&session.active){session.checkFinished();if(session.pendingNetworkInput){session.pendingNetworkInput=false;client.flushFrame?.();}}};
+    game._stepWorld=function(dt){session.restoreLocalPresentation();if(session.result)return;if(client.host&&session.active)game.networkMeleeHistory.capture(game.matchElapsed,session.actors.values());if(session.shortFlights)session.shortFlights.stepStart=game.matchElapsed;try{session.original._stepWorld?.call(game,dt);}finally{if(session.shortFlights)session.shortFlights.stepStart=null;}if(client.host&&session.active){session.checkFinished();if(session.pendingNetworkInput||client.liveTicks){session.pendingNetworkInput=false;client.flushFrame?.();}}};
     game._kill=function(target,options={}){
       const wasDead=target.dead;session.original._kill.call(game,target,options);
       if(!wasDead&&target.dead){
@@ -253,7 +259,7 @@ export class NetworkGame{
     if(this.client.voice||Number.isFinite(this.client.relayRtt)){
       const direct=!!this.client.channel;
       const mqtt=!!this.client.voice;
-      const network=[this.client.failures?'上传重试':mqtt?'MQTT':direct?'WebRTC 直连':this.client.pushCurrent?'实时推送':'轮询'];
+      const network=[this.client.failures?'上传重试':mqtt?'MQTT':direct?'WebRTC 直连':this.client.socket?.active?'WebSocket':this.client.pushCurrent?'实时推送':'轮询'];
       if((direct||mqtt)&&this.client.host)network.push('房主');
       else if(Number.isFinite(this.client.relayRtt))network.push((direct?'直连往返':'中继往返')+` ${Math.round(this.client.relayRtt*1000)} ms`);
       if(this.frameBuffer)network.push(`显示缓冲 ${Math.round(this.frameBuffer.targetDelay*1000)} ms`);
@@ -261,15 +267,22 @@ export class NetworkGame{
     }
     if(this.frameBuffer&&this.game.frameOverlay?.visible){
       const now=this.client.now();
-      const rx=this.rx??={since:now,last:now,count:0,gap:0};
+      const rx=this.rx??={since:now,last:now,count:0,gap:0,stalls:0};
       if(now-rx.since>=1){
         rx.rate=Math.round(rx.count/(now-rx.since));
         rx.maxMs=Math.round(1000*Math.max(rx.gap,now-rx.last));
-        rx.count=rx.gap=0;rx.since=now;
+        rx.waiting=rx.stalls;rx.count=rx.gap=rx.stalls=0;rx.since=now;
       }
       if(rx.rate!==undefined)rows.push(this.board.ownerDocument.documentElement.lang==='en'
         ? `RX ${rx.rate} Hz · Max gap ${rx.maxMs} ms`
         : `收帧 ${rx.rate} Hz · 最长间隔 ${rx.maxMs} ms`);
+      if(rx.rate!==undefined){
+        const ack=rx.pending ? Math.round((now-rx.pending.time)*1000)+'+'
+          : rx.ackMs??'—';
+        rows.push(this.board.ownerDocument.documentElement.lang==='en'
+          ? `Input ACK ${ack} ms · Waited ${rx.waiting} frames`
+          : `按键回包 ${ack} ms · 等帧 ${rx.waiting} 次`);
+      }
     }else this.rx=null;
     for(const [id,actor] of [...this.actors].sort((a,b)=>(this.scores.get(b[0])?.kills||0)-(this.scores.get(a[0])?.kills||0))){const score=this.scores.get(id)||{};rows.push(`${this.rules.mode==='deathmatch'?(actor.team===1?'红队 ':'蓝队 '):''}${actor.name||id} · ${score.kills||0}/${score.deaths||0}${actor.dead?' · 阵亡':''}`);}
     const text=rows.join('\n');
@@ -341,6 +354,11 @@ export class NetworkGame{
     if(this.localMovement&&this.frameBuffer.latestSequence>previous){
       const self=frame.players.find(state=>state.id===this.client.playerId);
       if(self)this.localMovement.receive(self,arrival,frame.time);
+      const pending=this.rx?.pending;
+      if(pending&&self?.inputAck>=pending.sequence){
+        this.rx.ackMs=Math.round((arrival-pending.time)*1000);
+        this.rx.pending=null;
+      }
     }
   }
   movementClock(actor){

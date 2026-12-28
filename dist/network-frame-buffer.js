@@ -40,7 +40,10 @@ export class NetworkFrameBuffer {
     if(Number.isFinite(arrival)&&Number.isFinite(this.lastArrival)&&frame.time>this.latestTime){
       const interval=arrival-this.lastArrival;
       const variation=Math.abs(interval-(frame.time-this.latestTime));
-      if(interval>0)this.gap=interval>.25?0:Math.max(interval,this.gap-.01*interval);
+      // A single rendering hitch should not inflate the next several
+      // seconds of low-delay LAN play. Repeated gaps refresh the reserve.
+      const decay=this.delay<.05 ? .055 : .01;
+      if(interval>0)this.gap=interval>.25?0:Math.max(interval,this.gap-decay*interval);
       this.jitter+=.15*(Math.min(.12,variation)-this.jitter);
     }
     if(Number.isFinite(arrival)&&frame.time!==this.latestTime){

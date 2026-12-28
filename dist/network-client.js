@@ -1,3 +1,4 @@
+import {NetworkSocket} from './network-socket.js';
 import {NETWORK_PROTOCOL} from './network-rules.js';
 import {NetworkPushStream} from './network-push-stream.js';
 import {networkEndpoint} from './network-endpoint.js';
@@ -66,12 +67,24 @@ export class NetworkClient{
     if(this.closed){try{await this.command('leave');}catch{}return null;}
     try{this.setRoom(result.room);}catch(error){await this.leave().catch(()=>{});throw error;}
     if(this.closed)return null;
-    this.timer=setInterval(()=>this.sync(),NETWORK_SYNC_MS);this.startStream();return result;
+    this.timer=setInterval(()=>{
+      // The LAN host publishes completed world ticks. Retain a heartbeat if
+      // the tab goes into the background or the simulation stops drawing.
+      if(this.liveTicks && this.host && this.now()-this.upload.lastTick<.1)return;
+      this.sync();
+    },NETWORK_SYNC_MS);
+    this.startStream(result.syncSocket===1);
+    return result;
   }
-  startStream(){
+  get liveTicks(){
+    return this.socket?.active && this.socket.local && this.room?.phase==='playing' &&
+      !this.failures && (this.relayRtt??0)<.06;
+  }
+  get presentationDelay(){return this.liveTicks ? .042 : undefined;}
+  startStream(socket=false){
     if(this.closed||!this.enableStream||this.room?.stream!==1||this.streamer)return;
     const code=this.code;
-    this.streamer=new NetworkPushStream({headers:this.lanAddress?{'X-Meteor-Client':'desktop'}:{},url:this.endpoint(this.streamUrl(`/api/rooms/${code}/events`)),token:this.token,
+    const options={token:this.token,
       onStatus:active=>{this.streamActive=active&&!this.closed;this.resetPush();},onPacket:result=>{
         if(this.closed||this.code!==code||result.room?.code!==code)return;
         try{if(!this.setRoom(result.room))return;if(this.closed)return;
@@ -79,7 +92,19 @@ export class NetworkClient{
           const freshFrame=result.frame&&this.deliverFrame(result.frame);
           if(freshInput||freshFrame)this.noteFreshPush();
         }catch(error){this.fail('联机状态处理失败：'+error.message);}
-      }});this.streamer.start();
+      }};
+    if(socket&&!this.lanAddress&&this.enablePipelining&&typeof WebSocket!=='undefined'){
+      this.streamer=this.socket=new NetworkSocket({...options,url:this.endpoint('/api/rooms/'+code+'/socket'),
+        onFallback:()=>{
+          if(this.closed||this.code!==code)return;
+          this.socket=this.streamer=null;
+          this.startStream();
+        }});
+    }else{
+      this.streamer=new NetworkPushStream({...options,headers:this.lanAddress?{'X-Meteor-Client':'desktop'}:{},
+        url:this.endpoint(this.streamUrl('/api/rooms/'+code+'/events'))});
+    }
+    this.streamer.start();
   }
   deliverFrame(frame,history){
     if(frame.sequence<=this.lastReceivedFrameSequence)return false;
@@ -148,10 +173,14 @@ export class NetworkClient{
     const {code,host}=this,round=this.room.round,data={round,fastSync:1};
     // Keep afterFrame/inputAck during a stall so the existing POSTs fill
     // gaps without replaying delivered snapshots or acknowledged attacks.
-    if(this.pushCurrent){data.compact=1;data.revision=this.room.revision;}
+    if(this.socket?.active||this.pushCurrent){data.compact=1;data.revision=this.room.revision;}
     if(host){
       this.frameDirty=false;data.inputAck=Object.fromEntries(this.processed);
-      const frame=this.getFrame();if(frame)data.frame=frame;
+      const frame=this.getFrame();
+      if(frame){
+        data.frame=frame;
+        upload.lastTick=this.now();
+      }
     }else{
       data.input=this.guestInputBatch();
       upload.lastSent=data.input.at(-1)?.sequence??0;
@@ -164,7 +193,15 @@ export class NetworkClient{
     const current=()=>!this.closed&&this.code===code&&this.room.round===round&&this.upload===upload;
     try{
       let result;
-      try{result=await this.api(`/api/rooms/${code}/sync`,data,true);}
+      try{
+        if(this.socket?.active)result=await this.socket.sync(data);
+        if(!result&&current()){
+          // An interrupted socket may already have delivered this write.
+          // Resend unchanged sequences and request the full recovery state.
+          if(!this.pushCurrent)delete data.compact;
+          result=await this.api(`/api/rooms/${code}/sync`,data,true);
+        }
+      }
       catch(error){
         if(current()&&serial>upload.lastSuccess&&serial>upload.lastFailure){
           upload.lastFailure=serial;

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 // Drive the actual guest presentation loop. The host runs along a straight,
 // obstacle-free path, pausing only to attack. Network time is independent of
 // both the simulation and display clocks.
-async function trace({action, fps=60, hz=30, rtt=.1, jitter=0, dropEvery=0, clockRate=1}) {
+async function trace({action, fps=60, hz=30, rtt=.1, jitter=0, dropEvery=0, clockRate=1,lookJitter=0}) {
   const {NetworkGame} = await import('../../dist/network-game.js');
   const {NATIVE_WEAPONS} = await import('../../dist/native-combat.js');
   const {Group, Scene} = await import('../../dist/vendor/three.module.js');
@@ -47,7 +47,7 @@ async function trace({action, fps=60, hz=30, rtt=.1, jitter=0, dropEvery=0, cloc
     const state = {
       id:'guest',position:[x,air?(inputTime-1)*(1.6-inputTime)*30:0,0],
       grounded:!air,freeAir:air,angle:0,dead:false,hp:1000,maxHp:1000,rage:0,
-      moveTime:inputTime,moveScale:1,moveVelocity:[speed,0,0],actionBusy:attack,
+      moveTime:inputTime+lookJitter*[0,1,-1,.5,-.5][k%5],moveScale:1,moveVelocity:[speed,0,0],actionBusy:attack,
       pose:attack?strike:air?151:144,serial:attack?2:1,source:attack?1:0,frame:time*6,
       inputAck:inputTime<.3?0:inputTime<1?1:3
     };
@@ -93,6 +93,13 @@ for(const action of ['jump','attack']) {
     }
   });
 }
+
+test('Look packet timing noise does not become a repeating change in running speed',async()=>{
+  const samples=await trace({lookJitter:.016,rtt:.11});
+  const steps=samples.filter(s=>s.now>1.5).map(s=>s.dx);
+  const spread=Math.max(...steps)-Math.min(...steps);
+  assert.ok(spread<.01,'stride spread: '+spread);
+});
 
 test('Playout follows sustained clock skew without freezing or accumulating stale motion',async()=>{
   for(const clockRate of [.96,1.03]){
@@ -150,6 +157,28 @@ test('A predicted attack never overrides an interruption or changes the simulati
   movement.update(1/60,.13);
   assert.equal(hero.root.position.x,0);
   assert.equal(movement.strikeBridge,null);
+});
+
+test('A queued follow-up without a local wind-up does not rewind the running approach',async()=>{
+  const {NetworkLocalMovement}=await import('../../dist/network-local-movement.js');
+  const {Group}=await import('../../dist/vendor/three.module.js');
+  const poses=new Map([[266,{attacks:[{start:8,end:14}]}]]);
+  const hero={root:new Group(),grounded:true,networkSerial:1,combat:{data:{poses}}};
+  const motion=new NetworkLocalMovement({hero});
+  motion.lastDisplayed=hero.root.position.clone().set(.6,0,0);
+  motion.receive({actionBusy:true,grounded:true,pose:266,serial:2},.02,.02);
+  motion.update(1/60,.02);
+  assert.equal(hero.root.position.x,.6);
+  motion.restore();
+  assert.equal(hero.root.position.x,0);
+  hero.networkSerial=2;
+  for(let k=1;k<=8;k++){
+    hero.root.position.x=.6+k*.05;
+    motion.update(1/60,.02+k/60);
+    assert.ok(Math.abs(hero.root.position.x-(.6+k*.05))<.06);
+    motion.restore();
+  }
+  assert.equal(motion.strikeBridge,null);
 });
 
 test('A saturated guest sends a queued key edge on the first released HTTP slot',async()=>{

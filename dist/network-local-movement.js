@@ -55,7 +55,7 @@ export class NetworkLocalMovement {
   }
   clear(){
     this.restore();this.keys.clear();this.history.length=0;this.clock.reset();
-    this.strikeBridge=null;this.anchor=null;this.pending=null;this.lastDisplayed=null;this.timeline=null;this.attack=null;this.correction=0;this.control.directionBuffer=[];this.lastStep=null;this.hostTime=undefined;
+    this.moveOffset=undefined;this.strikeBridge=null;this.anchor=null;this.pending=null;this.lastDisplayed=null;this.timeline=null;this.attack=null;this.correction=0;this.control.directionBuffer=[];this.lastStep=null;this.hostTime=undefined;
     this.offset.set(0,0,0);
   }
   restore(){
@@ -79,18 +79,39 @@ export class NetworkLocalMovement {
     if(step.air)this.game._predictAirMovement(position,velocity,step.control,step.scale,dt);
     else if(step.moving)this.game._predictGroundMovement(position,step.control,step.pose,step.scale,dt);
   }
+  replayTime(moveTime,hostTime){
+    if(!Number.isFinite(hostTime)||!Number.isFinite(moveTime)){
+      this.moveOffset=undefined;
+      return moveTime;
+    }
+    // Look packets arrive between fixed simulation ticks. Replacing the
+    // clock offset on every look adds and removes a partial stride at 30 Hz.
+    // Track that offset slowly, re-anchoring after a pause or clock jump.
+    const sample=moveTime-hostTime;
+    if(this.moveOffset===undefined||Math.abs(sample-this.moveOffset)>.12)this.moveOffset=sample;
+    else if(hostTime!==this.hostTime){
+      const error=sample-this.moveOffset;
+      const step=Math.min(.004,Math.max(0,hostTime-this.hostTime)*.1);
+      this.moveOffset+=Math.max(-step,Math.min(step,.12*error));
+    }
+    return hostTime+this.moveOffset;
+  }
   reconcile(now){
     if(!this.pending)return;
     const {state,time,hostTime}=this.pending;this.pending=null;
     const previous=this.anchor;
+    const replayTime=this.replayTime(state.moveTime,hostTime);
     this.anchor=state;
     if(hostTime===undefined||this.hostTime!==hostTime){this.hostTime=hostTime;this.receivedAt=time;}
     const ground=this.canMove(state),air=this.canSteer(state);
     if(!(ground||air)||!Number.isFinite(state.moveTime)){
       // The newest packet may confirm a strike while the playout queue is
       // still showing its approach. Never drop the local fighter back onto
-      // that older running path. Only bridge an anticipated grounded strike.
-      if (this.lastDisplayed && state.actionBusy && this.deferAttackPose(state)) {
+      // that older running path. A buffered combo or directional strike
+      // can start without a local wind-up. Use the confirmed pose then.
+      if (this.lastDisplayed && state.actionBusy && state.grounded &&
+          !state.reactionPhase && !state.dead && !state.guard && !state.musketAim &&
+          (this.deferAttackPose(state) || this.actor.combat?.data?.poses?.get(state.pose)?.attacks?.length)) {
         this.strikeBridge = { position: this.lastDisplayed, serial: state.serial, start: now };
       }
       this.history.length=0;this.lastDisplayed=null;this.timeline=null;
@@ -99,7 +120,7 @@ export class NetworkLocalMovement {
     }
     this.position.fromArray(state.position);
     if(air)this.velocity.fromArray(state.moveVelocity);
-    const cutoff=Math.max(state.moveTime,now-HISTORY_SECONDS);
+    const cutoff=Math.max(replayTime,now-HISTORY_SECONDS);
     // A jump changes the movement integrator, not the held directions.
     // Replay the unacknowledged interval in the confirmed movement mode.
     this.history=this.history.filter(step=>step.end>cutoff);

@@ -184,6 +184,30 @@ test('Diagnostics count new frames, include a network stall, and disappear with 
   assert.doesNotMatch(session.board.textContent, /收帧/);
 });
 
+test('按键回包等待房主模拟确认，等帧只统计没有新状态的绘制', async t => {
+  const {client,game,session,frame}=await duel(t);
+  let now=0;
+  client.now=()=>now;
+  client.send=()=>7;
+  game.frameOverlay={visible:true};
+  session.board={ownerDocument:{documentElement:{lang:'zh'}},remove(){}};
+  session.updateBoard();
+  game.action('forward',true);
+  now=.015;
+  session.receive(frame(1,{inputAck:6}));
+  game._updatePresentation(.1);
+  game._updatePresentation(1/60);
+  assert.equal(session.rx.ackMs,undefined);
+  now=.041;
+  session.receive(frame(2,{inputAck:7}));
+  now=1;
+  session.updateBoard();
+  assert.match(session.board.textContent,/按键回包 41 ms · 等帧 1 次/);
+  game.frameOverlay.visible=false;
+  session.updateBoard();
+  assert.doesNotMatch(session.board.textContent,/按键回包/);
+});
+
 test('Sparse foreground GPU timeouts can trigger recovery even at one frame per second', async () => {
   const { FrameMeter, GpuQueueProbe, RenderScaleController } = await import('../../dist/frame-meter.js');
   const meter = new FrameMeter(), scale = new RenderScaleController(1);

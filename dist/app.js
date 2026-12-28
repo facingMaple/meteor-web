@@ -1,3 +1,4 @@
+import { drawBattleRadar } from './battle-radar.js';
 import { SPRING_MAP, VERMILION_MAP } from './ferry-maps.js';
 import { t, initLocale, uiText } from './locale.js?v=cloth-8613cfa4d729-missions1-story-rage1-lite1-jinhua-end1-fps1-external1-app-room1-touch-layout1-lobby1-butterfly1-comet1-duelskins1-flowers1-credits1-petals2-duelpace1';
 import { BATTLE_FPS_OPTIONS, DEFAULT_BATTLE_FPS, battleFrameLimit } from './frame-pacing.js';
@@ -498,6 +499,14 @@ function syncMusic(){
 }
 let priorFocus=null;
 const modal=$('#modal');
+let resultActionsAfter = 0;
+// Prevent the last attack / double click from activating a new result action.
+modal.addEventListener('click', event => {
+  if (modalKind === 'result' && performance.now() < resultActionsAfter) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
 modal.addEventListener('close', () => {
   if (modal.open) return;
   modelViewer?.dispose();
@@ -1786,7 +1795,7 @@ function updateHUD(s){if(!running)return;
     }
     uiText($('#mission-goal'), goal);
   }
-  const statusText=(s.statuses||[]).map(item=>item.name+(item.period?' · 每'+item.period+'秒气血 '+item.value:item.statKey===10?' · 隐身':item.statKey===5?' · 移速 '+item.value+'%':' · '+({1:'气血上限',3:'攻击',4:'防御'}[item.statKey]||'属性')+' +'+item.value)+(item.remaining>0?' · '+Math.ceil(item.remaining)+'秒':'')).join('；');uiText($('#player-status'),statusText);$('#player-status').classList.toggle('hidden',!statusText);
+  const statusText=(s.statuses||[]).map(item=>item.name+(item.period?' · 每'+item.period+'秒'+(item.statKey===6?'怒气':'气血')+' '+item.value:item.statKey===10?' · 隐身':item.statKey===5?' · 移速 '+item.value+'%':' · '+({1:'气血上限',3:'攻击',4:'防御'}[item.statKey]||'属性')+' +'+item.value)+(item.remaining>0?' · '+Math.ceil(item.remaining)+'秒':'')).join('；');uiText($('#player-status'),statusText);$('#player-status').classList.toggle('hidden',!statusText);
   const comboFeedback=$('#combo-feedback'),comboText=s.moveName||(s.combo>1?`${s.combo} 连击`:'');lastCombo=s.combo;
   uiText(comboFeedback,comboText);
   comboFeedback.classList.toggle('named-move',!!s.moveName);if(!s.moveName)comboFeedback.dataset.command='';
@@ -1817,42 +1826,13 @@ function updateHUD(s){if(!running)return;
   lastHp=s.hp;
   drawMinimap(s);
 }
-function drawMinimap(s) {
-  const c = $('#minimap'), ctx = c.getContext('2d'), w = c.width;
-  ctx.clearRect(0, 0, w, w); ctx.save(); ctx.translate(w / 2, w / 2);
-  ctx.strokeStyle = '#a6916050'; ctx.lineWidth = 1; ctx.strokeRect(-49, -49, 98, 98);
-  ctx.beginPath(); ctx.moveTo(-65, 0); ctx.lineTo(65, 0); ctx.moveTo(0, -65); ctx.lineTo(0, 65); ctx.stroke();
-  ctx.font = '8px sans-serif'; ctx.fillStyle = '#d9bf8d'; ctx.textAlign = 'center'; ctx.fillText(t('北'), 0, -61);
-  const bounds = s.mapBounds;
-  const scale = bounds ? 110 / Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ, 1) : 2.2;
-  const cx = bounds ? (bounds.minX + bounds.maxX) / 2 : 0, cz = bounds ? (bounds.minZ + bounds.maxZ) / 2 : 0;
-  const clamp = value => Math.max(-57, Math.min(57, value * scale));
-  const project = point => [clamp(point.x - cx), clamp(point.z - cz)];
-  for (const [actors, color] of [[s.enemies, '#ce6650'], [s.allies, '#83bdb3']]) {
-    ctx.fillStyle = color;
-    for (const actor of actors || []) {
-      ctx.beginPath(); ctx.arc(...project(actor), 3, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-  const objective = s.mission?.objective;
-  if (objective?.position) {
-    const [x, z] = project(objective.position);
-    ctx.strokeStyle = '#f0cc78'; ctx.lineWidth = 2; ctx.strokeRect(x - 4, z - 4, 8, 8);
-  }
-  if (objective?.revive?.position) {
-    const [x, z] = project(objective.revive.position);
-    // Leave enough room for the cross at the clipped edge of the round radar.
-    const inset = Math.min(1, 64 / Math.hypot(x, z));
-    ctx.save(); ctx.translate(x * inset, z * inset);
-    ctx.fillStyle = '#13322d'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#99ffdf'; ctx.fillRect(-7, -2, 14, 4); ctx.fillRect(-2, -7, 4, 14);
-    ctx.restore();
-  }
-  if (s.position) {
-    const [x, z] = project(s.position);
-    ctx.fillStyle = '#e4d8a9'; ctx.beginPath(); ctx.moveTo(x, z - 5); ctx.lineTo(x - 4, z + 4); ctx.lineTo(x + 4, z + 4); ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
+function drawMinimap(state) {
+  const camera = game?.camera?.position, target = game?.cameraTarget;
+  const x = target && camera ? camera.x - target.x : 0;
+  const z = target && camera ? camera.z - target.z : 0;
+  // Use the rendered view, including lock-on and shoulder aim.
+  const yaw = Math.hypot(x, z) > .001 ? Math.atan2(x, z) : (game?.cameraAngle ?? 0);
+  drawBattleRadar($('#minimap'), state, yaw);
 }
 function handleEvent(e){if(e.type==='training-weapon-picker'){if(running&&!paused&&!loadingMatch&&currentMode==='training')openModal('training-weapons');return;}if(e.type==='pointer-unlock'){if(game?.debugTools?.flying)return;if(running&&!paused&&!loadingMatch)openModal('pause');return;}if(e.type==='pointer-error'){toast(e.text);return;}if(e.type==='load'){if(loadingMatch&&Number.isInteger(e.completedSteps))updateMatchLoad(e.text,e.completedSteps);return;}if(!running)return;if(e.type==='lock'){showLockHint(e.text||'');return;}if(e.type==='dialogue'){showDialogue(e);return;}if(e.type==='move'){const feedback=$('#combo-feedback');feedback.textContent=e.text||'';feedback.classList.add('named-move');feedback.dataset.command=e.command||'';return;}if(['mission-diagnostic','mission-compatibility'].includes(e.type)){console.warn(e.text,e);return;}if(e.type==='hit'){
   // Incoming damage has its HP/HUD response; this displays the player's blow.
@@ -1887,7 +1867,13 @@ function handleEnd(r){
   const onward = toPrologue
     ? `<button class="primary-button" data-continue-side>续入外传 · ${SIDE_TITLE}${icon('arrow')}</button>`
     : next ? `<button class="primary-button" data-do="story" data-mission="${next.id}">下一关 · ${missionMapName(next)}${icon('arrow')}</button>` : '';
-  renderDialog('result', `<span class="result-seal">${r.win?'此战 · 胜':'再战 · 江湖'}</span>${header(mission?.campaign?SIDE_TITLE:mission?'THE ORIGINAL STORY':'THE DUEL IS OVER',title,message)}<div class="results-grid"><div><strong>${Number(r.kills)||0}</strong><span>击败对手</span></div><div><strong>${Number(r.deaths)||0}</strong><span>倒下次数</span></div><div><strong>${Math.round(Number(r.damage)||0)}</strong><span>造成伤害</span></div></div><div class="modal-actions">${onward}<button class="${onward ? 'secondary-button' : 'primary-button'}" data-do="restart"><span>再战一场</span>${icon('arrow')}</button>${mission?'<button class="secondary-button" data-open="mission">任务列表</button>':''}<button class="secondary-button" data-do="lobby">返回江湖</button></div>`);if(!modal.open)modal.showModal();
+  renderDialog('result', `<span class="result-seal">${r.win?'此战 · 胜':'再战 · 江湖'}</span>${header(mission?.campaign?SIDE_TITLE:mission?'THE ORIGINAL STORY':'THE DUEL IS OVER',title,message)}<div class="results-grid"><div><strong>${Number(r.kills)||0}</strong><span>击败对手</span></div><div><strong>${Number(r.deaths)||0}</strong><span>倒下次数</span></div><div><strong>${Math.round(Number(r.damage)||0)}</strong><span>造成伤害</span></div></div><div class="modal-actions">${onward}<button class="${onward ? 'secondary-button' : 'primary-button'}" data-do="restart"><span>再战一场</span>${icon('arrow')}</button>${mission?'<button class="secondary-button" data-open="mission">任务列表</button>':''}<button class="secondary-button" data-do="lobby">返回江湖</button></div>`);
+  resultActionsAfter = performance.now() + 450;
+  const titleNode = modal.querySelector('.ink-head h2');
+  titleNode.tabIndex = -1;
+  titleNode.autofocus = true;
+  if (!modal.open) modal.showModal();
+  titleNode.focus({ preventScroll: true });
 }
 function toggleSound(){prefs.muted=!prefs.muted;game?.setMuted(prefs.muted);syncMusic();save();updateSelection();if(modalKind==='settings'||!running&&lobbyPage==='settings')openModal('settings');}
 document.addEventListener('click',e=>{
@@ -2021,7 +2007,15 @@ $('#training-opponent-search').addEventListener('input', event => {
   renderTrainingOpponents();
 });
 $('#start-low-bandwidth').addEventListener('click', () => startMatch('training', undefined, undefined, undefined, true));$('#close-modal').addEventListener('click',closeModal);$('#pause-button').addEventListener('click',()=>openModal('pause'));
-modal.addEventListener('cancel',e=>{e.preventDefault();closeModal();});modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal();}});
+modal.addEventListener('cancel', event => {
+  event.preventDefault();
+  if (modalKind !== 'result') closeModal();
+});
+modal.addEventListener('click', event => {
+  if (event.target !== modal || modalKind === 'result') return;
+  const r = modal.getBoundingClientRect();
+  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) closeModal();
+});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||touchLayoutDialog.open||modal.open||gallery.open||loadingMatch)return;if(running){e.preventDefault();openModal('pause');}else if(lobbyPage!=='home'){e.preventDefault();showLobbyPage('home');}});
 document.addEventListener('input',e=>{
   if(e.target.id==='mouse-sensitivity'){setMouseSensitivity(e.target.valueAsNumber);return;}

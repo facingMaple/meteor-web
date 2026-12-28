@@ -1,6 +1,8 @@
 const containerName = /^d_(bbbox|bbox|box|rjug|jug)(\d+)$/i;
 const dropName = /^d_(it|wp)(bbbox|bbox|box|rjug|jug)(\d+)$/i;
 
+export const isBreakableJar = name => containerName.exec(name)?.[1].toLowerCase().endsWith('jug') === true;
+
 // Training has no mission VM. Bind the level's placed pickups to their own
 // containers and let practice attacks open them.
 export class TrainingBreakables {

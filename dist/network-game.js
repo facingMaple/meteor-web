@@ -1,4 +1,4 @@
-import {nativeIsInvisible,nativeMovementScale,nativeAirMovementScale} from './native-items.js';
+import {nativeIsInvisible,nativeMovementScale,nativeAirMovementScale,nativeItemStatusSnapshot,PICKUP_CUE_SECONDS} from './native-items.js';
 import {networkSpawns} from './network-spawns.js';
 import {roomRules,matchResult,NETWORK_MODES} from './network-rules.js';
 import { battleCharacterSelection } from './character-appearances.js';
@@ -15,6 +15,11 @@ import {NetworkJumpPreview} from './network-jump-preview.js';
 import {NetworkLocalMovement} from './network-local-movement.js';
 import {NetworkMeleeHistory} from './network-melee-history.js';
 import {RAGE_BURST} from './rage-burst.js';
+
+function freshNetworkPickup(cue, time) {
+  return cue && Number.isFinite(cue.time) && time >= cue.time && time - cue.time < PICKUP_CUE_SECONDS ? cue : null;
+}
+
 export function networkPoseBlend(blend){
   if(!blend)return null;
   // Interrupted-hit snapshots stay local: transmit two frame descriptors,
@@ -373,7 +378,7 @@ export class NetworkGame{
   }
   // A queued move can start after the host skinned the outgoing pose.
   // Read the serial, clip and frame from the same simulation tick.
-  snapshot(){if(!this.active||!this.client.host)return null;const g=this.game;return {sequence:++this.sequence,time:g.matchElapsed,result:this.result,loot:g._lootSnapshot?.(),projectiles:networkProjectileSnapshot(g),projectileFlights:this.shortFlights?.snapshot(this.actors)||[],impacts:g._combatFeedbackSnapshot?.(),players:[...this.actors.values()].map(f=>({id:f.networkId,team:f.team,moveTime:this.movementClock(f),moveScale:f.grounded?nativeMovementScale(f):nativeAirMovementScale(f),freeAir:!f.grounded&&!f.wallRun&&!f.wallKick&&!f.nativeJump&&!f.scriptInputBlocked,moveVelocity:f.velocity?[f.velocity.x,f.vy||0,f.velocity.z]:undefined,inputAck:this.client.processed?.get(f.networkId)??0,actionBusy:!!f.combat.busy,lockTargetId:this.game._controlFor?.(f)?.locked?.networkId??null,autoLockEnabled:this.game._controlFor?.(f)?.autoLockEnabled!==false,weaponId:f.weaponId,weaponRefined:!!f.weaponRefined,weaponMode:f.combat.weaponMode??'blade',weapon2Id:f.weapon2Id??null,pickupSerial:f.pickupSerial||0,statuses:(f.scriptItems||[]).map(item=>({id:item.id,name:item.name,statKey:item.statKey,remaining:item.remaining,value:item.value,period:item.period||0})),position:f.root.position.toArray(),angle:f.root.rotation.y,hp:f.hp,maxHp:f.maxHp,rage:f.rage,dead:f.dead,grounded:f.grounded,guard:f.guard,reactionPhase:f.combat.reactionPhase??null,queuedMoveName:f.combat.queuedMove?.name??null,musketAim:!!f.musketAim,aimPitch:this.game._controlFor?.(f)?.aimPitch||0,pose:f.combat.timeline?.pose.id||0,source:f.combat.timeline?.pose.source??f.character.source??0,frame:f.combat.timeline?.frame??f.character.frame??0,serial:f.combat.serial,effectTime:f.combat._effectElapsed||0,blend:networkPoseBlend(f.combat.poseBlend),context:f.combat.currentMove?{name:f.combat.currentMove.name||'',rage:f.combat.currentMove.rage||0,poseId:f.combat.currentMove.poseId,command:f.combat.currentMove.command||'',...(Number.isFinite(f.combat.currentMove.deathEffectTime)?{deathEffectTime:f.combat.currentMove.deathEffectTime,deathEffectAt:f.combat.currentMove.deathEffectAt}:{})}:null,...this.scores.get(f.networkId)}))};}
+  snapshot(){if(!this.active||!this.client.host)return null;const g=this.game;return {sequence:++this.sequence,time:g.matchElapsed,result:this.result,loot:g._lootSnapshot?.(),projectiles:networkProjectileSnapshot(g),projectileFlights:this.shortFlights?.snapshot(this.actors)||[],impacts:g._combatFeedbackSnapshot?.(),players:[...this.actors.values()].map(f=>({id:f.networkId,team:f.team,moveTime:this.movementClock(f),moveScale:f.grounded?nativeMovementScale(f):nativeAirMovementScale(f),freeAir:!f.grounded&&!f.wallRun&&!f.wallKick&&!f.nativeJump&&!f.scriptInputBlocked,moveVelocity:f.velocity?[f.velocity.x,f.vy||0,f.velocity.z]:undefined,inputAck:this.client.processed?.get(f.networkId)??0,actionBusy:!!f.combat.busy,lockTargetId:this.game._controlFor?.(f)?.locked?.networkId??null,autoLockEnabled:this.game._controlFor?.(f)?.autoLockEnabled!==false,weaponId:f.weaponId,weaponRefined:!!f.weaponRefined,weaponMode:f.combat.weaponMode??'blade',weapon2Id:f.weapon2Id??null,pickupSerial:f.pickupSerial||0,pickupCue:f.pickupSerial?freshNetworkPickup(f.pickupCue,g.matchElapsed):undefined,statuses:(f.scriptItems||[]).map(nativeItemStatusSnapshot),position:f.root.position.toArray(),angle:f.root.rotation.y,hp:f.hp,maxHp:f.maxHp,rage:f.rage,dead:f.dead,grounded:f.grounded,guard:f.guard,reactionPhase:f.combat.reactionPhase??null,queuedMoveName:f.combat.queuedMove?.name??null,musketAim:!!f.musketAim,aimPitch:this.game._controlFor?.(f)?.aimPitch||0,pose:f.combat.timeline?.pose.id||0,source:f.combat.timeline?.pose.source??f.character.source??0,frame:f.combat.timeline?.frame??f.character.frame??0,serial:f.combat.serial,effectTime:f.combat._effectElapsed||0,blend:networkPoseBlend(f.combat.poseBlend),context:f.combat.currentMove?{name:f.combat.currentMove.name||'',rage:f.combat.currentMove.rage||0,poseId:f.combat.currentMove.poseId,command:f.combat.currentMove.command||'',...(Number.isFinite(f.combat.currentMove.deathEffectTime)?{deathEffectTime:f.combat.currentMove.deathEffectTime,deathEffectAt:f.combat.currentMove.deathEffectAt}:{})}:null,...this.scores.get(f.networkId)}))};}
   apply(frame){if(this.client.host||!this.active||frame.sequence<=this.lastFrame||Number.isFinite(this.presentationTime)&&frame.time<this.presentationTime)return;this.restoreLocalPresentation();this.lastFrame=frame.sequence;const g=this.game,duration=frame.time-this.presentationTime;this.presentationTime=frame.time;g.matchElapsed=frame.time;
     g._applyLootState?.(frame.loot);
     for(const state of frame.players){const f=this.actors.get(state.id);if(!f||!f.combat.data.poses.has(state.pose))continue;
@@ -388,7 +393,15 @@ export class NetworkGame{
       f.musketAim=!!state.musketAim;
       if(['blade','spear','sheath'].includes(state.weaponMode))f.combat.weaponMode=state.weaponMode;
       if(Array.isArray(state.statuses))f.networkItemStatuses=state.statuses.map(item=>({...item}));
-      if(Number.isInteger(state.pickupSerial)){if(f.pickupSerial!==undefined&&state.pickupSerial>f.pickupSerial){g._soundDefinition?.('getitem',{position:f.root.position});g.rageVfx?.playItem(f,'getitem');}f.pickupSerial=state.pickupSerial;}
+      if (Number.isInteger(state.pickupSerial)) {
+        const cue = freshNetworkPickup(state.pickupCue, frame.time);
+        // Older hosts omit pickupCue. New hosts use null once a cue has expired.
+        const legacy = state.pickupCue === undefined && f.pickupSerial !== undefined;
+        if (!f.dead && state.pickupSerial > (f.pickupSerial ?? 0) && (cue || legacy)) {
+          g._presentNativePickup?.(f, cue);
+        }
+        f.pickupSerial = state.pickupSerial;
+      }
       const serial=f.networkSerial!==state.serial||f.combat.timeline?.pose.id!==state.pose;
       // A wall kick can reuse the backflip pose. Stop the ordinary jump
       // layer even when the incoming pose number itself hasn't changed.

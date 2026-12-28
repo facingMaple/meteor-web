@@ -1,0 +1,351 @@
+{
+  "29": {
+    "source": "../sounds/definitions/item12.ef",
+    "sha256": "3985204080cb156e02443d007c41ad01966bf1f7290c3bfd8f4a957e0714af99",
+    "parts": [
+      {
+        "model": "item1201.gmb",
+        "description": "item1201.des",
+        "sha256": "ce7b4292ebba3852419dd863642d319c18af174e131e6479fa039f873d6d79b6",
+        "bindings": [
+          "bau_Head",
+          "bau_Neck"
+        ],
+        "position": [
+          -0.5,
+          -0.10000000149011612,
+          0.5
+        ],
+        "quaternion": [
+          0.7202419638633728,
+          0.1656404435634613,
+          0.6690719127655029,
+          0.07847104221582413
+        ],
+        "scale": [
+          1.5,
+          1.7999999523162842,
+          1.5
+        ],
+        "textures": [
+          {
+            "name": "item12.jpg",
+            "url": "../scene-models/textures/item12.jpg"
+          },
+          {
+            "name": "kmitem12.jpg",
+            "url": "../scene-models/textures/kmitem12.jpg",
+            "alpha": "../scene-models/textures/kmitem12.png"
+          }
+        ]
+      }
+    ]
+  },
+  "30": {
+    "source": "../sounds/definitions/item13.ef",
+    "sha256": "ee017cc538ecabe5e777754fde7a291dd5ef18a529dd297e65f8bc3cc826b867",
+    "parts": [
+      {
+        "model": "item13r.gmb",
+        "description": "item13r.des",
+        "sha256": "8449226677f7e96cfbeb93c2fc0c9ad263a0e1ec8be36ea17a2d3b23ac4c3e3d",
+        "bindings": [
+          "bau_R_Forearm",
+          "bau_R_Forearm"
+        ],
+        "position": [
+          6,
+          0.699999988079071,
+          0.5
+        ],
+        "quaternion": [
+          0.7165629863739014,
+          -0.6757018566131592,
+          -0.15248140692710876,
+          -0.0819384902715683
+        ],
+        "scale": [
+          3,
+          2,
+          3.5
+        ],
+        "textures": [
+          {
+            "name": "item13.jpg",
+            "url": "../scene-models/textures/item13.jpg"
+          },
+          {
+            "name": "aitem13.jpg",
+            "url": "../scene-models/textures/aitem13.jpg",
+            "alpha": "../scene-models/textures/aitem13.png"
+          }
+        ]
+      },
+      {
+        "model": "item13l.gmb",
+        "description": "item13l.des",
+        "sha256": "41affeb98700d4117b613b587c7711729cff3fc9f99f3fc5a0efc4a4921038bb",
+        "bindings": [
+          "bau_L_Forearm",
+          "bau_L_Forearm"
+        ],
+        "position": [
+          6,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0.7071067690849304,
+          0.7071067690849304
+        ],
+        "scale": [
+          3,
+          2,
+          3.5
+        ],
+        "textures": [
+          {
+            "name": "item13.jpg",
+            "url": "../scene-models/textures/item13.jpg"
+          },
+          {
+            "name": "aitem13.jpg",
+            "url": "../scene-models/textures/aitem13.jpg",
+            "alpha": "../scene-models/textures/aitem13.png"
+          }
+        ]
+      }
+    ]
+  },
+  "31": {
+    "source": "../sounds/definitions/item14.ef",
+    "sha256": "3d0afc5981e36c0c86e55b4308e5cbc4770a5c055c3a29c77bae4f97b4c0a5aa",
+    "parts": [
+      {
+        "model": "item14r02.gmb",
+        "description": "item14r02.des",
+        "sha256": "81a398827ddd31742d0bb5f5de6a05c51b1be2f929e0965f6affa9c218a5989d",
+        "bindings": [
+          "bad_R_Calf",
+          "bad_R_Calf"
+        ],
+        "position": [
+          -5,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.5,
+          1.7999999523162842,
+          1.7000000476837158
+        ],
+        "textures": [
+          {
+            "name": "item14.jpg",
+            "url": "../scene-models/textures/item14.jpg"
+          },
+          {
+            "name": "aitem14.jpg",
+            "url": "../scene-models/textures/aitem14.jpg",
+            "alpha": "../scene-models/textures/aitem14.png"
+          }
+        ]
+      },
+      {
+        "model": "item14l01.gmb",
+        "description": "item14l01.des",
+        "sha256": "e44f48e59ecba5adc441bf491219574bbaea9c55d5790b91b42f5ae34958691d",
+        "bindings": [
+          "bad_L_Foot",
+          "bad_L_Foot"
+        ],
+        "position": [
+          -0.5,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.5,
+          1.5,
+          1.5
+        ],
+        "textures": [
+          {
+            "name": "item14.jpg",
+            "url": "../scene-models/textures/item14.jpg"
+          },
+          {
+            "name": "aitem14.jpg",
+            "url": "../scene-models/textures/aitem14.jpg",
+            "alpha": "../scene-models/textures/aitem14.png"
+          }
+        ]
+      },
+      {
+        "model": "item14l02.gmb",
+        "description": "item14l02.des",
+        "sha256": "538943fa85cdd509f36a0d03cfa3bc74ae4300e81707a6d9081ceaad6c99e8c1",
+        "bindings": [
+          "bad_L_Calf",
+          "bad_L_Calf"
+        ],
+        "position": [
+          -5,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.5,
+          1.7999999523162842,
+          1.7000000476837158
+        ],
+        "textures": [
+          {
+            "name": "item14.jpg",
+            "url": "../scene-models/textures/item14.jpg"
+          },
+          {
+            "name": "aitem14.jpg",
+            "url": "../scene-models/textures/aitem14.jpg",
+            "alpha": "../scene-models/textures/aitem14.png"
+          }
+        ]
+      },
+      {
+        "model": "item14r01.gmb",
+        "description": "item14r01.des",
+        "sha256": "4623a625ad2151f9620843b818b89799ec84bab15361c6dc03073190b707a767",
+        "bindings": [
+          "bad_R_Foot",
+          "bad_R_Foot"
+        ],
+        "position": [
+          -0.5,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1.5,
+          1.5,
+          1.5
+        ],
+        "textures": [
+          {
+            "name": "item14.jpg",
+            "url": "../scene-models/textures/item14.jpg"
+          },
+          {
+            "name": "aitem14.jpg",
+            "url": "../scene-models/textures/aitem14.jpg",
+            "alpha": "../scene-models/textures/aitem14.png"
+          }
+        ]
+      }
+    ]
+  },
+  "32": {
+    "source": "../sounds/definitions/item15.ef",
+    "sha256": "c60385e74f4a53ed9d36d2f2d9920c3d8f5454c4ff2c2548c5973b1e3e2625ed",
+    "parts": [
+      {
+        "model": "item1501.gmb",
+        "description": "item1501.des",
+        "sha256": "fbead2f2a519230e9cae55fba6294e589208c539ffb1499036a29c4942b60387",
+        "bindings": [
+          "bau_Head",
+          "bau_Head"
+        ],
+        "position": [
+          0.30000001192092896,
+          0.5,
+          0
+        ],
+        "quaternion": [
+          0.7075828313827515,
+          -0.05471973866224289,
+          0.6217294335365295,
+          0.3313378691673279
+        ],
+        "scale": [
+          1.399999976158142,
+          1.5,
+          1.5
+        ],
+        "textures": [
+          {
+            "name": "item15.jpg",
+            "url": "../scene-models/textures/item15.jpg"
+          },
+          {
+            "name": "aitem15.jpg",
+            "url": "../scene-models/textures/aitem15.jpg",
+            "alpha": "../scene-models/textures/aitem15.png"
+          }
+        ]
+      }
+    ]
+  },
+  "33": {
+    "source": "../sounds/definitions/item16.ef",
+    "sha256": "ed63ae33515e72cdf7ee34bffc29615a66fbdba26b5968583e7650a89293cb3d",
+    "parts": [
+      {
+        "model": "../scene-models/models/item16/item16.gmb",
+        "description": "../scene-models/models/item16/item16.des",
+        "sha256": "5e8be22e0784f9fafc3a202234560dd084c894da276f42bbb969de7b419850d5",
+        "bindings": [
+          "bad_Pelvis",
+          "bad_Pelvis"
+        ],
+        "position": [
+          -5,
+          -4,
+          -4
+        ],
+        "quaternion": [
+          0.10368409007787704,
+          0.7339388728141785,
+          0.2579318583011627,
+          0.6197213530540466
+        ],
+        "scale": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "textures": [
+          {
+            "name": "item16.jpg",
+            "url": "../scene-models/textures/item16.jpg"
+          }
+        ]
+      }
+    ]
+  }
+}

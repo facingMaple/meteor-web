@@ -635,6 +635,8 @@ ready(() => {
 
 contextBridge.exposeInMainWorld('meteorDesktop', {
   isDesktop: true,
+  // Resource patches can change info.version, but cannot add native permissions.
+  supportsRoomMicrophone: true,
   reportReady: () => ipcRenderer.send('desktop:game-ready'),
   setGameDebugger: enabled => ipcRenderer.invoke('desktop:set-game-debugger', enabled),
   info,

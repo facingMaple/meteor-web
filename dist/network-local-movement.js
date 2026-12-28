@@ -162,6 +162,11 @@ export class NetworkLocalMovement {
     const stride=nativeStrideSpeed(actor.character.nativeCharacterId??0,poseId);
     this.timeline.playbackRate=stride>0?nativeStrideSpeed(0,poseId)*scale/stride:1;
     this.timeline.advance(dt);
-    if(!this.attack)actor.character.setPoseFrame(pose.source,this.timeline.frame);
+    // Report whether prediction supplied the visible pose. On a suspension,
+    // jump or rejected input the caller still needs the interpolated pose.
+    if(!this.attack){
+      actor.character.setPoseFrame(pose.source,this.timeline.frame);
+      return true;
+    }
   }
 }

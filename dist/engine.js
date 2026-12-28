@@ -3254,7 +3254,8 @@ export class MeteorGame {
         const clock = this.simulationClock;
         motion.apply([this.hero, ...(this.enemies || [])], clamp(clock.accumulator / clock.step, 0, 1));
       }
-      if (this.hero && !this.paused) this._updatePresentation(dt,undefined,seconds>.12);
+      // The network clock follows wall time even when cosmetic physics is capped.
+      if (this.hero && !this.paused) this._updatePresentation(dt,undefined,seconds>.12,seconds);
       else if (this.running && this.hero) {
         for (const actor of [this.hero,...this.enemies]) if(actor.root.visible&&!actor.disposed) {
           this.runMotion?.apply(actor,true);
@@ -3284,12 +3285,13 @@ export class MeteorGame {
       motion?.restore();
     }
     const ended = performance.now();
-    if (this.gpuQueue && this.running && !this.paused && !document.hidden) this.gpuQueue.sample(ended);
-    const stats = this.frameMeter?.sample(Number.isFinite(timestamp) ? timestamp : started, { cpu: ended - workStart, world: worldEnd - workStart, camera: cameraEnd - worldEnd, render: ended - cameraEnd });
+    const foreground = this.running && !this.paused && !globalThis.document?.hidden;
+    if (this.gpuQueue && foreground) this.gpuQueue.sample(ended);
+    const stats = this.frameMeter?.sample(Number.isFinite(timestamp) ? timestamp : started, { foreground, cpu: ended - workStart, world: worldEnd - workStart, camera: cameraEnd - worldEnd, render: ended - cameraEnd });
     if (stats) {
       this.frameOverlay?.update(stats, this.renderer);
       const previous = this.pictureQuality === 'ultra-low' ? this.renderScale.ratio : this.renderer.getPixelRatio();
-      const ratio = this.renderScale?.update(stats, this.running && !this.paused && !document.hidden, this.gpuQueue?.takePressure(), pacer?.limit);
+      const ratio = this.renderScale?.update(stats, foreground, this.gpuQueue?.takePressure(), pacer?.limit);
       if (ratio && Math.abs(ratio - previous) > .001) { this.pendingRenderRatio = ratio; this.resize(); }
     }
   }

@@ -8,6 +8,8 @@ const chatText=text=>typeof text==='string'?text.trim().slice(0,120):'';
 export class RoomVoice{
   constructor({code,nick,publish}){
     Object.assign(this,{code,nick,publish,id:voiceId(),opponent:null,messages:[]});
+    // A content patch changes the displayed version, not the native permission handler.
+    this.legacyDesktop=globalThis.meteorDesktop?.isDesktop&&!globalThis.meteorDesktop.supportsRoomMicrophone;
     this.onVisibility=()=>{
       if(!document.hidden)return;
       if(this.request)this.disableMic();
@@ -71,7 +73,7 @@ export class RoomVoice{
     }
   }
   async enableMic(){
-    if(!this.active||this.stream||this.request||globalThis.document?.hidden)return;
+    if(this.legacyDesktop||!this.active||this.stream||this.request||globalThis.document?.hidden)return;
     if(!globalThis.navigator?.mediaDevices?.getUserMedia||!globalThis.RTCPeerConnection){
       this.error='当前环境不支持语音';this.render();return;
     }
@@ -228,6 +230,11 @@ export class RoomVoice{
   }
   render(){
     if(!this.bar)return;
+    if(this.legacyDesktop){
+      this.status.textContent='语音需安装新版完整客户端';
+      this.toggle.hidden=this.mute.hidden=this.play.hidden=true;
+      return;
+    }
     this.status.textContent=this.error||(this.request?'等待麦克风授权':!this.stream?'语音已关闭':
       this.muted?'麦克风已静音':!this.member?.mic?'等待对方开启语音':
       this.peer?.pc.connectionState==='connected'?'通话中':'语音连接中…');

@@ -243,7 +243,13 @@ const updateButton = desktopClient?.isDesktop && typeof desktopClient.checkForUp
        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.2 8.2 0 0 0-14-4L3 9m0-5v5h5M4 14a8.2 8.2 0 0 0 14 4l3-3m0 5v-5h-5"/></svg>
        <span data-en="Check for updates">检查更新</span>
      </button>` : '';
-if (updateButton) $('.moon-footer .home-version').insertAdjacentHTML('afterend', updateButton);
+if (desktopClient?.isDesktop) {
+  $('.moon-footer .home-version').insertAdjacentHTML('afterend', `
+    <span class="desktop-updates">
+      ${updateButton}
+      <a href="https://linfengya.cn/files/devlog" target="_blank" rel="noopener noreferrer" data-en="Update history">更新记录</a>
+    </span>`);
+}
 
 async function checkDesktopUpdates(button) {
   if (button.disabled) return;

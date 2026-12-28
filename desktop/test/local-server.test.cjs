@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
+const https = require('node:https');
 const os = require('node:os');
 const path = require('node:path');
 const { gzipSync } = require('node:zlib');
@@ -371,6 +372,86 @@ test('proxies room APIs to the configured remote base and rewrites Origin', asyn
   assert.equal(listBody.origin, `http://127.0.0.1:${upstreamPort}`);
   assert.equal(listBody.body, '{}');
   assert.equal(list.headers['cache-control'], 'no-store');
+});
+
+test('桌面江湖留言从官网根路径读写，评论和点赞不经过房间线路', async (t) => {
+  const { port, upstream } = await setup(t, { remotePath: '/old' });
+  // Exercise the actual proxy with a local stand-in for HTTPS. No public writes.
+  const site = http.createServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    received.push({ path: req.url, method: req.method, headers: req.headers, body: Buffer.concat(chunks).toString() });
+    if (req.url.endsWith('/like')) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end('{"likes":2}');
+    }
+    if (req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end('{"messages":[{"id":7,"message":"再会"}]}');
+    }
+    res.writeHead(201, { 'Content-Type': 'application/json' });
+    res.end('{"ok":true,"status":"pending"}');
+  });
+  const received = [], sitePort = await listen(site);
+  t.after(() => site.close());
+  t.mock.method(https, 'request', (url, options, callback) => {
+    assert.equal(url.origin, 'https://www.linfengya.cn');
+    return http.request({
+      ...options, host: '127.0.0.1', port: sitePort, path: url.pathname + url.search,
+      headers: { ...options.headers, Host: url.host }
+    }, callback);
+  });
+  // Prime the room redirect cache, then keep the two services separate.
+  await request(port, { method: 'POST', path: '/api/rooms/list', body: '{}' });
+  const roomRequests = upstream.seen.length;
+  const headers = { Origin: `http://127.0.0.1:${port}`, Authorization: 'Bearer room-token', 'Content-Type': 'application/json' };
+  for (const [path, payload, status, expected] of [
+    ['/api/messages', null, 200, { messages: [{ id: 7, message: '再会' }] }],
+    ['/api/messages', { message: '江湖见' }, 201, { ok: true, status: 'pending' }],
+    ['/api/messages', { message: '再会', parent_id: 7 }, 201, { ok: true, status: 'pending' }],
+    ['/api/messages/7/like', { visitor: 'a'.repeat(32) }, 200, { likes: 2 }],
+  ]) {
+    const method = payload ? 'POST' : 'GET', body = payload ? JSON.stringify(payload) : '';
+    const result = await request(port, { path, method, headers, body });
+    assert.equal(result.status, status);
+    assert.deepEqual(JSON.parse(result.body), expected);
+    const sent = received.at(-1);
+    assert.equal(sent.path, path);
+    assert.equal(sent.method, method);
+    assert.equal(sent.body, body);
+    assert.equal(sent.headers.origin, 'https://' + sent.headers.host);
+    assert.equal(sent.headers.authorization, undefined);
+  }
+  assert.equal(received.length, 4);
+  assert.equal(upstream.seen.length, roomRequests);
+});
+
+test('联机关闭时留言仍独立可用，拒绝跨站请求和上游重定向，保留审核服务的错误提示', async (t) => {
+  const site = http.createServer((req, res) => {
+    if (req.method === 'GET') {
+      res.writeHead(302, { Location: '/other', 'Content-Type': 'text/html' });
+      return res.end('redirect');
+    }
+    res.writeHead(429, { 'Content-Type': 'application/json' });
+    res.end('{"error":"提交太频繁，请稍后再来"}');
+  });
+  const sitePort = await listen(site);
+  t.after(() => site.close());
+  const mock = t.mock.method(https, 'request', (url, options, callback) =>
+    http.request({ ...options, host: '127.0.0.1', port: sitePort, path: url.pathname }, callback));
+  const local = await startLocalServer({ root: __dirname, getRemoteServer: () => 'off', logger: null });
+  t.after(() => local.close());
+  const path = '/api/messages';
+  const denied = await request(local.port, { path, method: 'POST', headers: { Origin: 'https://other.example' } });
+  assert.equal(denied.status, 403);
+  assert.equal(mock.mock.callCount(), 0);
+  const moved = await request(local.port, { path });
+  assert.equal(moved.status, 502);
+  assert.match(JSON.parse(moved.body).error, /留言服务/);
+  assert.equal(mock.mock.callCount(), 1);
+  const busy = await request(local.port, { path, method: 'POST', body: '{}' });
+  assert.equal(busy.status, 429);
+  assert.equal(JSON.parse(busy.body).error, '提交太频繁，请稍后再来');
 });
 
 test('rejects cross-site API requests', async (t) => {

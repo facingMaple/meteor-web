@@ -106,8 +106,7 @@ test('APK voice accepts audio-only SDP and buffers ICE until the matching peer a
   assert.equal(pc.close.mock.callCount(),1);
   assert.equal(track.stop.mock.callCount(),1);
 });
-test('Remount keeps unsent text and the single send handler, and cleanup removes the room UI',async t=>{
-  const {document}=media(t);
+function mockElements(document){
   class Element extends EventTarget{
     children=[];
     attrs=new Map();
@@ -117,6 +116,45 @@ test('Remount keeps unsent text and the single send handler, and cleanup removes
     remove(){if(this.parent)this.parent.children=this.parent.children.filter(item=>item!==this);}
   }
   document.createElement=()=>new Element();
+  return Element;
+}
+test('A patched legacy desktop keeps room chat without trying to open the microphone',async t=>{
+  replace(t,'meteorDesktop',{isDesktop:true,info:{version:'1.3.8'}});
+  const {document,getUserMedia}=media(t);
+  const Element=mockElements(document);
+  const {voice,messages}=await fixture(t);
+  voice.mount(new Element());
+  voice.setOpponent('Guest');
+  voice.receive('',member);
+  assert.equal(voice.status.textContent,'语音需安装新版完整客户端');
+  assert.ok(voice.toggle.hidden&&voice.play.hidden&&voice.mute.hidden);
+  assert.equal(voice.toggle.attrs.has('data-room-mic'),false);
+  await voice.enableMic();
+  assert.equal(getUserMedia.mock.callCount(),0);
+  assert.equal(voice.say('你好'),true);
+  assert.equal(messages.at(-1).x,'你好');
+  voice.receive('',{...member,t:'chat',x:'收到'});
+  assert.equal(voice.log.children.at(-1).textContent,'Guest：收到');
+});
+test('A voice-capable desktop can send text after a refusal and later enable voice',async t=>{
+  replace(t,'meteorDesktop',{isDesktop:true,supportsRoomMicrophone:true});
+  const {document,getUserMedia,stream}=media(t);
+  const Element=mockElements(document);
+  const {voice,messages}=await fixture(t);
+  voice.mount(new Element());
+  assert.equal(voice.toggle.attrs.get('data-room-mic'),'start');
+  getUserMedia.mock.mockImplementationOnce(async()=>{throw new DOMException('Denied','NotAllowedError');});
+  await voice.enableMic();
+  assert.equal(voice.status.textContent,'麦克风不可用，请检查权限');
+  assert.equal(voice.say('先用文字'),true);
+  assert.equal(messages.at(-1).x,'先用文字');
+  await voice.enableMic();
+  assert.equal(voice.stream,stream);
+  assert.equal(getUserMedia.mock.callCount(),2);
+});
+test('Remount keeps unsent text and the single send handler, and cleanup removes the room UI',async t=>{
+  const {document}=media(t);
+  const Element=mockElements(document);
   const {voice,messages}=await fixture(t);
   const first=new Element(),second=new Element();
   voice.mount(first);

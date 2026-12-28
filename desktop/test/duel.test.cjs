@@ -59,3 +59,68 @@ test('Push acknowledgements remain compact only while the stream is connected an
     assert.equal(call(b,'sync').frame.players[0].weaponId,weaponId);
   }
 });
+
+for(const host of [false,true])test(`Stalled HTTP push falls back to polling and recovers for the ${host?'host':'guest'}`,async t=>{
+  const {NetworkClient}=await import('../../dist/network-client.js');
+  const {NetworkPushStream}=await import('../../dist/network-push-stream.js');
+  // Drive real stream callbacks with a manual clock, without opening sockets.
+  t.mock.method(NetworkPushStream.prototype,'start',function(){this.onStatus(true);});
+  let now=0;
+  const {NetworkRooms}=await loadRooms(),rooms=new NetworkRooms({now:()=>now*1000});
+  const a=rooms.create('A'),code=a.room.code,b=rooms.join(code,'B'),self=host?a:b;
+  const call=(p,op,data={})=>rooms.request(code,p.token,op,data);
+  for(const p of [a,b])call(p,'ready',{ready:true});
+  call(a,'start');call(a,'loaded');
+  const {room}=call(b,'loaded'),round=room.round;
+  const players=room.players.map(({id})=>({id,position:[0,0,0],angle:0,hp:1,maxHp:1,rage:0,pose:6,source:0,frame:0,serial:1,effectTime:0}));
+  const seen=[],client=new NetworkClient({stream:true,now:()=>now,
+    onInput:inputs=>seen.push(...inputs.map(x=>x.sequence)),onFrame:frame=>seen.push(frame.sequence)});
+  Object.assign(client,{code,token:self.token,playerId:self.playerId});
+  client.setRoom(room);
+  const unsubscribe=rooms.subscribe(code,self.token,()=>{});
+  client.startStream();
+  t.after(()=>{client.streamer.stop();unsubscribe();});
+  let request,response;
+  client.api=async(path,data)=>{request=data;return response=call(self,'sync',data);};
+  const sync=async compact=>{
+    const before=seen.at(-1)??0;
+    await client.sync();
+    assert.equal(!!request.compact,compact,`compact at ${now}s`);
+    assert.equal(!!response.ack,compact);
+    if(host)assert.equal(request.inputAck[b.playerId]??0,before);
+    else{
+      assert.equal(request.afterFrame,before);
+      assert.equal(client.queue.length,0,'POST still acknowledges every submitted input');
+    }
+  };
+  const publish=sequence=>{
+    if(host)call(b,'sync',{round,input:[{sequence,action:'attack',active:true,angle:0,time:now}]});
+    else call(a,'sync',{round,frame:{sequence,time:sequence/30,players}});
+    return call(self,'sync');
+  };
+  const push=packet=>client.streamer.onPacket(packet);
+  await sync(false); // Headers alone do not imply a healthy stream.
+  push(publish(1));await sync(false);
+  now=.033;const second=publish(2);push(second);await sync(true);
+  now=.066;const delayed=publish(3);await sync(true);
+  assert.deepEqual(seen,[1,2]);
+  now=.12;push(second); // Duplicate packets cannot extend the deadline.
+  now=.14;await sync(false);
+  assert.deepEqual(seen,[1,2,3]);
+  now=.17;push(delayed);publish(4);await sync(false);
+  assert.deepEqual(seen,[1,2,3,4]);
+  now=1;push(publish(5));push(publish(6));await sync(false);
+  now=2;push(publish(7));push(publish(8));await sync(false);
+  now=2.033;push(publish(9));await sync(true);
+  assert.deepEqual(seen,[1,2,3,4,5,6,7,8,9]);
+  client.streamer.onStatus(false);client.streamer.onStatus(true);
+  now=2.066;push(publish(10));await sync(false);
+  now=2.099;push(publish(11));await sync(true);
+  call(a,'sync',{round,frame:{sequence:12,time:3,players,result:{reason:'time',winnerIds:[]}}});
+  call(a,'rematch');
+  for(const p of [a,b])call(p,'ready',{ready:true});
+  call(a,'start');call(a,'loaded');
+  client.setRoom(call(b,'loaded').room);
+  seen.length=0;
+  now=2.132;await sync(false);
+});

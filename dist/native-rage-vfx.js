@@ -150,6 +150,13 @@ export class NativeRageVfx {
     const hasEffect = this.actors.has(actor) || segments.some(s => this.manifest.effects[this._effectId(actor,s.pose)]);
     const hasDrag = segments.some(s => !s.blend && s.pose?.drags?.some(d => s.frameIntervals?.some(r => r.to >= d.start && r.from < d.end + 1)));
     if (!hasEffect && !hasDrag && !segments.some(segment => this.accents.hasCue(segment))) return null;
+    // A replica can already be on the exact blended skeleton. Blends only
+    // advance active effects; they have no weapon trail or accent samples.
+    if (state.blendReady && state.blend && segments.length === 1 && segments[0] === state) {
+      const effect = this._sampleSegment(actor, state, fps, this.time + (state.consumed || 0));
+      this.lightFx?.sample(effect, state);
+      return effect;
+    }
     const saved = { source: character.source, frame: character.frame, facing: actor.root.rotation.y }; let offset = 0, result = null;
     try {
       for (const segment of segments) {

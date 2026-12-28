@@ -2,7 +2,7 @@
 
 // Embedded HTTP server for the desktop client:
 //   - serves the bundled `dist` tree (offline single-player / sparring)
-//   - reverse-proxies `/api/*` to the online room server (multiplayer)
+//   - routes guestbook and analytics to the official site, rooms to the selected server
 // The game itself is untouched: its relative `/api/...` calls resolve against
 // this server's origin just like they do on the web deployment.
 
@@ -57,6 +57,7 @@ const REDIRECT_STATUS = new Set([301, 302, 303, 307, 308]);
 const API_BODY_LIMIT = 1024 * 1024;
 const UPSTREAM_BODY_LIMIT = 4 * 1024 * 1024;
 const UPSTREAM_HEADER_TIMEOUT_MS = 8000;
+const GUESTBOOK_UNAVAILABLE = '留言服务暂时不可用，请稍后重试。';
 
 function mimeTypeFor(filePath) {
   return MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
@@ -411,14 +412,17 @@ function createApiProxy({ getRemoteServer, lan }) {
       if (req.method !== (relative.endsWith('/events')?'GET':'POST')) return sendJson(res,405,{error:'请求方式错误'});
     }
     const analytics = relative === '/api/analytics' || relative === '/api/analytics/key';
-    // Never forward telemetry to a custom multiplayer host.
-    const config = peer ? {base:new URL('http://'+peer+':'+PORT+'/')} : analytics ? {base:new URL('https://www.linfengya.cn/')} : configuredBase();
+    // Guestbook and analytics live at the site root. Keep them independent of
+    // custom room hosts, their /lx prefix, redirects and room credentials.
+    const guestbook = /^\/api\/messages(?:\/[0-9]+\/like)?$/.test(relative);
+    const siteApi = analytics || guestbook;
+    const config = peer ? {base:new URL('http://'+peer+':'+PORT+'/')} : siteApi ? {base:new URL('https://www.linfengya.cn/')} : configuredBase();
     if (config.error) {
       sendJson(res, config.status, { error: config.error });
       return;
     }
     const memoryKey = config.base.href;
-    const knownBase = !peer && !analytics && baseCache.get(memoryKey);
+    const knownBase = !peer && !siteApi && baseCache.get(memoryKey);
     let effectiveBase;
     try {
       effectiveBase = new URL(knownBase || config.base.href);
@@ -467,12 +471,13 @@ function createApiProxy({ getRemoteServer, lan }) {
         ...(hostKey ? {'X-Meteor-Host':hostKey} : {}),
       };
       if (req.headers['content-type']) headers['Content-Type'] = req.headers['content-type'];
-      if (!analytics && req.headers.authorization) headers.Authorization = req.headers.authorization;
+      if (!siteApi && req.headers.authorization) headers.Authorization = req.headers.authorization;
       if (body.length || method === 'POST') headers['Content-Length'] = String(body.length);
       try {
         result = await sendUpstream(current, { method, headers, body, timeoutMs:peer?3600:undefined });
       } catch (error) {
         if (hostKey && lan.key===hostKey) lan.close();
+        if (guestbook) return sendJson(res, 502, { error: GUESTBOOK_UNAVAILABLE });
         sendJson(res, 502, { error: peer?'无法连接房主，请确认同一局域网、房间仍开启，并允许游戏访问专用网络。':describeNetworkError(error, current) });
         return;
       }
@@ -482,7 +487,7 @@ function createApiProxy({ getRemoteServer, lan }) {
         upstream.resume();
         return sendJson(res,502,{error:'局域网房间地址无效'});
       }
-      if (!analytics && REDIRECT_STATUS.has(status) && upstream.headers.location && hop < 3) {
+      if (!siteApi && REDIRECT_STATUS.has(status) && upstream.headers.location && hop < 3) {
         upstream.resume();
         let next;
         try {
@@ -522,6 +527,10 @@ function createApiProxy({ getRemoteServer, lan }) {
     const status = upstream.statusCode || 502;
     const upstreamType = String(upstream.headers['content-type'] || '');
     const isJson = JSON_TYPE.test(upstreamType);
+    if (guestbook && (!isJson || REDIRECT_STATUS.has(status))) {
+      upstream.resume();
+      return sendJson(res, 502, { error: GUESTBOOK_UNAVAILABLE });
+    }
     const isNdjson = NDJSON_TYPE.test(upstreamType);
     const eventsEndpoint = req.method === 'GET' && /\/events$/.test(relative);
 
@@ -547,7 +556,7 @@ function createApiProxy({ getRemoteServer, lan }) {
     try {
       payload = await readStream(upstream, UPSTREAM_BODY_LIMIT);
     } catch {
-      sendJson(res, 502, { error: '联机服务器响应中断，请稍后重试。单机任务与自由演武可离线游玩。' });
+      sendJson(res, 502, { error: guestbook ? GUESTBOOK_UNAVAILABLE : '联机服务器响应中断，请稍后重试。单机任务与自由演武可离线游玩。' });
       return;
     }
 

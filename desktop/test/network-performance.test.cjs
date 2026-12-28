@@ -1,0 +1,152 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+test('A guest draws the last due snapshot once, retaining the next interpolation target and transient events', async () => {
+  const { NetworkFrameBuffer } = await import('../../dist/network-frame-buffer.js');
+  const drawn = [], buffer = new NetworkFrameBuffer(frame => drawn.push(frame), { delay: 0, maxFrames: 4 });
+  const shot = { id: 3, kind: 'dart', endTime: .02 };
+  const frame = (sequence, extra) => ({ sequence, time: sequence / 100, ...extra });
+  buffer.receive(frame(1));
+  buffer.receive(frame(2, { impacts: [{ id: 1 }], projectileFlights: [shot] }));
+  buffer.receive(frame(3, { impacts: [{ id: 1 }, { id: 2 }] }));
+  buffer.receive(frame(4, { projectileFlights: [shot, { ...shot, kind: 'wheel' }] }));
+  buffer.receive(frame(5));
+  const latest = frame(6, { impacts: [{ id: 2 }, { id: 3 }] });
+  buffer.receive(latest);
+  buffer.receive(frame(7));
+  buffer.update(.055);
+  assert.deepEqual(drawn.map(f => f.sequence), [1, 6]);
+  assert.deepEqual(drawn[1].impacts.map(hit => hit.id), [1, 2, 3]);
+  assert.deepEqual(drawn[1].projectileFlights.map(f => f.kind), ['dart', 'wheel']);
+  assert.deepEqual(latest.impacts.map(hit => hit.id), [2, 3]);
+  assert.equal(buffer.sample.to.sequence, 7);
+  assert.ok(Math.abs(buffer.sample.weight - .5) < 1e-6);
+  buffer.receive(frame(8, { impacts: [{ id: 4 }] }));
+  buffer.receive(frame(9, { result: { reason: 'time' } }));
+  buffer.update(1);
+  assert.deepEqual(drawn.map(f => f.sequence), [1, 6, 9]);
+  assert.equal(drawn[2].impacts[0].id, 4);
+  assert.equal(drawn[2].result.reason, 'time');
+});
+
+async function duel(t, host = false) {
+  const { NetworkGame } = await import('../../dist/network-game.js');
+  const { Group, Scene } = await import('../../dist/vendor/three.module.js');
+  const pose = { id: 6, source: 0, start: 0, end: 100, loopStart: 1, loopEnd: 99, valid: true,
+    phases: [], drags: [], cancels: [], attacks: [] };
+  const actors = ['a', 'b'].map(networkId => ({
+    networkId, root: new Group(), grounded: true,
+    combat: { data: { poses: new Map([[6, pose]]) }, timeline: { pose }, play() {} },
+    character: {
+      frame: 0, source: 0, calls: 0,
+      setPoseFrame(source, frame) { this.calls++; Object.assign(this, { source, frame }); },
+      setPoseBlend(from, to) { this.setPoseFrame(to.source, to.frame); }
+    }
+  }));
+  const game = {
+    scene: new Scene(), hero: actors[0], enemies: [actors[1]], matchElapsed: 0, cameraAngle: 0,
+    pause() {}, _stepWorld() {}, _predictGroundMovement() {}, _groundPose: () => 6,
+    _hud: t.mock.fn(), _updatePresentation: t.mock.fn(),
+    _actionFighter(actor, control, key, down) { if (down) control.keys.add(key); else control.keys.delete(key); }
+  };
+  const client = { host, playerId: 'a', streamActive: true, now: () => game.matchElapsed, flushFrame: t.mock.fn() };
+  const session = new NetworkGame(game, client, { players: actors.map(a => ({ id: a.networkId })) });
+  session.play();
+  t.after(() => session.dispose());
+  const frame = (i, extra = {}) => ({ sequence: i, time: i / 60, players: actors.map(a => ({
+    id: a.networkId, position: [0, 0, 0], angle: 0, grounded: true, moveTime: i / 60, pose: 6,
+    frame: i, serial: 1, source: 0, effectTime: 0, hp: 100 - i, maxHp: 100, ...extra
+  })) });
+  return { client, session, game, frame };
+}
+
+test('Repeated look input keeps the movement clock current without doubling the host publish rate', async t => {
+  const { session, client, game } = await duel(t, true);
+  const send = (sequence, action = 'look', held = []) => {
+    session.inputs([{ sequence, time: sequence / 30, playerId: 'b', action, held, angle: sequence / 8, active: true }]);
+    game._stepWorld(1 / 60);
+  };
+  for (let i = 1; i <= 30; i++) send(i);
+  assert.equal(client.flushFrame.mock.callCount(), 1);
+  assert.equal(session.remote.cameraAngle, 30 / 8);
+  assert.equal(session.remote.moveClock.clientTime, 1);
+  send(31, 'look', ['forward']);
+  send(32, 'look', ['forward']);
+  send(33, 'look', []);
+  send(34, 'attack');
+  assert.equal(client.flushFrame.mock.callCount(), 4);
+});
+
+test('Slow guest uses real elapsed time, skins predicted movement once and restores the host pose on suspension', async t => {
+  const { game, session, frame } = await duel(t);
+  session.receive(frame(1));
+  const apply = t.mock.method(session, 'apply');
+  game.hero.character.calls = 0;
+  for (let i = 2; i <= 9; i++) session.receive(frame(i));
+  game._updatePresentation(.05, undefined, true, .13);
+  assert.equal(apply.mock.callCount(), 1);
+  assert.equal(session.lastFrame, 5);
+  assert.equal(game.hero.hp, 95);
+  assert.equal(game.hero.character.calls, 1);
+  assert.deepEqual(session.original._updatePresentation.mock.calls[0].arguments, [.05, undefined, true]);
+  assert.equal(game._hud.mock.callCount(), 0);
+  session.inputSuspended = true;
+  game._updatePresentation(.05);
+  assert.ok(Math.abs(game.hero.character.frame - 8.5) < 1e-6);
+  session.receive({ ...frame(10), result: { reason: 'time', winnerIds: [] } });
+  assert.equal(game.hero.hp, 90);
+  assert.equal(game._hud.mock.callCount(), 1);
+});
+
+test('A blended replica advances the effect clock without reapplying the same skeleton', async t => {
+  const { game, session, frame } = await duel(t);
+  const { NativeRageVfx } = await import('../../dist/native-rage-vfx.js');
+  const vfx = game.rageVfx = new NativeRageVfx({ scene: game.scene, manifest: { effects: {} } });
+  const sample = t.mock.method(vfx, '_sampleSegment', () => null);
+  t.mock.method(vfx, '_effectId', () => 'test');
+  vfx.manifest.effects.test = {};
+  const blend = { from: { source: 0, frame: 0 }, to: { source: 0, frame: 1 }, duration: .1, weight: .2 };
+  session.receive(frame(1, { blend }));
+  assert.equal(game.hero.character.calls, 1);
+  assert.equal(game.enemies[0].character.calls, 1);
+  assert.equal(sample.mock.callCount(), 2);
+});
+
+test('Diagnostics count new frames, include a network stall, and disappear with the FPS overlay', async t => {
+  const { game, session, frame } = await duel(t);
+  game.frameOverlay = { visible: true };
+  session.board = { ownerDocument: { documentElement: { lang: 'zh' } }, remove() {} };
+  session.updateBoard();
+  game.matchElapsed = .02;
+  session.receive(frame(1));
+  session.receive(frame(1));
+  game.matchElapsed = .05;
+  session.receive(frame(2));
+  game.matchElapsed = 1;
+  session.updateBoard();
+  assert.match(session.board.textContent, /收帧 2 Hz · 最长间隔 950 ms/);
+  game.frameOverlay.visible = false;
+  session.updateBoard();
+  assert.doesNotMatch(session.board.textContent, /收帧/);
+});
+
+test('Sparse foreground GPU timeouts can trigger recovery even at one frame per second', async () => {
+  const { FrameMeter, GpuQueueProbe, RenderScaleController } = await import('../../dist/frame-meter.js');
+  const meter = new FrameMeter(), scale = new RenderScaleController(1);
+  const gl = { TIMEOUT_EXPIRED: 1, WAIT_FAILED: 2, clientWaitSync: () => 1, fenceSync: () => ({}), deleteSync() {} };
+  const probe = new GpuQueueProbe(gl);
+  meter.sample(0);
+  probe.sample(0);
+  for (let i = 1; i <= 4; i++) {
+    const stats = meter.sample(i * 1100, { foreground: true });
+    assert.ok(stats.fps < 1);
+    probe.sample(i * 1100);
+    scale.update(stats, true, probe.takePressure());
+    if (i < 4) assert.equal(scale.ratio, 1);
+  }
+  assert.equal(scale.ratio, .85);
+  probe.reset();
+  assert.equal(probe.takePressure(), false);
+  assert.equal(meter.sample(6600), null);
+});

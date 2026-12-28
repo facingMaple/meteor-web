@@ -25,7 +25,7 @@ export function networkPoseBlend(blend){
 // Presentation only: never advance combat, collisions, damage or movement rules.
 export class NetworkReplicaMotion{
   constructor(){this.samples=new Map();}
-  receive(actor,state,duration,{poseChanged=false}={}){
+  receive(actor,state,duration,{poseChanged=false,deferGroundPose=false}={}){
     const previous=this.samples.get(actor),position=actor.root.position,from=position.toArray();
     // Push and POST can deliver the same simulation tick with new packet IDs.
     // Do not restart an unfinished movement/blend for an unchanged target.
@@ -51,11 +51,12 @@ export class NetworkReplicaMotion{
     }
     this.samples.set(actor,sample);
     if(snap){position.fromArray(state.position);actor.root.rotation.y=state.angle;sample.elapsed=sample.duration;}
-    if(sample.blend)this.blend(actor,sample);else if(!sample.animate)this.frame(actor,state.source,state.frame);
+    if(sample.blend){this.blend(actor,sample);return true;}
+    if(!sample.animate&&(!deferGroundPose||snap||poseChanged))this.frame(actor,state.source,state.frame);
   }
   blend(actor,sample){actor.combat.timeline.frame=sample.blend.to.frame;actor.character.setPoseBlend(sample.blend.from,sample.blend.to,sample.weight);}
   frame(actor,source,frame){const pose=actor.combat.timeline?.pose;if(!pose)return;const at=Math.max(pose.start,Math.min(pose.end,frame));actor.combat.timeline.frame=at;actor.character.setPoseFrame(source,at);}
-  present(actor,from,to,weight){
+  present(actor,from,to,weight,deferGroundPose=false){
     // Interpolate two authoritative snapshots on one shared server clock,
     // rather than starting another chase from each packet's display position.
     const a=from.position,b=to.position;
@@ -81,7 +82,16 @@ export class NetworkReplicaMotion{
       }
     }else if(!from.blend){
       if(sample?.blend){sample.weight=1;delete sample.blend;}
-      if(actor.character.source!==from.source||actor.character.frame!==frame)this.frame(actor,from.source,frame);
+      if(actor.character.source!==from.source||actor.character.frame!==frame){
+        if(deferGroundPose&&actor.combat.timeline?.pose){
+          // Position and combat time still follow the host. Only defer the
+          // skinning pass which local locomotion usually replaces below.
+          const timeline=actor.combat.timeline;
+          timeline.frame=Math.max(timeline.pose.start,Math.min(timeline.pose.end,frame));
+          return {source:from.source,frame:timeline.frame};
+        }
+        this.frame(actor,from.source,frame);
+      }
     }
   }
   update(actor,dt){const s=this.samples.get(actor);if(!s||!(dt>0)||!Number.isFinite(dt))return;
@@ -164,7 +174,21 @@ export class NetworkGame{
     game.pause=function(value=true){session.inputSuspended=!!value;session.original.pause.call(game,session.result?true:session.active?false:value);if(value)game.mouseLook?.release();};
     game._updateFighter=function(f,dt){if(session.active&&client.host&&!session.result){if(session.rules.mode==='deathmatch'&&f.dead){const state=f.combat?.update(dt);if(state)f.character?.setPoseFrame(state.source,state.frame);return;}return session.original._updateFighter.call(game,f,dt);}};
     game._separateCharacters=function(dt){if(session.active&&client.host)return session.original._separateCharacters.call(game,dt);};
-    game._updatePresentation=function(dt){if(session.active&&!client.host){session.restoreLocalPresentation();session.frameBuffer.update(dt);session.presentActors(dt);session.projectilePresentation.update(dt);session.localMovement?.update(dt,client.now(),{suspended:session.inputSuspended||!!session.result,airborne:!!session.jumpPreview.flight});session.jumpPreview.update(dt,session.result);if(!session.inputSuspended)session.localMovement?.presentAttack(dt,client.now());}session.original._updatePresentation.call(game,dt,session.jumpPreview?.baseY!==undefined?game.hero:undefined);session.boardTime=(session.boardTime||0)+dt;if(session.boardTime>.15){session.boardTime=0;session.updateBoard();session.updateNameplates();}};
+    game._updatePresentation=function(dt,airPreview,clothReset,elapsed=dt){
+      if(session.active&&!client.host){
+        session.restoreLocalPresentation();
+        session.frameBuffer.update(elapsed);
+        const groundPose=session.presentActors(dt);
+        session.projectilePresentation.update(dt);
+        const predicted=session.localMovement?.update(dt,client.now(),{suspended:session.inputSuspended||!!session.result,airborne:!!session.jumpPreview.flight});
+        if(groundPose&&!predicted)game.hero.character.setPoseFrame(groundPose.source,groundPose.frame);
+        session.jumpPreview.update(dt,session.result);
+        if(!session.inputSuspended)session.localMovement?.presentAttack(dt,client.now());
+      }
+      session.original._updatePresentation.call(game,dt,session.jumpPreview?.baseY!==undefined?game.hero:airPreview,clothReset);
+      session.boardTime=(session.boardTime||0)+elapsed;
+      if(session.boardTime>.15){session.boardTime=0;session.updateBoard();session.updateNameplates();}
+    };
     game._stepWorld=function(dt){session.restoreLocalPresentation();if(session.result)return;if(client.host&&session.active)game.networkMeleeHistory.capture(game.matchElapsed,session.actors.values());if(session.shortFlights)session.shortFlights.stepStart=game.matchElapsed;try{session.original._stepWorld?.call(game,dt);}finally{if(session.shortFlights)session.shortFlights.stepStart=null;}if(client.host&&session.active){session.checkFinished();if(session.pendingNetworkInput){session.pendingNetworkInput=false;client.flushFrame?.();}}};
     game._kill=function(target,options={}){
       const wasDead=target.dead;session.original._kill.call(game,target,options);
@@ -204,21 +228,37 @@ export class NetworkGame{
     if(this.client.voice||Number.isFinite(this.client.relayRtt)){
       const direct=!!this.client.channel;
       const mqtt=!!this.client.voice;
-      const network=[this.client.failures?'上传重试':mqtt?'MQTT':direct?'WebRTC 直连':this.client.streamActive?'实时推送':'轮询'];
+      const network=[this.client.failures?'上传重试':mqtt?'MQTT':direct?'WebRTC 直连':this.client.pushCurrent?'实时推送':'轮询'];
       if((direct||mqtt)&&this.client.host)network.push('房主');
       else if(Number.isFinite(this.client.relayRtt))network.push((direct?'直连往返':'中继往返')+` ${Math.round(this.client.relayRtt*1000)} ms`);
       if(this.frameBuffer)network.push(`显示缓冲 ${Math.round(this.frameBuffer.targetDelay*1000)} ms`);
       rows.push(network.join(' · '));
     }
+    if(this.frameBuffer&&this.game.frameOverlay?.visible){
+      const now=this.client.now();
+      const rx=this.rx??={since:now,last:now,count:0,gap:0};
+      if(now-rx.since>=1){
+        rx.rate=Math.round(rx.count/(now-rx.since));
+        rx.maxMs=Math.round(1000*Math.max(rx.gap,now-rx.last));
+        rx.count=rx.gap=0;rx.since=now;
+      }
+      if(rx.rate!==undefined)rows.push(this.board.ownerDocument.documentElement.lang==='en'
+        ? `RX ${rx.rate} Hz · Max gap ${rx.maxMs} ms`
+        : `收帧 ${rx.rate} Hz · 最长间隔 ${rx.maxMs} ms`);
+    }else this.rx=null;
     for(const [id,actor] of [...this.actors].sort((a,b)=>(this.scores.get(b[0])?.kills||0)-(this.scores.get(a[0])?.kills||0))){const score=this.scores.get(id)||{};rows.push(`${this.rules.mode==='deathmatch'?(actor.team===1?'红队 ':'蓝队 '):''}${actor.name||id} · ${score.kills||0}/${score.deaths||0}${actor.dead?' · 阵亡':''}`);}
-    this.board.textContent=rows.join('\n');
+    const text=rows.join('\n');
+    if(text!==this.boardText){this.board.textContent=text;this.boardText=text;}
   }
   restoreLocalPresentation(){this.jumpPreview?.restore();this.localMovement?.restore();}
   finish(result){if(this.result||!result)return;this.jumpPreview?.cancel();this.localMovement?.clear();this.result=result;this.inputSuspended=true;this.original.pause.call(this.game,true);this.updateBoard();}
 
 
   play(){this.active=true;this.inputSuspended=false;this.original.pause.call(this.game,false);}
-  inputs(batch){if(!this.client.host||!this.active)return;for(const input of batch){const actor=this.actors.get(input.playerId),control=this.controls.get(input.playerId);if(!actor||!control||this.result)continue;this.pendingNetworkInput=true;
+  inputs(batch){if(!this.client.host||!this.active)return;for(const input of batch){const actor=this.actors.get(input.playerId),control=this.controls.get(input.playerId);if(!actor||!control||this.result)continue;
+      // Continuous look samples already have a 30 Hz snapshot timer. Keep
+      // the first orientation and button edges immediate, including repairs.
+      if(input.action!=='look'||!control.receivedLook)this.pendingNetworkInput=true;
       // Client clock is used only for command intervals. World time, movement,
       // recovery expiration and damage continue on the host's fixed ticks.
       control.inputTime=Number.isFinite(input.time)?input.time:this.game.elapsed;
@@ -227,7 +267,15 @@ export class NetworkGame{
       if(input.action==='look')control.lookDeltaX=(control.lookDeltaX||0)-(input.angle-control.cameraAngle)/PLAYER_LOOK_YAW_SCALE;
       control.cameraAngle=input.angle;control.aimPitch=input.pitch??0;
       applyPlayerLook(actor,control);
-      if(input.action==='look'){const held=new Set(input.held||[]);for(const key of continuous){if(control.keys.has(key)&&!held.has(key))this.game._actionFighter(actor,control,key,false);else if(!control.keys.has(key)&&held.has(key))this.game._actionFighter(actor,control,key,true);}continue;}
+      if(input.action==='look'){
+        control.receivedLook=true;
+        const held=new Set(input.held||[]);
+        for(const key of continuous)if(control.keys.has(key)!==held.has(key)){
+          this.pendingNetworkInput=true;
+          this.game._actionFighter(actor,control,key,held.has(key));
+        }
+        continue;
+      }
       control.attackViewDelay=input.action==='attack'&&input.active?this.game.networkMeleeHistory?.delay(this.game.matchElapsed,input.viewTime):0;
       try{this.game._actionFighter(actor,control,input.action,input.active);}finally{control.attackViewDelay=0;}
     }
@@ -240,24 +288,32 @@ export class NetworkGame{
     const sample=this.frameBuffer.sample;
     if(!sample?.from.players){for(const actor of this.actors.values())this.presentation.update(actor,dt);return;}
     if(this.motionTargetFrame!==sample.to){this.motionTargetFrame=sample.to;this.motionTargets=new Map(sample.to.players.map(state=>[state.id,state]));}
+    let groundPose;
     for(const state of sample.from.players){
       const actor=this.actors.get(state.id);
       if(!actor||actor.disposed)continue;
-      this.presentation.present(actor,state,this.motionTargets.get(state.id)||state,sample.weight);
+      const defer=actor===this.game.hero&&this.localMovement?.canMove(state);
+      const pending=this.presentation.present(actor,state,this.motionTargets.get(state.id)||state,sample.weight,defer);
+      if(pending)groundPose=pending;
       // Remote poses interpolate at render rate. Sample the two fast sword
       // effects on that same frame, even between widely spaced packets.
       if(!state.blend && (state.pose===560 || state.pose===561))
         this.game.rageVfx?.presentSwordFrame?.(actor,state.serial,actor.combat.timeline?.frame);
     }
+    return groundPose;
   }
   receive(frame){
     if(this.client.host||!this.active)return;
     const previous=this.frameBuffer.latestSequence;
     this.frameBuffer.delay=this.client.streamActive ? .055 : .1;
-    this.frameBuffer.receive(frame,this.client.now?.());
+    const arrival=this.client.now?.();
+    this.frameBuffer.receive(frame,arrival);
+    if(this.rx&&this.frameBuffer.latestSequence>previous){
+      this.rx.count++;this.rx.gap=Math.max(this.rx.gap,arrival-this.rx.last);this.rx.last=arrival;
+    }
     if(this.localMovement&&this.frameBuffer.latestSequence>previous){
       const self=frame.players.find(state=>state.id===this.client.playerId);
-      if(self)this.localMovement.receive(self,this.client.now(),frame.time);
+      if(self)this.localMovement.receive(self,arrival,frame.time);
     }
   }
   movementClock(actor){
@@ -295,12 +351,13 @@ export class NetworkGame{
         g.jumpMotion?.observe(f,g.elapsed,state.moveVelocity?.[1]);
       }
       if(serial){f.combat.play(state.pose,{force:true,context:state.context,attack:f.combat.data.poses.get(state.pose).attacks.length>0});f.networkSerial=state.serial;}
-      this.presentation.receive(f,state,duration,{poseChanged:serial});
+      const deferGroundPose=!frame.result&&f===g.hero&&this.localMovement?.canMove(state);
+      const appliedBlend=this.presentation.receive(f,state,duration,{poseChanged:serial,deferGroundPose});
       const pose=f.combat.timeline.pose,at=Math.max(pose.start,Math.min(pose.end,state.frame));
       const from=previousSerial===state.serial&&previousFrame<=at?Math.max(pose.start,previousFrame):Math.max(pose.start,at-1),span=Math.min(.15,Math.max(1/60,Number.isFinite(duration)?duration:1/15));
       const displayed=this.presentation.samples.get(f),fxBlend=state.blend&&displayed?.blend?{...displayed.blend,weight:displayed.weight,duration:state.blend.duration}:state.blend;
-      g.rageVfx?.sample(f,{pose,context:state.context,serial:state.serial,frame:at,source:state.source,effectTime:state.effectTime,blend:fxBlend,deathEffectAge:Math.max(0,frame.time-(state.context?.deathEffectAt??frame.time)),consumed:span,frameIntervals:[{from,to:at,timeFrom:0,timeTo:span}]});
-      if(displayed?.blend)this.presentation.blend(f,displayed);
+      g.rageVfx?.sample(f,{pose,context:state.context,serial:state.serial,frame:at,source:state.source,effectTime:state.effectTime,blend:fxBlend,blendReady:!!appliedBlend,deathEffectAge:Math.max(0,frame.time-(state.context?.deathEffectAt??frame.time)),consumed:span,frameIntervals:[{from,to:at,timeFrom:0,timeTo:span}]});
+      if(!fxBlend&&displayed?.blend)this.presentation.blend(f,displayed);
       if(!fxBlend&&f.networkAudioSerial!==state.serial&&state.context&&state.pose!==367&&!state.reactionPhase&&!state.dead){
         f.networkAudioSerial=state.serial;
         g._soundDefinition?.(pose.raw?.fields.effectid,{actor:f,age:state.effectTime||0});
@@ -321,7 +378,15 @@ export class NetworkGame{
         else g._playCombatFeedback?.(event, local);
       }
     }
-    if(frame.result){for(const actor of this.actors.values())this.presentation.update(actor,.15);this.projectilePresentation?.update(.15);this.finish(frame.result);}this.updateBoard();if(g.locked?.dead)g.locked=null;g._hud();
+    if(g.locked?.dead)g.locked=null;
+    // Normal HUD and standings are already refreshed by the game and the
+    // presentation timer. The final packet may arrive after the game paused.
+    if(frame.result){
+      for(const actor of this.actors.values())this.presentation.update(actor,.15);
+      this.projectilePresentation?.update(.15);
+      if(this.result)this.updateBoard();else this.finish(frame.result);
+      g._hud();
+    }
   }
   dispose(){this.active=false;this.jumpPreview?.cancel();this.localMovement?.clear();this.frameBuffer?.clear();this.projectilePresentation?.dispose();this.shortFlights?.dispose();if(this.matchSpawns&&this.game.currentMap?.spawns===this.matchSpawns)this.game.currentMap.spawns=this.previousSpawns;this.board?.remove();this.game.lootReplica=this.previousLootReplica;this.game.networkCombat=this.previousNetworkCombat;this.game.networkMeleeHistory=this.previousMeleeHistory;for(const actor of this.actors.values()){this.game.stealthFeedback?.clearActor(actor);delete actor.networkItemStatuses;delete actor.networkQueuedMoveName;delete actor.networkReactionPhase;delete actor.networkInputAck;delete actor.networkActionBusy;if(actor.nameplate)actor.nameplate.visible=true;}this.game._clearDroppedWeapons?.();for(const [actor,previous] of this.previousControls){const control=this.controls.get(actor.networkId);control?.keys.clear();clearPlayerCommands(control);if(actor.playerControl===control){if(previous)actor.playerControl=previous;else delete actor.playerControl;}}for(const [key,value] of Object.entries(this.original))this.game[key]=value;this.original.pause.call(this.game,true);}
 }

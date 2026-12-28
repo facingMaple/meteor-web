@@ -483,6 +483,7 @@ export const strings = {
   '房主没有响应，请确认节点和房间号。': 'The host did not respond. Check the server and room code.',
   '房间语音': 'Voice chat',
   '语音已关闭': 'Voice off',
+  '语音需安装新版完整客户端': 'Install the latest full client for voice chat.',
   '等待麦克风授权': 'Waiting for microphone access',
   '麦克风不可用，请检查权限': 'Check your microphone permissions',
   '当前环境不支持语音': 'Voice is unavailable here',

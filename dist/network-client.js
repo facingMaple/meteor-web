@@ -5,12 +5,24 @@ const continuous=['forward','back','left','right','guard','crouch'];
 const MAX_IN_FLIGHT=6;
 const UPLOAD_RETRY_LIMIT_SECONDS=12;
 export const NETWORK_SYNC_MS=1000/30;
+const PUSH_STALE_SECONDS=3*NETWORK_SYNC_MS/1000;
+const PUSH_MIN_GAP_SECONDS=NETWORK_SYNC_MS/1000/4;
 export class NetworkClient{
   constructor({onRoom=()=>{},onInput=()=>{},onFrame=()=>{},onError=()=>{},getFrame=()=>null,getAngle=()=>0,getPitch=()=>0,now=()=>performance.now()/1000,stream=typeof window!=='undefined',streamUrl=path=>path,lanAddress,pipelined=true}={}){
     Object.assign(this,{onRoom,onInput,onFrame,onError,getFrame,getAngle,getPitch,now});this.resetInput();this.failures=0;this.closed=false;
     this.lanAddress=lanAddress;this.enableStream=stream;this.streamUrl=streamUrl;this.enablePipelining=pipelined;
   }
-  resetInput(){this.queue=[];this.held=new Set();this.pendingInput=null;this.sequence=0;this.processed=new Map();this.lastReceivedFrameSequence=0;this.upload={inFlight:0,serial:0,lastSuccess:0,lastFailure:0};}
+  resetInput(){this.queue=[];this.held=new Set();this.pendingInput=null;this.sequence=0;this.processed=new Map();this.lastReceivedFrameSequence=0;this.upload={inFlight:0,serial:0,lastSuccess:0,lastFailure:0};this.resetPush();}
+  resetPush(){this.lastPushAt=-Infinity;this.pushReady=false;}
+  get pushCurrent(){return this.streamActive&&this.pushReady&&this.now()-this.lastPushAt<PUSH_STALE_SECONDS;}
+  noteFreshPush(){
+    // A buffered stream can release many packets together. Require two
+    // distinct arrivals before relying on push alone for frames or inputs.
+    const now=this.now(),gap=now-this.lastPushAt;
+    if(gap<PUSH_MIN_GAP_SECONDS)return;
+    this.pushReady=gap<PUSH_STALE_SECONDS;
+    this.lastPushAt=now;
+  }
   setRoom(room){
     if(room.protocol!==NETWORK_PROTOCOL||!Number.isSafeInteger(room.round)||!Number.isSafeInteger(room.revision??0)||(room.revision??0)<0)throw Error('联机协议已更新，请重启服务并刷新所有玩家页面。');
     const previous=this.room,sameRoom=previous?.code===room.code;
@@ -60,23 +72,26 @@ export class NetworkClient{
     if(this.closed||!this.enableStream||this.room?.stream!==1||this.streamer)return;
     const code=this.code;
     this.streamer=new NetworkPushStream({headers:this.lanAddress?{'X-Meteor-Client':'desktop'}:{},url:this.endpoint(this.streamUrl(`/api/rooms/${code}/events`)),token:this.token,
-      onStatus:active=>{this.streamActive=active&&!this.closed;},onPacket:result=>{
+      onStatus:active=>{this.streamActive=active&&!this.closed;this.resetPush();},onPacket:result=>{
         if(this.closed||this.code!==code||result.room?.code!==code)return;
         try{if(!this.setRoom(result.room))return;if(this.closed)return;
-          if(result.room.phase==='playing'&&this.host)this.applyInputs(result.input||[]);
-          if(result.frame)this.deliverFrame(result.frame);
+          const freshInput=result.room.phase==='playing'&&this.host&&this.applyInputs(result.input||[]);
+          const freshFrame=result.frame&&this.deliverFrame(result.frame);
+          if(freshInput||freshFrame)this.noteFreshPush();
         }catch(error){this.fail('联机状态处理失败：'+error.message);}
       }});this.streamer.start();
   }
   deliverFrame(frame){
-    if(frame.sequence<=this.lastReceivedFrameSequence)return;
-    this.lastReceivedFrameSequence=frame.sequence;this.onFrame(frame);
+    if(frame.sequence<=this.lastReceivedFrameSequence)return false;
+    this.lastReceivedFrameSequence=frame.sequence;this.onFrame(frame);return true;
   }
   applyInputs(inputs){
+    let fresh=false;
     for(const input of inputs){const previous=this.processed.get(input.playerId)||0;
       if(input.sequence!==0&&input.sequence<=previous)continue;
-      this.onInput([input]);if(input.sequence>0)this.processed.set(input.playerId,input.sequence);
+      this.onInput([input]);if(input.sequence>0){this.processed.set(input.playerId,input.sequence);fresh=true;}
     }
+    return fresh;
   }
   get host(){return this.room?.hostId===this.playerId;}
   async command(action,data={}){const result=await this.api(`/api/rooms/${this.code}/${action}`,data,true);if(!this.closed&&result.room)this.setRoom(result.room);return result;}
@@ -116,7 +131,9 @@ export class NetworkClient{
     const upload=this.upload;
     if(upload.inFlight>=MAX_IN_FLIGHT||this.now()<(upload.retryAt??0))return;
     const {code,host}=this,round=this.room.round,data={round,fastSync:1};
-    if(this.streamActive){data.compact=1;data.revision=this.room.revision;}
+    // Keep afterFrame/inputAck during a stall so the existing POSTs fill
+    // gaps without replaying delivered snapshots or acknowledged attacks.
+    if(this.pushCurrent){data.compact=1;data.revision=this.room.revision;}
     if(host){
       this.frameDirty=false;data.inputAck=Object.fromEntries(this.processed);
       const frame=this.getFrame();if(frame)data.frame=frame;

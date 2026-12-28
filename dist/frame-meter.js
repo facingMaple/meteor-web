@@ -6,7 +6,7 @@ export class FrameMeter {
     if (!Number.isFinite(timestamp)) return null;
     const delta = this.last === null ? 0 : timestamp - this.last; this.last = timestamp;
     // Ignore background suspension, rather than displaying a misleading 1 FPS.
-    if (delta > 1000 || delta < 0) { this.reset(); this.last = timestamp; return null; }
+    if (delta > (timings.foreground ? 5000 : 1000) || delta < 0) { this.reset(); this.last = timestamp; return null; }
     if (delta > 0) { this.intervals[this.cursor] = delta; this.cursor = (this.cursor + 1) % this.intervals.length; this.count = Math.min(this.count + 1, this.intervals.length); }
     for (const key of ['cpu', 'world', 'camera', 'render']) this[key] += timings[key] || 0;
     this.samples++;
@@ -28,12 +28,12 @@ export class GpuQueueProbe {
   constructor(gl) {
     this.gl = gl;
     this.pending = null;
-    this.late = this.probes = 0;
+    this.slowStreak = this.late = this.probes = 0;
   }
   reset() {
     if (this.pending) this.gl.deleteSync(this.pending);
     this.pending = null;
-    this.late = this.probes = 0;
+    this.slowStreak = this.late = this.probes = 0;
   }
   sample(now) {
     const gl = this.gl;
@@ -50,7 +50,11 @@ export class GpuQueueProbe {
     this.sent = now;
   }
   takePressure() {
-    const pressure = this.late >= 3 && this.late * 3 >= this.probes;
+    // At 1–4 FPS a reporting window may contain just one fence. Only
+    // carry consecutive GPU timeouts, never a slow CPU frame on its own.
+    this.slowStreak = this.probes > 0 && this.probes < 3 && this.late === this.probes
+      ? this.slowStreak + this.late : 0;
+    const pressure = this.slowStreak >= 3 || this.late >= 3 && this.late * 3 >= this.probes;
     this.late = this.probes = 0;
     return pressure;
   }
@@ -94,7 +98,7 @@ export function createFrameOverlay(document) {
   // Deliberately not aria-live: continuous announcements interfere with play.
   element.style.cssText = 'position:fixed;bottom:66px;left:16px;z-index:12;pointer-events:none;padding:7px 10px;border-radius:5px;background:#091216cc;color:#c9eed9;font:12px/1.5 monospace;white-space:pre;font-variant-numeric:tabular-nums';
   element.textContent = 'FPS 测量中…'; document.body.append(element);
-  return { update(stats, renderer) {
+  return { get visible() { return !element.hidden; }, update(stats, renderer) {
     element.textContent = `${Math.round(stats.fps)} FPS · ${stats.frameMs.toFixed(1)} ms\nP95 ${stats.p95Ms.toFixed(1)} ms · 渲染倍率 ${renderer.getPixelRatio().toFixed(2)}×`;
     element.title = `逻辑 ${stats.worldMs.toFixed(2)} ms / 镜头 ${stats.cameraMs.toFixed(2)} ms / 渲染提交 ${stats.renderMs.toFixed(2)} ms；${renderer.info.render.calls} 次绘制 / ${renderer.info.render.triangles} 三角形。CPU 不含 GPU 执行时间。`;
   }, setVisible(value) { element.hidden = !value; }, dispose() { element.remove(); } };

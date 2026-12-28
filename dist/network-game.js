@@ -198,8 +198,11 @@ export class NetworkGame{
         session.frameBuffer.update(elapsed);
         const pendingPose=session.presentActors(dt);
         session.projectilePresentation.update(dt);
-        const predicted=session.localMovement?.update(dt,client.now(),{suspended:session.inputSuspended||!!session.result,airborne:!!session.jumpPreview.flight});
-        session.jumpPreview.update(dt,session.result);
+        // Use the same elapsed interval as the input history on slow draws.
+        // Bound replay work after tab suspension; never advance combat here.
+        const movementDt=Math.min(.1,elapsed);
+        const predicted=session.localMovement?.update(movementDt,client.now(),{suspended:session.inputSuspended||!!session.result,airborne:!!session.jumpPreview.flight});
+        session.jumpPreview.update(movementDt,session.result);
         const preview=!session.inputSuspended&&session.localMovement?.presentAttack(dt,client.now());
         if(pendingPose&&!predicted&&!preview){
           const {source,frame,blend}=pendingPose;

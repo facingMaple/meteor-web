@@ -55,7 +55,7 @@ export class NetworkLocalMovement {
   }
   clear(){
     this.restore();this.keys.clear();this.history.length=0;this.clock.reset();
-    this.anchor=null;this.pending=null;this.lastDisplayed=null;this.timeline=null;this.attack=null;this.correction=0;this.control.directionBuffer=[];this.lastStep=null;this.hostTime=undefined;
+    this.strikeBridge=null;this.anchor=null;this.pending=null;this.lastDisplayed=null;this.timeline=null;this.attack=null;this.correction=0;this.control.directionBuffer=[];this.lastStep=null;this.hostTime=undefined;
     this.offset.set(0,0,0);
   }
   restore(){
@@ -87,6 +87,12 @@ export class NetworkLocalMovement {
     if(hostTime===undefined||this.hostTime!==hostTime){this.hostTime=hostTime;this.receivedAt=time;}
     const ground=this.canMove(state),air=this.canSteer(state);
     if(!(ground||air)||!Number.isFinite(state.moveTime)){
+      // The newest packet may confirm a strike while the playout queue is
+      // still showing its approach. Never drop the local fighter back onto
+      // that older running path. Only bridge an anticipated grounded strike.
+      if (this.lastDisplayed && state.actionBusy && this.deferAttackPose(state)) {
+        this.strikeBridge = { position: this.lastDisplayed, serial: state.serial, start: now };
+      }
       this.history.length=0;this.lastDisplayed=null;this.timeline=null;
       this.offset.set(0,0,0);this.correction=0;
       return;
@@ -94,16 +100,27 @@ export class NetworkLocalMovement {
     this.position.fromArray(state.position);
     if(air)this.velocity.fromArray(state.moveVelocity);
     const cutoff=Math.max(state.moveTime,now-HISTORY_SECONDS);
-    this.history=this.history.filter(step=>step.end>cutoff&&step.air===!!air);
-    for(const step of this.history)this.simulate(this.position,this.velocity,step,Math.min(step.duration,step.end-cutoff));
-    const continuous=(ground&&this.canMove(previous)||air&&this.canSteer(previous))&&Math.hypot(...state.position.map((value,index)=>value-previous.position[index]))<SNAP_DISTANCE;
+    // A jump changes the movement integrator, not the held directions.
+    // Replay the unacknowledged interval in the confirmed movement mode.
+    this.history=this.history.filter(step=>step.end>cutoff);
+    for(const step of this.history) {
+      const replay=step.air===!!air ? step : {...step,air:!!air,pose:state.pose};
+      this.simulate(this.position,this.velocity,replay,Math.min(step.duration,step.end-cutoff));
+    }
+    const continuous=(this.canMove(previous)||this.canSteer(previous)) &&
+      Math.hypot(state.position[0]-previous.position[0],state.position[2]-previous.position[2])<SNAP_DISTANCE;
+    const leavingStrike = previous?.actionBusy && previous.grounded && ground &&
+      !previous.dead && !previous.reactionPhase && !this.actor.networkReactionPhase;
+    if (leavingStrike) this.lastDisplayed=this.actor.root.position.clone();
+    this.strikeBridge=null;
     if(!continuous){this.timeline=null;this.lastStep=null;this.clock.reset();}
     this.correction=0;this.offset.set(0,0,0);
-    if(continuous&&this.lastDisplayed){
+    if((continuous||leavingStrike)&&this.lastDisplayed){
       this.renderPosition.copy(this.position);
       this.renderVelocity.copy(this.velocity);
       this.simulate(this.renderPosition,this.renderVelocity,this.lastStep,this.clock.accumulator);
       this.offset.copy(this.lastDisplayed).sub(this.renderPosition);
+      if (air || !previous.grounded || !this.actor.grounded) this.offset.y=0;
       if(this.offset.lengthSq()<SNAP_DISTANCE**2)this.correction=CORRECTION_SECONDS;
       else this.offset.set(0,0,0);
     }
@@ -147,12 +164,43 @@ export class NetworkLocalMovement {
     else actor.character.setPoseFrame(source,frame);
     return true;
   }
+  bridgeStrike(now,dt) {
+    const bridge=this.strikeBridge, actor=this.actor, state=this.anchor;
+    if (!bridge) return;
+    if (!state?.actionBusy || state.serial!==bridge.serial || state.reactionPhase ||
+        state.dead || state.guard || state.musketAim || actor.dead || actor.disposed || actor.networkReactionPhase ||
+        !actor.grounded || now-bridge.start>HISTORY_SECONDS) {
+      this.strikeBridge=null;
+      return;
+    }
+    const p=actor.root.position;
+    if (actor.networkSerial===bridge.serial) {
+      // Blend just the residual error. The host drives all attack motion.
+      if (!bridge.offset) {
+        bridge.offset=bridge.position.clone().sub(p).setY(0);
+        bridge.remaining=CORRECTION_SECONDS;
+      }
+      bridge.remaining-=dt;
+      if (bridge.remaining<=0 || bridge.offset.lengthSq()>=SNAP_DISTANCE**2) {
+        this.strikeBridge=null;
+        return;
+      }
+    } else if (Math.hypot(bridge.position.x-p.x,bridge.position.z-p.z)>2*SNAP_DISTANCE) {
+      this.strikeBridge=null;
+      return;
+    }
+    this.basePosition=p.clone();
+    this.baseAngle=actor.root.rotation.y;
+    if (bridge.offset) p.addScaledVector(bridge.offset,bridge.remaining/CORRECTION_SECONDS);
+    else { p.x=bridge.position.x; p.z=bridge.position.z; }
+  }
   update(dt,now,{suspended=false,airborne=false}={}){
     this.reconcile(now);
-    if(suspended)this.attack=null;
+    if(suspended){this.attack=null;this.strikeBridge=null;}
     const state=this.anchor,actor=this.actor;
     const air=!!this.canSteer(state);
-    if(suspended||airborne&&!air||!(air||this.canMove(state))||!Number.isFinite(state?.moveTime)||actor.dead||actor.disposed||actor.networkReactionPhase){
+    if(suspended||!(air||this.canMove(state))||!Number.isFinite(state?.moveTime)||actor.dead||actor.disposed||actor.networkReactionPhase){
+      this.bridgeStrike(now,dt);
       this.lastDisplayed=null;this.clock.reset();this.timeline=null;this.lastStep=null;
       return;
     }
@@ -183,11 +231,12 @@ export class NetworkLocalMovement {
     this.correction=Math.max(0,this.correction-dt);
     if(this.correction)this.renderPosition.addScaledVector(this.offset,this.correction/CORRECTION_SECONDS);
     this.basePosition=actor.root.position.clone();this.baseAngle=actor.root.rotation.y;
-    if(air)this.renderPosition.y=this.basePosition.y;
+    // Height belongs to buffered motion / jump preview until landing is shown.
+    if(air||airborne||!actor.grounded)this.renderPosition.y=this.basePosition.y;
     actor.root.position.copy(this.renderPosition);
     if(!this.control.locked&&!this.keys.has('guard'))actor.root.rotation.y=this.control.cameraAngle+Math.PI;
     this.lastDisplayed??=this.renderPosition.clone();this.lastDisplayed.copy(this.renderPosition);
-    if(air)return;
+    if(air||airborne||!actor.grounded||actor.networkActionBusy)return;
     const pose=actor.combat.data.poses.get(poseId);
     if(!pose?.valid)return;
     if(this.timeline?.pose!==pose){

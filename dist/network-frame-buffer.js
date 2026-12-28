@@ -23,8 +23,13 @@ function mergeEvents(older, newer) {
 // positions, executes inputs, or advances authoritative combat.
 export class NetworkFrameBuffer {
   constructor(apply,{delay=1/30,maxFrames=8}={}){this.apply=apply;this.delay=delay;this.maxFrames=maxFrames;this.clear();}
-  clear(){this.frames=[];this.latestSequence=0;this.latestTime=null;this.clock=null;this.current=null;this.lastArrival=null;this.jitter=0;this.adjusted=false;}
-  get targetDelay(){return this.delay+Math.min(.075,Math.max(0,2*(this.jitter-.018)));}
+  clear(){this.frames=[];this.latestSequence=0;this.latestTime=null;this.clock=null;this.current=null;this.lastArrival=null;this.jitter=0;this.gap=0;this.depth=null;this.rate=1;this.advanced=false;}
+  get targetDelay(){
+    // Average jitter misses a lost packet when the surviving packets are
+    // evenly spaced in simulation time. Retain short gaps, not disconnects.
+    const extra=Math.max(0,2*(this.jitter-.018),this.gap?this.gap+.009-this.delay:0);
+    return this.delay+Math.min(.075,extra);
+  }
   get sample(){
     if(!this.current)return null;
     const from=this.current,to=this.frames[0]||from,span=to.time-from.time;
@@ -33,10 +38,30 @@ export class NetworkFrameBuffer {
   receive(frame,arrival,history){
     if(!frame||!Number.isSafeInteger(frame.sequence)||!Number.isFinite(frame.time)||frame.sequence<=this.latestSequence||this.latestTime!==null&&frame.time<this.latestTime)return;
     if(Number.isFinite(arrival)&&Number.isFinite(this.lastArrival)&&frame.time>this.latestTime){
-      const variation=Math.abs((arrival-this.lastArrival)-(frame.time-this.latestTime));
+      const interval=arrival-this.lastArrival;
+      const variation=Math.abs(interval-(frame.time-this.latestTime));
+      if(interval>0)this.gap=interval>.25?0:Math.max(interval,this.gap-.01*interval);
       this.jitter+=.15*(Math.min(.12,variation)-this.jitter);
     }
-    if(Number.isFinite(arrival)&&frame.time!==this.latestTime)this.lastArrival=arrival;
+    if(Number.isFinite(arrival)&&frame.time!==this.latestTime){
+      const advanced=this.advanced && arrival>this.lastArrival;
+      this.advanced=false;
+      this.lastArrival=arrival;
+      // Measure at packet boundaries, not on every draw. Render frames in
+      // between naturally drain the queue and are not a sign of starvation.
+      if(advanced && this.clock!==null && !frame.result){
+        const depth=frame.time-this.clock;
+        if(depth>.25){this.depth=null;this.rate=1;}
+        else {
+          this.depth=this.depth===null?depth:this.depth+.18*(depth-this.depth);
+          const error=this.depth-this.targetDelay;
+          // A small dead band avoids modulating steady motion at the send
+          // cadence. Correct sustained clock drift in either direction.
+          const drift=Math.sign(error)*Math.max(0,Math.abs(error)-.006);
+          this.rate=1+Math.max(-.08,Math.min(.08,drift*4));
+        }
+      }
+    }
     // Batched pose boundaries share one network arrival. Only the final
     // snapshot measures jitter, anchors prediction and acknowledges inputs.
     if(history&&this.current&&!frame.result)for(const previous of history)this.receive(previous);
@@ -57,11 +82,8 @@ export class NetworkFrameBuffer {
   }
   update(dt){
     if(this.clock===null||!Number.isFinite(dt)||dt<=0)return;
-    const extra=this.targetDelay-this.delay;
-    const depth=this.latestTime-this.clock;
-    if(extra>0)this.adjusted=true;
-    const rate=extra>0&&depth<this.targetDelay-.015?.9:this.adjusted&&depth>this.targetDelay+.05?1.08:1;
-    this.clock=Math.min(this.latestTime,this.clock+dt*rate);
+    this.advanced=true;
+    this.clock=Math.min(this.latestTime,this.clock+dt*this.rate);
     // Only one skeleton/VFX pass can be visible per draw. Keep the first
     // future packet for interpolation, including after a burst or slow frame.
     let due;

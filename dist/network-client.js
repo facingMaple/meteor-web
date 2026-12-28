@@ -12,7 +12,7 @@ export class NetworkClient{
     Object.assign(this,{onRoom,onInput,onFrame,onError,getFrame,getAngle,getPitch,now});this.resetInput();this.failures=0;this.closed=false;
     this.lanAddress=lanAddress;this.enableStream=stream;this.streamUrl=streamUrl;this.enablePipelining=pipelined;
   }
-  resetInput(){this.queue=[];this.held=new Set();this.pendingInput=null;this.sequence=0;this.processed=new Map();this.lastReceivedFrameSequence=0;this.upload={inFlight:0,serial:0,lastSuccess:0,lastFailure:0};this.resetPush();}
+  resetInput(){this.queue=[];this.held=new Set();this.pendingInput=null;this.sequence=0;this.processed=new Map();this.lastReceivedFrameSequence=0;this.upload={inFlight:0,serial:0,lastSuccess:0,lastFailure:0,lastSent:0,waitingInput:false};this.resetPush();}
   resetPush(){this.lastPushAt=-Infinity;this.pushReady=false;}
   get pushCurrent(){return this.streamActive&&this.pushReady&&this.now()-this.lastPushAt<PUSH_STALE_SECONDS;}
   noteFreshPush(){
@@ -138,7 +138,13 @@ export class NetworkClient{
   }
   async syncPipelined(){
     const upload=this.upload;
-    if(upload.inFlight>=MAX_IN_FLIGHT||this.now()<(upload.retryAt??0))return;
+    if(this.now()<(upload.retryAt??0))return;
+    if(upload.inFlight>=MAX_IN_FLIGHT){
+      // A key edge can arrive while all upload slots are occupied. Send the
+      // reliable prefix at the next free slot instead of waiting another poll.
+      if(!this.host && this.queue.at(-1)?.sequence>upload.lastSent)upload.waitingInput=true;
+      return;
+    }
     const {code,host}=this,round=this.room.round,data={round,fastSync:1};
     // Keep afterFrame/inputAck during a stall so the existing POSTs fill
     // gaps without replaying delivered snapshots or acknowledged attacks.
@@ -148,6 +154,8 @@ export class NetworkClient{
       const frame=this.getFrame();if(frame)data.frame=frame;
     }else{
       data.input=this.guestInputBatch();
+      upload.lastSent=data.input.at(-1)?.sequence??0;
+      upload.waitingInput=false;
       if(this.streamActive)data.afterFrame=this.lastReceivedFrameSequence;
     }
     const serial=++upload.serial;
@@ -185,6 +193,7 @@ export class NetworkClient{
     }catch(error){if(current())this.fail('联机状态处理失败：'+error.message);}finally{
       upload.inFlight--;
       if(current()&&this.frameDirty)this.flushFrame();
+      if(current()&&upload.waitingInput)this.flushInput();
     }
   }
   async sync(){

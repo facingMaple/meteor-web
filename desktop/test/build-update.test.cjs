@@ -155,11 +155,12 @@ test('按实际传输字节执行 20 MB 限制，超限仅发布提示信息', a
   assert.deepEqual(JSON.parse(await readFile(join(out, 'latest.json'))), large);
 });
 
-test('只有已核对的三份旧完整包可跨桌面程序使用语音和留言改动后的游戏资源', async () => {
+test('跨桌面程序的资源补丁仅匹配已核对的三个旧包和指定版本的目标程序', async () => {
   const { canPatchGame } = await import('../scripts/build-update.mjs');
   const targets = [
     { shellId: 'd3151e5ef2cb59fcfa33db821ad1b9055477d15a138fae51bb9510ad5ea57434' },
     { shellId: '184de7a3b80f148ba45d20aff2d95450ccf7f076229ce2673fa1298433a22b21' },
+    { shellId: 'f8d799a9926ca0006db1747e481fa00f03a09a59307a8b15c5a2fe8e0a7dbc81' },
   ];
   for (const baseId of [
     'eaf2681a4fbbf0a9e4eec344848472345f10c94bb3275204e7e9ab19230501e5',

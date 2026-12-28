@@ -11,7 +11,7 @@ const ignored = 'script,style,noscript,textarea,svg,[translate=no],[contentedita
 
 function loadEnglish(){
   return loading ||= Promise.all([
-    import('./locale-ui-en.js?v=paper-3-tiers1-jinhua-cure1-ferry1-wharf1-archives1-hudkeys1-letter4-ids1-xujian1-author1-groups1-spring-tale1-map-groups1-story-rage1-lite1-jinhua-end1-fps1-external1-app-room1'), import('./locale-game-en.js?v=cloth-e19637650225-missions1'),
+    import('./locale-ui-en.js?v=paper-3-tiers1-jinhua-cure1-ferry1-wharf1-archives1-hudkeys1-letter4-ids1-xujian1-author1-groups1-spring-tale1-map-groups1-story-rage1-lite1-jinhua-end1-fps1-external1-app-room1-touch-layout1-lobby1-butterfly1-comet1-duelskins1-flowers1-credits1-petals2'), import('./locale-game-en.js?v=cloth-e19637650225-missions1'),
     import('./locale-shell-en.js?v=ink-2-xujian1')
   ]).then(([ui,game,shell])=>{
     const entries = new Map(Object.entries({...game.strings,...ui.strings,...shell.strings}));
@@ -85,9 +85,9 @@ function localize(node,attr=''){
   const saved=originals.get(node)?.[attr];
   const original=saved?.rendered===current?saved.original:current;
   const el=node.parentElement;
-  if(!attr && el?.closest('.room-seat>strong') && !/ · 房主|（你）/.test(original))return;
+  if(!attr && el?.closest('.duel-seat-head>strong') && !/ · 房主|（你）/.test(original))return;
   const rendered=locale===zh
-    ? (el?.closest('#network-lobby')&&!el.closest('option')?original:chineseCopy(original))
+    ? (el?.closest('#network-lobby')&&!el.closest('option,.duel-value')?original:chineseCopy(original))
     : (!attr && el?.dataset.en || t(original));
   if(rendered===current)return;
   if(!originals.has(node))originals.set(node,Object.create(null));

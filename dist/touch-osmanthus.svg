@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="cream" x2=".12" y2="1">
+      <stop stop-color="#fff5d6" stop-opacity=".46"/>
+      <stop offset=".34" stop-color="#ffdc93" stop-opacity=".24"/>
+      <stop offset=".92" stop-color="#ffce81" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#fffbdf"/><stop offset=".36" stop-color="#ffda94"/>
+      <stop offset=".94" stop-color="#ffcf7f" stop-opacity="0"/>
+    </linearGradient>
+    <g id="petal">
+      <path d="M128 103C119 79 91 74 88 47C85 24 104 6 128 6C152 6 171 24 168 47C165 74 137 79 128 103Z"
+            fill="url(#cream)" stroke="url(#edge)" stroke-width="2.8"/>
+      <path d="M95 45Q97 12 132 11Q104 17 95 45M157 23Q176 48 133 85Q165 49 157 23" fill="#fff5d7" opacity=".77"/>
+      <path d="M124 90Q117 66 101 47Q121 58 124 90M129 85Q124 46 143 30Q134 46 129 85"
+            fill="#ffdb94" opacity=".58"/>
+      <path d="M112 38Q126 54 128 77M140 66Q152 53 153 40" stroke="#ffecbb" stroke-width="1.8" opacity=".59"/>
+      <path d="M128 9L133 19L128 29L123 19Z" fill="#fff6db" opacity=".8"/>
+    </g>
+    <g id="sepal">
+      <path d="M128 99Q91 64 128 28Q165 64 128 99" fill="url(#cream)" stroke="url(#edge)" stroke-width="2.4"/>
+      <path d="M128 30Q138 57 128 78Q131 52 128 30" fill="#ffe5a2"/>
+    </g>
+    <g id="pair">
+      <use href="#sepal" transform="rotate(45 128 128)" opacity=".66"/>
+      <use href="#petal"/>
+    </g>
+  </defs>
+  <use href="#pair"/><use href="#pair" transform="rotate(90 128 128)"/>
+  <use href="#pair" transform="rotate(180 128 128)"/><use href="#pair" transform="rotate(270 128 128)"/>
+</svg>

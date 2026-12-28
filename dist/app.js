@@ -1,14 +1,15 @@
 import { SPRING_MAP, VERMILION_MAP } from './ferry-maps.js';
-import { t, initLocale, uiText } from './locale.js?v=cloth-8613cfa4d729-missions1-story-rage1-lite1-jinhua-end1-fps1-external1-app-room1';
+import { t, initLocale, uiText } from './locale.js?v=cloth-8613cfa4d729-missions1-story-rage1-lite1-jinhua-end1-fps1-external1-app-room1-touch-layout1-lobby1-butterfly1-comet1-duelskins1-flowers1-credits1-petals2-duelpace1';
 import { BATTLE_FPS_OPTIONS, DEFAULT_BATTLE_FPS, battleFrameLimit } from './frame-pacing.js';
 import { mobileGraphics, mobileTextureQuality, setMobileTextureQuality, desktopLiteGraphics, setDesktopLiteGraphics, pictureQuality } from './mobile-resources.js';
-import { mountTouchControls } from './touch-controls.js?v=touch-wheel-v2';
+import { mountTouchLayout } from './touch-layout.js?v=matched-keys-v1';
+import { mountTouchControls } from './touch-controls.js?v=flowers-v1';
 import {selectedWeapon,nativeWeaponFamily,isSuchouStyle} from './weapon-selections.js';
 import { SULFUR_MAP } from './sulfur-map.js';
 import { MINGSHA_MAP } from './mingsha-map.js';
 import {sceneryImage, SceneryCarousel, FEATURED_MAPS, GORGE_MAP, JINHUA_MAP, FEIPENG_MAP, IMPERIAL_MAP, LAST_STAND_MAP, IRON_PRISON_MAP} from './menu-scenery.js';
 import { NetworkLobby } from './network-lobby.js';
-import { NETWORK_MODES, NETWORK_MAP, NETWORK_MAP_NAME } from './network-rules.js';
+import { NETWORK_MODES, NETWORK_MAP } from './network-rules.js';
 let networkLobby;
 import { loadBindings, keyLabel } from './keybindings.js';
 import { mountKeySettings } from './keybinding-settings.js?v=dialog-revive-1';
@@ -768,7 +769,7 @@ function updateSelection(){
   const appearanceSelect=$('#character-appearance');if(appearanceSelect){appearanceSelect.value=loadout.characterAppearance;appearanceSelect.disabled=loadout.character!==0||$('#appearance-toggle').disabled;}
 }
 const header=(en,title,desc='')=>`<div class="modal-kicker">${en}</div><h2 class="modal-title">${title}</h2>${desc?`<p class="modal-desc">${desc}</p>`:''}`;
-function guideHTML(){return header('THE WAY OF THE WARRIOR','武学招式','方向接攻击，步法接刀锋。选一柄兵器，查看出招指令。')+`<div class="combo-legend"><p><kbd>A</kbd> 是攻击记号：按 <kbd>${keyHint('attack')}</kbd>。</p><p><span>↑ ↓ ← →</span> 对应 <kbd>${['forward','back','left','right'].map(keyHint).join('；')}</kbd>。连续按顺序输入，重复方向先松开再按。<br>跳跃：<kbd>${keyHint('jump')}</kbd>，点按小跳、按住大跳。空中招式需离地后输入，连段需衔接前一招。火铳普通射击先按攻击举枪，瞄准后再按攻击射击。防御或跳跃收枪，怒气招式可直接输入指令。<br>爆气：<kbd>${keyHint('burst')}</kbd>，消耗 ${RAGE_BURST.cost} 点怒气，震退近身敌人。命中未格挡的敌人会将其震倒。站立受击时也能释放。</p></div><div class="combo-weapon-filter" role="group" aria-label="查看兵器招式">${Object.keys(weapons).map(weapon=>`<button type="button" data-guide-weapon="${weapon}" aria-pressed="${guideWeapon===weapon}" aria-controls="guide-move-panel"${guideWeapon===weapon?' class="selected"':''}>${weapons[weapon].name}</button>`).join('')}</div><div id="guide-move-panel" aria-labelledby="guide-weapon-heading">${renderNativeMoveGuide(guideWeapon)}</div><details class="guide-controls"><summary>移动、防御与其他操作</summary><div class="controls-grid">${[[['forward','left','back','right'].map(keyHint).join('；'),'移动'],['移动鼠标（进入游戏后锁定）','转动视角'],[keyHint('attack'),'攻击（招式中的 A）'],[keyHint('guard'),'防御'],[keyHint('crouch'),'蹲下'],[keyHint('jump'),'跳跃'],[keyHint('lock'),'解除 / 重新锁定；近战起手自动选取前方对手'],[keyHint('switch'),'切换兵器'],['走近物品','自动拾取'],[keyHint('drop'),'丢弃副兵器'],['Esc','暂停 / 返回对战']].map(([k,v])=>`<div class="control-row"><span>${v}</span><kbd>${k}</kbd></div>`).join('')}</div><p class="modal-note">按住 ${keyHint('crouch')}，快速按两次同一方向（两次之间松开），可向前、后、左、右翻滚。触屏按住「蹲」，同时推动轮盘两次（中间回中）可翻滚。<br>触屏拖动轮盘和点击「攻」依次输入，重复方向需先回中再推，「跃」点按小跳，按住大跳，「爆」为爆气；起跳后可施展空中招式。上方兵器按钮只切换查看内容；实际换兵器请按 ${keyHint('switch')}。</p></details><div class="modal-actions"><button class="primary-button" data-do="${running?'resume':'play'}"><span>${running?'重返对决':'前往演武整装'}</span>${icon('arrow')}</button></div>`;}
+function guideHTML(){return header('THE WAY OF THE WARRIOR','武学招式','方向接攻击，步法接刀锋。选一柄兵器，查看出招指令。')+`<div class="combo-legend"><p><kbd>A</kbd> 是攻击记号：按 <kbd>${keyHint('attack')}</kbd>。</p><p><span>↑ ↓ ← →</span> 对应 <kbd>${['forward','back','left','right'].map(keyHint).join('；')}</kbd>。连续按顺序输入，重复方向先松开再按。<br>跳跃：<kbd>${keyHint('jump')}</kbd>，点按小跳、按住大跳。空中招式需离地后输入，连段需衔接前一招。火铳普通射击先按攻击举枪，瞄准后再按攻击射击。防御或跳跃收枪，怒气招式可直接输入指令。<br>爆气：<kbd>${keyHint('burst')}</kbd>，消耗 ${RAGE_BURST.cost} 点怒气，震退近身敌人。命中未格挡的敌人会将其震倒。站立受击时也能释放。</p></div><div class="combo-weapon-filter" role="group" aria-label="查看兵器招式">${Object.keys(weapons).map(weapon=>`<button type="button" data-guide-weapon="${weapon}" aria-pressed="${guideWeapon===weapon}" aria-controls="guide-move-panel"${guideWeapon===weapon?' class="selected"':''}>${weapons[weapon].name}</button>`).join('')}</div><div id="guide-move-panel" aria-labelledby="guide-weapon-heading">${renderNativeMoveGuide(guideWeapon)}</div><details class="guide-controls"><summary>移动、防御与其他操作</summary><div class="controls-grid">${[[['forward','left','back','right'].map(keyHint).join('；'),'移动'],['移动鼠标（进入游戏后锁定）','转动视角'],[keyHint('attack'),'攻击（招式中的 A）'],[keyHint('guard'),'防御'],[keyHint('crouch'),'蹲下'],[keyHint('jump'),'跳跃'],[keyHint('lock'),'解除 / 重新锁定；近战起手自动选取前方对手'],[keyHint('switch'),'切换兵器'],['走近物品','自动拾取'],[keyHint('drop'),'丢弃副兵器'],['Esc','暂停 / 返回对战']].map(([k,v])=>`<div class="control-row"><span>${v}</span><kbd>${k}</kbd></div>`).join('')}</div><p class="modal-note">按住 ${keyHint('crouch')}，快速按两次同一方向（两次之间松开），可向前、后、左、右翻滚。触屏按住「蹲」，朝同一方向连推两次摇杆即可翻滚。<br>触屏按顺序输入方向和「攻」。重复方向时，先让摇杆回中。「跃」点按小跳，按住大跳，「爆」为爆气；起跳后可施展空中招式。上方兵器按钮只切换查看内容；实际换兵器请按 ${keyHint('switch')}。</p></details><div class="modal-actions"><button class="primary-button" data-do="${running?'resume':'play'}"><span>${running?'重返对决':'前往演武整装'}</span>${icon('arrow')}</button></div>`;}
 function weaponsHTML(){const w=weapons[prefs.weapon];const moves=nativeCombat?.moves?.[prefs.weapon]||[];return header('THE ARMORY','兵器谱','兵无常势，水无常形。选一柄趁手兵器，再入江湖。')+`<div class="weapon-options">${Object.entries(weapons).map(([key,v])=>`<button class="weapon-option ${key===prefs.weapon?'selected':''}" data-weapon="${key}" aria-pressed="${key===prefs.weapon}"><span class="weapon-glyph">${v.glyph}</span><strong>${v.name}</strong><small>${v.motto}<br>${(isSuchouStyle(key)?'宿仇 · ':'原版 · ')+v.sourceName}</small></button>`).join('')}</div><p class="modal-desc" id="weapon-description">${w.desc}</p>${moves.length?`<div class="native-moves">${moves.map(move=>`<div><strong>${move.name||'第'+move.id+'式'}</strong><span>${move.frameCount} 帧 · ${move.duration.toFixed(2)} 秒</span></div>`).join('')}</div>`:''}<p class="modal-note">当前随身兵器：${w.name}。演武中按 ${keyHint('switch')} 打开兵器列表；单机任务按 ${keyHint('switch')} 切换原随身兵器。按 ${keyHint('attack')} 连击或投掷。</p><div class="modal-actions"><button class="primary-button" data-do="play"><span>返回战前整装</span>${icon('arrow')}</button></div>`;}
 
 function resourcesHTML(){return header('THE METEOR ARCHIVE','流星典藏','优先读取本地客户端的原始素材，流星资源网提供格式资料与缺失资源补充。')+`<div class="resource-list"><a class="resource-link" href="./assets/original/manifest.json" target="_blank" rel="noopener noreferrer"><span>本</span><div><strong>本地客户端原素材</strong><small>20 位人物 · 23 份地图 · 原始招式与配乐</small></div><span>↗</span></a><a class="resource-link" href="https://www.lxres.com/" target="_blank" rel="noopener noreferrer"><span>源</span><div><strong>流星资源网</strong><small>原版客户端 · 单机任务 · 人物兵器 · 地图资源</small></div><span>↗</span></a><a class="resource-link" href="https://www.lxres.com/LiuXingBiJi/1566.html" target="_blank" rel="noopener noreferrer"><span>图</span><div><strong>地图 GMC 结构笔记</strong><small>原生地图格式的 Web 解析依据</small></div><span>↗</span></a><a class="resource-link" href="./assets/SOURCES.md" target="_blank" rel="noopener noreferrer"><span>记</span><div><strong>本项目素材来源清单</strong><small>已使用的地图、贴图与转换记录</small></div><span>↗</span></a></div><p class="modal-note">这是《流星蝴蝶剑.net》的非官方 Web 实验重构。读取本地原版模型、骨骼、动画与招式表，在浏览器运行；剧情脚本与联网协议仍在逐项移植。原游戏与社区素材的权利归各自权利人所有。</p>`;}
@@ -884,7 +885,9 @@ function contactHTML(){
       <div class="contact-letter">
         <div class="contact-copy">
           <p class="letter-opening"><span translate="no">流星续剑录·江湖遗梦 2027</span> <span>聊寄怀旧 纯出热爱</span></p>
-          <p><span class="letter-author">本项目乃网友“疯疯”闲暇之余所学所开发，纯属兴趣爱好。</span><br><span>网页点开即玩</span> <span class="letter-desktop">兼供 Windows 与 macOS 桌面版</span></p>
+          <p><span class="letter-author"><span>网友「疯疯」</span> <span>网友「华少」</span> <span>网友「撒西不理」</span></span><br>
+            <span>闲暇之余，边学边做，</span><span>纯属兴趣爱好。</span><br>
+            <span>网页点开即玩</span> <span class="letter-desktop">兼供 Windows 与 macOS 桌面版</span></p>
           <p><span>今尚为半成品 完善开发未竟</span><br><span>入群可先观进度</span> <span>知其可玩 再定去留</span></p>
           <p><span>群内惟谈体验 反馈 怀旧</span> <span>无广告 不推销</span><br><span>欢迎老玩家重温 新朋友建言</span></p>
         </div>
@@ -1031,10 +1034,17 @@ function desktopQualityHelp() {
   if (prefs.quality === 'ultra-low') return '适合低配电脑。战场画面最高 720p，精简贴图、远景和特效，界面保持清晰。';
   return '根据帧率自动调整渲染倍率；流畅优先降低像素密度';
 }
+const touchLayoutDialog = $('#touch-layout');
+const touchLayout = mountTouchLayout($('#game-hud .touch-controls'), touchLayoutDialog, keyStorage);
+const touchLayoutButton = label => `<button type="button" class="secondary-button" data-touch-layout aria-haspopup="dialog">${label}</button>`;
 function settingsHTML(){
   const tabs={picture:'画面',sound:'声音',controls:'操作与键位',interface:'界面与提示'};
   if(showDeveloperSettings)tabs.developer='开发者模式';
   const row=(title,desc,control)=>`<div class="settings-row"><label>${title}<small>${desc}</small></label>${control}</div>`;
+  const touchRow = `<div class="settings-row touch-settings">
+    <label>触屏按键布局<small>星蝶和花蝶各有四款皮肤。按键的位置、大小和不透明度可自定义，横竖屏布局分别保存在本机。</small></label>
+    ${touchLayoutButton('自定义布局')}
+  </div>`;
   const mouseRow=`<div class="settings-row mouse-sensitivity-row"><label for="mouse-sensitivity">鼠标灵敏度<small id="mouse-sensitivity-help">同时调整水平、垂直视角和火铳瞄准速度，即时保存。</small></label><div class="mouse-sensitivity-control"><div class="mouse-sensitivity-slider"><input id="mouse-sensitivity" type="range" min="${MOUSE_SENSITIVITY.min}" max="${MOUSE_SENSITIVITY.max}" step="${MOUSE_SENSITIVITY.step}" value="${prefs.mouseSensitivity}" aria-describedby="mouse-sensitivity-help" aria-valuetext="${prefs.mouseSensitivity.toFixed(2)}倍"><output id="mouse-sensitivity-value" for="mouse-sensitivity">${prefs.mouseSensitivity.toFixed(2)}×</output></div><button class="secondary-button" data-reset-mouse>恢复默认</button></div></div>`;
   const mobilePicture = `<div class="settings-row mobile-picture">
     <label for="quality">游戏画质<small>高清提高人物和场景清晰度，占用更多内存。${running?'渲染倍率立即调整，贴图下局生效。':''}</small></label>
@@ -1054,13 +1064,14 @@ function settingsHTML(){
       ${BATTLE_FPS_OPTIONS.map(fps => `<option value="${fps}" ${prefs.frameLimit === fps ? 'selected' : ''}>${fps ? fps + ' FPS' : '不限制'}</option>`).join('')}
     </select>
   </div>`;
-  const contents={picture:(mobileGraphics?mobilePicture:desktopPicture)+frameLimitRow,sound:row('音乐与音效','立即切换背景音乐与战斗音效',`<button class="secondary-button" data-do="sound" aria-label="音乐与音效" aria-pressed="${!prefs.muted}">${prefs.muted?'开启声音':'关闭声音'}</button>`),controls:mouseRow+row('自定义按键','按移动、战斗和视角配置；支持保存与恢复默认','<button class="secondary-button" data-open="keys">设置按键</button>')+'<p>进入游戏后点击画面锁定鼠标，移动鼠标转动视角。Esc 打开暂停菜单。倒地落地后按移动方向键翻滚起身，无需下蹲或双击。</p>',interface:row('实时帧率','排查性能时开启；显示 FPS、帧耗时与渲染倍率',`<input id="show-fps" aria-label="实时帧率" type="checkbox" ${prefs.showFps?'checked':''}>`)};
+  const contents={picture:(mobileGraphics?mobilePicture:desktopPicture)+frameLimitRow,sound:row('音乐与音效','立即切换背景音乐与战斗音效',`<button class="secondary-button" data-do="sound" aria-label="音乐与音效" aria-pressed="${!prefs.muted}">${prefs.muted?'开启声音':'关闭声音'}</button>`),controls:touchRow+mouseRow+row('自定义按键','按移动、战斗和视角配置；支持保存与恢复默认','<button class="secondary-button" data-open="keys">设置按键</button>')+'<p>进入游戏后点击画面锁定鼠标，移动鼠标转动视角。Esc 打开暂停菜单。倒地落地后按移动方向键翻滚起身，无需下蹲或双击。</p>',interface:row('实时帧率','排查性能时开启；显示 FPS、帧耗时与渲染倍率',`<input id="show-fps" aria-label="实时帧率" type="checkbox" ${prefs.showFps?'checked':''}>`)};
   if(showDeveloperSettings)contents.developer=developerSettingsHTML();
   const version = `<span class="settings-version"><span data-en="Current version">当前版本</span> <b data-game-version translate="no">${gameVersion}</b></span>`;
   return header('JIANGHU / SETTINGS','游戏设置',version+updateButton+'<span>画面、声音与界面设置即时保存到本机。</span>')+`<div class="settings-layout"><nav class="settings-tabs" aria-label="设置分类">${Object.entries(tabs).map(([id,name])=>`<button data-settings-tab="${id}" aria-pressed="${settingsTab===id}">${name}</button>`).join('')}</nav><section class="settings-content"><h3>${tabs[settingsTab]}</h3>${contents[settingsTab]}<p class="modal-note" ${settingsTab==='developer'?'hidden':''}>战前整装可选择角色、兵器和演武选项。单机任务可在暂停菜单中开启无限怒气。${running?'关闭后返回暂停菜单。':''}</p></section></div>`;
 }
 function pauseHTML() {
-  if(networkLobby?.session)return header('MULTIPLAYER','联机对战','打开菜单不会暂停其他玩家的战斗。')+'<div class="pause-actions"><button class="primary-button" data-do="resume">继续对战</button><button class="secondary-button" data-open="guide">查看招式</button><button class="secondary-button" data-open="settings">游戏设置</button><button class="secondary-button" data-do="lobby">退出房间</button></div>';
+  const layoutShortcut = touchLayoutButton('触屏按键布局');
+  if(networkLobby?.session)return header('MULTIPLAYER','联机对战','打开菜单不会暂停其他玩家的战斗。')+'<div class="pause-actions"><button class="primary-button" data-do="resume">继续对战</button>'+layoutShortcut+'<button class="secondary-button" data-open="guide">查看招式</button><button class="secondary-button" data-open="settings">游戏设置</button><button class="secondary-button" data-do="lobby">退出房间</button></div>';
   const storyRage = currentMode === 'story' ? `
     <label class="rage-debug-toggle" for="story-infinite-rage">
       <span class="rage-debug-copy">
@@ -1076,6 +1087,7 @@ function pauseHTML() {
     <div class="pause-actions">
       ${storyRage}
       <button class="primary-button" data-do="resume"><span>继续对决</span>${icon('arrow')}</button>
+      ${layoutShortcut}
       <button class="secondary-button" data-open="guide">查看招式</button>
       <button class="secondary-button" data-open="settings">游戏设置</button>
       <button class="secondary-button" data-do="restart">重新论剑</button>
@@ -1396,6 +1408,12 @@ function showLobbyPage(page){
   updateLoadoutPreview();
   window.scrollTo(0,0);syncScenery();syncMusic();
 }
+const networkHTML = () => `
+  <div class="duel-masthead">
+    <h2 class="modal-title">江湖会武</h2>
+    <p class="duel-notice" role="note"><strong>测试中</strong><span>联机功能暂不稳定，打斗时可能出现卡顿，正在排查修复。</span></p>
+  </div>
+  <div id="network-lobby"></div>`;
 const trainingAudioHTML = () => `
   <h2 class="modal-title" id="training-audio-title">开启音效？</h2>
   <p class="modal-desc" id="training-audio-description">当前为静音。开启后可听到背景音乐和战斗音效。</p>
@@ -1405,6 +1423,7 @@ const trainingAudioHTML = () => `
   </div>`;
 // Keep the heading and controls within reach as the dialog body scrolls.
 function renderDialog(kind, markup) {
+  if (touchLayoutDialog.open) touchLayoutDialog.close();
   const content = $('#modal-content');
   const keepPosition = modal.open && modal.dataset.kind === kind;
   modalKind = kind;
@@ -1424,7 +1443,7 @@ function openModal(kind){
   touchControls?.reset();
   disposeKeySettings?.();disposeKeySettings=null;
   if(kind==='guide')guideWeapon=weapons[selectedWeapon(game?.hero)]?selectedWeapon(game.hero):prefs.weapon;
-  const renderers={contact:contactHTML,'match-failed':matchFailureHTML,'mobile-quality':mobileQualityHTML,guide:guideHTML,weapons:weaponsHTML,'training-weapons':trainingWeaponsHTML,'training-audio':trainingAudioHTML,characters:charactersHTML,mission:missionHTML,maps:mapsHTML,network:()=>header('JIANGHU / MULTIPLAYER','江湖会武','双人对决 · '+NETWORK_MAP_NAME)+'<div id="network-lobby"></div>',resources:resourcesHTML,settings:settingsHTML,guestbook:guestbookHTML,keys:()=>header('SETTINGS / CONTROLS','自定义按键','保存键位后生效；关闭返回设置。')+'<div id="key-settings"></div>',pause:pauseHTML};
+  const renderers={contact:contactHTML,'match-failed':matchFailureHTML,'mobile-quality':mobileQualityHTML,guide:guideHTML,weapons:weaponsHTML,'training-weapons':trainingWeaponsHTML,'training-audio':trainingAudioHTML,characters:charactersHTML,mission:missionHTML,maps:mapsHTML,network:networkHTML,resources:resourcesHTML,settings:settingsHTML,guestbook:guestbookHTML,keys:()=>header('SETTINGS / CONTROLS','自定义按键','保存键位后生效；关闭返回设置。')+'<div id="key-settings"></div>',pause:pauseHTML};
   if(!running&&!ended&&pageKinds.has(kind)){
     showLobbyPage(kind);$('#page-content').innerHTML='<button class="game-back" data-route="home" aria-label="返回游戏大厅">← 返回大厅</button>'+(renderers[kind]||guideHTML)();
     if(kind==='network')networkLobby.mount($('#network-lobby'));
@@ -1571,14 +1590,16 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
   // Confirm in the click's user gesture, before loading the engine or scene.
   playConfirmation();
   if (mission) { currentMissionId = mission.id; prefs.mission = mission.id; save(); }
-  const loadout = currentMode === 'training' ? trainingLoadout(prefs) : prefs;
+  const loadout = currentMode === 'training' ? trainingLoadout(prefs)
+    : currentMode === 'network' ? { ...roomSelection, weaponAppearances: normalizeNativeWeaponAppearances(roomSelection?.weaponAppearances) }
+    : prefs;
   const map = mission?.mapId ?? (currentMode === 'network' ? NETWORK_MAP : loadout.map);
   const mapName = mission ? missionMapName(mission) : maps[map]?.name || map;
   const selection = mission?.campaign && !prefs.characterSelected
     ? {character:0, characterAppearance:'original'}
-    : battleCharacterSelection(currentMode === 'network' ? roomSelection : loadout);
+    : battleCharacterSelection(loadout);
   const missionWeapon = currentMode === 'story' && prefs.missionWeapon && Object.hasOwn(weapons, prefs.missionWeapon) ? prefs.missionWeapon : '';
-  const weapon = currentMode === 'network' ? (roomSelection?.weapon || 'sword') : currentMode === 'story' ? missionWeapon : loadout.weapon;
+  const weapon = currentMode === 'story' ? missionWeapon : loadout.weapon || 'sword';
   const canLock = !matchMedia('(pointer:coarse)').matches;
   if (canLock && !needsGraphicsReload() && navigator.userActivation?.isActive) game?.requestMouseLock();
   if (modal.open) modal.close();
@@ -1604,6 +1625,7 @@ async function startMatch(mode = 'training', missionId = currentMissionId, isCur
     clearCombatFeedback();
     $('#lobby').classList.add('hidden');
     $('#game-hud').classList.remove('hidden');
+    touchLayout.apply();
     document.body.classList.add('playing');
     matchMapLabel = mapName + (currentMode === 'network' ? ' · 联机对战' : mission?.campaign ? ' · ' + SIDE_TITLE : mission ? ' · 单机任务' : ' · 演武');
     latestHud = null;
@@ -1673,6 +1695,7 @@ $('#cancel-match-load').addEventListener('click', () => {
 });
 
 function returnLobby() {
+  if (touchLayoutDialog.open) touchLayoutDialog.close();
   touchControls?.reset();
   if (networkLobby?.client) { networkLobby.leave(); return; }
   running = false; paused = false; ended = false; latestHud = null;
@@ -1870,6 +1893,7 @@ document.addEventListener('click',e=>{
   if (viewAction) { modelViewer?.adjust(viewAction.dataset.viewAction); return; }
   const sceneryButton=e.target.closest('[data-scenery]');if(sceneryButton){scenery.choose(sceneryButton.dataset.scenery);return;}const sceneryAction=e.target.closest('[data-scenery-action]');if(sceneryAction){const action=sceneryAction.dataset.sceneryAction;if(action==='pause'){scenery.setPaused(!scenery.paused);sceneryAction.setAttribute('aria-pressed',String(scenery.paused));sceneryAction.setAttribute('aria-label',scenery.paused?'播放背景轮换':'暂停背景轮换');sceneryAction.textContent=scenery.paused?'▶':'Ⅱ';}else scenery.step(action==='previous'?-1:1);return;}
   const route=e.target.closest('[data-route]');if(route){e.preventDefault();if(route.dataset.route==='prep')playConfirmation();showLobbyPage(route.dataset.route);if(route.hasAttribute('data-loadout'))$('.hero-character').focus({preventScroll:true});return;}
+  if(e.target.closest('[data-touch-layout]')){touchControls.reset();touchLayout.open();return;}
   if(e.target.closest('[data-reset-mouse]')){setMouseSensitivity(MOUSE_SENSITIVITY.defaultValue);return;}
   const settingsChoice=e.target.closest('[data-settings-tab]');if(settingsChoice){settingsTab=settingsChoice.dataset.settingsTab;openModal('settings');return;}
   if (e.target.closest('[data-continue-side]')) {
@@ -1992,7 +2016,7 @@ $('#training-opponent-search').addEventListener('input', event => {
 });
 $('#start-low-bandwidth').addEventListener('click', () => startMatch('training', undefined, undefined, undefined, true));$('#close-modal').addEventListener('click',closeModal);$('#pause-button').addEventListener('click',()=>openModal('pause'));
 modal.addEventListener('cancel',e=>{e.preventDefault();closeModal();});modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal();}});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||modal.open||gallery.open||loadingMatch)return;if(running){e.preventDefault();openModal('pause');}else if(lobbyPage!=='home'){e.preventDefault();showLobbyPage('home');}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||touchLayoutDialog.open||modal.open||gallery.open||loadingMatch)return;if(running){e.preventDefault();openModal('pause');}else if(lobbyPage!=='home'){e.preventDefault();showLobbyPage('home');}});
 document.addEventListener('input',e=>{
   if(e.target.id==='mouse-sensitivity'){setMouseSensitivity(e.target.valueAsNumber);return;}
   if(e.target.id==='map-search')filterMapOptions();

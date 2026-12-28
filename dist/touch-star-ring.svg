@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="white">
+  <defs>
+    <g id="trail">
+      <path d="M50 1Q52 9 59 10Q52 11 50 18Q48 11 41 10Q48 9 50 1Z"/>
+      <path d="M9 41A42 42 0 0 1 42 8L39 11Q17 18 9 41M57 8A42 42 0 0 1 91 41Q84 18 60 11Z"/>
+      <path d="M16 17Q22 9 34 7Q24 11 16 17M68 8Q79 12 85 22Q78 14 68 8" opacity=".66"/>
+      <circle cx="9" cy="46" r="1.6"/><circle cx="91" cy="46" r="1.6"/>
+    </g>
+  </defs>
+  <use href="#trail"/><use href="#trail" transform="rotate(180 50 50)"/>
+  <circle cx="50" cy="50" r="36" fill="none" stroke="white" stroke-width="1.6" opacity=".56"/>
+</svg>

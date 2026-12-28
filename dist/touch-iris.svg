@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="silk" x2=".25" y2="1">
+      <stop stop-color="#ffe9fc" stop-opacity=".51"/>
+      <stop offset=".32" stop-color="#cfb2ff" stop-opacity=".3"/>
+      <stop offset=".88" stop-color="#b5a6fc" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#fff1ff"/><stop offset=".32" stop-color="#dec5ff"/>
+      <stop offset=".94" stop-color="#c4b0fb" stop-opacity="0"/>
+    </linearGradient>
+    <g id="fall">
+      <path d="M130 108C99 85 85 44 102 19Q111 5 130 5C124 14 144 19 143 33C141 55 110 59 130 108Z"
+            fill="url(#silk)" stroke="url(#rim)" stroke-width="2.9"/>
+      <path d="M127 6C101 16 96 43 114 72Q104 42 127 6M136 19Q151 34 125 57Q143 32 136 19" fill="#ead3ff" opacity=".56"/>
+      <path d="M128 11C115 26 109 48 118 67M132 28Q124 36 121 48" stroke="#f9edff" stroke-width="1.9" opacity=".76"/>
+      <path d="M127 97C105 54 170 59 155 24C186 66 137 64 127 97Z"
+            fill="url(#silk)" stroke="url(#rim)" stroke-width="2.1" opacity=".87"/>
+      <path d="M159 43Q155 60 135 68Q152 56 159 43" fill="#f6dcff" opacity=".7"/>
+    </g>
+    <g id="curl">
+      <path d="M118 88Q87 49 128 24C113 53 148 58 126 88" stroke="url(#rim)" stroke-width="2.4" fill="url(#silk)"/>
+      <path d="M122 35Q110 52 119 78Q100 50 122 35" fill="#e8d7ff"/>
+    </g>
+    <g id="quarter">
+      <use href="#curl" transform="rotate(45 128 128)" opacity=".63"/>
+      <use href="#fall"/>
+    </g>
+  </defs>
+  <use href="#quarter"/><use href="#quarter" transform="rotate(90 128 128)"/>
+  <use href="#quarter" transform="rotate(180 128 128)"/><use href="#quarter" transform="rotate(270 128 128)"/>
+</svg>

@@ -19,16 +19,18 @@ export function mountTouchControls(root, { enabled, action }) {
   };
   const capture = (element, pointer) => { try { element.setPointerCapture(pointer); } catch {} };
   const releaseCapture = (element, pointer) => { try { if (element.hasPointerCapture(pointer)) element.releasePointerCapture(pointer); } catch {} };
-  const setDirections = next => {
-    // Release before pressing, so opposite directions never remain held together.
+  function setStickDirections(next) {
+    const aim = next.join(' ');
+    if ((stick.dataset.aim || '') !== aim) stick.dataset.aim = aim;
+    // Release before pressing when the same finger changes direction.
     for (const direction of directions) if (!next.includes(direction)) action(direction, false);
     for (const direction of next) if (!directions.includes(direction)) action(direction, true);
     directions = next;
-  };
+  }
   function releaseStick() {
     const pointer = stickPointer;
     stickPointer = null;
-    setDirections([]);
+    setStickDirections([]);
     stick.classList.remove('is-active');
     stick.style.setProperty('--stick-x', '0px');
     stick.style.setProperty('--stick-y', '0px');
@@ -56,10 +58,13 @@ export function mountTouchControls(root, { enabled, action }) {
     const travel = Math.max(1, Math.min(rect.width, rect.height) * .29);
     const x = event.clientX - rect.left - rect.width / 2;
     const y = event.clientY - rect.top - rect.height / 2;
-    const scale = Math.max(1, Math.hypot(x, y) / travel);
-    stick.style.setProperty('--stick-x', `${x / scale}px`);
-    stick.style.setProperty('--stick-y', `${y / scale}px`);
-    setDirections(joystickDirections(x / travel, y / travel));
+    // The layout scales the entire stick. Translate its knob in local CSS
+    // pixels, but keep the input threshold relative to the on-screen radius.
+    const localTravel = (stick.offsetWidth || rect.width) * .29;
+    const scale = localTravel / Math.max(travel, Math.hypot(x, y));
+    stick.style.setProperty('--stick-x', `${x * scale}px`);
+    stick.style.setProperty('--stick-y', `${y * scale}px`);
+    setStickDirections(joystickDirections(x / travel, y / travel));
   }
   bind(stick, 'pointerdown', event => {
     if (!enabled() || stickPointer !== null || event.button !== 0) return;

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="jade" x2=".1" y2="1">
+      <stop stop-color="#e5fff5" stop-opacity=".5"/>
+      <stop offset=".28" stop-color="#99ead9" stop-opacity=".28"/>
+      <stop offset=".82" stop-color="#71cabd" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".3" y2="1">
+      <stop stop-color="#f6fff6"/><stop offset=".46" stop-color="#a4eddb"/>
+      <stop offset="1" stop-color="#9ee9da" stop-opacity="0"/>
+    </linearGradient>
+    <g id="petal">
+      <path d="M128 4C117 30 63 44 128 111C192 48 142 30 128 4Z" fill="url(#jade)" stroke="url(#rim)" stroke-width="2.7"/>
+      <path d="M128 8C125 32 166 45 128 100C149 53 126 47 128 8" fill="#dcfff5" opacity=".4"/>
+      <path d="M128 83Q100 55 122 31Q105 56 128 83M128 80Q123 54 128 29Q131 52 128 80" fill="#abf7e5" opacity=".52"/>
+      <path d="M105 58Q100 45 117 26" stroke="#effffa" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+    <g id="cross">
+      <use href="#petal"/><use href="#petal" transform="rotate(90 128 128)"/>
+      <use href="#petal" transform="rotate(180 128 128)"/><use href="#petal" transform="rotate(270 128 128)"/>
+    </g>
+  </defs>
+  <use href="#cross" transform="rotate(22.5 128 128) translate(24 24) scale(.8125)" opacity=".32"/>
+  <use href="#cross" transform="rotate(-22.5 128 128) translate(24 24) scale(.8125)" opacity=".32"/>
+  <use href="#cross" transform="rotate(45 128 128) translate(14 14) scale(.890625)" opacity=".76"/>
+  <use href="#cross"/>
+</svg>

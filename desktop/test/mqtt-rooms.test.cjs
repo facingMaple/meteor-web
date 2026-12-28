@@ -76,6 +76,71 @@ test('An APK guest can stay idle, but cannot use host actions or a third seat',a
   assert.equal(host.voice.opponent,null);
 });
 
+test('Paced public rooms preserve button edges, short actions and final results across 30 Hz ticks',async t=>{
+  const {connect,wire}=await fixture(t);
+  const {NetworkFrameBuffer}=await import('../../dist/network-frame-buffer.js');
+  const drawn=[],inputs=[],now=()=>time;
+  const buffer=new NetworkFrameBuffer(f=>drawn.push(f.sequence),{delay:.145});
+  let time=0,frame;
+  const host=await connect(null,{now,getFrame:()=>frame,onInput:q=>inputs.push(...q)});
+  const guest=await connect(host.code,{now,onFrame:(f,history)=>buffer.receive(f,time,history)});
+  for(const player of [host,guest])await player.command('ready',{ready:true});
+  await host.command('start');await host.command('loaded');await guest.command('loaded');
+  await host.sync();await flush();
+  const make=sequence=>({sequence,time,players:[host,guest].map(({playerId:id})=>({
+    id,position:[0,0,0],angle:0,hp:100,maxHp:100,rage:0,pose:sequence===3?7:6,source:0,
+    frame:5,serial:sequence===3?2:1,effectTime:0,inputAck:host.processed.get(id)||0
+  }))});
+  wire.length=0;
+  for(let i=0;i<=32;i++){
+    time=i/30;
+    if(i===1||i===2)guest.send('attack',i===1);
+    await guest.sync();await flush();
+    if(i===4)assert.deepEqual(inputs.filter(x=>x.action==='attack').map(x=>x.active),[true,false]);
+    frame=make(i+1);
+    await host.sync();await flush();
+    buffer.update(1/30);
+  }
+  const packets=wire.filter(([topic])=>topic.endsWith('/b')).map(([,m])=>m);
+  assert.deepEqual(packets.map(m=>m.f.sequence),[1,5,9,13,17,21,25,29,33]);
+  assert.equal(wire.filter(([topic])=>topic.endsWith('/p')).length,9);
+  assert.equal(packets[0].r.phase,'playing');
+  assert.ok(!packets[1].r);
+  assert.equal(packets.at(-1).r.phase,'playing');
+  assert.ok(drawn.includes(3));
+  assert.ok(buffer.jitter<1e-6);
+  assert.deepEqual(inputs.filter(x=>x.action==='attack').map(x=>x.active),[true,false]);
+  assert.equal(guest.queue.length,0);
+  guest.receiveState({...packets[1],revision:0,f:make(110)});
+  assert.equal(guest.lastReceivedFrameSequence,33);
+  frame={...make(34),result:{reason:'time',winnerIds:[]}};
+  await host.sync();await flush();
+  assert.equal(guest.room.phase,'finished');
+  assert.equal(drawn.at(-1),34);
+});
+
+test('Other brokers do not inherit EMQX pacing and legacy clients always get complete envelopes',async t=>{
+  const {connect,wire}=await fixture(t,1);
+  let frame;
+  const host=await connect(null,{getFrame:()=>frame});
+  const guest=await connect(host.code,{line:host.line.short});
+  // Simulate an APK that did not advertise compact-frame support.
+  host.compactFrames=false;
+  for(const player of [host,guest])await player.command('ready',{ready:true});
+  await host.command('start');await host.command('loaded');await guest.command('loaded');
+  await host.sync();await flush();
+  wire.length=0;
+  for(let i=1;i<=4;i++){
+    frame={sequence:i,time:i/30,players:[host,guest].map(({playerId:id})=>({
+      id,position:[0,0,0],angle:0,hp:100,maxHp:100,rage:0,pose:6,source:0,frame:5,serial:1,effectTime:0
+    }))};
+    await host.sync();await flush();
+  }
+  const packets=wire.filter(([topic])=>topic.endsWith('/b'));
+  assert.equal(packets.length,4);
+  for(const [,m] of packets)assert.equal(m.r.phase,'playing');
+});
+
 test('APK-style broadcasts acknowledge inputs, omit retained combat state and clear the previous round',async t=>{
   const {connect,wire,sockets}=await fixture(t);
   let frame;

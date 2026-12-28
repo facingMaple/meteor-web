@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="game-version" content="1.4.1">
+  <meta name="game-version" content="1.4.2">
   <meta name="theme-color" content="#e6e4df">
   <meta name="description" content="刀剑相逢，江湖再启。《流星续剑录·江湖遗梦》2027，民间续作，个人非商业学习项目。">
   <title translate="no">流星续剑录·江湖遗梦 2027</title>
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="./cold-ink.css?v=20261129-lock-hint-wharf1">
   <link rel="stylesheet" href="./game-shell.css?v=duel-6">
   <link rel="stylesheet" href="./disclaimer.css">
-  <link rel="stylesheet" href="./touch-controls.css?v=touch-bottom-row-v1">
+  <link rel="stylesheet" href="./touch-controls.css?v=matched-keys-v1">
 <style>
 .guestbook-message{padding:20px 0 22px;border-bottom:1px solid #d0bc9326}
 .guestbook-message>div:first-child{display:flex;align-items:center;gap:10px}
@@ -50,10 +50,16 @@
 @media(max-width:410px){.topbar .brand>span:last-child{display:none}}
 </style>
   <link rel="stylesheet" href="./moon-shell.css?v=paper-4-dialogs-home-menu2-xujian1-icon1-wind1-edition2-glint1-version1-check-update1-devlog1">
-  <link rel="stylesheet" href="./moon-panels.css?v=tiers-2-sub1-jinhua-cure1-ferry1-wharf1-archives1-hudkeys1-letter4-qr1-ids1-portraits1-xujian1-icon1-author1-groups1-xc36d1e0b127fd-cardnames1-db052f90a3c44d-wk216da898e9c40-spring-tale2-hz5e1767297ea1-map-groups1-missions1-story-rage1-version1-check-update1-app-room1">
+  <link rel="stylesheet" href="./moon-panels.css?v=tiers-2-sub1-jinhua-cure1-ferry1-wharf1-archives1-hudkeys1-letter4-qr1-ids1-portraits1-xujian1-icon1-author1-groups1-xc36d1e0b127fd-cardnames1-db052f90a3c44d-wk216da898e9c40-spring-tale2-hz5e1767297ea1-map-groups1-missions1-story-rage1-version1-check-update1-app-room1-touch-layout1-lobby1-flowers1-credits1-duelpace1-matchedkeys1">
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true"><defs>
+    <symbol id="i-own" viewBox="0 0 24 24"><path d="M12 2v2M3 9c3.5-.4 6.5-2.1 9-5 2.5 2.9 5.5 4.6 9 5l-2 2H5L3 9Zm3 2v8m4-8v8m4-8v8m4-8v8M4 19h16M2 22h20"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 9h18M3 15h18"/></symbol>
+    <symbol id="i-lan" viewBox="0 0 24 24"><path d="M8 3h8v5H8zM2 16h7v5H2zm13 0h7v5h-7zm-3-8v4m-6.5 4v-4h13v4"/></symbol>
+    <symbol id="i-duel" viewBox="0 0 24 24"><path d="m14 7 4-4 3-1-1 4-5 5m-5 3-4 4m-2-5 7 7m-3-3-5 5M3 2l4 1 11 12-3 3L4 6 3 2Zm10 18 7-7m-4 4 5 5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 10a8.7 8.7 0 0 0-15-3L3 10m0-6v6h6m-5.5 4a8.7 8.7 0 0 0 15 3l2.5-3m0 6v-6h-6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5l8-3Zm0 5v5m0 3v.2"/></symbol>
     <symbol id="i-sword" viewBox="0 0 24 24"><path d="M5 19 19 5l1-4-4 1L3 15m0-3 9 9m-7-2-3 3m10-10 3 3"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
     <symbol id="i-volume" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5V4Zm4 4c3 2 3 6 0 8m3-11c5 4 5 10 0 14"/></symbol>
@@ -102,6 +108,31 @@
       </g>
       <use href="#skin-wing" transform="translate(64 0) scale(-1 1)"/>
       <path d="m32 24 2 8-2 15-2-15Z" fill="currentColor"/>
+    </g>
+    <linearGradient id="stick-wing-light" x1=".4" y1="0" x2=".65" y2="1">
+      <stop stop-color="white" stop-opacity=".95"/><stop offset=".42" stop-color="white" stop-opacity=".4"/>
+      <stop offset=".82" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white" stop-opacity=".58"/>
+    </linearGradient>
+    <path id="stick-wing-shape" d="M31 33C25 14 13 13 2 7C5 14 1 19 7 23C6 31 17 34 31 33ZM30 35C9 29 9 40 14 44Q12 49 9 55Q18 53 20 48Q27 49 30 35Z"/>
+    <g id="stick-wing" stroke="none">
+      <use href="#stick-wing-shape" fill="currentColor"/>
+      <use href="#stick-wing-shape" fill="url(#stick-wing-light)"/>
+      <path fill="#0f1c28" fill-opacity=".55" d="M26 29Q13 15 6 13Q11 24 26 29M24 31Q12 28 9 24Q12 32 24 31M25 36Q15 34 16 41Q21 41 25 36"/>
+      <path fill="none" stroke="#fff" stroke-width="1.6" d="M31 30Q31 19 24 13"/>
+    </g>
+    <symbol id="stick-butterfly" viewBox="0 0 64 64">
+      <use href="#stick-wing"/><use href="#stick-wing" transform="translate(64) scale(-1 1)"/>
+      <path fill="#fff" stroke="none" d="M32 22L35 32L32 49L29 32Z"/>
+    </symbol>
+    <!-- A faceted shooting star with two tapered trails following the rim. -->
+    <g id="stick-comet" fill="currentColor" stroke="none">
+      <path d="M49 78Q74 30 124 27L128 7L135 27Q153 29 170 41Q136 30 107 41Q73 50 49 78Z" fill="#101b21" opacity=".64"/>
+      <path d="M48 78Q73 35 115 34L120 40Q80 43 48 78Z" opacity=".65"/>
+      <path d="M66 52Q84 33 109 29L103 33Q85 36 66 52ZM142 32Q165 36 186 57Q162 41 138 38Z"/>
+      <circle cx="84" cy="33" r="2.3"/><circle cx="76" cy="38" r="1.35"/>
+      <path d="M128 4Q134 26 151 29Q135 31 128 47Q122 31 105 29Q122 25 128 4Z" stroke="#18212b" stroke-opacity=".7" stroke-width="2" paint-order="stroke"/>
+      <path d="M128 5V29H106Q122 25 128 5ZM128 29H150Q135 31 128 46Z" fill="#fff" opacity=".86"/>
+      <path d="M128 12L131 26L141 29L131 31L128 39L125 31L115 29L125 26Z" fill="#fff"/>
     </g>
     <g id="skin-moon">
       <path d="M43 6A26 26 0 1 0 57 40 23 23 0 0 1 43 6Z" fill="currentColor" fill-opacity=".17" stroke-width="1.4"/>
@@ -474,10 +505,18 @@
     <button id="revive-hint" type="button" hidden></button>
     <button id="pickup-hint" class="hidden" data-action="pickup" aria-label="拾取附近道具">拾取道具</button><div id="hit-feedback"></div><div id="combo-feedback"></div>
     <div class="hud-bottom"><span class="hud-shortcut">Esc 暂停 / 操作说明</span><span class="battle-hint"><i class="status-dot"></i> <span id="battle-hint-text">原版招式演武 · 鼠标左键出招 · 空格 格挡 · Q 锁敌</span></span><div class="key-guide" hidden><span><kbd>W A S D</kbd> 移动</span><span><kbd>鼠标左键</kbd> 出招</span><span><kbd>Space</kbd> 防御</span><span><kbd>鼠标右键</kbd> 跃起</span><span><kbd>Q</kbd> 锁定</span><span><kbd>E</kbd> 换兵器</span><span>靠近自动拾取</span><span><kbd>Esc</kbd> 暂停</span></div></div>
-    <div class="touch-controls">
+    <div class="touch-controls" data-skin="butterfly" data-color="gold">
+      <div class="touch-layout-bounds" aria-hidden="true"></div>
       <div class="touch-joystick" role="group" aria-label="移动轮盘，拖动可向八个方向移动，松手停止">
-        <span class="stick-direction stick-up" aria-hidden="true">↑</span><span class="stick-direction stick-left" aria-hidden="true">←</span><span class="stick-direction stick-down" aria-hidden="true">↓</span><span class="stick-direction stick-right" aria-hidden="true">→</span>
-        <span class="touch-stick-knob" aria-hidden="true"></span>
+        <svg class="stick-orbit" viewBox="0 0 256 256" aria-hidden="true">
+          <circle cx="128" cy="128" r="83" stroke="currentColor" stroke-width="2.4" opacity=".84"/>
+          <circle cx="128" cy="128" r="77" stroke="currentColor" opacity=".36"/>
+          <use class="comet-up" href="#stick-comet"/>
+          <use class="comet-right" href="#stick-comet" transform="rotate(90 128 128)"/>
+          <use class="comet-down" href="#stick-comet" transform="rotate(180 128 128)"/>
+          <use class="comet-left" href="#stick-comet" transform="rotate(270 128 128)"/>
+        </svg>
+        <span class="touch-stick-knob" aria-hidden="true"><svg viewBox="0 0 64 64"><use href="#stick-butterfly"/></svg></span>
       </div>
       <div class="touch-action-panel">
         <div class="touch-attacks" role="group" aria-label="战斗操作">
@@ -491,11 +530,57 @@
         <button type="button" data-action="drop" aria-label="丢弃副兵器">丢</button>
         <button type="button" data-action="switch" aria-label="换兵器">换</button>
         <button type="button" data-action="burst" aria-label="爆气解围">爆</button>
-        <button type="button" data-action="crouch" aria-label="蹲下，按住并双推轮盘可翻滚">蹲</button>
+        <button type="button" data-action="crouch" aria-label="蹲下，按住并连续输入两次同一方向可翻滚">蹲</button>
       </div>
     </div>
   </div>
 
+  <dialog id="touch-layout" aria-labelledby="touch-layout-title" aria-describedby="touch-layout-help">
+    <header class="touch-layout-tools">
+      <div class="touch-layout-heading">
+        <h2 id="touch-layout-title">按键布局</h2>
+        <span data-layout-orientation></span>
+      </div>
+      <div class="touch-movement" role="group" aria-label="轮盘皮肤">
+        <button type="button" data-movement="stick" aria-label="星蝶摇杆" aria-pressed="true">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#stick-butterfly"/></svg>
+          星蝶
+        </button>
+        <button type="button" data-movement="flower" aria-label="花蝶摇杆" aria-pressed="false">花蝶</button>
+        <label class="stick-color">
+          <span data-color-name></span>
+          <select id="touch-stick-color" aria-label="轮盘配色"></select>
+        </label>
+      </div>
+      <div class="touch-layout-fields">
+        <select id="touch-target" aria-label="选择要调整的按键" autofocus>
+          <option value="attack">攻击</option>
+          <option value="stick">摇杆</option>
+          <option value="guard">防御</option>
+          <option value="jump">跳跃</option>
+          <option value="lock">锁定</option>
+          <option value="crouch">蹲下</option>
+          <option value="burst">爆气</option>
+          <option value="switch">换兵器</option>
+          <option value="drop">丢兵器</option>
+        </select>
+        <label for="touch-size"><span>大小</span><output for="touch-size"></output>
+          <input id="touch-size" type="range" min="70" max="160" step="5">
+        </label>
+        <label for="touch-opacity"><span>不透明度</span><output for="touch-opacity"></output>
+          <input id="touch-opacity" type="range" min="20" max="100" step="5">
+        </label>
+      </div>
+      <div class="touch-layout-actions">
+        <button type="button" data-layout-reset data-en="Reset">恢复默认</button>
+        <button type="button" data-layout-cancel>取消</button>
+        <button type="button" data-layout-save>保存</button>
+      </div>
+    </header>
+    <div class="touch-layout-marker" aria-hidden="true"></div>
+    <p id="touch-layout-help">选中按键后，拖动或轻点空白处移动</p>
+    <p role="status" hidden></p>
+  </dialog>
   <dialog id="modal">
     <header class="ink-head"><h2></h2><div class="locale-switch" role="group" aria-label="界面语言"><button type="button" data-locale="zh-CN" aria-label="中文" aria-pressed="true">中</button><span aria-hidden="true">/</span><button type="button" data-locale="en" aria-label="英文" aria-pressed="false">英</button></div><button id="close-modal" class="icon-button modal-close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></header>
     <div id="modal-content"></div></dialog>
@@ -555,8 +640,6 @@
       "./gorge-pass.js":"./gorge-pass.js?v=gorge2-terrain1",
       "./run-motion.js":"./run-motion.js?v=run-214c0878b707",
       "./jump-motion.js":"./jump-motion.js?v=jump-0ab70da2dcad",
-      "./camera-rig.js":"./camera-rig.js?v=wall-2",
-      "./camera-occlusion.js":"./camera-occlusion.js?v=sight-2",
       "./engine.js":"./engine.js?v=run-0a453dfb2506-snow-feng-v1-jug1-lite1-sword1-jinhua-end1-frame1-fps1-duelperf1-camera3-duelpace1",
       "./frame-meter.js":"./frame-meter.js?v=desktop-frame1-fps1-duelperf1",
       "./frame-pacing.js":"./frame-pacing.js?v=fps1",
@@ -604,6 +687,8 @@
       "./mouse-settings.js":"./mouse-settings.js?v=20261210-recovery-mouse-v1",
       "./mouse-look.js":"./mouse-look.js?v=20261210-recovery-mouse-v1",
       "./player-control.js":"./player-control.js?v=20261203-camera-guard-v1-chain907",
+      "./camera-rig.js":"./camera-rig.js?v=wall-2",
+      "./camera-occlusion.js":"./camera-occlusion.js?v=sight-2",
       "./native-camera.js":"./native-camera.js?v=20261203-camera-guard-v1",
       "./native-audio.js":"./native-audio.js?v=20261201-native-audio-loops-suchou-act2-jinhua-cure1",
       "./native-missions.js":"./native-missions.js?v=opponents-loadout-v3-caldera-jinhua-cure1-jinhua-end1-campaign-rules2",
@@ -615,7 +700,7 @@
       "./training-settings.js":"./training-settings.js?v=opponents-loadout-v3-cast2-ruyan-feixi1",
       "./network-rooms.js":"./network-rooms.js?v=cast2-duelskins1",
       "./network-rules.js":"./network-rules.js?v=duel-6",
-      "./network-lobby.js":"./network-lobby.js?v=external-1-app-room1",
+      "./network-lobby.js":"./network-lobby.js?v=external-1-app-room1-lobby1-duelskins1-duelpace1",
       "./network-direct.js":"./network-direct.js?v=external-1-duelpace1",
       "./network-external.js":"./network-external.js?v=external-1",
       "./network-mqtt.js":"./network-mqtt.js?v=external-1-app-room1",
@@ -780,7 +865,7 @@
       root.querySelector('.desktop-download-button').addEventListener('click', () => setOpen(false));
     })();
   </script>
-  <script type="module" src="./app.js?v=cloth-29566f46d3b7-missions1-story-rage1-lite1-version1-desktop-update1-sword1-jinhua-end1-frame1-fps1-check-update1-campaign-rules2-external1-app-room1-devlog1"></script>
+  <script type="module" src="./app.js?v=cloth-29566f46d3b7-missions1-story-rage1-lite1-version1-desktop-update1-sword1-jinhua-end1-frame1-fps1-check-update1-campaign-rules2-external1-app-room1-devlog1-touch-layout1-lobby1-butterfly1-comet1-duelskins1-flowers1-credits1-petals2-duelpace1-matchedkeys1"></script>
   <script type="module" async src="./moon-wind.js?v=9"></script>
 </body>
 </html>

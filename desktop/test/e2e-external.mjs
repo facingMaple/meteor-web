@@ -48,10 +48,18 @@ try{
     await page.goto(base+'/',{waitUntil:'domcontentloaded'});
     await page.locator('[data-open="network"]:visible').first().click();
     const click=text=>page.locator('#network-lobby').getByRole('button',{name:text,exact:true}).click();
+    const notice=page.locator('.duel-notice');
+    assert.match(await notice.innerText(),/测试中[\s\S]*联机功能暂不稳定[\s\S]*打斗时可能出现卡顿/);
     assert.equal(await page.locator('#network-lobby .network-tabs [aria-pressed=true]').innerText(),'自有线路');
     await click('局域网');
     await page.getByLabel('局域网邀请').waitFor();
     await click('外部线路');
+    await page.getByText('查找公共房间',{exact:true}).waitFor();
+    assert.ok(await notice.isVisible());
+    await page.setViewportSize({width:1280,height:720});
+    const join=await page.locator('.room-code button').boundingBox();
+    assert.ok(join && join.y+join.height<=720,'Join should be visible without scrolling');
+    await page.setViewportSize({width:1440,height:900});
     if(!publicRoom)await click('加密直连');
     return {page,click};
   };
@@ -60,6 +68,7 @@ try{
   assert.equal(peers.size,0,'selecting a provider should not contact it');
   await a.page.locator('[data-locale="en"]:visible').first().click();
   await a.page.getByRole('button',{name:'HiveMQ (Europe)',exact:true}).waitFor();
+  assert.match(await a.page.locator('.duel-notice').innerText(),/stuttering during combat/);
   await a.page.locator('[data-locale="zh-CN"]:visible').first().click();
   await a.page.getByRole('button',{name:'HiveMQ 公共（欧洲）',exact:true}).waitFor();
   if(publicRoom){
@@ -74,6 +83,8 @@ try{
     const code=room.match(/[A-F0-9]{6}/)[0];
     console.log('Created MQTT room');
     await b.click('刷新列表');
+    await b.page.locator('.room-count').waitFor();
+    assert.equal(await b.page.locator('.room-count').innerText(),'1 个房间');
     await b.click('加入 '+code);
   }else{
     await a.click('创建房间');
@@ -83,8 +94,27 @@ try{
     await b.click('加入房间');
   }
   await b.page.locator('.room-heading').waitFor();
+  assert.ok(await b.page.locator('.duel-notice').isVisible());
   console.log('Guest joined',await b.page.locator('.room-heading').innerText());
   await a.page.locator('.room-seat:not(.empty)').nth(1).waitFor();
+  const equip=async(self,peer,weapon,skin,title)=>{
+    await self.page.getByLabel('出战兵器',{exact:true}).selectOption(weapon);
+    await self.page.getByLabel('兵器皮肤',{exact:true}).selectOption(skin);
+    await peer.page.locator('.duel-skin').filter({hasText:title}).waitFor();
+  };
+  await equip(a,b,'spear','butterfly-fbx-spear','蝴蝶枪');
+  await a.page.getByLabel('出战兵器',{exact:true}).selectOption('snow-cloud');
+  await b.page.locator('.duel-skin').filter({hasText:'锦衣卫雪云刀'}).waitFor();
+  assert.ok(await a.page.getByLabel('兵器皮肤',{exact:true}).isDisabled());
+  await a.page.getByLabel('出战兵器',{exact:true}).selectOption('spear');
+  await b.page.locator('.duel-skin').filter({hasText:'蝴蝶枪'}).waitFor();
+  await equip(b,a,'hammer','lollipop','棒棒糖');
+  for(const {page} of [a,b]){
+    await page.setViewportSize({width:1280,height:720});
+    const actions=await page.locator('.room-actions').boundingBox();
+    assert.ok(actions.y+actions.height<=720,'Selecting a skin should leave ready and start visible');
+    await page.setViewportSize({width:1440,height:900});
+  }
   if(publicRoom){
     for(const {page} of [a,b])await page.getByText('语音已关闭',{exact:true}).waitFor();
     const msg=b.page.locator('.lx-voice input');
@@ -103,14 +133,52 @@ try{
   }
   await a.click('准备');await b.click('准备');
   await a.page.locator('.room-actions .start-primary:enabled').waitFor();
+  for(const {page} of [a,b]){
+    assert.ok(await page.getByLabel('出战兵器',{exact:true}).isDisabled());
+    assert.ok(await page.getByLabel('兵器皮肤',{exact:true}).isDisabled());
+  }
   assert.equal(peers.size,publicRoom?2:0,'only public rooms stay connected to MQTT');
   await a.click('开始对战');
   for(const {page} of [a,b]){
     await page.waitForFunction(()=>document.querySelector('.network-match-board')?.innerText.length>0,null,{timeout:90000});
     const board=await page.locator('.network-match-board').innerText();
     assert.match(board,publicRoom?/MQTT/:/WebRTC 直连/);console.log('In battle',board);
+    const equipment=await page.evaluate(async()=>{
+      const g=window.__game;
+      for(const action of ['switch','drop','weapon1'])g.action(action,true);
+      await g.setWeapon('sword');
+      g.setWeaponAppearance(g.hero.weapon,'original');
+      return [g.hero,g.enemies[0]].map(f=>[f.weaponSelection,f.weaponAppearance]);
+    });
+    const host=['spear','butterfly-fbx-spear'],guest=['hammer','lollipop'];
+    assert.deepEqual(equipment,page===a.page?[host,guest]:[guest,host]);
   }
   if(publicRoom){
+    // One death in a leader match must not unlock or reset the loadout.
+    await a.page.evaluate(()=>{window.__game.enemies[0].hp=0;});
+    await b.page.waitForFunction(()=>window.__game.hero.dead);
+    await b.page.waitForFunction(()=>!window.__game.hero.dead&&window.__game.hero.hp>0);
+    for(const {page} of [a,b]){
+      const equipment=await page.evaluate(isHost=>{
+        const g=window.__game,f=isHost?g.enemies[0]:g.hero;
+        return [f.weaponSelection,f.weaponAppearance];
+      },page===a.page);
+      assert.deepEqual(equipment,['hammer','lollipop']);
+    }
+    await a.page.evaluate(()=>{window.__game.matchElapsed=601;});
+    await b.page.getByText('等待房主开启下一局',{exact:true}).waitFor();
+    await a.click('再来一局');
+    await equip(b,a,'sword','meteor-feixi-sword','流星剑-绯曦');
+    await a.click('准备');await b.click('准备');await a.click('开始对战');
+    for(const {page} of [a,b]){
+      await page.waitForFunction(()=>document.querySelector('.network-match-board')?.innerText.length>0,null,{timeout:90000});
+      const equipment=await page.evaluate(isHost=>{
+        const g=window.__game,f=isHost?g.enemies[0]:g.hero;
+        return [f.weaponSelection,f.weaponAppearance];
+      },page===a.page);
+      assert.deepEqual(equipment,['sword','meteor-feixi-sword']);
+    }
+    console.log('Respawn preserved equipment and rematch applied the new weapon and skin');
     await a.page.keyboard.press('Escape');
     const box=a.page.locator('#modal .lx-voice input');
     await box.fill('中场休息');

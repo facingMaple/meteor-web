@@ -242,6 +242,7 @@ export const strings = {
   '起始兵器': 'Default weapon',
   '出战人物': 'Fighter',
   '出战兵器': 'Weapon',
+  '兵器皮肤': 'Weapon skin',
   '剧情身份仍是孟星魂。敌人与关卡流程由关卡决定，出战兵器与兵器皮肤可自由选择。': 'Play as Meng Xinghun in the story. Each stage sets the enemies and objectives. Pick any weapon and skin.',
   '开始任务 →': 'Start Mission →',
   '这段原版任务尚未开放': 'This mission is unavailable.',
@@ -249,7 +250,11 @@ export const strings = {
 
   // Community, messages and credits
   '聊寄怀旧 纯出热爱': 'Made by fans who grew up with the game.',
-  '本项目乃网友“疯疯”闲暇之余所学所开发，纯属兴趣爱好。': 'Fengfeng built this project in his spare time to learn and have fun.',
+  '网友「疯疯」': 'Fengfeng (疯疯)',
+  '网友「华少」': 'Huashao (华少)',
+  '网友「撒西不理」': 'Saxibuli (撒西不理)',
+  '闲暇之余，边学边做，': 'We built this game in our spare time, learning as we went. ',
+  '纯属兴趣爱好。': 'It’s a hobby project.',
   '网页点开即玩': 'Play right in your browser.',
   '兼供 Windows 与 macOS 桌面版': 'Desktop versions are also available for Windows and macOS.',
   '今尚为半成品 完善开发未竟': 'Development is still underway.',
@@ -353,6 +358,33 @@ export const strings = {
   '画面': 'Graphics',
   '声音': 'Audio',
   '操作与键位': 'Controls',
+  '触屏按键布局': 'Touch controls',
+  '星蝶和花蝶各有四款皮肤。按键的位置、大小和不透明度可自定义，横竖屏布局分别保存在本机。': 'Choose one of four Star or Bloom skins. Adjust position, size and opacity. Portrait and landscape layouts are saved separately on this device.',
+  '自定义布局': 'Edit layout',
+  '按键布局': 'Layout',
+  '轮盘皮肤': 'Joystick skins',
+  '选择要调整的按键': 'Select a control',
+  '摇杆': 'Stick',
+  '星蝶': 'Star',
+  '花蝶': 'Bloom',
+  '星蝶摇杆': 'Star joystick',
+  '花蝶摇杆': 'Bloom joystick',
+  '轮盘配色': 'Joystick color',
+  '月白浅金': 'Gold',
+  '青玉': 'Jade',
+  '藤紫': 'Wisteria',
+  '冰蓝银白': 'Ice silver',
+  '金桂': 'Osmanthus',
+  '青莲': 'Lotus',
+  '紫鸢': 'Iris',
+  '雪蕊': 'Edelweiss',
+  '丢兵器': 'Drop',
+  '大小': 'Size',
+  '不透明度': 'Opacity',
+  '横屏': 'Landscape',
+  '竖屏': 'Portrait',
+  '保存': 'Save',
+  '选中按键后，拖动或轻点空白处移动': 'Drag a control or tap an empty spot to move it.',
   '界面与提示': 'Interface',
   '开发者模式': 'Developer mode',
   '仅限自由演武和单机任务。开启状态保存在本机，重启后仍然有效。': 'For Free Practice and Story Missions only. Saved on this device across restarts.',
@@ -453,6 +485,8 @@ export const strings = {
 
   // Multiplayer lobby, room and connection messages
   '江湖会武': 'Multiplayer',
+  '测试中': 'Beta',
+  '联机功能暂不稳定，打斗时可能出现卡顿，正在排查修复。': 'Multiplayer is still unstable. We’re working on fixes for stuttering during combat.',
   '双人对决': '1v1 Duel',
   '盟主': 'Kill Race',
   '死斗': 'Deathmatch',
@@ -531,9 +565,18 @@ export const strings = {
   '刷新列表': 'Refresh',
   '跨端直连支持网页、Mac 和 Windows。房主发出邀请，客人粘贴加入并把回执发回，房主确认即可。仅与同网且信任的玩家交换。': 'Direct Link supports browsers, Mac and Windows. The host sends an invite. The guest pastes it and sends the reply back for confirmation. Only exchange codes with trusted players on the same network.',
   '全部': 'All',
-  '未发现房间。请在房主建房后刷新列表，或粘贴房主发来的邀请。': 'No rooms found. Refresh after the host creates a room or paste their invite.',
-  '还没有房间。创建房间后，可将六位房间号发给对手。': 'No rooms yet. Create one and share the six-character room code.',
-  '当前模式没有房间，可切换模式或创建房间。': 'No rooms for this mode. Choose another mode or create a room.',
+  '未发现房间': 'No rooms found',
+  '请在房主建房后刷新列表，或粘贴房主发来的邀请。': 'Refresh after the host creates a room or paste their invite.',
+  '暂无房间': 'No rooms yet',
+  '创建房间后，可将六位房间号发给对手。': 'Create a room and share the six-character code with your opponent.',
+  '当前模式暂无房间': 'No rooms for this mode',
+  '切换模式，或创建房间邀请对手。': 'Choose another mode or create a room and invite your opponent.',
+  '房间列表读取失败': 'Could not load rooms',
+  '查找公共房间': 'Find public rooms',
+  '选择与对手相同的节点，点击「刷新列表」查找房间。': 'Choose the same server as your opponent, then select Refresh to find rooms.',
+  '跨端直连': 'Direct Link',
+  '昵称': 'Name',
+  '六位房间号': '6-character code',
   '等待加入': 'Open',
   '已结束': 'Finished',
   '对战中': 'In progress',
@@ -583,7 +626,7 @@ export const strings = {
   '未准备': 'Not ready',
   '出战角色': 'Fighter',
   '等待对手加入': 'Waiting for a rival',
-  '双方选好角色和兵器并准备后，房主即可开局。取消准备可重新选择。': 'Choose a fighter and weapon, then ready up. The host can start when both players are ready. Unready to change your loadout.',
+  '双方选好角色、兵器和皮肤并准备后，房主即可开局。开局前可取消准备调整，开局后兵器和皮肤锁定至本局结束。': 'Choose a fighter, weapon and skin, then ready up. The host can start when both players are ready. Unready to make changes before the match. Weapons and skins stay locked throughout the round.',
   '退出房间': 'Leave Room',
   '切换到蓝队': 'Join blue team',
   '切换到红队': 'Join red team',
@@ -639,6 +682,7 @@ export const strings = {
   '房间已关闭': 'Room closed.',
   '房间身份无效': 'Room access expired.',
   '请在备战时取消准备后再更换装备': 'Unready in the lobby to change your loadout.',
+  '本局装备已锁定，请在下一局备战时更换': 'Your loadout is locked until the next round.',
   '请选择有效的人物': 'Select a valid fighter.',
   '当前不能切换队伍': 'Cannot switch teams right now.',
   '对战已开始': 'Match already started.',
@@ -774,7 +818,7 @@ export const strings = {
   '换': 'Swap',
   '爆气解围': 'Rage Burst',
   '爆': 'Burst',
-  '蹲下，按住并双推轮盘可翻滚': 'Crouch. Hold and push the stick twice to roll.',
+  '蹲下，按住并连续输入两次同一方向可翻滚': 'Crouch. Hold and enter the same direction twice to roll.',
   '蹲': 'Crouch',
   '按住': 'Hold',
   '副兵器：空': 'Secondary: none',
@@ -993,6 +1037,7 @@ const errorPrefixes = {
 // Keep player names, codes and addresses verbatim. Translate only their surrounding labels.
 function multiplayer(text, t) {
   let m;
+  if ((m = /^(\d+) 个房间$/u.exec(text))) return m[1] + (m[1] === '1' ? ' room' : ' rooms');
   if ((m = /^(.+)的房间\s+(\w+) · (盟主|死斗) · (\d+\/\d+)人 · (等待加入|已结束|对战中)$/u.exec(text)))
     return m[1] + '’s room\n' + m[2] + ' · ' + t(m[3]) + ' · ' + m[4] + ' · ' + t(m[5]);
   if ((m = /^房间 (\w+) · (盟主|死斗) · (\d+\/\d+)人$/u.exec(text)))
@@ -1031,9 +1076,9 @@ function manual(text, t) {
   if ((m = /^，消耗 (\d+) 点怒气，震退近身敌人。/u.exec(text)))
     return '. Costs ' + m[1] + ' rage. Pushes nearby enemies back and knocks unguarded foes down. Can be used while taking a standing hit.';
   if ((m = /^按住 (.+?)，快速按两次同一方向/u.exec(text)))
-    return 'Hold ' + t(m[1]) + ' and double-tap a direction to roll. On touchscreens, hold Crouch and push the stick twice, returning to center in between.';
-  if ((m = /^触屏拖动轮盘.+实际换兵器请按 (.+)。$/u.exec(text)))
-    return 'Use the stick and Hit button in order. Recenter the stick before repeating a direction. Tap Jump for a hop or hold for a high jump. Burst releases rage. Enter aerial moves after takeoff. The weapon tabs only change the list. Switch weapons with ' + t(m[1]) + '.';
+    return 'Hold ' + t(m[1]) + ' and double-tap a direction to roll. On touchscreens, hold Crouch and push the stick twice in the same direction.';
+  if ((m = /^触屏按顺序输入方向.+实际换兵器请按 (.+)。$/u.exec(text)))
+    return 'Enter directions and Hit in order. To repeat a direction, recenter the stick first. Tap Jump for a hop or hold for a high jump. Burst releases rage. Enter aerial moves after takeoff. The weapon tabs only change the list. Switch weapons with ' + t(m[1]) + '.';
   if ((m = /^当前随身兵器：(.+?)。演武中按 (.+?) 打开兵器列表；单机任务按 (.+?) 切换原随身兵器。按 (.+?) 连击或投掷。$/u.exec(text)))
     return 'Equipped: ' + t(m[1]) + '. Press ' + t(m[2]) + ' in practice for the weapon list, or ' + t(m[3]) + ' in a mission to swap weapons. Use ' + t(m[4]) + ' for combos or throws.';
   if ((m = /^第(\d+)式$/u.exec(text))) return 'Move ' + m[1];

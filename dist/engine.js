@@ -25,6 +25,8 @@ import { bindLocalPlayerControl, clearPlayerCommands, applyPlayerLook, usesPlaye
 import { createMouseLook, turnMouseCamera } from './mouse-look.js';
 import { mouseSensitivity } from './mouse-settings.js';
 import { cameraOrbitOffset } from './native-camera.js';
+import { BattleCamera } from './camera-rig.js';
+import { createCameraOcclusion } from './camera-occlusion.js';
 import { bindKeyboard, defaultBindings } from './keybindings.js';
 import * as THREE from './vendor/three.module.js';
 import { findNativeEnemy, NATIVE_AWARENESS } from './native-awareness.js';
@@ -438,6 +440,8 @@ export class MeteorGame {
     const result = await this.mapCache.get(id);
     if (request !== this.mapRequest || this.disposed) { this._trimMapCache(); return result; }
     if (this.currentMap?.model) this.currentMap.model.visible = false;
+    this.battleCamera?.reset();
+    result.cameraOcclusion ??= createCameraOcclusion(result);
     this.currentMap = result; this.map = name; result.model.visible = true; if (!result.model.parent) this.scene.add(result.model);
     result.props?.reset?.();
     this._applyMapPresentation();
@@ -460,6 +464,7 @@ export class MeteorGame {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   }
   _disposeMap(data) {
+    data.cameraOcclusion?.dispose();
     data.onDispose?.();
     const geometries = new Set(), materials = new Set(), textures = new Set();
     data.model.traverse(object => {
@@ -2908,16 +2913,19 @@ export class MeteorGame {
   }
   _tickCamera(dt, { directLook: directLookRequested = false } = {}) {
     if (!this.hero || !this.currentMap) return;
+    const rig = this.battleCamera ??= new BattleCamera();
     if (this.hero.musketAim && !this.hero.dead && (this.running || this.paused)) {
+      rig.reset();
       const control = this._controlFor(this.hero);
       const eye = this.hero.root.position.clone().add(v3(0, NATIVE_MUSKET_PROFILE.originHeight, 0));
       const direction = musketAimDirection(control);
       const yaw = control.cameraAngle;
       const rear = eye.clone().add(v3(Math.sin(yaw) * 4.8, .45, Math.cos(yaw) * 4.8));
       const shoulder = v3(Math.cos(yaw) * 1.65, 0, -Math.sin(yaw) * 1.65);
-      let safe = this._safeCameraPosition(eye, rear.clone().add(shoulder));
+      rig.previousEye.copy(eye);
+      let safe = rig.sweep(this, eye, rear.clone().add(shoulder));
       if (safe.distanceToSquared(eye) < 2.3 ** 2) {
-        const opposite = this._safeCameraPosition(eye, rear.sub(shoulder));
+        const opposite = rig.sweep(this, eye, rear.sub(shoulder));
         if (opposite.distanceToSquared(eye) > safe.distanceToSquared(eye)) safe = opposite;
       }
       this.camera.position.copy(safe);
@@ -2928,7 +2936,7 @@ export class MeteorGame {
       return;
     }
     const p = this.hero.root.position, eye = p.clone().add(v3(0, 1.65, 0)), target = eye.clone(); let desired;
-    let followArm;
+    let followArm, frameEnemy;
     // Carry the camera rig with physical ascent/descent before smoothing its
     // framing. Two independent lerps otherwise lag a fast jump by several
     // body lengths, especially with a short camera distance.
@@ -2942,6 +2950,7 @@ export class MeteorGame {
       } else { target.add(v3(-2.8, .1, 0)); desired = p.clone().add(v3(5.2 + Math.sin(this.elapsed * .04) * .25, 3.5, 8.5)); }
     } else {
       const opponent = this.locked;
+      if (!opponent) rig.tracking = null;
       // Lock-on and near-wall rendering are browser interaction adapters. They
       // do not alter the original actor pose, hit resolution or scene geometry.
       // Retain attack targeting while holding the Web orbit through guard.
@@ -2953,12 +2962,20 @@ export class MeteorGame {
       if(rush?.pose.id===SNOW_POSE && rush.frame<=43 && this.hero.snowOrigin){
         const anchor=this.hero.snowOrigin.clone().setY(eye.y);
         target.copy(this._safeCameraPosition(eye,anchor.lerp(eye,.15)));
-      } else if (validCombatTarget(this.hero,opponent) && !this.hero.guard && !this.hero.scriptInputBlocked) {
-        const toEnemy = opponent.root.position.clone().sub(p), desiredAngle = Math.atan2(-toEnemy.x, -toEnemy.z);
-        if (!this.paused && !holdsAttackHeading(this.hero,opponent)) this.cameraAngle += Math.atan2(Math.sin(desiredAngle - this.cameraAngle), Math.cos(desiredAngle - this.cameraAngle)) * (1 - Math.exp(-dt * 3));
-        const focus = opponent.root.position.clone().add(v3(0, 1.35, 0)).sub(eye).multiplyScalar(.25);
-        if (focus.length() > 3) focus.setLength(3);
-        target.copy(this._safeCameraPosition(eye, eye.clone().add(focus)));
+      } else if (validCombatTarget(this.hero, opponent) && !this.hero.scriptInputBlocked) {
+        // Freeze framing relative to the player through a guard. Do not
+        // follow a target behind a wall or reveal an invisible opponent.
+        if (this.hero.guard || this.paused || holdsAttackHeading(this.hero, opponent)) {
+          if (rig.tracking === opponent) frameEnemy = p.clone().add(rig.lockOffset);
+        } else if (!nativeIsInvisible(opponent) && this.hasScriptLineOfSight(this.hero, opponent)) {
+          frameEnemy = opponent.root.position;
+          const delta = frameEnemy.clone().sub(p);
+          this.cameraAngle = rig.track(this.cameraAngle, opponent, delta, dt);
+        } else rig.tracking = null;
+        if (frameEnemy) {
+          const focus = rig.lockOffset.clone().add(v3(0, -.3, 0)).multiplyScalar(.25);
+          target.add(focus.clampLength(0, Math.min(2.4, this.cameraDistance * .28)));
+        }
       } else if (this.running && !this.paused && !opponent) {
         followArm = this.currentMap.followArm;
       }
@@ -2972,15 +2989,17 @@ export class MeteorGame {
       // render frame. Position lerp here added ~100ms of angular chase/drag.
       desired = this.cameraTarget.clone().add(cameraOrbitOffset(this.cameraAngle, this.cameraPitch, this.cameraDistance));
     }
-    if (followArm) followArm(this.cameraTarget, desired, dt);
+    const paddedGeometry = followArm?.(this.cameraTarget, desired, dt);
+    if (this.running || this.paused) {
+      rig.update(this, eye, desired, directLook || followArm, frameEnemy, dt, paddedGeometry);
+      return;
+    }
+    rig.reset();
     const safe = this._safeCameraPosition(this.cameraTarget, desired);
-    if (directLook || followArm) this.camera.position.copy(safe);
-    else this.camera.position.lerp(safe, 1 - Math.exp(-dt * 10));
-    // Recheck the interpolated point too: smoothing must not cross a wall while
-    // the player or locked target moves around a corner.
-    if (!directLook && !followArm) this.camera.position.copy(this._safeCameraPosition(this.cameraTarget, this.camera.position));
+    this.camera.position.lerp(safe, 1 - Math.exp(-dt * 10));
+    this.camera.position.copy(this._safeCameraPosition(this.cameraTarget, this.camera.position));
     this.camera.lookAt(this.cameraTarget);
-    this.hero.root.visible = !this.running || this.camera.position.distanceTo(eye) >= 2.1;
+    this.hero.root.visible = true;
   }
   _hud() {
     if (!this.hero) return; const f = this.hero, target = this.locked&&!nativeIsInvisible(this.locked) ? this.locked : (this.running ? this._nearest(18) : null), b = this.currentMap?.bounds;
@@ -3266,6 +3285,8 @@ export class MeteorGame {
       }
       worldEnd = performance.now();
       if (!this.debugTools?.frame(dt)) this._tickCamera(dt);
+      this.currentMap?.cameraOcclusion?.update(this.camera, this.hero?.root.position, dt,
+        this.running && !this.hero?.dead && !this.debugTools?.flying && this.hero?.root.visible);
       if (!this.paused && this.soundPlayback?.groups.size) {
         this.camera.updateMatrixWorld();
         this.soundPlayback.updateSpatial();

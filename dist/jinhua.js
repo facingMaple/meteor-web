@@ -138,6 +138,9 @@ function bridgeCamera(arch){
     const damped=reset?cap:T.MathUtils.damp(length,cap,cap<length?18:5,dt);
     length=reset?cap:T.MathUtils.clamp(damped,length-12*dt,length+8*dt);
     desired.copy(target).addScaledVector(arm,Math.min(length,limit));
+    // The arch already has padding along its normal. A second rectangular
+    // sweep against the same arch would snag on the lip of the curved soffit.
+    return near && arch ? arch.geometry : null;
   };
 }
 

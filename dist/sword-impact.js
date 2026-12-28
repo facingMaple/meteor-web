@@ -44,6 +44,10 @@ export class SwordImpacts {
     this.active = [];
     this.falls = new Map();
   }
+  prepare() {
+    this.vfx ??= new SwordImpactVfx(this.scene,limit);
+    return this.vfx.batches.map(batch => batch.mesh);
+  }
   add(effect) {
     if (this.active.length >= limit) this.active.shift();
     this.active.push({...effect, age:0, fresh:true});

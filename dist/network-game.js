@@ -74,19 +74,21 @@ export class NetworkReplicaMotion{
         frame=from.frame+(end-from.frame+to.frame-start)*t;if(frame>end)frame=start+frame-end;
       }
     }
+    // A missing blend on the next tick of the same move means it finished.
+    // Interpolate the last fraction too, without crossing into a new strike.
+    const blendWeight=from.blend&&same?from.blend.weight+((to.blend?.weight??1)-from.blend.weight)*t:from.blend?.weight;
     if(deferAttackPose){
       // Keep the host timeline exact even while the guest displays a leading
       // wind-up. Supply its pose for immediate fallback on rejection/expiry.
       actor.combat.timeline.frame=frame;
       const pending={source:from.source,frame};
       if(sample?.blend&&from.blend){
-        sample.weight=same&&to.blend?from.blend.weight+(to.blend.weight-from.blend.weight)*t:from.blend.weight;
+        sample.weight=blendWeight;
         pending.blend={from:sample.blend.from,weight:sample.weight};
       }
       return pending;
     }
-    if(sample?.blend&&from.blend&&same&&to.blend&&actor.character.setPoseBlend){
-      const blendWeight=from.blend.weight+(to.blend.weight-from.blend.weight)*t;
+    if(sample?.blend&&from.blend&&same&&actor.character.setPoseBlend){
       sample.weight=blendWeight;
       if(sample.timedWeight!==blendWeight||sample.timedFrame!==frame){
         actor.combat.timeline.frame=frame;actor.character.setPoseBlend(sample.blend.from,{source:from.source,frame},blendWeight);
@@ -152,7 +154,9 @@ export class NetworkGame{
     Object.assign(this,{game,client,room,active:false,sequence:0,lastFrame:0,actors:new Map([game.hero,...game.enemies].map(f=>[f.networkId,f]))});
     this.rules=roomRules(room);this.result=null;this.scores=new Map(room.players.map(p=>[p.id,{kills:0,deaths:0}]));
     this.shortFlights=client.host?new NetworkShortFlights(game):null;this.presentation=new NetworkReplicaMotion();this.projectilePresentation=client.host?null:new NetworkProjectileMotion(game,this.actors);
-    this.frameBuffer=client.host?null:new NetworkFrameBuffer(frame=>this.apply(frame));
+    // At 60 Hz a burst can fill the whole 250 ms recovery window. Keep
+    // the next interpolation target even when the last packet is far ahead.
+    this.frameBuffer=client.host?null:new NetworkFrameBuffer(frame=>this.apply(frame),{maxFrames:16});
     this.previousMeleeHistory=game.networkMeleeHistory;
     if(client.host)game.networkMeleeHistory=new NetworkMeleeHistory();
     this.localMovement=!client.host&&game._predictGroundMovement?new NetworkLocalMovement(game):null;
@@ -180,6 +184,8 @@ export class NetworkGame{
         if(name==='lock'&&down){game._toggleCombatLock?.(game.hero,game.localControl||game);game.cameraManualUntil=0;}
         const viewTime=name==='attack'&&down?session.attackViewTime():undefined;
         const sequence=client.send(name,down,viewTime),time=client.now?.();
+        if(name==='lock'&&down&&Number.isSafeInteger(sequence)&&Number.isFinite(time))
+          session.pendingLock={sequence,time};
         // Measure the complete trip to the host simulation and back,
         // not just the relay's acknowledgement of our upload.
         if(session.rx&&down&&Number.isSafeInteger(sequence)&&!session.rx.pending)
@@ -192,7 +198,7 @@ export class NetworkGame{
       }
       return session.original.action.call(game,name,down);
     };
-    game.releaseInput=function(options={}){if(options.releaseMouse!==false)session.inputSuspended=true;session.jumpPreview?.cancel();session.localMovement?.clear();client.send('clear',false);session.original.releaseInput.call(game,options);};
+    game.releaseInput=function(options={}){if(options.releaseMouse!==false)session.inputSuspended=true;session.pendingLock=null;session.jumpPreview?.cancel();session.localMovement?.clear();client.send('clear',false);session.original.releaseInput.call(game,options);};
     game.pause=function(value=true){session.inputSuspended=!!value;session.original.pause.call(game,session.result?true:session.active?false:value);if(value)game.mouseLook?.release();};
     game._updateFighter=function(f,dt){if(session.active&&client.host&&!session.result){if(session.rules.mode==='deathmatch'&&f.dead){const state=f.combat?.update(dt);if(state)f.character?.setPoseFrame(state.source,state.frame);return;}return session.original._updateFighter.call(game,f,dt);}};
     game._separateCharacters=function(dt){if(session.active&&client.host)return session.original._separateCharacters.call(game,dt);};
@@ -365,7 +371,9 @@ export class NetworkGame{
     const clock=this.controls.get(actor.networkId)?.moveClock;
     return clock?clock.clientTime+Math.max(0,Math.min(.10,this.game.matchElapsed-clock.hostTime)):undefined;
   }
-  snapshot(){if(!this.active||!this.client.host)return null;const g=this.game;return {sequence:++this.sequence,time:g.matchElapsed,result:this.result,loot:g._lootSnapshot?.(),projectiles:networkProjectileSnapshot(g),projectileFlights:this.shortFlights?.snapshot(this.actors)||[],impacts:g._combatFeedbackSnapshot?.(),players:[...this.actors.values()].map(f=>({id:f.networkId,team:f.team,moveTime:this.movementClock(f),moveScale:f.grounded?nativeMovementScale(f):nativeAirMovementScale(f),freeAir:!f.grounded&&!f.wallRun&&!f.wallKick&&!f.nativeJump&&!f.scriptInputBlocked,moveVelocity:f.velocity?[f.velocity.x,f.vy||0,f.velocity.z]:undefined,inputAck:this.client.processed?.get(f.networkId)??0,actionBusy:!!f.combat.busy,lockTargetId:this.game._controlFor?.(f)?.locked?.networkId??null,autoLockEnabled:this.game._controlFor?.(f)?.autoLockEnabled!==false,weaponId:f.weaponId,weaponRefined:!!f.weaponRefined,weaponMode:f.combat.weaponMode??'blade',weapon2Id:f.weapon2Id??null,pickupSerial:f.pickupSerial||0,statuses:(f.scriptItems||[]).map(item=>({id:item.id,name:item.name,statKey:item.statKey,remaining:item.remaining,value:item.value,period:item.period||0})),position:f.root.position.toArray(),angle:f.root.rotation.y,hp:f.hp,maxHp:f.maxHp,rage:f.rage,dead:f.dead,grounded:f.grounded,guard:f.guard,reactionPhase:f.combat.reactionPhase??null,queuedMoveName:f.combat.queuedMove?.name??null,musketAim:!!f.musketAim,aimPitch:this.game._controlFor?.(f)?.aimPitch||0,pose:f.combat.timeline?.pose.id||0,source:f.character.source??0,frame:f.character.frame??0,serial:f.combat.serial,effectTime:f.combat._effectElapsed||0,blend:networkPoseBlend(f.combat.poseBlend),context:f.combat.currentMove?{name:f.combat.currentMove.name||'',rage:f.combat.currentMove.rage||0,poseId:f.combat.currentMove.poseId,command:f.combat.currentMove.command||'',...(Number.isFinite(f.combat.currentMove.deathEffectTime)?{deathEffectTime:f.combat.currentMove.deathEffectTime,deathEffectAt:f.combat.currentMove.deathEffectAt}:{})}:null,...this.scores.get(f.networkId)}))};}
+  // A queued move can start after the host skinned the outgoing pose.
+  // Read the serial, clip and frame from the same simulation tick.
+  snapshot(){if(!this.active||!this.client.host)return null;const g=this.game;return {sequence:++this.sequence,time:g.matchElapsed,result:this.result,loot:g._lootSnapshot?.(),projectiles:networkProjectileSnapshot(g),projectileFlights:this.shortFlights?.snapshot(this.actors)||[],impacts:g._combatFeedbackSnapshot?.(),players:[...this.actors.values()].map(f=>({id:f.networkId,team:f.team,moveTime:this.movementClock(f),moveScale:f.grounded?nativeMovementScale(f):nativeAirMovementScale(f),freeAir:!f.grounded&&!f.wallRun&&!f.wallKick&&!f.nativeJump&&!f.scriptInputBlocked,moveVelocity:f.velocity?[f.velocity.x,f.vy||0,f.velocity.z]:undefined,inputAck:this.client.processed?.get(f.networkId)??0,actionBusy:!!f.combat.busy,lockTargetId:this.game._controlFor?.(f)?.locked?.networkId??null,autoLockEnabled:this.game._controlFor?.(f)?.autoLockEnabled!==false,weaponId:f.weaponId,weaponRefined:!!f.weaponRefined,weaponMode:f.combat.weaponMode??'blade',weapon2Id:f.weapon2Id??null,pickupSerial:f.pickupSerial||0,statuses:(f.scriptItems||[]).map(item=>({id:item.id,name:item.name,statKey:item.statKey,remaining:item.remaining,value:item.value,period:item.period||0})),position:f.root.position.toArray(),angle:f.root.rotation.y,hp:f.hp,maxHp:f.maxHp,rage:f.rage,dead:f.dead,grounded:f.grounded,guard:f.guard,reactionPhase:f.combat.reactionPhase??null,queuedMoveName:f.combat.queuedMove?.name??null,musketAim:!!f.musketAim,aimPitch:this.game._controlFor?.(f)?.aimPitch||0,pose:f.combat.timeline?.pose.id||0,source:f.combat.timeline?.pose.source??f.character.source??0,frame:f.combat.timeline?.frame??f.character.frame??0,serial:f.combat.serial,effectTime:f.combat._effectElapsed||0,blend:networkPoseBlend(f.combat.poseBlend),context:f.combat.currentMove?{name:f.combat.currentMove.name||'',rage:f.combat.currentMove.rage||0,poseId:f.combat.currentMove.poseId,command:f.combat.currentMove.command||'',...(Number.isFinite(f.combat.currentMove.deathEffectTime)?{deathEffectTime:f.combat.currentMove.deathEffectTime,deathEffectAt:f.combat.currentMove.deathEffectAt}:{})}:null,...this.scores.get(f.networkId)}))};}
   apply(frame){if(this.client.host||!this.active||frame.sequence<=this.lastFrame||Number.isFinite(this.presentationTime)&&frame.time<this.presentationTime)return;this.restoreLocalPresentation();this.lastFrame=frame.sequence;const g=this.game,duration=frame.time-this.presentationTime;this.presentationTime=frame.time;g.matchElapsed=frame.time;
     g._applyLootState?.(frame.loot);
     for(const state of frame.players){const f=this.actors.get(state.id);if(!f||!f.combat.data.poses.has(state.pose))continue;
@@ -410,7 +418,20 @@ export class NetworkGame{
       if(f===g.hero){g.kills=state.kills;g.deaths=state.deaths;}
     }
     this.projectilePresentation?.receive(frame.projectiles,duration,frame.projectileFlights,frame.time);
-    const self=frame.players.find(state=>state.id===this.client.playerId);if(self&&Object.hasOwn(self,'lockTargetId')){const control=g.localControl||g;control.locked=self.lockTargetId?this.actors.get(self.lockTargetId)||null:null;control.autoLockEnabled=self.autoLockEnabled!==false;}
+    const self=frame.players.find(state=>state.id===this.client.playerId);
+    if(self&&Object.hasOwn(self,'lockTargetId')){
+      const control=g.localControl||g;
+      // A snapshot from before a manual toggle must not turn the camera
+      // back until the host has had a chance to process that input.
+      const pending=this.pendingLock;
+      const waiting=pending&&self.inputAck<pending.sequence&&this.client.now()-pending.time<.45;
+      if(!waiting||frame.result||self.dead||self.reactionPhase||self.musketAim||
+         control.locked?.dead||control.locked?.disposed){
+        this.pendingLock=null;
+        control.locked=self.lockTargetId?this.actors.get(self.lockTargetId)||null:null;
+        control.autoLockEnabled=self.autoLockEnabled!==false;
+      }
+    }
     for (const event of frame.impacts || []) {
       if (event.id <= this.lastImpactId) continue;
       this.lastImpactId = event.id;

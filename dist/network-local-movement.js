@@ -9,6 +9,7 @@ const HISTORY_SECONDS=.25;
 const MAX_ATTACK_WAIT=.45;
 const MAX_ATTACK_HANDOFF=.3;
 const CORRECTION_SECONDS=.10;
+const MAX_RUN_CORRECTION_SPEED=4;
 const SNAP_DISTANCE=1.5;
 const commandDirections={forward:'up',back:'down',left:'left',right:'right'};
 
@@ -55,7 +56,7 @@ export class NetworkLocalMovement {
   }
   clear(){
     this.restore();this.keys.clear();this.history.length=0;this.clock.reset();
-    this.moveOffset=undefined;this.strikeBridge=null;this.anchor=null;this.pending=null;this.lastDisplayed=null;this.timeline=null;this.attack=null;this.correction=0;this.control.directionBuffer=[];this.lastStep=null;this.hostTime=undefined;
+    this.moveOffset=undefined;this.strikeBridge=null;this.recoveryPosition=null;this.anchor=null;this.pending=null;this.lastDisplayed=null;this.timeline=null;this.attack=null;this.correction=0;this.control.directionBuffer=[];this.lastStep=null;this.hostTime=undefined;
     this.offset.set(0,0,0);
   }
   restore(){
@@ -98,8 +99,14 @@ export class NetworkLocalMovement {
   }
   reconcile(now){
     if(!this.pending)return;
-    const {state,time,hostTime}=this.pending;this.pending=null;
+    const {state,time,hostTime}=this.pending;
     const previous=this.anchor;
+    // The newest snapshot can be a one-tick gap between two attacks.
+    // Resume locomotion when recovery is visible. A queued follow-up or
+    // interruption may supersede this snapshot before we ever get there.
+    if(previous?.actionBusy && previous.grounded && this.actor.networkActionBusy &&
+       this.canMove(state) && !previous.reactionPhase && !previous.dead && !this.actor.networkReactionPhase)return;
+    this.pending=null;
     const replayTime=this.replayTime(state.moveTime,hostTime);
     this.anchor=state;
     if(hostTime===undefined||this.hostTime!==hostTime){this.hostTime=hostTime;this.receivedAt=time;}
@@ -132,9 +139,18 @@ export class NetworkLocalMovement {
       Math.hypot(state.position[0]-previous.position[0],state.position[2]-previous.position[2])<SNAP_DISTANCE;
     const leavingStrike = previous?.actionBusy && previous.grounded && ground &&
       !previous.dead && !previous.reactionPhase && !this.actor.networkReactionPhase;
-    if (leavingStrike) this.lastDisplayed=this.actor.root.position.clone();
+    // The interpolated root may already include this draw's first step.
+    // Use the last visible point so prediction never adds that step twice.
+    if (leavingStrike) this.lastDisplayed=this.recoveryPosition??this.actor.root.position.clone();
+    this.recoveryPosition=null;
     this.strikeBridge=null;
     if(!continuous){this.timeline=null;this.lastStep=null;this.clock.reset();}
+    // Identical stop packets share one correction deadline. Restarting the
+    // whole interval at every snapshot produces a long slide after key-up.
+    const settling=continuous&&ground&&previous.grounded&&this.correction>0&&
+      !this.isMoving&&!this.dirtyInput&&!this.lastStep?.moving&&!this.history.length&&
+      state.position.every((v,i)=>v===previous.position[i]);
+    this.correctionDuration=settling?this.correction:CORRECTION_SECONDS;
     this.correction=0;this.offset.set(0,0,0);
     if((continuous||leavingStrike)&&this.lastDisplayed){
       this.renderPosition.copy(this.position);
@@ -142,8 +158,11 @@ export class NetworkLocalMovement {
       this.simulate(this.renderPosition,this.renderVelocity,this.lastStep,this.clock.accumulator);
       this.offset.copy(this.lastDisplayed).sub(this.renderPosition);
       if (air || !previous.grounded || !this.actor.grounded) this.offset.y=0;
-      if(this.offset.lengthSq()<SNAP_DISTANCE**2)this.correction=CORRECTION_SECONDS;
-      else this.offset.set(0,0,0);
+      const distance=this.offset.length();
+      if(distance<SNAP_DISTANCE){
+        if(ground&&this.isMoving&&!this.attack)this.correctionDuration=Math.max(this.correctionDuration,distance/MAX_RUN_CORRECTION_SPEED);
+        this.correction=this.correctionDuration;
+      }else this.offset.set(0,0,0);
     }
   }
   deferAttackPose(state){
@@ -163,8 +182,12 @@ export class NetworkLocalMovement {
     if(actor.networkInputAck>=attack.sequence){
       const host=actor.combat.timeline;
       if(host?.pose?.id!==attack.pose.id||host.pose.source!==source||!(host.frame<end))return cancel();
-      const handoff=attack.handoff??={serial:actor.networkSerial,time:now,start:host.frame};
-      if(handoff.serial!==actor.networkSerial||now-handoff.time>MAX_ATTACK_HANDOFF||timeline.frame<=handoff.start)return cancel();
+      const handoff=attack.handoff??={serial:actor.networkSerial,time:now,start:host.frame,progress:now,frame:host.frame};
+      // Keep a moving wind-up continuous through short packet gaps. A
+      // stopped host or a changed move must still release the preview.
+      if(host.frame>handoff.frame){handoff.frame=host.frame;handoff.progress=now;}
+      if(handoff.serial!==actor.networkSerial||now-handoff.progress>MAX_ATTACK_HANDOFF||
+         now-handoff.time>MAX_ATTACK_WAIT||timeline.frame<=handoff.start)return cancel();
     }else{
       // Allow a confirmed packet already waiting in the presentation buffer
       // to catch up, but never keep an unresponsive guest in preview forever.
@@ -190,7 +213,7 @@ export class NetworkLocalMovement {
     if (!bridge) return;
     if (!state?.actionBusy || state.serial!==bridge.serial || state.reactionPhase ||
         state.dead || state.guard || state.musketAim || actor.dead || actor.disposed || actor.networkReactionPhase ||
-        !actor.grounded || now-bridge.start>HISTORY_SECONDS) {
+        !actor.grounded || (!bridge.offset && now-bridge.start>HISTORY_SECONDS)) {
       this.strikeBridge=null;
       return;
     }
@@ -200,19 +223,31 @@ export class NetworkLocalMovement {
       if (!bridge.offset) {
         bridge.offset=bridge.position.clone().sub(p).setY(0);
         bridge.remaining=CORRECTION_SECONDS;
+        bridge.base=p.clone();
+        bridge.deadline=now+2*CORRECTION_SECONDS;
       }
-      bridge.remaining-=dt;
-      if (bridge.remaining<=0 || bridge.offset.lengthSq()>=SNAP_DISTANCE**2) {
+      const error=bridge.offset.lengthSq();
+      if (error<1e-8 || error>=SNAP_DISTANCE**2 || now>=bridge.deadline) {
         this.strikeBridge=null;
         return;
       }
+      // While the blade is driving forward, consume a lead out of that
+      // travel. A pure time-based correction can reverse a slow lunge.
+      const advance=((p.x-bridge.base.x)*bridge.offset.x+(p.z-bridge.base.z)*bridge.offset.z)/error;
+      const timeLeft=bridge.deadline-now;
+      let fraction=bridge.remaining>dt?dt/bridge.remaining:1;
+      if(advance>0)fraction=Math.max(dt/timeLeft,Math.min(fraction,advance*.85));
+      else if(bridge.remaining===CORRECTION_SECONDS&&error>.01)fraction=0;
+      bridge.offset.multiplyScalar(1-Math.min(1,fraction));
+      bridge.base.copy(p);
+      bridge.remaining=Math.max(bridge.remaining-dt,0);
     } else if (Math.hypot(bridge.position.x-p.x,bridge.position.z-p.z)>2*SNAP_DISTANCE) {
       this.strikeBridge=null;
       return;
     }
     this.basePosition=p.clone();
     this.baseAngle=actor.root.rotation.y;
-    if (bridge.offset) p.addScaledVector(bridge.offset,bridge.remaining/CORRECTION_SECONDS);
+    if (bridge.offset) p.add(bridge.offset);
     else { p.x=bridge.position.x; p.z=bridge.position.z; }
   }
   update(dt,now,{suspended=false,airborne=false}={}){
@@ -222,6 +257,10 @@ export class NetworkLocalMovement {
     const air=!!this.canSteer(state);
     if(suspended||!(air||this.canMove(state))||!Number.isFinite(state?.moveTime)||actor.dead||actor.disposed||actor.networkReactionPhase){
       this.bridgeStrike(now,dt);
+      if(state?.actionBusy&&!suspended&&!state.dead&&!state.reactionPhase){
+        this.recoveryPosition??=actor.root.position.clone();
+        this.recoveryPosition.copy(actor.root.position);
+      }else this.recoveryPosition=null;
       this.lastDisplayed=null;this.clock.reset();this.timeline=null;this.lastStep=null;
       return;
     }
@@ -250,7 +289,7 @@ export class NetworkLocalMovement {
     this.renderVelocity.copy(this.velocity);
     this.simulate(this.renderPosition,this.renderVelocity,step,this.clock.accumulator);
     this.correction=Math.max(0,this.correction-dt);
-    if(this.correction)this.renderPosition.addScaledVector(this.offset,this.correction/CORRECTION_SECONDS);
+    if(this.correction)this.renderPosition.addScaledVector(this.offset,this.correction/this.correctionDuration);
     this.basePosition=actor.root.position.clone();this.baseAngle=actor.root.rotation.y;
     // Height belongs to buffered motion / jump preview until landing is shown.
     if(air||airborne||!actor.grounded)this.renderPosition.y=this.basePosition.y;

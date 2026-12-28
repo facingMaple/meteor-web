@@ -154,7 +154,11 @@ export class NetworkClient{
   }
   guestInputBatch(){
     const last=this.queue.at(-1);
-    if(!last||last.action==='look'&&this.now()-last.time>=NETWORK_SYNC_MS/1000&&this.queue.length<MAX_IN_FLIGHT){
+    // Keep sending the latest heading and held keys behind an unacknowledged
+    // strike. Retries retain every original edge in front of this sample.
+    // During outage backoff, retry the exact pending inputs without adding
+    // obsolete camera samples to the recovery batch.
+    if(!last||(!this.failures&&this.queue.length<MAX_IN_FLIGHT&&this.now()-last.time>=NETWORK_SYNC_MS/1000)){
       this.queue.push({action:'look',active:false,sequence:++this.sequence,angle:this.getAngle(),pitch:this.getPitch(),time:this.now(),held:[...this.held]});
     }
     // Each newer upload includes the outstanding action prefix. The relay

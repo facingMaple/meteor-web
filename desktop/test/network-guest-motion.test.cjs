@@ -205,3 +205,96 @@ test('A saturated guest sends a queued key edge on the first released HTTP slot'
   assert.equal(client.queue.length,0);
   assert.equal(client.upload.inFlight,0);
 });
+
+test('等待攻击确认时持续上报转向与按住的方向，保留原始输入顺序',async()=>{
+  const {NetworkClient}=await import('../../dist/network-client.js');
+  let now=1,angle=0;
+  const client=new NetworkClient({stream:false,now:()=>now,getAngle:()=>angle});
+  Object.assign(client,{room:{phase:'playing',hostId:'a'},playerId:'b'});
+  client.send('forward');
+  client.send('attack');
+  const first=client.guestInputBatch();
+  angle=1.5;
+  now+=.04;
+  const next=client.guestInputBatch();
+  assert.deepEqual(next.slice(0,2),first);
+  assert.equal(next[2].action,'look');
+  assert.equal(next[2].angle,angle);
+  assert.deepEqual(next[2].held,['forward']);
+  assert.deepEqual(client.guestInputBatch(),next);
+  client.failures=1;
+  now+=.5;
+  assert.deepEqual(client.guestInputBatch(),next);
+  client.failures=0;
+  for(let i=0;i<15;i++){now+=.05;client.guestInputBatch();}
+  assert.equal(client.queue.length,6);
+  client.send('forward',false);
+  assert.equal(client.guestInputBatch().at(-1).action,'forward');
+});
+
+async function guestMotion(){
+  const {NetworkLocalMovement}=await import('../../dist/network-local-movement.js');
+  const {Group}=await import('../../dist/vendor/three.module.js');
+  const poses=new Map([[266,{attacks:[{start:8,end:14}]}]]);
+  const hero={root:new Group(),grounded:true,networkSerial:1,combat:{data:{poses}}};
+  const motion=new NetworkLocalMovement({hero,_groundPose:()=>6,_predictGroundMovement(p,c,id,scale,dt){p.x+=dt*8;}});
+  const tick=(i,state)=>{
+    motion.restore();
+    if(state)motion.receive({grounded:true,position:[0,0,0],moveTime:i/60,...state},i/60,i/60);
+    motion.update(1/60,i/60);
+    return hero.root.position.x;
+  };
+  return {motion,hero,tick};
+}
+
+test('收招尚未播完时跳过两刀之间的短暂跑动，持续按住前进可在收招后立即起步',async()=>{
+  const {motion,hero,tick}=await guestMotion();
+  const strike={actionBusy:true,pose:266,serial:1};
+  const run={actionBusy:false,pose:144,serial:2,position:[.13,0,0]};
+  hero.networkActionBusy=true;
+  motion.input('forward',true,1,0);
+  tick(1,strike);
+  assert.equal(tick(2,run),0);
+  assert.equal(tick(3),0);
+  assert.equal(tick(4,{...strike,serial:3}),0);
+  assert.equal(motion.history.length,0);
+  assert.equal(tick(5,{...run,serial:4}),0);
+  hero.networkActionBusy=false;
+  hero.root.position.x=.13;
+  const resumed=tick(6);
+  assert.ok(resumed>0&&resumed<.2);
+  assert.equal(motion.pending,null);
+});
+
+test('接刀时由招式自身前移消化预测差值，画面不倒退且不改动房主位置',async()=>{
+  const {motion,hero}=await guestMotion();
+  motion.lastDisplayed=hero.root.position.clone().set(.5,0,0);
+  motion.receive({actionBusy:true,grounded:true,pose:266,serial:2},0,0);
+  motion.update(1/60,0);
+  let last=hero.root.position.x;
+  hero.networkSerial=2;
+  for(let i=0;i<=15;i++){
+    motion.restore();
+    const x=i*.06;
+    hero.root.position.x=x;
+    motion.update(1/60,(i+1)/60);
+    assert.ok(hero.root.position.x>=last-1e-6,'frame '+i);
+    last=hero.root.position.x;
+    motion.restore();
+    assert.equal(hero.root.position.x,x);
+  }
+  assert.equal(motion.strikeBridge,null);
+  assert.ok(Math.abs(last-.9)<1e-6);
+});
+
+test('松开移动键后重复的静止快照不会无限延长位置校正',async()=>{
+  const {motion,tick}=await guestMotion();
+  motion.input('forward',true,1,0);
+  const step=tick(1,{});
+  assert.ok(step>0);
+  motion.input('forward',false,2,2/60);
+  assert.ok(tick(2,{})<step);
+  let last;
+  for(let i=3;i<=8;i++)last=tick(i,{});
+  assert.ok(Math.abs(last)<1e-6);
+});

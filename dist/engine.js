@@ -1368,12 +1368,14 @@ export class MeteorGame {
     // light shader on both peers, stalling the host clock and every input.
     if (mode === 'network' && this.renderer?.compileAsync) {
       this._loadStatus('正在准备联机招式特效…', 6);
-      const effects = [this.rageVfx?.lightFx?.mesh, this.bloodFeedback?.mesh].filter(Boolean);
+      // A remote sword can hit us regardless of our own weapon selection.
+      const effects = [this.rageVfx?.lightFx?.mesh, this.bloodFeedback?.mesh, ...this.swordImpacts.prepare()].filter(Boolean);
       await Promise.all(effects.map(mesh => this.renderer.compileAsync(mesh, this.camera, this.scene)));
       if (request !== this.sessionRequest || this.disposed) return;
       // Three r170 still defers link checks and uniform discovery to first use.
       // Resolve that work here without drawing, posing, or spawning an effect.
       for (const mesh of effects) {
+        if (mesh.material.map) this.renderer.initTexture?.(mesh.material.map);
         this.renderer.properties?.get(mesh.material)?.currentProgram?.getUniforms?.();
       }
     }

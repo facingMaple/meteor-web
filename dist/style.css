@@ -361,3 +361,15 @@ dialog[data-kind="contact"] .contact-copy{gap:12px;line-height:1.85}
 @media(max-width:560px){dialog[data-kind="contact"] .contact-panel{grid-template-columns:minmax(0,1fr);gap:18px}}
 .contact-panel figcaption{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:14px;color:#c5c7b9}
 .douyin-icon{width:17px;height:17px;flex:none;color:#8edbc5}
+
+/* Keep first contact off the GPU blur path. Preserve the red edge cue and
+   text contrast without a full-screen inset shadow or blurred glyphs. */
+#game-hud #combo-feedback, #game-hud #hit-feedback { text-shadow:0 2px 0 #000; }
+#game-hud.damage-flash {
+  background:
+    linear-gradient(to bottom,#a2222233,transparent) top / 100% 68px,
+    linear-gradient(to top,#a2222233,transparent) bottom / 100% 68px,
+    linear-gradient(to right,#a2222233,transparent) left / 68px 100%,
+    linear-gradient(to left,#a2222233,transparent) right / 68px 100%;
+  background-repeat:no-repeat;
+}

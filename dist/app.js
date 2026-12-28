@@ -108,7 +108,7 @@ let currentMode='training',currentMissionId=prefs.mission,currentLowBandwidth=fa
 let matchMapLabel='', latestHud=null;
 let dialogueTimer=null,dialogueQueue=[];
 let loadingMatch=false,characterSelectionBusy=false;
-let game,running=false,paused=false,ended=false,modalKind='',toastTimer,announcementTimer,lockHintTimer,hitTimer,lastCombo=0,lastHp=100;
+let game,running=false,paused=false,ended=false,modalKind='',toastTimer,announcementTimer,lockHintTimer,hitTimer,damageTimer,lastCombo=0,lastHp=100;
 let modelViewer=null;
 let touchControls;
 let nativeCombat=null,menuSnapshots,gamePromise;
@@ -515,7 +515,7 @@ const announce=(text,ms=2300)=>{clearTimeout(announcementTimer);$('#game-announc
 // 锁定相关提示只走战况栏下方的小字，不进画面中央的大字公告。
 const showLockHint=(text,ms=1800)=>{const hint=$('#lock-hint');if(!hint)return;clearTimeout(lockHintTimer);if(hint.textContent!==text)hint.textContent=text;hint.classList.add('show');lockHintTimer=setTimeout(()=>hint.classList.remove('show'),ms);};
 function clearDialogue(){clearTimeout(dialogueTimer);dialogueTimer=null;dialogueQueue=[];$('#mission-dialogue').classList.add('hidden');}
-function clearCombatFeedback(){reviveHint.hidden=true;clearTimeout(hitTimer);clearTimeout(announcementTimer);clearTimeout(lockHintTimer);$('#hit-feedback').textContent='';$('#hit-feedback').style.opacity=0;$('#game-announcement').textContent='';$('#game-announcement').style.opacity=0;const lockHint=$('#lock-hint');if(lockHint){lockHint.textContent='';lockHint.classList.remove('show');}$('#combo-feedback').textContent='';$('#combo-feedback').dataset.command='';$('#game-hud').style.boxShadow='';$('#enemy-status').classList.add('hidden');$('#pickup-hint').classList.add('hidden');$('#musket-reticle').classList.add('hidden');}
+function clearCombatFeedback(){reviveHint.hidden=true;clearTimeout(hitTimer);clearTimeout(announcementTimer);clearTimeout(lockHintTimer);$('#hit-feedback').textContent='';$('#hit-feedback').style.opacity=0;$('#game-announcement').textContent='';$('#game-announcement').style.opacity=0;const lockHint=$('#lock-hint');if(lockHint){lockHint.textContent='';lockHint.classList.remove('show');}$('#combo-feedback').textContent='';$('#combo-feedback').dataset.command='';clearTimeout(damageTimer);$('#game-hud').classList.remove('damage-flash');$('#enemy-status').classList.add('hidden');$('#pickup-hint').classList.add('hidden');$('#musket-reticle').classList.add('hidden');}
 function nextDialogue(){
   if(!running){clearDialogue();return;}
   if(paused){dialogueTimer=setTimeout(nextDialogue,250);return;}
@@ -1808,7 +1808,13 @@ function updateHUD(s){if(!running)return;
     hint = withBattleKeys(action, s.locked);
   }
   uiText($('#battle-hint-text'), hint);
-  if(s.hp<lastHp){$('#game-hud').style.boxShadow='inset 0 0 90px #a2222266';setTimeout(()=>$('#game-hud').style.boxShadow='',180);}lastHp=s.hp;
+  if(s.hp<lastHp){
+    const hud=$('#game-hud');
+    clearTimeout(damageTimer);
+    hud.classList.add('damage-flash');
+    damageTimer=setTimeout(()=>hud.classList.remove('damage-flash'),180);
+  }
+  lastHp=s.hp;
   drawMinimap(s);
 }
 function drawMinimap(s) {

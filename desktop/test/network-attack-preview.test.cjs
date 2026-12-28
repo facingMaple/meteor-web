@@ -106,3 +106,17 @@ test('No acknowledgement or a stalled confirmed wind-up cannot leave a permanent
     if (confirmed) assert.equal(character.frame, 0);
   }
 });
+
+test('确认后的起手动作缓慢推进时不会在固定超时点倒播',async t=>{
+  const { session, hero, character, attack, draw } = await guest(t, .1);
+  let last = 0;
+  for(let i=0;i<42;i++){
+    draw(i<6?{}:{...attack,frame:(i-6)*.21});
+    assert.ok(character.frame>=last,'frame '+i);
+    if(hero.combat.timeline.pose.id===attack.pose&&hero.combat.timeline.frame<5)
+      assert.ok(character.frame<5);
+    last=character.frame;
+  }
+  assert.equal(session.localMovement.attack,null);
+  assert.equal(character.frame,hero.combat.timeline.frame);
+});

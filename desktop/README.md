@@ -44,6 +44,8 @@ desktop/
 4. 在线房间的 `/api/rooms/*` 请求反向代理到 `remoteServer`（默认 `https://www.linfengya.cn/lx`）：重写 `Origin` 与 `Host` 通过上游同源校验，POST 体原样转发，`application/x-ndjson` 与 `/events` 以流式透传（不压缩、不缓冲），非 JSON 的上游响应（静态站 404 HTML 等）翻译成中文 JSON 错误供联机面板直接显示；上游 3xx 会保持方法跟随并缓存解析后的基址，减少后续轮询的跳转。
 5. 固定端口带来的稳定来源是本地存储得以保留的关键（Chromium 的 localStorage 按 origin=host:port 隔离），请不要改成随机端口，否则老玩家的游戏内设置会“丢失”。
 
+「江湖留言」的列表、留言、评论和点赞使用官网根路径 `https://www.linfengya.cn/api/messages` 及其点赞接口，与所选房间服务器无关。游戏资源补丁不会替换桌面内置代理。旧版使用默认线路时，可通过[服务端兼容配置](../deploy/双人联机部署与回滚.md)恢复访问。
+
 ## 双人联机
 
 打开「联机」后默认使用「自有线路」，也可以选择「外部线路」或「局域网」。网页、Mac 和 Windows 通用，每间最多两人。
@@ -81,7 +83,7 @@ desktop/
 
 ## 更新检查与回退
 
-**v1.3.8 增量补丁已发布。** Windows x64、Mac Apple 芯片和 Mac Intel 芯片共用游戏资源。v1.3.0、v1.3.2、v1.3.4 完整包可直接更新。已安装 v1.3.3 补丁的客户端按原始完整包匹配。旧客户端可使用公共房间、文字聊天和对战，语音通话需要支持麦克风授权的新版完整客户端。官网提供[签名清单](https://linfengya.cn/lx/updates/desktop/latest.json)和[下载页](https://linfengya.cn/lx/updates/desktop/download.html)。下载页以 QQ 群和抖音群为主，GitHub Releases 为备用渠道。
+**v1.3.9 增量补丁已发布。** Windows x64、Mac Apple 芯片和 Mac Intel 芯片共用游戏资源。v1.3.0、v1.3.2、v1.3.4 完整包可直接更新。已安装 v1.3.3 或 v1.3.8 补丁的客户端按原始完整包匹配。旧客户端可使用公共房间、文字聊天和对战，语音通话需要支持麦克风授权的新版完整客户端。官网提供[签名清单](https://linfengya.cn/lx/updates/desktop/latest.json)和[下载页](https://linfengya.cn/lx/updates/desktop/download.html)。下载页以 QQ 群和抖音群为主，GitHub Releases 为备用渠道。
 
 1. 从 v1.3.4 完整包起，每次启动客户端，大厅调用 `reportReady()` 后立即检查更新。即使上次成功检查距今不足 6 小时，重新启动也会检查。持续运行期间每 6 小时再检查一次。点击首页左下角或「游戏设置」中的「检查更新」可手动检查，macOS 也可使用应用菜单「检查更新…」。选择「跳过此版本」只关闭该版本的自动提醒，手动检查时仍能看到它。更早的完整包沿用原有检查方式。断网时仍可运行单机和演武。
 2. 主进程用内置公钥验证清单，比较当前运行版本。完整包内 `lan/update-base.json` 的 `version` 和 `baseId` 必须同时匹配。每个基准只需下载一个累积补丁。**含文件清单的 gzip 补丁最多 20,000,000 字节，恰好达到上限仍可安装。** 超限、基准不匹配或无补丁时显示「前往下载页」。玩家先退出游戏，再完整解压对应平台的 ZIP 启动。
@@ -164,7 +166,7 @@ node desktop/scripts/publish-update.mjs --dry-run
 
 确认所有目标基准的结果。如果某个基准不兼容或超过上限，先确保玩家能从下载页指引取得可升级的完整包。超限记录只保留大小等信息，上传工具跳过相应文件。补丁解压后最多 128 MiB，文件头最多 8 MiB，新增或修改文件与删除项合计最多 10,000 条。
 
-桌面壳、Electron、局域网服务及其共用模块变化时默认需要完整包。针对 v1.3.8 的可选语音功能，`build-update.mjs` 的 `canPatchGame` 只对已验证的三个旧包 `baseId` 和指定目标 `shellId` 允许跨桌面壳发布游戏资源。补丁不会替换桌面程序。游戏通过 `supportsRoomMicrophone` 判断能否开启语音。目标桌面壳再次变化时需重新核对兼容性。
+桌面壳、Electron、局域网服务及其共用模块变化时默认需要完整包。`build-update.mjs` 的 `canPatchGame` 只对已验证的三个旧包 `baseId` 和 v1.3.8、v1.3.9 的指定目标 `shellId` 允许跨桌面壳发布游戏资源。补丁不会替换桌面程序。游戏通过 `supportsRoomMicrophone` 判断能否开启语音，江湖留言沿用已安装客户端的代理。目标桌面壳再次变化时需重新核对兼容性。
 
 校验通过、准备上线时执行以下命令。
 

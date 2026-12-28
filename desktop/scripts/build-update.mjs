@@ -24,9 +24,14 @@ const foldedName = rel => rel.normalize('NFC').toLowerCase();
 // These three shipped inventories use the same Electron, update format, public
 // key, room server and shared LAN modules. Their own update UI stays installed.
 // Voice is optional: lx-room.js requires the native supportsRoomMicrophone flag.
+// The 1.3.9 guestbook proxy changes only native routing. The game still calls
+// the same /api/messages endpoints on all clients.
 // Pin BOTH ends: changing any native file, Electron or LAN dependency makes
 // the new shell ID different and requires another compatibility review.
-const voiceShell = 'd3151e5ef2cb59fcfa33db821ad1b9055477d15a138fae51bb9510ad5ea57434';
+const compatibleGameShells = new Set([
+  'd3151e5ef2cb59fcfa33db821ad1b9055477d15a138fae51bb9510ad5ea57434', // 1.3.8
+  '184de7a3b80f148ba45d20aff2d95450ccf7f076229ce2673fa1298433a22b21', // 1.3.9
+]);
 const preVoiceBases = new Set([
   'eaf2681a4fbbf0a9e4eec344848472345f10c94bb3275204e7e9ab19230501e5', // 1.3.0
   '83edf504afa489479d8e9f814142a781549247bcf57301289819f1e060e96a0b', // 1.3.2
@@ -35,7 +40,7 @@ const preVoiceBases = new Set([
 
 export function canPatchGame(base, target) {
   return base.shellId === target.shellId ||
-    (target.shellId === voiceShell && preVoiceBases.has(base.baseId));
+    (compatibleGameShells.has(target.shellId) && preVoiceBases.has(base.baseId));
 }
 
 // These modules also ship outside the game tree in resources/lan/dist.

@@ -155,18 +155,23 @@ test('按实际传输字节执行 20 MB 限制，超限仅发布提示信息', a
   assert.deepEqual(JSON.parse(await readFile(join(out, 'latest.json'))), large);
 });
 
-test('旧桌面兼容仅适用于核对过的三份完整包和支持可选麦克风的目标程序', async () => {
+test('只有已核对的三份旧完整包可跨桌面程序使用语音和留言改动后的游戏资源', async () => {
   const { canPatchGame } = await import('../scripts/build-update.mjs');
-  const target = { shellId: 'd3151e5ef2cb59fcfa33db821ad1b9055477d15a138fae51bb9510ad5ea57434' };
+  const targets = [
+    { shellId: 'd3151e5ef2cb59fcfa33db821ad1b9055477d15a138fae51bb9510ad5ea57434' },
+    { shellId: '184de7a3b80f148ba45d20aff2d95450ccf7f076229ce2673fa1298433a22b21' },
+  ];
   for (const baseId of [
     'eaf2681a4fbbf0a9e4eec344848472345f10c94bb3275204e7e9ab19230501e5',
     '83edf504afa489479d8e9f814142a781549247bcf57301289819f1e060e96a0b',
     '67c3a1417534b076422839362e0daa424b8c11f70244e3ebbffb066a94db4c68',
   ]) {
     const base = { baseId, shellId: hash('old shell') };
-    assert.equal(canPatchGame(base, target), true);
+    for (const target of targets) {
+      assert.equal(canPatchGame(base, target), true);
+      assert.equal(canPatchGame({ ...base, baseId: hash('new build') }, target), false);
+    }
     assert.equal(canPatchGame(base, { shellId: hash('new LAN') }), false);
-    assert.equal(canPatchGame({ ...base, baseId: hash('new build') }, target), false);
   }
 });
 

@@ -1,4 +1,14 @@
 # Include in the server blocks that already serve /lx/.
+# Older desktop clients prepend the room prefix to guestbook requests.
+# Internally reuse the public site routes, preserving the POST body and origin.
+location = /lx/api/messages {
+    rewrite ^ /api/messages last;
+}
+location ^~ /lx/api/messages/ {
+    rewrite ^/lx(/api/messages/[0-9]+/like)$ $1 last;
+    return 404;
+}
+
 location ^~ /lx/api/rooms/ {
     proxy_pass http://127.0.0.1:47179/api/rooms/;
     proxy_http_version 1.1;

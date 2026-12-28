@@ -81,9 +81,18 @@ export class NetworkClient{
         }catch(error){this.fail('联机状态处理失败：'+error.message);}
       }});this.streamer.start();
   }
-  deliverFrame(frame){
+  deliverFrame(frame,history){
     if(frame.sequence<=this.lastReceivedFrameSequence)return false;
-    this.lastReceivedFrameSequence=frame.sequence;this.onFrame(frame);return true;
+    this.lastReceivedFrameSequence=frame.sequence;this.onFrame(frame,history);return true;
+  }
+  // Peer-hosted rooms can hand validated input to the simulation now,
+  // without waiting for the host's next snapshot poll. Drain via the room
+  // engine so it records delivery before we acknowledge any sequence.
+  drainPeerInput(rooms,result){
+    const guest=result.room?.players[1];
+    if(!guest||this.room?.phase!=='playing'||!(result.acceptedSequence>(this.processed.get(guest.id)||0)))return;
+    const {input}=rooms.request(this.code,this.token,'sync',{}, {touch:false});
+    this.applyInputs(input);
   }
   applyInputs(inputs){
     let fresh=false;

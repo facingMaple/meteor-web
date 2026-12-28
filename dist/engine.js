@@ -686,6 +686,8 @@ export class MeteorGame {
     return model;
   }
   async _equip(f, selection, { preserveCombat = false, refinement = false } = {}) {
+    // NetworkGame equips both sides before enabling combat. Respawns retain that loadout.
+    if (this.networkCombat) return false;
     if (!preserveCombat) this._stopSounds(f);
     this.rageVfx?.clearActor(f);
     this.effectContacts?.clearActor(f);
@@ -1619,6 +1621,7 @@ export class MeteorGame {
     this._syncButterflyVfx(actor, mounted);
   }
   setSwordStyle(style) {
+    if (this.networkCombat) return;
     if (!nativeWeaponAppearance('sword', style)) throw new Error('Unknown sword style');
     if (this.hero?.weapon === 'sword') { this.hero.weaponRefined = false; this.hero.weaponAppearance = style; }
     this.swordStyle=style; this.weaponAppearances.sword=style; this._syncSwordStyle(this.hero);
@@ -1662,17 +1665,19 @@ export class MeteorGame {
     vfx.setVisible(list.length > 0);
   }
   setSpearStyle(style) {
+    if (this.networkCombat) return;
     if (!nativeWeaponAppearance('spear', style)) throw new Error('Unknown spear style');
     if (this.hero?.weapon === 'spear') { this.hero.weaponRefined = false; this.hero.weaponAppearance = style; }
     this.spearStyle = style; this.weaponAppearances.spear=style; this._syncSpearStyle(this.hero);
   }
   setWeaponAppearance(weapon, appearance) {
+    if (this.networkCombat) return;
     if (!nativeWeaponAppearance(weapon, appearance)) throw new Error('Unknown weapon appearance');
     if (weapon === 'sword') { this.setSwordStyle(appearance); return; }
     if (weapon === 'spear') { this.setSpearStyle(appearance); return; }
     this.weaponAppearances[weapon] = appearance;
   }
-  async setWeapon(name) { if (!NATIVE_WEAPONS[nativeWeaponFamily(name)] || this.mode === 'story' || this.running && this.hero?.combat.reacting) return; this.weapon = name; if (this.hero) await this._equip(this.hero, name); this._hud(); }
+  async setWeapon(name) { if (this.networkCombat || !NATIVE_WEAPONS[nativeWeaponFamily(name)] || this.mode === 'story' || this.running && this.hero?.combat.reacting) return; this.weapon = name; if (this.hero) await this._equip(this.hero, name); this._hud(); }
   async switchWeapon() {
     if (this.mode === 'training' && !this.networkCombat) {
       if (!this.running || this.paused || !this.hero || this.hero.dead || this.hero.scriptInputBlocked || this.hero.switchingWeapon) return false;
@@ -1717,7 +1722,7 @@ export class MeteorGame {
     return Promise.all(item.modelIds.map(name=>this.weaponCache.get(name.toLowerCase())));
   }
   async _switchInventoryWeapon(actor){
-    if(!actor||!this.running||this.paused||actor.dead||actor.scriptInputBlocked||actor.combat.busy||actor.switchingWeapon)return;
+    if(this.networkCombat||!actor||!this.running||this.paused||actor.dead||actor.scriptInputBlocked||actor.combat.busy||actor.switchingWeapon)return;
     const next=actor.weapon2Id;if(!this.weaponItems.has(next))return;
     const session=this.sessionRequest,previous=actor.weaponId;actor.switchingWeapon=true;
     try{await this._prepareWeapon(next);if(this.disposed||session!==this.sessionRequest||actor.disposed||actor.dead||actor.weapon2Id!==next||!this.running||this.paused||actor.scriptInputBlocked||actor.combat.busy)return;
@@ -1725,7 +1730,7 @@ export class MeteorGame {
     }catch(error){this._emit('兵器载入失败，保留原装备','info');console.warn(error);}finally{actor.switchingWeapon=false;}
   }
   async _refineWeapon(actor, candidate, valid) {
-    if (actor.switchingWeapon || actor.combat.busy || actor.guard || !actor.grounded) return false;
+    if (this.networkCombat || actor.switchingWeapon || actor.combat.busy || actor.guard || !actor.grounded) return false;
     const session = this.sessionRequest, mode = actor.combat.weaponMode;
     actor.switchingWeapon = true;
     try {
@@ -1743,6 +1748,7 @@ export class MeteorGame {
     }
   }
   _switchWeaponForMove(actor){
+    if(this.networkCombat)return;
     const item=this.weaponItems.get(actor.weapon2Id);
     if(actor.weapon!=='knuckle'||!item?.available)return;
     // 004e3d20 emits actor command0x2c for groups110/111 (412/413).
@@ -1818,7 +1824,7 @@ export class MeteorGame {
     this.droppedWeapons.set(name,drop);return drop;
   }
   async dropWeapon(actor=this.hero){
-    if(!actor||!this.running||this.paused||actor.dead||actor.scriptInputBlocked||actor.combat.busy||actor.switchingWeapon||!this.weaponItems.has(actor.weapon2Id)||this.droppedWeapons.size>=64)return;
+    if(this.networkCombat||!actor||!this.running||this.paused||actor.dead||actor.scriptInputBlocked||actor.combat.busy||actor.switchingWeapon||!this.weaponItems.has(actor.weapon2Id)||this.droppedWeapons.size>=64)return;
     const id=actor.weapon2Id,session=this.sessionRequest;actor.switchingWeapon=true;
     try{const templates=await this._prepareWeapon(id);if(this.disposed||session!==this.sessionRequest||actor.dead||actor.disposed||actor.weapon2Id!==id||!this.running||this.paused||actor.scriptInputBlocked||actor.combat.busy)return;
       const position=actor.root.position.clone();const floor=this._ground(position.x,position.z,position.y+1);if(floor)position.y=floor.point.y+.12;
@@ -2465,7 +2471,7 @@ export class MeteorGame {
     else f.character.setPoseFrame(state.source, state.frame);
     syncSpearPillarMount(f, state);
     if (training) this.effectContacts?.captureTrainingField(f, state.serial);
-    this.rageVfx?.sample(f, state, f.combat.fps);
+    this.rageVfx?.sample(f, state, f.combat.fps, { poseReady: state.pose.id !== SPEAR_PILLAR_POSE_ID });
     if (f.nameplate) {
       f.nameplate.quaternion.copy(f.root.quaternion).invert().multiply(this.camera.quaternion);
       // 联机/剧情在建人之后才写 team，角色归属可能这一帧才确定，这里按需重绘。
@@ -3009,7 +3015,7 @@ export class MeteorGame {
       const right = v3(-view.z, 0, view.x);
       enemy = { name: target.name, hp: target.hp, maxHp: target.maxHp, reaction: target.combat?.reactionPhase ?? null, distance: delta.length(), bearing: Math.atan2(delta.dot(right), delta.dot(view)) };
     }
-    const item = this.running ? this.items?.peek(f) : null;
+    const item = this.running ? this.items?.peek(f, this.networkCombat ? 'network' : this.mode) : null;
     const pickup = item ? { name: item.name, heal: item.heal, description:item.description, fullReason:item.fullReason, full: item.full, distance: item.distance, objectName: item.objectName } : null;
     const statuses = (f.networkItemStatuses || f.scriptItems || []).map(item => ({ id: item.id, name: item.name, statKey: item.statKey, remaining: item.remaining, value: item.value, period: item.period }));
     this.onUpdate({ grounded: !!f.grounded, musketAim:!!f.musketAim, infiniteRage: !!this.infiniteRage, characterAppearance: f.character.appearanceStatus, pickup, statuses, inputBlocked: !!f.scriptInputBlocked, hp: f.hp, maxHp: f.maxHp, playerReaction: f.networkReactionPhase??f.combat.reactionPhase, rage: f.rage, hits: this.contactHits, kills: this.kills, deaths: this.deaths, time: this.matchElapsed, enemy, combo: f.combat.attacking ? f.combat.combo : 0, moveName: f.combat.busy ? f.combat.currentMove?.name : null, moveCommand: f.combat.busy ? f.combat.currentMove?.command : null, queuedMoveName: this.networkCombat&&this.lootReplica?f.networkQueuedMoveName??null:f.combat.queuedMove?.name||null, locked: !!this.locked, position: { x: f.root.position.x, z: f.root.position.z }, enemies: this.enemies.filter(e => !e.dead && !e.scriptRemoved && !nativeSameTeam(e,f) && e.team !== 0 && !nativeIsInvisible(e)).map(e => ({ x: e.root.position.x, z: e.root.position.z })), allies: this.enemies.filter(e => !e.dead && !e.scriptRemoved && nativeSameTeam(e,f)).map(e => ({ x: e.root.position.x, z: e.root.position.z })), weapon: selectedWeapon(f), weaponId: f.weaponId, weaponName: f.weaponName, weaponAppearance:f.weaponAppearance||'original', weapon2Name:this.weaponItems?.get(f.weapon2Id)?.name||null, weaponMode: f.combat.weaponMode, mission: this.missionState, paused: this.paused, mapBounds: b ? { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z } : null, native: { pose: f.combat.timeline?.pose.id, source: f.character.source, frame: f.character.frame, contacts: this.contactHits, damagePending: !this.damageResolver, hpSourcePending: !f.hpSourceVerified, physicsPending: true, sceneDamagePending: this.mode === 'story' && !this.sceneDamageResolver, projectilePending: false, projectileSpecialsPending: true, projectilePhysics: NATIVE_DART_PROFILE.provenance.flight, projectiles: this.projectiles?.size || 0, missionVmPending: this.mode === 'story' ? !this.missionHost?.started : false } });
@@ -3171,7 +3177,7 @@ export class MeteorGame {
       }
       for (const actor of actors) if (actor?.phoenixSpear?.visible) actor.phoenixSpear.userData.update(time);
   }
-  _tryPickupActor(actor){if(this.running&&!this.paused&&!this.lootReplica&&actor&&actor.grounded!==false&&!actor.dead&&!actor.combat.busy&&!actor.guard)return this.items?.tryPickup(actor, this.mode);}
+  _tryPickupActor(actor){if(this.running&&!this.paused&&!this.lootReplica&&actor&&actor.grounded!==false&&!actor.dead&&!actor.combat.busy&&!actor.guard)return this.items?.tryPickup(actor, this.networkCombat?'network':this.mode);}
   _updateLoot(){if(this.running&&!this.paused&&!this.lootReplica)for(const actor of [this.hero,...this.enemies])if(actor&&this._controlFor(actor)&&actor.grounded)this._tryPickupActor(actor);}
   // Keep the loading screen responsive while the desktop GPU receives large
   // images. Traverse the active scene only, including props outside the first

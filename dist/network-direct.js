@@ -31,6 +31,9 @@ async function describe(pc,code){
   return [prefix,type,code,btoa(sdp)].join('-');
 }
 export class DirectClient extends NetworkClient{
+  // Two snapshots cover normal data-channel polling. NetworkFrameBuffer
+  // adds headroom when packet arrival times start to vary.
+  get presentationDelay(){return 2/30;}
   constructor(options){
     super({...options,stream:false});
     this.onPair=options.onPair;
@@ -98,6 +101,7 @@ export class DirectClient extends NetworkClient{
       }else{
         if(!this.guest||!['sync','leave','team','ready','loaded','loadout'].includes(action))throw Error('操作无效');
         result=this.rooms.request(this.code,this.guest,action,data);
+        if(action==='sync')this.drainPeerInput(this.rooms,result);
       }
       this.channel.send(JSON.stringify({id,result}));
     }catch(error){

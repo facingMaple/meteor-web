@@ -78,7 +78,8 @@ export class NetworkRooms{
     this.sweep();const r=this.rooms.get(code);if(!r)fail('房间已关闭',404);const p=r.players.find(p=>p.token===credential);if(!p)fail('房间身份无效',403);if(touch)p.seen=this.now();
     const host=p.id===r.hostId;
     if(operation==='loadout'){
-      if(r.phase!=='waiting'||p.ready)fail('请在备战时取消准备后再更换装备',409);
+      if(r.phase!=='waiting')fail('本局装备已锁定，请在下一局备战时更换',409);
+      if(p.ready)fail('请在备战时取消准备后再更换装备',409);
       const next=loadout(data.selection);
       const {character,characterAppearance}=data.selection || {};
       const requested=resolveCharacterModel(character,characterAppearance);

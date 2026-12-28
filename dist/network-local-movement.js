@@ -6,6 +6,8 @@ import {nativeStrideSpeed} from './native-movement-profile.js';
 const directions=['forward','back','left','right'];
 const movementKeys=new Set([...directions,'guard','crouch']);
 const HISTORY_SECONDS=.25;
+const MAX_ATTACK_WAIT=.45;
+const MAX_ATTACK_HANDOFF=.3;
 const CORRECTION_SECONDS=.10;
 const SNAP_DISTANCE=1.5;
 const commandDirections={forward:'up',back:'down',left:'left',right:'right'};
@@ -25,7 +27,7 @@ export class NetworkLocalMovement {
     this.history=[];
     this.control={keys:this.keys,directionBuffer:[],lookLocked:true,cameraAngle:0};
   }
-  input(action,down,sequence,time){
+  input(action,down,sequence,time,attackWait=HISTORY_SECONDS){
     if(action==='clear'){this.clear();return;}
     const actor=this.actor;
     if(down&&action==='guard')this.attack=null;
@@ -36,9 +38,12 @@ export class NetworkLocalMovement {
       if(!weapon||move&&(move.pending||move.rage||move.switchesWeapon||move.weaponMode&&move.weaponMode!==actor.combat.weaponMode))return;
       const pose=actor.combat.data.poses.get(move?.poseId??(weapon.modes?.[actor.combat.weaponMode]?.basic||weapon.basic)[0]);
       if(!pose?.valid||!pose.attacks.length)return;
-      this.attack={sequence,time,pose,timeline:new NativePoseTimeline(pose,{frameTable:actor.combat.data.frameTable}),from:actor.character.capturePose?.(),
-        stop:Math.max(pose.entryFrame??pose.start,Math.min(...pose.attacks.map(window=>window.start))-0.01)};
-      this.attack.timeline.frame=pose.entryFrame??pose.start;
+      const entry=pose.entryFrame??pose.start,stop=Math.min(...pose.attacks.map(window=>window.start))-.01;
+      if(!(stop>entry))return;
+      const wait=Math.min(MAX_ATTACK_WAIT,Math.max(HISTORY_SECONDS,attackWait));
+      this.attack={sequence,time,pose,entry,stop,wait,
+        timeline:new NativePoseTimeline(pose,{frameTable:actor.combat.data.frameTable}),from:actor.character.capturePose?.()};
+      this.attack.timeline.frame=entry;
       this.control.directionBuffer=[];
       this.dirtyInput=true;
       return;
@@ -103,18 +108,48 @@ export class NetworkLocalMovement {
       else this.offset.set(0,0,0);
     }
   }
+  deferAttackPose(state){
+    const attack=this.attack;
+    if(!attack||state.dead||!state.grounded||state.reactionPhase||state.guard||state.musketAim)return false;
+    if(!(state.inputAck>=attack.sequence))return !attack.handoff&&this.canMove(state);
+    return state.pose===attack.pose.id&&state.source===attack.pose.source&&(!attack.handoff||attack.handoff.serial===state.serial);
+  }
   presentAttack(dt,now){
     const attack=this.attack,actor=this.actor;
-    if(!attack)return;
-    if(now-attack.time>HISTORY_SECONDS||actor.networkInputAck>=attack.sequence||actor.dead||actor.networkReactionPhase||!actor.grounded){this.attack=null;return;}
-    attack.timeline.advance(dt,{stopAtFrame:attack.stop});
-    const {source}=attack.pose,frame=attack.timeline.frame;
+    if(!attack)return false;
+    const cancel=()=>{this.attack=null;return false;};
+    if(actor.dead||actor.disposed||actor.networkReactionPhase||!actor.grounded||actor.guard||actor.musketAim)return cancel();
+    if(!attack.handoff&&now-attack.time>MAX_ATTACK_WAIT)return cancel();
+    const {entry,stop,timeline}=attack,{source}=attack.pose;
+    const span=Math.min(5,stop-entry),end=entry+span;
+    if(actor.networkInputAck>=attack.sequence){
+      const host=actor.combat.timeline;
+      if(host?.pose?.id!==attack.pose.id||host.pose.source!==source||!(host.frame<end))return cancel();
+      const handoff=attack.handoff??={serial:actor.networkSerial,time:now,start:host.frame};
+      if(handoff.serial!==actor.networkSerial||now-handoff.time>MAX_ATTACK_HANDOFF||timeline.frame<=handoff.start)return cancel();
+    }else{
+      // Allow a confirmed packet already waiting in the presentation buffer
+      // to catch up, but never keep an unresponsive guest in preview forever.
+      const queued=this.anchor?.inputAck>=attack.sequence&&this.deferAttackPose(this.anchor);
+      if(attack.handoff||actor.networkActionBusy||(!queued&&now-attack.time>attack.wait))return cancel();
+    }
+    // Keep moving through the host's initial blend (a held entry frame).
+    // Gradually absorb any visual lead before contact, never into the hit.
+    const remaining=1-(timeline.frame-entry)/span;
+    timeline.advance(dt*remaining*remaining,{stopAtFrame:entry+span*.85});
+    let frame=timeline.frame;
+    if(attack.handoff){
+      const {start}=attack.handoff,host=actor.combat.timeline.frame;
+      frame+=(end-frame)*(host-start)/(end-start);
+    }
     const blend=Math.min(1,(now-attack.time)/.045);
     if(attack.from&&actor.character.setPoseBlend&&blend<1)actor.character.setPoseBlend(attack.from,{source,frame},blend);
     else actor.character.setPoseFrame(source,frame);
+    return true;
   }
   update(dt,now,{suspended=false,airborne=false}={}){
     this.reconcile(now);
+    if(suspended)this.attack=null;
     const state=this.anchor,actor=this.actor;
     const air=!!this.canSteer(state);
     if(suspended||airborne&&!air||!(air||this.canMove(state))||!Number.isFinite(state?.moveTime)||actor.dead||actor.disposed||actor.networkReactionPhase){

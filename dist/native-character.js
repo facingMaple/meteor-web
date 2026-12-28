@@ -810,17 +810,24 @@ export function createNativeCharacter(data,options={}){
     });
   }
   function capturePose(){return{source:api.source,frame:api.frame,snapshot:{id:++poseSnapshotSerial,runWeight,skillWeight,transforms:snapshotTransforms()}};}
+  // Endpoints only supply native joint transforms and dummy parentage. Fitting
+  // clothes, updating visual sockets and notifying listeners belongs to the
+  // final blended pose, never to either temporary sampling frame.
+  function writeBlendFrame(descriptor,frameOptions){
+    writeFrame(activeAnimations[Number(descriptor.source)],descriptor.frame,frameOptions.rootMotion??!inPlace);
+  }
   function snapshotFrame(descriptor,frameOptions){
     if(descriptor.snapshot)return descriptor.snapshot.transforms;
-    setPoseFrame(descriptor.source,descriptor.frame,frameOptions);
+    writeBlendFrame(descriptor,frameOptions);
     return snapshotTransforms();
   }
   function setPoseBlend(from,to,weight,frameOptions={}){
+    if(!frameOptions.managed)animationState.external=true;
     const alpha=clamp(Number(weight)||0,0,1),key=`${from.snapshot?.id??''}:${from.source}:${from.frame}:${to.source}:${to.frame}:${frameOptions.rootMotion??!inPlace}`;
     if(blendCache?.key!==key){
       const start=snapshotFrame(from,frameOptions),end=snapshotFrame(to,frameOptions);
       blendCache={key,start,end};
-    }else setPoseFrame(to.source,to.frame,frameOptions);
+    }else writeBlendFrame(to,frameOptions);
     const {start,end}=blendCache,changed=[];
     for(let i=0;i<transformNodes.length;i++){
       const node=transformNodes[i],a=start[i],b=end[i];

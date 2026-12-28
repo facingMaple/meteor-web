@@ -61,6 +61,59 @@ async function duel(t, host = false) {
   return { client, session, game, frame };
 }
 
+test('Round equipment cannot be changed by local keys, a legacy peer or a late inventory snapshot', async t => {
+  const host = await duel(t, true), guest = await duel(t);
+  guest.client.send = t.mock.fn();
+  const action = t.mock.method(host.game, '_actionFighter');
+  for (const key of ['switch', 'drop', 'weapon1']) {
+    host.game.action(key);
+    guest.game.action(key);
+    host.session.inputs([{playerId:'b', action:key, active:true, angle:0}]);
+  }
+  assert.equal(guest.client.send.mock.callCount(), 0);
+  assert.equal(action.mock.callCount(), 0);
+  host.session.inputs([{playerId:'b', action:'pickup', active:true, angle:0}]);
+  assert.equal(action.mock.callCount(), 1);
+  guest.game.weaponItems = new Map([[42, {}]]);
+  guest.game._equip = t.mock.fn(async () => {});
+  Object.assign(guest.game.hero, {weaponId:7,weapon2Id:0});
+  guest.session.receive(guest.frame(1,{weaponId:42,weapon2Id:4,weaponMode:'sheath',weaponRefined:true}));
+  assert.equal(guest.game._equip.mock.callCount(), 0);
+  assert.equal(guest.game.hero.weaponId, 7);
+  assert.equal(guest.game.hero.weapon2Id, 0);
+  assert.equal(guest.game.hero.combat.weaponMode, 'sheath');
+});
+
+test('Equipment lock skips weapons and crystals without blocking nearby healing or offline pickups', async () => {
+  const { NativeItemSystem } = await import('../../dist/native-items.js');
+  const { MeteorGame } = await import('../../dist/engine.js');
+  const root = x => ({position:{x,y:0,z:0}});
+  const instances = ['blade_1','crystal','bun'].map((model,i)=>({
+    name:model, root:root(.1*i), source:{properties:{model}}
+  }));
+  const items = new NativeItemSystem({getInstances:()=>instances,
+    weaponItems:[1,2].map(i=>({itemId:i,modelId:'blade_'+i,available:true}))});
+  items.itemsByModel.set('crystal',{kind:'refinement',variant:1});
+  items.itemsByModel.set('bun',{kind:'immediate',itemId:1,heal:20});
+  const actor = {root:root(0),hp:40,maxHp:100,grounded:true,combat:{},weapon:'knuckle',weaponId:2,weapon2Id:0};
+  const game = Object.assign(Object.create(MeteorGame.prototype), {
+    items,weaponItems:items.weaponItems,networkCombat:true,running:true,hero:actor,mode:'training'
+  });
+  assert.equal(items.peek(actor,'network').objectName,'bun');
+  assert.equal(game._tryPickupActor(actor).healed,20);
+  assert.equal(game._tryPickupActor(actor).reason,'no-item');
+  assert.equal(items.peek(actor,'story').kind,'weapon');
+  assert.ok(items.tryPickup(actor,'training').ok);
+  assert.equal(items.peek(actor,'story').kind,'refinement');
+  assert.equal(items.peek(actor,'network'),null);
+  await game._switchInventoryWeapon(actor);
+  await game.dropWeapon();
+  await game._switchWeaponForMove(actor);
+  assert.equal(await game._refineWeapon(actor),false);
+  assert.equal(await game._equip(actor,1),false);
+  assert.deepEqual([actor.weaponId,actor.weapon2Id],[2,1]);
+});
+
 test('Repeated look input keeps the movement clock current without doubling the host publish rate', async t => {
   const { session, client, game } = await duel(t, true);
   const send = (sequence, action = 'look', held = []) => {

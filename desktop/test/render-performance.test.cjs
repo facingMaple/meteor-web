@@ -8,6 +8,71 @@ function stubGlobal(t, name, value) {
   t.after(() => previous ? Object.defineProperty(globalThis, name, previous) : delete globalThis[name]);
 }
 
+test('pose blending presents only the final skeleton on new, cached and interrupted transitions', async t => {
+  const { readFile } = require('node:fs/promises');
+  const dist = new URL('../../dist/', require('node:url').pathToFileURL(__filename));
+  stubGlobal(t, 'fetch', async input => {
+    try {
+      return new Response(await readFile(new URL(input instanceof Request ? input.url : input, dist)));
+    } catch {
+      return new Response('', { status: 404 });
+    }
+  });
+  const { loadNativeCharacter } = await import('../../dist/native-character.js');
+  const character = await loadNativeCharacter(0, { appearance: 'liuxi-one', loadTextures: false, inPlace: true });
+  t.after(() => character.dispose());
+  const [from, to] = [144, 269].map(id => {
+    const pose = character.combatPoses.get(id);
+    return { source: pose.source, frame: pose.start + 1 };
+  });
+  const updates = [];
+  character.onPoseUpdate(pose => updates.push(pose));
+  character.setPoseBlend(from, to, .25);
+  character.setPoseBlend(from, to, .5);
+  character.setPoseBlend(character.capturePose(), from, 1);
+  assert.deepEqual(updates.map(pose => pose.blend?.weight), [.25, .5, 1]);
+  const joints = [...character.bones, ...character.dummies, ...character.mesh.skeleton.bones];
+  const matrices = joints.map(joint => joint.matrixWorld.elements.slice());
+  character.setPoseFrame(from.source, from.frame);
+  for (const [i, joint] of joints.entries()) {
+    assert.ok(joint.matrixWorld.elements.every((x, j) => Math.abs(x - matrices[i][j]) < 1e-5), joint.name);
+  }
+});
+
+test('combat effects reuse a ready single pose and restore temporary trail frames on errors', async t => {
+  const { NativeRageVfx } = await import('../../dist/native-rage-vfx.js');
+  const { Group, Scene } = await import('../../dist/vendor/three.module.js');
+  const vfx = new NativeRageVfx({ scene: new Scene(), manifest: { effects: { test: {} } } });
+  t.after(() => vfx.dispose());
+  t.mock.method(vfx, '_effectId', () => 'test');
+  const sample = t.mock.method(vfx, '_sampleSegment', () => null);
+  const character = {
+    source: 0, frame: 16,
+    setPoseFrame: t.mock.fn(function (source, frame) { Object.assign(this, { source, frame }); }),
+    setPoseBlend: t.mock.fn()
+  };
+  const actor = { root: new Group(), character };
+  const segment = { source: 0, frame: 16, pose: { id: 260 }, serial: 1, facing: 0, consumed: 1 / 60 };
+  const run = s => vfx.sample(actor, { ...s, segments: [s] }, 30, { poseReady: true });
+  run(segment);
+  run({ ...segment, blend: { from: { source: 0, frame: 14 }, to: { source: 0, frame: 16 }, weight: .5 } });
+  assert.equal(sample.mock.callCount(), 2);
+  assert.equal(character.setPoseFrame.mock.callCount(), 0);
+  assert.equal(character.setPoseBlend.mock.callCount(), 0);
+  const earlier = { ...segment, facing: 1, frame: 13 };
+  vfx.sample(actor, { ...segment, segments: [earlier, segment] }, 30, { poseReady: true });
+  assert.deepEqual(character.setPoseFrame.mock.calls.map(c => c.arguments[1]), [13, 16, 16]);
+  assert.equal(actor.root.rotation.y, 0);
+  t.mock.method(vfx.trails, 'sample', () => {
+    character.setPoseFrame(0, 13);
+    throw new Error('trail sample failed');
+  });
+  assert.throws(() => run({
+    ...segment, pose: { id: 260, drags: [{ start: 12, end: 16 }] }, frameIntervals: [{ from: 13, to: 16 }]
+  }), /trail sample failed/);
+  assert.equal(character.frame, 16);
+});
+
 test('GPU fences are polled without waiting, released once and ignore isolated delays', async () => {
   const { GpuQueueProbe } = await import('../../dist/frame-meter.js');
   let pending = null, polls = 0, status = 'done';

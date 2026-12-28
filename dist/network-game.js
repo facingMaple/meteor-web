@@ -25,7 +25,7 @@ export function networkPoseBlend(blend){
 // Presentation only: never advance combat, collisions, damage or movement rules.
 export class NetworkReplicaMotion{
   constructor(){this.samples=new Map();}
-  receive(actor,state,duration,{poseChanged=false,deferGroundPose=false}={}){
+  receive(actor,state,duration,{poseChanged=false,deferGroundPose=false,deferAttackPose=false}={}){
     const previous=this.samples.get(actor),position=actor.root.position,from=position.toArray();
     // Push and POST can deliver the same simulation tick with new packet IDs.
     // Do not restart an unfinished movement/blend for an unchanged target.
@@ -43,7 +43,7 @@ export class NetworkReplicaMotion{
       sample.fromWeight=same?previous.weight:state.blend.weight;sample.toWeight=state.blend.weight;
       if(snap||sample.fromWeight>sample.toWeight)sample.fromWeight=sample.toWeight;
       sample.weight=sample.fromWeight;sample.animate=false;
-    }else if(!snap&&!poseChanged&&previous?.serial===state.serial&&previous?.blend&&previous.weight<1&&actor.character.setPoseBlend){
+    }else if(!deferAttackPose&&!snap&&!poseChanged&&previous?.serial===state.serial&&previous?.blend&&previous.weight<1&&actor.character.setPoseBlend){
       // Only finish a partial blend within the same authoritative action.
       // An unblended new action must not inherit an interrupted old blend.
       sample.blend={from:actor.character.capturePose?.()||{source:actor.character.source,frame:actor.character.frame},to:{source:state.source,frame:state.frame}};
@@ -51,12 +51,13 @@ export class NetworkReplicaMotion{
     }
     this.samples.set(actor,sample);
     if(snap){position.fromArray(state.position);actor.root.rotation.y=state.angle;sample.elapsed=sample.duration;}
+    if(deferAttackPose){actor.combat.timeline.frame=state.frame;return;}
     if(sample.blend){this.blend(actor,sample);return true;}
     if(!sample.animate&&(!deferGroundPose||snap||poseChanged))this.frame(actor,state.source,state.frame);
   }
   blend(actor,sample){actor.combat.timeline.frame=sample.blend.to.frame;actor.character.setPoseBlend(sample.blend.from,sample.blend.to,sample.weight);}
   frame(actor,source,frame){const pose=actor.combat.timeline?.pose;if(!pose)return;const at=Math.max(pose.start,Math.min(pose.end,frame));actor.combat.timeline.frame=at;actor.character.setPoseFrame(source,at);}
-  present(actor,from,to,weight,deferGroundPose=false){
+  present(actor,from,to,weight,deferGroundPose=false,deferAttackPose=false){
     // Interpolate two authoritative snapshots on one shared server clock,
     // rather than starting another chase from each packet's display position.
     const a=from.position,b=to.position;
@@ -72,6 +73,17 @@ export class NetworkReplicaMotion{
       if(Number.isFinite(start)&&end>start&&from.frame>=start&&from.frame<=end&&to.frame>=start&&to.frame<=end){
         frame=from.frame+(end-from.frame+to.frame-start)*t;if(frame>end)frame=start+frame-end;
       }
+    }
+    if(deferAttackPose){
+      // Keep the host timeline exact even while the guest displays a leading
+      // wind-up. Supply its pose for immediate fallback on rejection/expiry.
+      actor.combat.timeline.frame=frame;
+      const pending={source:from.source,frame};
+      if(sample?.blend&&from.blend){
+        sample.weight=same&&to.blend?from.blend.weight+(to.blend.weight-from.blend.weight)*t:from.blend.weight;
+        pending.blend={from:sample.blend.from,weight:sample.weight};
+      }
+      return pending;
     }
     if(sample?.blend&&from.blend&&same&&to.blend&&actor.character.setPoseBlend){
       const blendWeight=from.blend.weight+(to.blend.weight-from.blend.weight)*t;
@@ -106,6 +118,7 @@ export class NetworkReplicaMotion{
     s.presented=true;
   }
 }
+const changesLoadout=action=>action==='switch'||action==='drop'||/^weapon/.test(action);
 export class NetworkGame{
   static async create(game,client,room,{isCurrent=()=>true}={}){
     const valid=()=>isCurrent()&&!client.closed&&!game.disposed;
@@ -158,12 +171,17 @@ export class NetworkGame{
     if(typeof document!=='undefined'&&game.renderer?.domElement?.parentElement){this.board=document.createElement('aside');this.board.className='network-match-board';this.board.setAttribute('aria-label','联机比分');this.board.style.cssText='position:absolute;right:20px;top:110px;padding:12px 16px;background:#101818cc;border:1px solid #a88b5880;color:#eee7cf;white-space:pre-line;pointer-events:none;z-index:5;max-height:52vh;overflow:auto;font:12px/1.45 system-ui';game.renderer.domElement.parentElement.append(this.board);}
 
     game.action=function(name,down=true){
-      if(!session.active||session.result||session.inputSuspended&&down)return;if(/^weapon/.test(name))return;
+      if(!session.active||session.result||session.inputSuspended&&down)return;
+      if(changesLoadout(name)){
+        if(down)game._emit?.('本局装备已锁定，请在下一局备战时更换','info');
+        return;
+      }
       if(!client.host){
         if(name==='lock'&&down){game._toggleCombatLock?.(game.hero,game.localControl||game);game.cameraManualUntil=0;}
         const viewTime=name==='attack'&&down?session.attackViewTime():undefined;
         const sequence=client.send(name,down,viewTime),time=client.now?.();
-        if(sequence!==undefined)session.localMovement?.input(name,down,sequence,time);
+        if(sequence!==undefined)session.localMovement?.input(name,down,sequence,time,
+          name==='attack'?(client.relayRtt??.2)+session.frameBuffer.targetDelay+.05:undefined);
         if(session.localMovement?.attack)game.jumpMotion?.forget(game.hero);
         session.jumpPreview?.input(name,down,sequence,time);
         return;
@@ -178,12 +196,16 @@ export class NetworkGame{
       if(session.active&&!client.host){
         session.restoreLocalPresentation();
         session.frameBuffer.update(elapsed);
-        const groundPose=session.presentActors(dt);
+        const pendingPose=session.presentActors(dt);
         session.projectilePresentation.update(dt);
         const predicted=session.localMovement?.update(dt,client.now(),{suspended:session.inputSuspended||!!session.result,airborne:!!session.jumpPreview.flight});
-        if(groundPose&&!predicted)game.hero.character.setPoseFrame(groundPose.source,groundPose.frame);
         session.jumpPreview.update(dt,session.result);
-        if(!session.inputSuspended)session.localMovement?.presentAttack(dt,client.now());
+        const preview=!session.inputSuspended&&session.localMovement?.presentAttack(dt,client.now());
+        if(pendingPose&&!predicted&&!preview){
+          const {source,frame,blend}=pendingPose;
+          if(blend)game.hero.character.setPoseBlend(blend.from,{source,frame},blend.weight);
+          else game.hero.character.setPoseFrame(source,frame);
+        }
       }
       session.original._updatePresentation.call(game,dt,session.jumpPreview?.baseY!==undefined?game.hero:airPreview,clothReset);
       session.boardTime=(session.boardTime||0)+elapsed;
@@ -256,6 +278,7 @@ export class NetworkGame{
 
   play(){this.active=true;this.inputSuspended=false;this.original.pause.call(this.game,false);}
   inputs(batch){if(!this.client.host||!this.active)return;for(const input of batch){const actor=this.actors.get(input.playerId),control=this.controls.get(input.playerId);if(!actor||!control||this.result)continue;
+      if(changesLoadout(input.action))continue;
       // Continuous look samples already have a 30 Hz snapshot timer. Keep
       // the first orientation and button edges immediate, including repairs.
       if(input.action!=='look'||!control.receivedLook)this.pendingNetworkInput=true;
@@ -288,26 +311,27 @@ export class NetworkGame{
     const sample=this.frameBuffer.sample;
     if(!sample?.from.players){for(const actor of this.actors.values())this.presentation.update(actor,dt);return;}
     if(this.motionTargetFrame!==sample.to){this.motionTargetFrame=sample.to;this.motionTargets=new Map(sample.to.players.map(state=>[state.id,state]));}
-    let groundPose;
+    let pendingPose;
     for(const state of sample.from.players){
       const actor=this.actors.get(state.id);
       if(!actor||actor.disposed)continue;
-      const defer=actor===this.game.hero&&this.localMovement?.canMove(state);
-      const pending=this.presentation.present(actor,state,this.motionTargets.get(state.id)||state,sample.weight,defer);
-      if(pending)groundPose=pending;
+      const local=actor===this.game.hero?this.localMovement:null;
+      const pending=this.presentation.present(actor,state,this.motionTargets.get(state.id)||state,sample.weight,
+        local?.canMove(state),local?.deferAttackPose(state));
+      if(pending)pendingPose=pending;
       // Remote poses interpolate at render rate. Sample the two fast sword
       // effects on that same frame, even between widely spaced packets.
       if(!state.blend && (state.pose===560 || state.pose===561))
         this.game.rageVfx?.presentSwordFrame?.(actor,state.serial,actor.combat.timeline?.frame);
     }
-    return groundPose;
+    return pendingPose;
   }
-  receive(frame){
+  receive(frame,history){
     if(this.client.host||!this.active)return;
     const previous=this.frameBuffer.latestSequence;
-    this.frameBuffer.delay=this.client.streamActive ? .055 : .1;
+    this.frameBuffer.delay=this.client.presentationDelay??(this.client.streamActive ? .055 : .1);
     const arrival=this.client.now?.();
-    this.frameBuffer.receive(frame,arrival);
+    this.frameBuffer.receive(frame,arrival,history);
     if(this.rx&&this.frameBuffer.latestSequence>previous){
       this.rx.count++;this.rx.gap=Math.max(this.rx.gap,arrival-this.rx.last);this.rx.last=arrival;
     }
@@ -324,20 +348,19 @@ export class NetworkGame{
   apply(frame){if(this.client.host||!this.active||frame.sequence<=this.lastFrame||Number.isFinite(this.presentationTime)&&frame.time<this.presentationTime)return;this.restoreLocalPresentation();this.lastFrame=frame.sequence;const g=this.game,duration=frame.time-this.presentationTime;this.presentationTime=frame.time;g.matchElapsed=frame.time;
     g._applyLootState?.(frame.loot);
     for(const state of frame.players){const f=this.actors.get(state.id);if(!f||!f.combat.data.poses.has(state.pose))continue;
-      const previousFrame=f.character.frame,previousSerial=f.networkSerial,wasGrounded=f.grounded;
+      const preview=f===g.hero&&this.localMovement?.attack;
+      const previousFrame=preview?(f.combat.timeline?.frame??f.character.frame):f.character.frame,previousSerial=f.networkSerial,wasGrounded=f.grounded;
       const enteringAim=!f.musketAim&&state.musketAim;if(f===g.hero&&enteringAim){(g.localControl||g).aimPitch=Number.isFinite(state.aimPitch)?state.aimPitch:0;g.cameraAngle=state.angle-Math.PI;}
       if(Number.isInteger(state.kills)&&Number.isInteger(state.deaths))this.scores.set(state.id,{kills:state.kills,deaths:state.deaths});
       if ((!f.dead && state.dead && state.context?.poseId !== 468) || (!f.networkReactionPhase && state.reactionPhase)) g._stopSounds?.(f);
       Object.assign(f,{hp:state.hp,maxHp:state.maxHp,rage:state.rage,dead:!!state.dead,grounded:!!state.grounded,guard:!!state.guard,networkReactionPhase:state.reactionPhase??null,networkInputAck:state.inputAck,networkActionBusy:state.actionBusy,networkQueuedMoveName:state.queuedMoveName??null});
-      const weaponChanged=Number.isInteger(state.weaponId)&&g.weaponItems?.has(state.weaponId)&&(f.weaponId!==state.weaponId||!!f.weaponRefined!==!!state.weaponRefined);
-      if(weaponChanged)g._equip(f,state.weaponId,{refinement:state.weaponRefined===true}).catch(()=>{});
-      // Equip initializes local defaults synchronously; authority wins after it.
+      // Equipment comes from the round's ready screen. A stance change
+      // (e.g. qiankun) is still part of the live combat state.
       f.musketAim=!!state.musketAim;
       if(['blade','spear','sheath'].includes(state.weaponMode))f.combat.weaponMode=state.weaponMode;
-      if(state.weapon2Id!==undefined)f.weapon2Id=state.weapon2Id;
       if(Array.isArray(state.statuses))f.networkItemStatuses=state.statuses.map(item=>({...item}));
       if(Number.isInteger(state.pickupSerial)){if(f.pickupSerial!==undefined&&state.pickupSerial>f.pickupSerial){g._soundDefinition?.('getitem',{position:f.root.position});g.rageVfx?.playItem(f,'getitem');}f.pickupSerial=state.pickupSerial;}
-      const serial=weaponChanged||f.networkSerial!==state.serial||f.combat.timeline?.pose.id!==state.pose;
+      const serial=f.networkSerial!==state.serial||f.combat.timeline?.pose.id!==state.pose;
       // A wall kick can reuse the backflip pose. Stop the ordinary jump
       // layer even when the incoming pose number itself hasn't changed.
       if (!state.grounded) {
@@ -352,7 +375,8 @@ export class NetworkGame{
       }
       if(serial){f.combat.play(state.pose,{force:true,context:state.context,attack:f.combat.data.poses.get(state.pose).attacks.length>0});f.networkSerial=state.serial;}
       const deferGroundPose=!frame.result&&f===g.hero&&this.localMovement?.canMove(state);
-      const appliedBlend=this.presentation.receive(f,state,duration,{poseChanged:serial,deferGroundPose});
+      const deferAttackPose=!!preview&&!frame.result&&this.localMovement.deferAttackPose(state);
+      const appliedBlend=this.presentation.receive(f,state,duration,{poseChanged:serial,deferGroundPose,deferAttackPose});
       const pose=f.combat.timeline.pose,at=Math.max(pose.start,Math.min(pose.end,state.frame));
       const from=previousSerial===state.serial&&previousFrame<=at?Math.max(pose.start,previousFrame):Math.max(pose.start,at-1),span=Math.min(.15,Math.max(1/60,Number.isFinite(duration)?duration:1/15));
       const displayed=this.presentation.samples.get(f),fxBlend=state.blend&&displayed?.blend?{...displayed.blend,weight:displayed.weight,duration:state.blend.duration}:state.blend;

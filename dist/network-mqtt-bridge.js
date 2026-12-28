@@ -14,6 +14,13 @@ const validCode=code=>typeof code==='string'&&/^[0-9A-F]{6}$/.test(code);
 const validSid=id=>typeof id==='string'&&/^[a-f0-9]{1,32}$/.test(id);
 const phases=['waiting','loading','playing','finished'];
 const guestOps=new Set(['join','loadout','team','ready','loaded','sync','leave']);
+// On the public EMQX route, sending every 30 Hz tick caused long bursts
+// followed by silence. Leave room for the directory and presence messages.
+const EMQX_INTERVAL=.12;
+function validFrame(f,r){
+  return Number.isSafeInteger(f?.sequence)&&Number.isFinite(f.time)&&Array.isArray(f.players)&&f.players.length===r.players.length&&
+    f.players.every(p=>p&&r.players.some(x=>x.id===p.id)&&Array.isArray(p.position)&&p.position.length===3&&p.position.every(Number.isFinite));
+}
 const requestError=(message,status=400)=>Object.assign(Error(message),{status});
 const serial=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
 function parse(bytes){
@@ -81,6 +88,13 @@ export async function listMqttRooms(line,signal){
 }
 
 export class MqttRoomClient extends NetworkClient{
+  get publishInterval(){return this.line?.short==='EMQX'?EMQX_INTERVAL:0;}
+  get presentationDelay(){return this.publishInterval ? this.publishInterval+.025 : .1;}
+  resetPacing(){
+    this.lastSend=-Infinity;
+    this.lastFull=-Infinity;
+    this.intermediate=[];
+  }
   constructor(options={}){
     super({...options,stream:false});
     this.preferred=options.line||'auto';
@@ -108,6 +122,7 @@ export class MqttRoomClient extends NetworkClient{
       (bytes,topic)=>this.receive(bytes,topic),()=>this.disconnected(),this.controller.signal);
     if(this.closed){connection.broker.close();throw Error('已取消连接');}
     Object.assign(this,connection);
+    this.resetPacing();
   }
   disconnected(){
     if(this.closed||!this.room)return;
@@ -124,7 +139,11 @@ export class MqttRoomClient extends NetworkClient{
   }
   publish(topic,message){
     if(!this.broker?.ready)return false;
-    try{return this.broker.publish(encode.encode(message===null?'':JSON.stringify(message)),topic);}
+    try{
+      let bytes=encode.encode(message===null?'':JSON.stringify(message));
+      if(bytes.length>262144&&message?.history)bytes=encode.encode(JSON.stringify({...message,history:undefined}));
+      return this.broker.publish(bytes,topic);
+    }
     catch{return false;}
   }
   async api(path,data={}){
@@ -143,14 +162,14 @@ export class MqttRoomClient extends NetworkClient{
         this.engine.rooms.get(code).players[0].seen=this.engine.now();
         return created;
       }
-      const result=await this.remote('join',data);
+      const result=await this.remote('join',{...data,compactFrames:1});
       if(!validRoom(result?.room,code)||typeof result.token!=='string'||result.playerId===result.room.hostId||
          !result.room.players.some(p=>p.id===result.playerId))throw Error('外部房间信息无效');
       return result;
     }
     if(!this.engine)return this.remote(op,data);
     const result=this.engine.request(this.code,this.token,op,data);
-    if(op!=='sync'||data.frame)this.broadcast();
+    if(op!=='sync'||data.frame)this.broadcast(op==='sync');
     return result;
   }
   remote(op,d){
@@ -169,7 +188,10 @@ export class MqttRoomClient extends NetworkClient{
     if(!this.engine&&this.room&&room.hostId!==this.room.hostId)return false;
     const changed=this.room?.revision!==room.revision;
     const accepted=super.setRoom(room);
-    if(accepted&&changed)this.voice?.setOpponent(room.players.find(p=>p.id!==this.playerId)?.name??null);
+    if(accepted&&changed){
+      this.resetPacing();
+      this.voice?.setOpponent(room.players.find(p=>p.id!==this.playerId)?.name??null);
+    }
     return accepted;
   }
   receive(bytes,topic){
@@ -206,11 +228,12 @@ export class MqttRoomClient extends NetworkClient{
         if(d.code&&d.code!==this.code)return;
         r=this.engine.join(this.code,d.name,d.selection);
         this.guestSid=s;
+        this.compactFrames=d.compactFrames===1;
       }else{
         const guest=this.engine.rooms.get(this.code)?.players[1];
         if(!guest||s!==this.guestSid||a!==guest.token)throw requestError('房间身份无效',403);
         r=this.engine.request(this.code,a,op,d);
-        if(op==='sync')return;
+        if(op==='sync'){this.drainPeerInput(this.engine,r);return;}
       }
       if(r.room)r.room.stream=0;
       reply({ok:1,r});
@@ -232,44 +255,81 @@ export class MqttRoomClient extends NetworkClient{
       if(this.room.phase!=='playing')this.sendSync({});
     }
   }
-  broadcast(){
+  broadcast(snapshot=false){
     const room=this.engine.rooms.get(this.code);
     if(!room||room.players.length<2)return;
-    const r=this.engine.public(room);
-    r.stream=0;
+    const live=snapshot&&room.phase==='playing'&&room.frame;
+    const paced=live&&this.publishInterval>0;
+    const now=this.now();
+    if(paced&&now-this.lastSend<this.publishInterval){
+      // Keep a short action that starts and ends between publishes. The
+      // latest full snapshot stays in f for older clients and lost packets.
+      this.intermediate.push(room.frame);
+      if(this.intermediate.length>3)this.intermediate.shift();
+      return;
+    }
+    // During a round, equipment and seats are fixed. A new guest can reuse
+    // the matching revision. Send full metadata on changes and once a second
+    // for recovery. Legacy guests always receive the original envelope.
+    const compact=live&&this.compactFrames&&now-this.lastFull<1&&room.revision===this.fullRevision;
+    const r=compact?undefined:this.engine.public(room);
+    if(r)r.stream=0;
     // APK 1.3.4 only replaces its cached frame on a truthy value. Sequence
     // zero clears the previous round without delivering a phantom snapshot.
-    const empty=r.round>1&&['loading','playing'].includes(r.phase)?{sequence:0}:null;
-    this.publish(this.base+'/b',{r,f:room.frame||empty,ack:room.players[1].lastSequence});
+    const empty=room.round>1&&['loading','playing'].includes(room.phase)?{sequence:0}:null;
+    const message=compact?{round:room.round,revision:room.revision}:{r};
+    message.f=room.frame||empty;
+    message.ack=room.players[1].lastSequence;
+    if(paced&&this.compactFrames&&this.intermediate.length){
+      const history=this.intermediate.filter((frame,i,frames)=>{
+        const next=frames[i+1]||room.frame;
+        return frame.time<next.time&&frame.players.some((p,j)=>p.serial!==next.players[j].serial||p.pose!==next.players[j].pose);
+      });
+      if(history.length)message.history=history;
+    }
+    if(this.publish(this.base+'/b',message)){
+      this.intermediate=[];
+      if(paced)this.lastSend=now;
+      if(live&&!compact){this.lastFull=now;this.fullRevision=room.revision;}
+    }
   }
-  receiveState({r,f,ack,closed}){
+  receiveState({r,round,revision,f,history,ack,closed}){
     if(closed===this.room.hostId){this.fail('房间已关闭');return;}
+    if(!r&&this.room.phase==='playing'&&round===this.room.round&&revision===this.room.revision&&f&&!f.result)r=this.room;
     if(!validRoom(r,this.code)||r.hostId!==this.room.hostId||r.round<this.room.round||r.revision<this.room.revision)return;
     if(!r.players.some(p=>p.id===this.playerId)){this.fail('已离开外部房间');return;}
     this.lastHeard=this.now();
     try{
       if(!this.setRoom(r)||this.closed||!['playing','finished'].includes(r.phase))return;
       if(f?.sequence===0)return;
-      if(f&&(!Number.isSafeInteger(f.sequence)||!Number.isFinite(f.time)||!Array.isArray(f.players)||f.players.length!==r.players.length||
-        f.players.some(p=>!p||!r.players.some(x=>x.id===p.id)||!Array.isArray(p.position)||p.position.length!==3||!p.position.every(Number.isFinite))))return;
+      if(f&&!validFrame(f,r))return;
       const accepted=ack??f?.players.find(p=>p.id===this.playerId)?.inputAck;
       if(Number.isSafeInteger(accepted)&&accepted>0&&accepted<=this.sequence){
         let count=0;
         while(count<this.queue.length&&this.queue[count].sequence<=accepted)count++;
         if(count){this.measureRelay(this.queue[count-1].time);this.queue.splice(0,count);}
       }
-      if(f)this.deliverFrame(f);
+      if(f){
+        const prior=Array.isArray(history)&&history.length<=3?history.filter(h=>validFrame(h,r)&&!h.result&&
+          h.sequence>this.lastReceivedFrameSequence&&h.sequence<f.sequence&&h.time<f.time&&h.time>=f.time-.2):undefined;
+        this.deliverFrame(f,prior);
+      }
     }catch(error){this.fail('联机状态处理失败：'+error.message);}
   }
   sendSync(d){
-    this.publish(this.base+'/p',{op:'sync',d,a:this.token,s:this.sid});
+    return this.publish(this.base+'/p',{op:'sync',d,a:this.token,s:this.sid});
   }
   async sync(){
     if(this.engine)return super.sync();
     if(!this.closed&&this.room?.phase==='playing'&&this.broker?.ready){
       // The APK does not reply to sync. Retry the unacknowledged prefix
       // until the host confirms it in a broadcast or the player's frame.
-      this.sendSync({round:this.room.round,fastSync:1,input:this.guestInputBatch()});
+      const now=this.now();
+      if(now-this.lastSend<this.publishInterval)return;
+      // Every button edge includes the view at that instant. Only the last
+      // continuous look sample is needed when retrying the unacknowledged batch.
+      const input=this.guestInputBatch().filter((entry,i,batch)=>entry.action!=='look'||i===batch.length-1);
+      if(this.sendSync({round:this.room.round,fastSync:1,input}))this.lastSend=now;
     }
   }
   rejectPending(error){

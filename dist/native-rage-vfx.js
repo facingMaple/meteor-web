@@ -123,7 +123,7 @@ export class NativeRageVfx {
     this.trails.manifest=this.manifest; this.accents.manifest=this.manifest;
     for(const [id,model]of models)this.modelTemplates.set(id,model);
   }
-  sample(actor, state, fps = 30) {
+  sample(actor, state, fps = 30, {poseReady = false} = {}) {
     if (this.disposed || !actor || !state) return null;
     if(actor.disposed||actor.scriptRemoved){this.clearActor(actor);return null;}
     if(actor.dead){
@@ -157,14 +157,23 @@ export class NativeRageVfx {
       this.lightFx?.sample(effect, state);
       return effect;
     }
+    // The host has just applied the last combat pose. Only reuse a single
+    // segment at that same facing. Linked stages and adjusted mounts still
+    // need their authored transforms, and drag samples can move the skeleton.
+    const first = segments[0];
+    const reuse = poseReady && segments.length === 1 && first.blend === state.blend &&
+      first.source === state.source && first.frame === state.frame &&
+      (!Number.isFinite(first.facing) || first.facing === actor.root.rotation.y);
     const saved = { source: character.source, frame: character.frame, facing: actor.root.rotation.y }; let offset = 0, result = null;
     try {
       for (const segment of segments) {
         if (Number.isFinite(segment.facing)) actor.root.rotation.y = segment.facing;
         // A single update can traverse several automatic POS links. Capture
         // every stage on its own skeleton, including native dummy reparenting.
-        if (segment.blend && character.setPoseBlend) character.setPoseBlend(segment.blend.from, segment.blend.to, segment.blend.weight);
-        else character.setPoseFrame?.(segment.source ?? segment.pose?.source, segment.frame);
+        if (!reuse) {
+          if (segment.blend && character.setPoseBlend) character.setPoseBlend(segment.blend.from, segment.blend.to, segment.blend.weight);
+          else character.setPoseFrame?.(segment.source ?? segment.pose?.source, segment.frame);
+        }
         result = this._sampleSegment(actor, segment, fps, this.time + offset + (segment.consumed || 0));
         this.lightFx?.sample(result, segment);
         if (!result?.replaced) {
@@ -175,9 +184,11 @@ export class NativeRageVfx {
       }
     } finally {
       actor.root.rotation.y = saved.facing;
-      if (state.blend && character.setPoseBlend) character.setPoseBlend(state.blend.from, state.blend.to, state.blend.weight);
-      else if (saved.source != null && saved.frame != null) character.setPoseFrame?.(saved.source, saved.frame);
-      else character.setPoseFrame?.(state.source ?? state.pose?.source, state.frame);
+      if (!reuse || hasDrag) {
+        if (state.blend && character.setPoseBlend) character.setPoseBlend(state.blend.from, state.blend.to, state.blend.weight);
+        else if (saved.source != null && saved.frame != null) character.setPoseFrame?.(saved.source, saved.frame);
+        else character.setPoseFrame?.(state.source ?? state.pose?.source, state.frame);
+      }
     }
     return result;
   }

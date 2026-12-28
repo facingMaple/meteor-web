@@ -39,6 +39,43 @@ test('Each seat controls its own fighter and weapon until ready, then both must 
   assert.equal(call(b,'loaded').phase,'playing');
 });
 
+test('Room weapon skins match their weapon, stay locked through the round and reopen on rematch',async()=>{
+  const {NetworkRooms}=await loadRooms(),rooms=new NetworkRooms();
+  const {NATIVE_WEAPON_APPEARANCES}=await import('../../dist/native-weapon-appearances.js');
+  const {NATIVE_WEAPON_MENU}=await import('../../dist/native-weapon-menu.js');
+  const host=rooms.create('A'),code=host.room.code,guest=rooms.join(code,'B');
+  const call=(p,op,data={})=>rooms.request(code,p.token,op,data).room;
+  const pick=(p,weapon,skin)=>call(p,'loadout',{selection:{...original(2,weapon),weaponAppearances:{[weapon]:skin}}});
+  for(const weapon of Object.keys(NATIVE_WEAPON_MENU)){
+    const skins=NATIVE_WEAPON_APPEARANCES[weapon];
+    assert.ok(skins.length,weapon);
+    for(const {id} of skins){
+      const {selection}=pick(host,weapon,id).players[0];
+      assert.equal(selection.weapon,weapon);
+      assert.equal(selection.weaponAppearances[weapon],id);
+    }
+  }
+  assert.equal(pick(host,'spear','butterfly-fbx-sword').players[0].selection.weaponAppearances.spear,'original');
+  pick(host,'spear','butterfly-fbx-spear');
+  pick(guest,'hammer','lollipop');
+  const locked=()=>{
+    for(const player of [host,guest])assert.throws(()=>pick(player,'sword','fairy-wand'),/锁定/);
+    assert.throws(()=>pick(host,'spear','phoenix'),/锁定/);
+  };
+  for(const p of [host,guest])call(p,'ready',{ready:true});
+  assert.throws(()=>pick(host,'spear','phoenix'),/取消准备/);
+  call(host,'start');locked();
+  call(host,'loaded');
+  const {players,round}=call(guest,'loaded');locked();
+  const states=players.map(({id})=>({id,position:[0,0,0],angle:0,hp:1,maxHp:1,rage:0,pose:6,source:0,frame:0,serial:1,effectTime:0}));
+  call(host,'sync',{round,frame:{sequence:1,time:1,players:states,result:{reason:'time',winnerIds:[]}}});
+  locked();
+  const next=call(host,'rematch');
+  assert.deepEqual(next.players.map(({selection:s})=>[s.weapon,s.weaponAppearances[s.weapon]]),
+    [['spear','butterfly-fbx-spear'],['hammer','lollipop']]);
+  assert.equal(pick(guest,'sword','fairy-wand').players[1].selection.weaponAppearances.sword,'fairy-wand');
+});
+
 test('Push acknowledgements remain compact only while the stream is connected and current',async()=>{
   const {NetworkRooms}=await loadRooms(),rooms=new NetworkRooms();
   const a=rooms.create('A'),code=a.room.code,b=rooms.join(code,'B');

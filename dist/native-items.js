@@ -245,12 +245,14 @@ export class NativeItemSystem {
     }
     for(const item of records(weaponItems))if(item.available)this.itemsByModel.set(normalizedModel(item.modelId),{kind:'weapon',itemId:Number(item.itemId),name:item.name,description:'收为副兵器',record:item});
   }
-  peek(actor) {
+  peek(actor, mode) {
     if (this.disposed || !actor?.root?.position || this.pendingActors.has(actor) || actor.dead || actor.disposed || actor.scriptRemoved || actor.scriptInputBlocked || actor.switchingWeapon || !Number.isFinite(actor.hp) || actor.hp <= 0 || !Number.isFinite(actor.maxHp) || actor.maxHp <= 0) return null;
     const origin = actor.root.position, candidates = [];
     for (const instance of this.getInstances() || []) {
       if (!instance?.root?.position || this.pending.has(instance) || this.consumed.has(instance) || disabled(instance.attributes?.active) || disabled(instance.attributes?.interactive)) continue;
       const effect = this.itemsByModel.get(normalizedModel(instance.source?.properties?.model)); if (!effect) continue;
+      // Exclude equipment before ranking so nearby consumables remain reachable.
+      if (mode === 'network' && (effect.kind === 'weapon' || effect.kind === 'refinement')) continue;
       const point = instance.root.position, distance = Math.hypot(point.x - origin.x, point.z - origin.z);
       if(instance.dropOwner===actor){if(distance<=this.profile.radius+.1)continue;instance.dropOwner=null;}
       if (distance > this.profile.radius || Math.abs(point.y - origin.y) > this.profile.verticalTolerance) continue;
@@ -271,7 +273,7 @@ export class NativeItemSystem {
     return reachable.find(candidate=>!candidate.full)||reachable[0]||null;
   }
   tryPickup(actor, mode = 'story') {
-    const candidate = this.peek(actor);
+    const candidate = this.peek(actor, mode);
     if (!candidate) return { ok: false, reason: 'no-item', healed: 0 };
     if (candidate.full) return { ok: false, reason: candidate.fullReason, healed: 0, candidate };
     if (candidate.kind === 'refinement') return this._refine(actor, candidate);

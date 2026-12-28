@@ -16,14 +16,17 @@ function unpack(text,type) {
     throw Error('仅支持局域网数据连接');
   return {code:match[3],description:{type,sdp}};
 }
-async function describe(pc,code){
+export async function localDescription(pc,timeout=2800){
   await pc.setLocalDescription();
   if(pc.iceGatheringState!=='complete')await new Promise(resolve=>{
     const done=()=>{clearTimeout(timer);pc.onicegatheringstatechange=null;resolve();};
-    const timer=setTimeout(done,2800);
+    const timer=setTimeout(done,timeout);
     pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')done();};
   });
-  const {type,sdp}=pc.localDescription;
+  return pc.localDescription;
+}
+async function describe(pc,code){
+  const {type,sdp}=await localDescription(pc);
   if(!/^a=candidate:/m.test(sdp))throw Error('未找到局域网连接，请允许本地网络权限后重试');
   return [prefix,type,code,btoa(sdp)].join('-');
 }
@@ -33,18 +36,32 @@ export class DirectClient extends NetworkClient{
     this.onPair=options.onPair;
     this.pending=new Map();this.serial=0;
   }
-  async connect(kind,data){
-    if(!globalThis.RTCPeerConnection)throw Error('当前浏览器不支持 WebRTC 局域网直连');
-    const pc=this.pc=new RTCPeerConnection({iceServers:[]});
+  openPeer(iceServers,hosting){
+    const pc=this.pc=new RTCPeerConnection({iceServers});
     const channel=this.channel=pc.createDataChannel('duel',{negotiated:true,id:0,ordered:true});
     channel.onclose=()=>this.disconnect();
     pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')this.disconnect();};
+    channel.onmessage=hosting?event=>this.acceptRequest(event.data):event=>{
+      try{
+        const {id,result,error,status}=JSON.parse(event.data);
+        const request=this.pending.get(id);
+        if(request){this.pending.delete(id);clearTimeout(request.timer);if(error)request.reject(Object.assign(Error(error),{status}));else request.resolve(result);}
+      }catch{this.disconnect();}
+    };
+    return pc;
+  }
+  createRoom(data){
+    this.rooms=new NetworkRooms();
+    return super.connect('create',data);
+  }
+  joinRoom(data){return super.connect('join',data);}
+  async connect(kind,data){
+    if(!globalThis.RTCPeerConnection)throw Error('当前浏览器不支持 WebRTC 局域网直连');
+    const pc=this.openPeer([],kind==='create'),channel=this.channel;
     try{
       if(kind==='create'){
-        this.rooms=new NetworkRooms();
-        const result=await super.connect(kind,data);
+        const result=await this.createRoom(data);
         if(this.closed)return null;
-        channel.onmessage=event=>this.acceptRequest(event.data);
         this.invitation=await describe(pc,this.code);
         return result;
       }
@@ -53,20 +70,13 @@ export class DirectClient extends NetworkClient{
       this.reply=await describe(pc,code);
       if(this.closed)return null;
       this.onPair();
-      channel.onmessage=event=>{
-        try{
-          const {id,result,error,status}=JSON.parse(event.data);
-          const request=this.pending.get(id);
-          if(request){this.pending.delete(id);clearTimeout(request.timer);if(error)request.reject(Object.assign(Error(error),{status}));else request.resolve(result);}
-        }catch{this.disconnect();}
-      };
       await new Promise((resolve,reject)=>{
         const timer=setTimeout(()=>reject(Error('直连超时，请重新交换邀请和回执')),120000);
         channel.onopen=()=>{clearTimeout(timer);this.cancelPair=null;resolve();};
         this.cancelPair=()=>{clearTimeout(timer);reject(Error('直连已取消'));};
         if(channel.readyState==='open')channel.onopen();
       });
-      return await super.connect(kind,{...data,code});
+      return await this.joinRoom({...data,code});
     }catch(error){this.shutdown();throw error;}
   }
   async acceptReply(text){

@@ -469,6 +469,34 @@ export const strings = {
   '回执已复制': 'Reply copied',
   '正在连接房间…': 'Joining room…',
   '取消连接': 'Cancel',
+  '自有线路': 'Game server',
+  '外部线路': 'External',
+  '局域网': 'LAN',
+  '外部节点': 'Pairing service',
+  'EMQX 公共（国内较稳）': 'EMQX (China)',
+  'HiveMQ 公共（欧洲）': 'HiveMQ (Europe)',
+  'Mosquitto 公共': 'Mosquitto (public)',
+  '房主选择节点并创建双人房间，将外部邀请私发给对手。加入时会自动匹配节点。': 'Pick a service, create a room and share the invite privately. Guests connect to the correct service automatically.',
+  '公共节点只用于配对。对战使用 WebRTC 直连，双方可能看到彼此的 IP 地址。请只邀请信任的玩家。': 'Public services handle pairing only. WebRTC connects players directly and may reveal your IP address to your opponent. Only invite players you trust.',
+  '粘贴外部邀请': 'Paste an external invite',
+  '外部邀请': 'External invite',
+  '复制外部邀请': 'Copy external invite',
+  '外部邀请已复制': 'External invite copied',
+  '无法直连时，可返回自有线路建房。': 'If a direct connection fails, create a room on the game server.',
+  '请将完整邀请私发给对手，六位房间号无法单独加入。': 'Send the full invite privately. The six-character room code alone will not work.',
+  '请粘贴房主复制的完整外部邀请。': 'Paste the complete external invite from the host.',
+  '联机版本不一致，请双方更新游戏。': 'Game versions differ. Both players should update.',
+  '外部邀请无效，请重新复制。': 'Invalid external invite. Copy it again.',
+  '外部线路需要支持 WebRTC 的 HTTPS 页面、本机网页或桌面版。': 'Use a WebRTC browser on HTTPS or localhost, or the desktop app.',
+  '请选择外部节点。': 'Select a pairing service.',
+  '外部节点连接失败，请换一个节点重试。': 'Could not connect. Try a different pairing service.',
+  '外部节点已断开': 'Pairing service disconnected',
+  '已取消连接': 'Connection canceled',
+  '未能直连房主，请检查邀请、网络或改用自有线路。': 'Could not connect to the host. Check the invite and your connection, or use the game server.',
+  '外部连接失败，请重新加入。': 'External connection failed. Please rejoin.',
+  '对方已离开或外部直连中断': 'The other player left or the direct connection was lost',
+  'WebRTC 直连': 'WebRTC direct',
+  '直连往返': 'Peer RTT',
   '服务器联机': 'Online',
   '局域网联机': 'LAN',
   '局域网房间': 'LAN rooms',
@@ -962,8 +990,8 @@ function multiplayer(text, t) {
   if (/^(盟主|死斗) · 击杀 \/ 阵亡\n/u.test(text)) {
     return text.split('\n').map((row, i) => {
       if (!i) return t(row.split(' · ')[0]) + ' · Kills / Deaths';
-      if (/^(上传重试|实时推送|轮询) · 中继往返 /u.test(row))
-        return row.replace(/上传重试|实时推送|轮询|中继往返|显示缓冲/gu, label => t(label));
+      if (/^(上传重试|实时推送|轮询|WebRTC 直连) · (中继往返|直连往返|房主)/u.test(row))
+        return row.replace(/上传重试|实时推送|轮询|WebRTC 直连|中继往返|直连往返|房主|显示缓冲/gu, label => t(label));
       return row.replace(/^(红队|蓝队) /u, (_, team) => t(team) + ' ').replace(/ · 阵亡$/u, ' · Down');
     }).join('\n');
   }

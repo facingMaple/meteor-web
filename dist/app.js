@@ -1,5 +1,5 @@
 import { SPRING_MAP, VERMILION_MAP } from './ferry-maps.js';
-import { t, initLocale, uiText } from './locale.js?v=cloth-8613cfa4d729-missions1-story-rage1-lite1-jinhua-end1-fps1';
+import { t, initLocale, uiText } from './locale.js?v=cloth-8613cfa4d729-missions1-story-rage1-lite1-jinhua-end1-fps1-external1';
 import { BATTLE_FPS_OPTIONS, DEFAULT_BATTLE_FPS, battleFrameLimit } from './frame-pacing.js';
 import { mobileGraphics, mobileTextureQuality, setMobileTextureQuality, desktopLiteGraphics, setDesktopLiteGraphics, pictureQuality } from './mobile-resources.js';
 import { mountTouchControls } from './touch-controls.js?v=touch-wheel-v2';

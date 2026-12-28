@@ -202,7 +202,10 @@ export class NetworkGame{
     if(!this.board)return;
     const rows=[`${NETWORK_MODES[this.rules.mode]} · 击杀 / 阵亡`];
     if(Number.isFinite(this.client.relayRtt)){
-      const network=[this.client.failures?'上传重试':this.client.streamActive?'实时推送':'轮询',`中继往返 ${Math.round(this.client.relayRtt*1000)} ms`];
+      const direct=!!this.client.channel;
+      const network=[this.client.failures?'上传重试':direct?'WebRTC 直连':this.client.streamActive?'实时推送':'轮询'];
+      if(direct&&this.client.host)network.push('房主');
+      else network.push((direct?'直连往返':'中继往返')+` ${Math.round(this.client.relayRtt*1000)} ms`);
       if(this.frameBuffer)network.push(`显示缓冲 ${Math.round(this.frameBuffer.targetDelay*1000)} ms`);
       rows.push(network.join(' · '));
     }

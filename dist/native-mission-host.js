@@ -13,6 +13,7 @@ const ORIGINAL_ROOT = new URL('./assets/original/', import.meta.url);
 const SCALE = .08;
 // Meteor 9.07.16: 004f2c6f passes 80 to the 3D team query (004f3e90).
 const REVIVE_RANGE = 80 * SCALE;
+const PERFORM_TICK = .33; // 00504be8 (NPC), 004bfff2 (player)
 const SEARCH_SECONDS = 2.5; // Web timing for autonomous pursuit, independent of PST timers.
 const position = point => new THREE.Vector3(point[0] * SCALE, point[2] * SCALE, -point[1] * SCALE);
 const plain = value => typeof value === 'string' ? value.replace(/^"|"$/g, '') : value;
@@ -20,14 +21,14 @@ const alive = actor => !!actor && !actor.dead && !actor.disposed && !actor.scrip
 
 // This bridges original PST callbacks to the browser engine. Script order, NPC
 // configuration, dialogue, waypoints and object callbacks come from source files.
-// Adapter timing, perception and the Rule-10 completion fallback are identified
+// Adapter timing, perception and the original rule checks are identified
 // in provenance; unsupported API commands never silently claim success.
 export class NativeMissionHost {
   static async create(game, options = {}) {
     const host = new NativeMissionHost(game, options); await host.initialize(); return host;
   }
   constructor(game, { mapId = game.currentMap?.id, sources = null, fetcher = globalThis.fetch,
-    compatibility = true, onEvent = null, scriptCadence = .05, completionDelay = 1.2, random = Math.random,
+    compatibility = true, onEvent = null, scriptCadence = .05, random = Math.random,
     playerWeaponId = null } = {}) {
     this.game = game; this.mapId = mapId; this.manifest = game.manifest;
     // 任务页自选的出战兵器：只替换玩家起始主兵器，关卡 NPC、气血与流程仍读原脚本。
@@ -44,22 +45,26 @@ export class NativeMissionHost {
     this.random = random; this.randomSeries = new Map();
     this.mission = getNativeMission(mapId);
     this.vipName = this.mission?.vipName || null;
-    this.scriptCadence = scriptCadence; this.completionDelay = completionDelay; this.started = false; this.disposed = false;
+    // sn05 BackGuard interleaves Perform and ChangeBehavior. Use the
+    // original stack here without retiming unrelated story introductions.
+    this.stackedPerform = mapId === 'sn05';
+    this.scriptCadence = scriptCadence; this.started = false; this.disposed = false;
     this.disabledCallbacks = new Set(); this.diagnosticKeys = new Set(); this.diagnostics = []; this.stdout = []; this.dialogues = [];
-    this.compatibilityUsed = []; this.nativeCallCount = 0; this.npcScripts = new Map(); this.completionAt = null;
+    this.compatibilityUsed = []; this.nativeCallCount = 0; this.npcScripts = new Map(); this.scriptResult = 0; this.gateWinner = 0;
     this.raycaster = new THREE.Raycaster();
     this.provenance = {
       scripts: 'Original Level/*.pst, scene PST and PScriptLib includes; source bytes preserved.',
       configuration: 'NPC Model/Weapon/Team/View/Spawn/HP and player Spawn/HP/Weapon read from original globals.',
       navigation: 'Original Level/*.wp positions and links; browser Dijkstra projects waypoints onto collision floors, and requests original takeoff when a nearby goal is elevated and NPC Jump>0. Original navigation/decision timing remains unverified.',
       perception: `${NATIVE_AWARENESS.provenance} Native units×0.08; eye points, collision rays and nearest selection are Web adapters. Full AI decisions/timing remain unverified.`,
-      timing: 'PST pause/guard numeric durations are treated as seconds; dialogue display duration is a browser reading aid.',
+      timing: this.stackedPerform ? 'sn05: guard and pause use two 0.33s ticks per unit. Rendering and retreat steering use the Web clock.' :
+        'PST pause/guard numeric durations are treated as seconds; dialogue display duration is a browser reading aid.',
       performAttack: 'NPC Perform attack is a browser single-attack intent, kept until the normal engine target/range/line-of-sight checks accept an attack. Original exact Perform timing remains unverified; PlayerPerform attack remains unsupported.',
-      rule10: 'All hostile mission NPCs defeated => success is a Rule-10 adapter inference; no GameOver call exists in sn01_.pst or sn14_.pst.',
+      rule10: '004aef70 routes Rule 10 to 004ec0a0. A nonempty opposing team must be entirely defeated.',
       sceneClock: 'Misc gettime is integer milliseconds from the host clock, matching sn09 Def.h step1000; native exact clock scheduling remains unverified.',
       rand: 'PST rand(first,last) uses both endpoints (jug.pst drops 01–04 and sn07 traps 0–6). Browser random sequence differs from the original.',
       randomSeries: 'Original sn09 four inclusive floor rings are shuffled without repetition using Web Fisher-Yates; original PRNG sequence remains unverified.',
-      vip: 'sn15 vip symbol resolves to source named 萧安. Defeating him completes Rule4 after the host delay; this is an explicit objective adapter, not a recovered EXE Rule4 implementation.',
+      vip: '004c33e0 resolves vip within the caller team and enemyvip across teams. Campaign leaders are selected by mission identity.',
       timeout: 'Story RoundTime minutes impose a host timeout fallback; native exact timeout event ordering remains unverified.'
     };
     this.provenance.scriptItems = NATIVE_SCRIPT_ITEM_PROVENANCE;
@@ -100,7 +105,7 @@ export class NativeMissionHost {
   }
   async makeVm(file, actorId = null) {
     file = normalizePstPath(file); const program = await this.prepare(file);
-    const vm = new NativeScriptVM({ natives: this.natives(), onEvent: event => {
+    const vm = new NativeScriptVM({ natives: this.natives(actorId), onEvent: event => {
       if (event.type === 'native-call') this.nativeCallCount++;
       else if (event.type === 'unknown-native') this.diagnostic('UNKNOWN_NATIVE', `原脚本调用未实现的 ${event.name}`, { api: event.name, file: event.location?.file, location: event.location });
     } }).load(program, { file, resolveInclude: createPstIncludeResolver(this.sourceCache) });
@@ -163,7 +168,7 @@ export class NativeMissionHost {
     if (!hero) throw new Error('Mission player is absent');
     // A selected character model may share its display name with a story NPC.
     hero.name = '孟星魂';
-    hero.scriptId = 0; hero.scriptControlled = false; hero.team = this.level.PlayerTeam ?? 1;
+    hero.scriptId = 0; hero.scriptControlled = false; hero.scriptActionAt = 0; hero.team = this.level.PlayerTeam ?? 1;
     hero.maxHp = hero.hp = this.level.PlayerHP ?? 1000; hero.hpSourceVerified = true;
     hero.scriptConfig = { ...this.level, sourceFile: `Level/${this.mapId}_.pst`, scriptId: 0 };
     hero.weaponId = this.playerWeaponId ?? this.level.PlayerWeapon; hero.weapon2Id = this.level.PlayerWeapon2;
@@ -189,14 +194,14 @@ export class NativeMissionHost {
     // AddNPC returns its source ID synchronously, but asset IO is asynchronous.
     // Preserve request order for brain startup draws and OnInit/OnStart; model
     // download completion must not reorder the mission's logical actors.
-    const task = (this.npcInstantiationTail||Promise.resolve()).then(()=>this.disposed?null:this.instantiateNpc(file,scriptId)).catch(error => {
+    const task = (this.npcInstantiationTail||Promise.resolve()).then(()=>this.disposed || this.completed ? null : this.instantiateNpc(file,scriptId)).catch(error => {
       if (!this.disposed) this.diagnostic('NPC_LOAD_FAILED', `原角色载入失败：${script}`, { file, message: error.message });
       throw error;
     }); this.npcInstantiationTail=task.catch(()=>{}); this.pending.add(task);
     task.finally(() => this.pending.delete(task)).catch(() => {}); return scriptId;
   }
   async instantiateNpc(file, scriptId) {
-    const vm = await this.makeVm(file, scriptId); if (this.disposed) return;
+    const vm = await this.makeVm(file, scriptId); if (this.disposed || this.completed) return;
     const raw = vm.snapshot(), spawn = this.points.get(raw.Spawn);
     if (!spawn) throw new Error(`${file}: original NPC Spawn waypoint ${raw.Spawn} is absent`);
     const config = { scriptId, sourceFile: file, name: raw.Name, modelId: raw.Model, weaponId: raw.Weapon,
@@ -206,7 +211,7 @@ export class NativeMissionHost {
     let actor;
     try { actor = await this.game.createScriptActor(config); }
     catch (error) { if (this.disposed) return; throw error; }
-    if (this.disposed) {
+    if (this.disposed || this.completed) {
       if (this.game.removeScriptActor) this.game.removeScriptActor(actor);
       else {
         actor.disposed = true; this.game._disposeNameplate?.(actor); actor.character?.dispose(); actor.root?.removeFromParent();
@@ -224,10 +229,15 @@ export class NativeMissionHost {
     this.emit({ type: 'mission-npc', scriptId, name: raw.Name, config, source: file }); return actor;
   }
   actor(id, includeDead = true) { const actor = this.actors.get(Number(id)); return actor && !actor.scriptRemoved && !actor.disposed && (includeDead || alive(actor)) ? actor : null; }
-  findActor(name, includeDead = false) {
+  findActor(name, includeDead = false, requester = this.actor(0)) {
     if (name === 'flag') return this.treasure?.carrier || null;
-    if (name === 'vip' && this.mapId === 'sn13') name = 'player';
-    if (name === 'vip' && this.vipName) name = this.vipName;
+    // 004fc270 passes the caller's team to 004c33e0. A follower can
+    // belong to either camp, even within the same mission.
+    if (name === 'vip' || name === 'enemyvip') {
+      if (!this.vipName || ![1, 2].includes(requester?.team)) return null;
+      const sameSide = nativeSameTeam(requester, this.actor(0));
+      name = (name === 'vip') === sameSide ? 'player' : this.vipName;
+    }
     if (name === 'player') return includeDead || alive(this.actors.get(0)) ? this.actors.get(0) : null;
     return [...this.actors.values()].find(actor => actor.name === name && !actor.scriptRemoved && !actor.disposed && (includeDead || alive(actor))) || null;
   }
@@ -348,18 +358,38 @@ export class NativeMissionHost {
   changeBehavior(id, mode, ...args) {
     const actor = this.actor(id, false); if (!actor) return 0;
     if (!['idle', 'wait', 'patrol', 'follow', 'attacktarget', 'aggress', 'run', 'kill', 'dodge'].includes(mode)) return this.unsupported(`ChangeBehavior:${mode}`, [id, ...args]);
+    if (this.stackedPerform) {
+      if (mode === 'dodge') {
+        // 004f93de pushes dodge above the pending guard. Later Perform
+        // calls (turn, pause, speak) must finish before the retreat starts.
+        this.enqueue(id, 'dodge', actor.scriptIntent);
+      } else if (mode === 'kill' || mode === 'follow') {
+        // The new pursuit must not wait behind the old BackGuard stack.
+        this.stopPerformance(actor);
+      }
+    }
     const ref = args[0], symbolic = typeof ref === 'string' && !/^[-+]?\d+$/.test(ref);
     actor.scriptIntent = { mode, waypointIds: mode === 'patrol' ? args.map(Number) : [], cursor: 0,
-      targetId: ['follow', 'kill', 'dodge'].includes(mode) ? symbolic ? this.findActor(ref)?.scriptId ?? -1 : Number(ref) : null,
+      targetId: ['follow', 'kill', 'dodge'].includes(mode) ? symbolic ? this.findActor(ref, false, actor)?.scriptId ?? -1 : Number(ref) : null,
       targetRef: ['follow', 'kill'].includes(mode) ? args[0] : null,
       targetSlot: mode === 'attacktarget' ? Number(args[0]) : null,
       target: mode === 'attacktarget' && this.targets.has(Number(args[0])) ? { ...this.targets.get(Number(args[0])) } : null,
       source: this.npcScripts.get(actor.scriptId) };
     actor.awarenessTarget = null; actor.npcCombat?.reset(); actor.scriptPath = null; return 1;
   }
+  stopPerformance(actor) {
+    actor.scriptActionAt = 0;
+    actor.scriptQueue = []; actor.scriptPerform = null; actor.scriptAttackRequested = false; actor.guard = false;
+  }
   enqueue(id, action, ...args) {
     const actor = this.actor(id, false); if (!actor) return 0;
-    actor.scriptQueue ||= []; actor.scriptQueue.push({ action: String(action).trim(), args }); return 1;
+    actor.scriptQueue ||= [];
+    if (this.stackedPerform && actor.scriptPerform) {
+      actor.scriptQueue.push({ resume: actor.scriptPerform });
+      actor.scriptPerform = null;
+      actor.guard = false;
+    }
+    actor.scriptQueue.push({ action: String(action).trim(), args }); return 1;
   }
   dialogue(id, text) {
     const speaker = this.actor(id)?.name || (Number(id) === 0 ? '孟星魂' : '原角色');
@@ -367,7 +397,10 @@ export class NativeMissionHost {
   }
   // Off-stage voices share the HUD queue without joining combat or the targeting roster.
   recordDialogue(scriptId, speaker, text, source) {
-    const content = String(text), duration = Math.max(2.4, Math.min(8, content.length * .13));
+    const content = String(text);
+    // sn05's opening lines are six ticks apart. A longer minimum would
+    // leave the introductory subtitles queued well into combat.
+    const duration = this.stackedPerform && scriptId === 0 ? 2 : Math.max(2.4, Math.min(8, content.length * .13));
     const event = { type: 'dialogue', scriptId, speaker, text: content, duration, source };
     this.dialogues.push(event); if (this.dialogues.length > 1000) this.dialogues.shift(); this.emit(event); return 1;
   }
@@ -377,25 +410,50 @@ export class NativeMissionHost {
       if (actor.scriptPerform) {
         actor.scriptPerform.remaining -= dt;
         if (actor.scriptPerform.remaining > 0) continue;
+        if (actor.scriptPerform.action === 'dodge') {
+          // 00504560 checks every 0.4s until clear of the player or a
+          // 1-in-8 roll ends the retreat. 005abb10 is 250 squared.
+          const threat = this.actor(actor.scriptIntent.targetId, false);
+          if (threat && actor.root.position.distanceToSquared(threat.root.position) <= (250 * SCALE) ** 2 && this.random() >= 1/8) {
+            actor.scriptPerform.remaining += .4;
+            continue;
+          }
+          actor.scriptIntent = actor.scriptPerform.previous;
+          actor.scriptPath = null;
+        }
+        // The tick after the last decrement pops the wait (004c06a0).
+        if (this.stackedPerform) actor.scriptActionAt = this.clock + actor.scriptPerform.remaining + PERFORM_TICK;
         actor.scriptPerform = null; actor.guard = false;
       }
+      if (this.stackedPerform && actor.scriptActionAt > this.clock) continue;
       let count = 0;
-      while (actor.scriptQueue?.length && count++ < 64) {
-        const { action, args } = actor.scriptQueue.shift();
+      while (actor.scriptQueue?.length && count++ < (this.stackedPerform ? 1 : 64)) {
+        if (this.stackedPerform) {
+          actor.scriptActionAt = Math.max(actor.scriptActionAt ?? this.clock, this.clock - dt) + PERFORM_TICK;
+        }
+        const { action, args, resume } = this.stackedPerform ? actor.scriptQueue.pop() : actor.scriptQueue.shift();
+        if (resume) { actor.scriptPerform = resume; actor.guard = resume.action === 'guard'; break; }
+        if (action === 'dodge' && this.stackedPerform) {
+          actor.scriptPerform = { action, previous: args[0], remaining: .4 };
+          break;
+        }
         if (action === 'say') this.dialogue(actor.scriptId, args[0]);
         else if (action === 'faceto') { const target = this.actor(args[0]); if (target) this.game._face?.(actor, target.root.position, 1); }
         else if (action === 'pause' || action === 'guard') {
-          actor.scriptPerform = { action, mode: action, remaining: Math.max(0, Number(args[0]) || 0) }; actor.guard = action === 'guard';
+          // 004f955a and 004f9583 both reach 004f9668 (double count).
+          // PlayerPerform uses 004f9853. Each tick is 0.33s.
+          const unit = this.stackedPerform ? 2 * PERFORM_TICK : 1;
+          actor.scriptPerform = { action, mode: action, remaining: Math.max(0, Number(args[0]) || 0) * unit }; actor.guard = action === 'guard';
           if (actor.scriptPerform.remaining > 0) break; actor.scriptPerform = null;
         } else if (action === 'aggress') { actor.scriptAggressive = true; }
         else if (action === 'attack' && actor.scriptId !== 0) { actor.scriptAggressive = true; actor.scriptAttackRequested = true; }
-        else if (action === 'crouch') { actor.scriptCrouched = Number(args[0]) === 0; }
+        else if (action === 'crouch') { actor.scriptCrouched = Number(args[0]) === (this.stackedPerform ? 1 : 0); }
         else if (action === 'use') {
           const itemId = Number(args[0]);
           const applied = this.game.useScriptItem?.(actor, itemId);
           if (!applied) this.diagnostic('UNSUPPORTED_ITEM_EFFECT', `原物品效果尚未接入：${itemId}`, { api: 'Perform:use', itemId, scriptId: actor.scriptId });
         }
-        else if (action === 'block' && actor.scriptId === 0) { actor.scriptInputBlocked = Number(args[0]) === 0; }
+        else if (action === 'block' && actor.scriptId === 0) { actor.scriptInputBlocked = Number(args[0]) === (this.stackedPerform ? 1 : 0); }
         else if (this.compatibility && this.mapId === 'sn15' && args.length === 0 && ['﹒﹒﹒无名﹒﹒﹒', '﹒﹒﹒﹒﹒﹒'].includes(action)) {
           // Two original sn15 ally lines omit the "say" argument. Keep the
           // source intact and record this narrow, visible compatibility map.
@@ -486,7 +544,7 @@ export class NativeMissionHost {
         }
       } else if (intent.mode === 'follow' || intent.mode === 'kill') {
         const ref = intent.targetRef ?? intent.targetId;
-        const target = typeof ref === 'string' && !/^[-+]?\d+$/.test(ref) ? this.findActor(ref) : this.actor(ref, false);
+        const target = typeof ref === 'string' && !/^[-+]?\d+$/.test(ref) ? this.findActor(ref, false, actor) : this.actor(ref, false);
         if (target && target !== actor) {
           if (!nativeSameTeam(target,actor)) { attackTarget = target; canAttack = true; }
           moveTarget = this.lineOfSight(actor, target) ? target.root.position :
@@ -511,7 +569,11 @@ export class NativeMissionHost {
           moveTarget = actor.root.position.clone().add(direction.normalize().multiplyScalar(6));
         }
       } else if (actor.scriptAggressive) moveTarget = enemy?.root.position || null;
-      const paused = !!actor.scriptPerform, guard = actor.scriptPerform?.action === 'guard';
+      const retreating = actor.scriptPerform?.action === 'dodge';
+      if (retreating) canAttack = false;
+      // Between two commands on the stack a waiting NPC must not get a free attack.
+      const paused = !retreating && (!!actor.scriptPerform || (this.stackedPerform && !!actor.scriptQueue?.length));
+      const guard = actor.scriptPerform?.action === 'guard';
       actor.scriptControl = { mode: intent.mode, moveTarget: paused ? null : moveTarget, attackTarget,
         canAttack: !paused && canAttack, attackRequested: !!actor.scriptAttackRequested, paused, guard, speedScale: 1, enemyId: enemy?.scriptId ?? -1 };
       if (guard) actor.guard = true;
@@ -522,7 +584,8 @@ export class NativeMissionHost {
     this.clock += Math.max(0, dt); this.accumulator += dt; this.idleAccumulator += dt;
     this.treasure?.update();
     this.processPerformances(dt);
-    if (this.accumulator >= this.scriptCadence) {
+    // Give the PST its final death dialogue even on frames between script ticks.
+    if (this.accumulator >= this.scriptCadence || this.combatVictory()) {
       this.accumulator %= this.scriptCadence;
       this.call(this.levelVm, 'OnUpdate');
       for (const [id, vm] of this.npcVms) if (alive(this.actor(id))) this.call(vm, 'OnUpdate');
@@ -537,33 +600,53 @@ export class NativeMissionHost {
     if (this.revive && !this.completed) this.updateRevive();
     this.updateControls(); this.checkCompletion(); this.publishState();
   }
+  combatVictory() {
+    if (this.rule === 4) {
+      const leader = this.findActor('enemyvip', true);
+      // An escaped leader has been removed by the PST. Only a death counts.
+      return !!leader && !alive(leader);
+    }
+    // 004ec0a0 counts the current team. A requested AddNPC is already a
+    // member in the original synchronous host, a future script timer isn't.
+    if ((this.rule !== 5 && this.rule !== 10) || this.pending.size) return false;
+    let hasEnemy = false;
+    for (const actor of this.actors.values()) {
+      if (actor.team !== 2 || actor.scriptRemoved || actor.disposed) continue;
+      if (alive(actor)) return false;
+      hasEnemy = true;
+    }
+    return hasEnemy;
+  }
   checkCompletion() {
     if (this.completed) return;
-    // sn09 deliberately fails when either combatant dies. Its source keeps
-    // dead player identity through GetAnyChar and calls GameOver after2s;
-    // allow that explicit source result to run before a host fallback.
-    if (!alive(this.actor(0)) && this.mapId !== 'sn09') { this.finish(false, 'player-death', 'PlayerHP reaches zero; mission failure adapter.'); return; }
+    // 004af090 consults the active rule before the level's GameOver result.
+    // In particular, a gate can fall during the scripted death countdown.
     if (this.roundTime > 0 && this.clock >= this.roundTime * 60) {
-      this.finish(false, 'round-timeout', this.provenance.timeout); return;
+      return this.finish(false, 'round-timeout', this.provenance.timeout);
     }
+    const player = this.actor(0);
     if (this.treasure) {
-      if (this.treasure.delivered) this.finish(true, 'treasure-delivered', this.mission.completion);
-      return;
+      const team = this.treasure.deliveredTeam;
+      if (team) {
+        const win = team === player.team;
+        return this.finish(win, win ? 'treasure-delivered' : 'enemy-treasure-delivered', this.mission.completion);
+      }
     }
-    if (this.mission?.objectiveType === 'assassinate') {
-      const vip = this.findActor(this.vipName, true);
-      if (vip && !alive(vip) && !vip.scriptRemoved && !this.pending.size) {
-        if (this.completionAt == null) this.completionAt = this.clock + this.completionDelay;
-        if (this.clock >= this.completionAt) this.finish(true, 'vip-defeated', this.mission.completion);
-      } else this.completionAt = null;
-      return;
+    if (this.gateWinner) {
+      return this.finish(this.gateWinner === player.team, 'script-gate-destroyed', this.mission.completion);
     }
-    const hostile = [...this.actors.values()].filter(actor => actor.scriptId !== 0 && !nativeSameTeam(actor,this.actor(0)) && !actor.scriptRemoved);
-    const reinforcementsReady = (this.mission?.requiredNpcScripts || []).every(file => [...this.npcScripts.values()].includes(file));
-    if ((this.rule === 10 || this.mission?.objectiveType === 'eliminate') && reinforcementsReady && hostile.length && hostile.every(actor => !alive(actor)) && !this.pending.size) {
-      if (this.completionAt == null) this.completionAt = this.clock + this.completionDelay;
-      if (this.clock >= this.completionAt) this.finish(true, 'hostile-npcs-defeated', this.rule === 10 ? this.provenance.rule10 : this.mission.completion);
-    } else this.completionAt = null;
+    // sn03, sn04 and sn09 use GetAnyChar to keep the player available
+    // until GetGameTime() > deathTime + 2, including during the final dialogue.
+    if (!alive(player) && !this.mission?.scriptedDeath) {
+      return this.finish(false, 'player-death', 'Player defeated in a combat mission.');
+    }
+    if (this.combatVictory()) {
+      const reason = this.rule === 4 ? 'vip-defeated' : 'hostile-npcs-defeated';
+      return this.finish(true, reason, this.rule === 10 ? this.provenance.rule10 : this.mission.completion);
+    }
+    if (this.scriptResult) {
+      this.finish(this.scriptResult > 0, 'script-GameOver', 'Original PST calls GameOver.');
+    }
   }
   finish(win, reason, provenance) {
     if (this.completed) return;
@@ -588,6 +671,9 @@ export class NativeMissionHost {
       targetMaxHp: target?.maxHp ?? (gate ? this.sceneVm.getGlobal('g_iPdoorMaxHP') : null),
       position: target ? { x: target.root.position.x, z: target.root.position.z } : gate ? { x: gate.position.x, z: gate.position.z } : null,
       escaped: !!target?.scriptRemoved } : null;
+    if (gate && objective.targetHp === 0) {
+      objective.text = this.sceneVm.getGlobal('g_iBPdoorState') === 5 ? '敌方城门正在倒塌' : '再击一下敌方城门';
+    }
     const ally = this.reviveTarget();
     if (ally) {
       const { x, z } = ally.root.position, move = this.revive?.move;
@@ -597,7 +683,12 @@ export class NativeMissionHost {
     }
     if (objective && this.treasure) {
       const carrying = this.treasure.carrier === this.actor(0);
-      objective.text = carrying ? '携带通关信物前往右侧终点，击打机关打开石门' : '夺取通关信物并送至右侧终点';
+      if (carrying) {
+        objective.text = this.sceneVm.getGlobal('g_iBPdoorState') < 5 ?
+          '携信物击破右侧拒马，再回到机关开门' : '击打开关，连续双击前进冲过右侧石门';
+      } else if (this.treasure.carrier?.team === 2) {
+        objective.text = '拦截' + this.treasure.carrier.name + '，夺回通关信物';
+      }
       const point = carrying ? this.treasure.destination.getCenter(new THREE.Vector3()) : this.treasure.position;
       objective.position = { x: point.x, z: point.z };
       objective.carrier = this.treasure.carrier?.name || null;
@@ -608,12 +699,12 @@ export class NativeMissionHost {
       npcCount: Math.max(0, this.actors.size - 1), diagnostics: this.diagnostics.length,
       nativeCalls: this.nativeCallCount, compatibilityUsed: this.compatibilityUsed, provenance: this.provenance, objective };
   }
-  natives() {
+  natives(actorId = 0) {
     const host = this;
     const api = {
       AddNPC: name => host.addNpc(name),
-      GetChar: name => host.findActor(name)?.scriptId ?? -1,
-      GetAnyChar: name => host.findActor(name, true)?.scriptId ?? -1,
+      GetChar: name => host.findActor(name, false, host.actor(actorId ?? 0))?.scriptId ?? -1,
+      GetAnyChar: name => host.findActor(name, true, host.actor(actorId ?? 0))?.scriptId ?? -1,
       GetSelf: address => host.actor(address)?.scriptId ?? -1,
       GetHP: id => host.actor(id)?.hp ?? 0,
       GetMaxHP: id => {
@@ -647,7 +738,7 @@ export class NativeMissionHost {
       },
       Say: (...args) => host.dialogue(...args),
       IsPerforming: id => Number(!!host.actor(id)?.scriptPerform || !!host.actor(id)?.scriptQueue?.length),
-      StopPerform: id => { const actor = host.actor(id); if (actor) { actor.scriptQueue = []; actor.scriptPerform = null; actor.scriptAttackRequested = false; actor.guard = false; } return Number(!!actor); },
+      StopPerform: id => { const actor = host.actor(id); if (actor) host.stopPerformance(actor); return Number(!!actor); },
       SetTarget: (slot, kind, id) => { host.targets.set(Number(slot), { kind, id: Number(id) }); return 1; },
       Distance: (a, b) => { const first = host.targetPosition(host.targets.get(Number(a))), second = host.targetPosition(host.targets.get(Number(b))); return first && second ? Math.trunc(first.distanceTo(second) / SCALE) : -1; },
       MakeString: function (unused, prefix, number) { this.setArg(0, String(prefix) + String(number).padStart(2, '0')); },
@@ -663,10 +754,10 @@ export class NativeMissionHost {
       NetEvent: enabled => { host.netEventEnabled = !!enabled; return 1; },
       Output: (...args) => { host.stdout.push(args); if (host.stdout.length > 1000) host.stdout.shift(); host.emit({ type: 'script-output', arguments: args }); },
       Print: (...args) => api.Output(...args),
-      GameOver: result => { host.finish(Number(result) > 0, 'script-GameOver', 'Original PST calls GameOver.'); return 1; },
+      GameOver: result => { host.scriptResult = Number(result); return 1; },
       GameCallBack: (command, team) => {
         if (host.mapId !== 'sn04' || command !== 'end' || ![1, 2].includes(Number(team))) return host.unsupported('GameCallBack', [command, team]);
-        host.finish(Number(team) === host.actor(0)?.team, 'script-gate-destroyed', 'Original sn04 scene gate destruction calls end(winning team); Web maps that team to the player result.'); return 1;
+        host.gateWinner = Number(team); return 1;
       },
       SetScene: (name, ...values) => {
         if (!validNativeWeatherSetting(name, values)) return host.unsupported('SetScene', [name, ...values]);

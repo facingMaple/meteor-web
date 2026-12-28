@@ -1829,6 +1829,8 @@ function resultMessage(mission, r) {
   if (!mission) return r.win ? '剑锋所指，皆为坦途。' : '整装，再出发。';
   if (r.win) return mission.successText || '守卫已击败。可以返回任务列表，选择下一场挑战。';
   if (r.reason === 'round-timeout') return '任务时限已到。';
+  if (r.reason === 'enemy-treasure-delivered') return '敌方已将通关信物送达。下次在他们抵达终点前夺回信物。';
+  if (r.reason === 'script-gate-destroyed') return '己方城门已被攻破。';
   const attacker = r.mission?.result?.defeatedBy;
   if (mission.id === 'sn13' && r.reason === 'player-death' && attacker) {
     return '你被「' + guestbookEscape(attacker) + '」击倒，气血耗尽。';

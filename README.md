@@ -13,21 +13,27 @@
 </p>
 </details>
 
-民间续作，个人非商业学习项目。可在浏览器中试玩，也提供 Windows、macOS 离线版和 Android 在线版。
+民间续作，个人非商业学习项目。可在浏览器中试玩，也提供 Windows、macOS 和安卓离线版。
 
-[在线试玩](https://linfengya.cn/lx/) · [备用试玩地址](http://43.142.241.129/lx/) · [哔哩哔哩演示](https://space.bilibili.com/23761693) · [桌面版下载](https://linfengya.cn/lx/updates/desktop/download.html) · [安卓版下载](android/apk/release/流星续剑录·江湖遗梦%202027.apk)
+[在线试玩](https://linfengya.cn/lx/) · [备用试玩地址](http://43.142.241.129/lx/) · [哔哩哔哩演示](https://space.bilibili.com/23761693) · [桌面版下载](https://linfengya.cn/lx/updates/desktop/download.html) · [安卓 APK 下载](https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.5.0/Meteor-1.5.0.apk)
 
 ![《流星续剑录·江湖遗梦》2027 游戏首页](docs/readme-media/home-2027.webp)
 
-## 桌面离线版
+<a id="桌面离线版"></a>
 
-通过[下载页上的玩家群](https://linfengya.cn/lx/updates/desktop/download.html)获取对应系统的 ZIP，也可以使用 [GitHub 备用链接](https://github.com/facingMaple/meteor-web/releases)。完整解压后双击应用。无需安装 Node.js，离线也能玩单机任务与自由演武。默认全屏，按 F11 切换窗口。
+## 桌面与安卓离线版
 
-| 平台 | 下载包后缀 | 启动文件 |
+在[官网下载页](https://linfengya.cn/lx/updates/desktop/download.html)选择设备对应的安装包，也可从 [GitHub Releases](https://github.com/facingMaple/meteor-web/releases) 下载。安装后，单机任务和自由演武都可以离线游玩。
+
+- **电脑**　完整解压 ZIP 后双击启动文件，无需安装 Node.js。默认全屏，按 F11 切换窗口。
+- **安卓手机和平板**　共用同一个 APK。下载后直接打开，按系统提示安装，无需解压。
+
+| 平台 | 下载包后缀或下载链接 | 启动方式 |
 | --- | --- | --- |
 | Windows x64 | `win-x64-portable.zip` | `流星续剑录·江湖遗梦 2027.exe` |
 | macOS Apple 芯片 | `Mac Apple芯片.zip` | `流星续剑录·江湖遗梦 2027.app` |
 | macOS Intel 芯片 | `Mac Intel芯片.zip` | `流星续剑录·江湖遗梦 2027.app` |
+| 安卓手机 / 平板 | [下载 Meteor-1.5.0.apk](https://github.com/facingMaple/meteor-web/releases/download/desktop-v1.5.0/Meteor-1.5.0.apk) | 安装后点按「流星续剑录·江湖遗梦 2027」 |
 
 **桌面版 v1.4.2 增量补丁已发布。** 使用 v1.3.0、v1.3.2 或 v1.3.4 完整包的玩家可直接更新，已安装 v1.3.3、v1.3.8 或 v1.3.9 补丁的玩家也可直升。本次优化战斗镜头和双人对战同步，更新联机大厅。触屏设备可自定义按键布局和轮盘样式。旧客户端使用默认线路即可查看江湖留言。语音通话需要支持麦克风授权的新版完整客户端。
 
@@ -37,7 +43,7 @@
 
 ## 网页与 Android
 
-[在线试玩](https://linfengya.cn/lx/) 和 [Android 在线版](android/apk/release/流星续剑录·江湖遗梦%202027.apk) 都需要联网。受服务器带宽限制，首次加载可能较慢。详见[安卓版说明](android/README.md)。
+[在线试玩](https://linfengya.cn/lx/)需要联网。安卓手机和平板可从[官网下载页](https://linfengya.cn/lx/updates/desktop/download.html)获取离线 APK。安装后首次启动即可断网进入大厅、单机任务和自由演武。联机、留言和检查更新需要网络。
 
 从源码启动游戏需要 Node.js 20 或更新版本。macOS 双击 `mac.启动游戏.command`，Windows 双击 `windows.双击我启动游戏.bat`，也可运行 `sh ./start.sh`、`npm start` 或 `npm run dev`，然后访问 [http://localhost:4173](http://localhost:4173)。游戏运行时请保持终端窗口打开，按 Ctrl+C 停止游戏。macOS 首次打开若提示无法验证，详见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。更多说明见下文「启动游戏」。
 

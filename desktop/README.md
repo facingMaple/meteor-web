@@ -81,6 +81,10 @@ desktop/
 - `backgroundThrottling: false` + 禁用后台节流开关，窗口失焦时游戏/房主模拟仍继续运行；窗口获得焦点时阻止显示器休眠。
 - 单实例锁（`--allow-multiple` 或 `METEOR_ALLOW_MULTIPLE=1` 可多开做本机联机测试）。
 
+> **下载与使用声明**
+>
+> 本项目《流星续剑录·江湖遗梦·2027》是一个个人学习性质、AI vibecoding 开发的学习项目，目的仅为学习、技术交流与怀旧体验，非商业、非官方，与原作者及权利人无关联。请下载后24小时内删除，严禁商用、公开运营或未经授权二次传播。第三方素材权利归原权利人所有，如有异议请联系删除。使用后果由使用者自行承担。欢迎大家一起讨论、学习、交流。
+
 ## 更新检查与回退
 
 **v1.4.2 增量补丁已发布。** Windows x64、Mac Apple 芯片和 Mac Intel 芯片共用游戏资源。v1.3.0、v1.3.2、v1.3.4 完整包可直接更新。已安装 v1.3.3、v1.3.8 或 v1.3.9 补丁的客户端按原始完整包匹配。旧客户端可使用公共房间、文字聊天和对战，语音通话需要支持麦克风授权的新版完整客户端。官网提供[签名清单](https://linfengya.cn/lx/updates/desktop/latest.json)和[下载页](https://linfengya.cn/lx/updates/desktop/download.html)。下载页以 QQ 群和抖音群为主，GitHub Releases 为备用渠道。
